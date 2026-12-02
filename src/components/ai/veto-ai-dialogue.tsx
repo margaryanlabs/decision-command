@@ -1,5 +1,6 @@
 import {memo,useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
 import {VerifiedCandleChart} from "./verified-candle-chart";
@@ -91,6 +92,13 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
 export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode;embedded?:boolean}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
+ useEffect(()=>{
+  setTheme(readVetoAppearance());
+  const onAppearance=(event:Event)=>setTheme((event as CustomEvent<"dark"|"light">).detail==="light"?"light":"dark");
+  const onStorage=(event:StorageEvent)=>{if(event.key===VETO_APPEARANCE_STORAGE_KEY||event.key===null)setTheme(readVetoAppearance());};
+  window.addEventListener("veto:appearance-change",onAppearance);window.addEventListener("storage",onStorage);
+  return()=>{window.removeEventListener("veto:appearance-change",onAppearance);window.removeEventListener("storage",onStorage);};
+ },[]);
  const [asset,setAsset]=useState(initialAsset),[draft,setDraft]=useState(""),[turns,setTurns]=useState<Turn[]>([]);
  const [deep,setDeep]=useState(false);
  const [followTurn,setFollowTurn]=useState<number|null>(null),[access,setAccess]=useState<Access>("checking"),[busy,setBusy]=useState(false);
@@ -247,7 +255,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
  const Root=embedded?"section":"main";
  return <Root className="vai" data-vai-embedded={embedded?"true":undefined} data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
-   <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
+   <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setVetoAppearancePreference(theme==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
   {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{restrictedWorkspace}</section>:
