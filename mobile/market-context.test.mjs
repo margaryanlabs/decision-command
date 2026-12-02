@@ -14,3 +14,5 @@ test("wrong venue and mismatched symbol rejected",()=>{const s=initialMarket(),r
 test("invalid candle integrity rejected",()=>{const s=initialMarket(),r=receipt();r.evidence[0].payload.candles.bars[0][2]=90;assert.equal(acceptSnapshot(s,"BTCUSDT",r),s)});
 test("older receipt cannot overwrite latest snapshot",()=>{const s=acceptSnapshot(initialMarket(),"BTCUSDT",receipt("BTCUSDT",at+hour));assert.equal(acceptSnapshot(s,"BTCUSDT",receipt()),s)});
 test("archive label retained and clearing removes all evidence",()=>{const s=acceptSnapshot(initialMarket(),"BTCUSDT",receipt(),true);assert.equal(currentSnapshot(s).archived,true);assert.equal(currentSnapshot(clearSnapshots(s)),null)});
+
+test("opening historical dialogue never replaces current evidence",()=>{const s=acceptSnapshot(initialMarket(),"BTCUSDT",receipt());assert.equal(acceptSnapshot(s,"BTCUSDT",receipt("BTCUSDT",at+hour),true),s);const archived=acceptSnapshot(initialMarket(),"BTCUSDT",receipt("BTCUSDT",at+hour),true);assert.equal(currentSnapshot(acceptSnapshot(archived,"BTCUSDT",receipt())).archived,false)});

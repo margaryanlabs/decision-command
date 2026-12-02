@@ -1,0 +1,10 @@
+# MOBILE-INT-013 — Release recovery evidence
+
+Baseline 1306459d160a64a7626629bf65c5bcfc5de32912, PR #990. Read-only Render LABS (My Workspace) verification on 2026-12-02 Asia/Tbilisi:
+
+- Dedicated Mobile Preview srv-dc777a0m7kps73dfs140 remains configured for PR #983 branch. Last live deployment dep-dc7a6mflot8c7391j1n0 is 6302e66793cb93c8eb9e049a82766a1e219288e5. Latest deployment dep-dc7ac1utlv9c73ds33bg at 4adce80289a20f727f262439f6c9690c78f45cce failed in Vite with three unresolved imports (engine-comparison-drawings and engine-comparison-lightweight, latter referenced twice). Current mobile candidate contains both original review/charts modules and explicit reviewed-tree staging; this is static evidence of a repair, NOT a successful compile.
+- Unified Node QA dep-dc7dohm7bikc73c73alg at 036b7c9a22845130aa41d000c67b53324c3f5bbb build_failed; logs show an assertion failure in tests/veto-global-v235-integration.test.mjs:27. Unified Python QA dep-dc7doik0916s73fciut0 at the same revision live. Neither establishes current #990 acceptance. Leave these shared services and PR #989 unchanged.
+- Executed ten synthetic integration checks against existing adapter function bodies retrieved at baseline in a JS isolate: V3 receipt, verified 24 candles, Charts admission, CoPilot same receipt, Activity metadata, archive exclusion, wrong asset rejection, deduplication, archive replacement denial, conflicting memory artifact rejection. All ten true. Only type annotations/declarations and import/export syntax removed for isolate execution; this is not Node native execution, a real backend or financial-source validation.
+- Added equivalent integration regression in the existing native ai-v3-crypto-research.test.mjs suite. It must still run under the full supported runtime.
+
+Next release gate: existing dedicated mobile QA only; review exact candidate, dependency lock and permitted build capacity before executing a final preview build. Shared QA must be coordinated with unified release, not retargeted. No deployment in this checkpoint, new paid resources, changed flags, native APK/IPA, or production modifications. RELEASE HOLD.

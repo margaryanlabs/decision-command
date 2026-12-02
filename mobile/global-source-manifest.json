@@ -1,0 +1,65 @@
+{
+  "sources": [
+    {
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "path": "mobile/.global-source/src/domain/eye-official-macro.ts",
+      "sha": "48e6ad947565fa992534ec9d688dbd42748e0caf"
+    },
+    {
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "path": "mobile/.global-source/src/domain/eye-macro-calendar.ts",
+      "sha": "2f034586c6b9726dee0a416d338f3ab8f2983261"
+    },
+    {
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "path": "mobile/.global-source/src/domain/eye-macro-statistics.ts",
+      "sha": "8e676a565eccc5bd2ddf9a23ec31299f65d3ffa3"
+    },
+    {
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "path": "mobile/.global-source/src/components/charts/veto-eye-official-macro.tsx",
+      "sha": "f00cf17db2db25738029a86fab110f929d5c2860"
+    },
+    {
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "path": "mobile/.global-source/src/components/charts/veto-eye-official-macro.css",
+      "sha": "76a764ff81cc57d963438977065c8a51eb44f476"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.mjs",
+      "sha": "3dd7b10ae31774ced826c27729a82512c977d3be"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.d.mts",
+      "sha": "982d4ac0dd34e00e68ef8c72f1620bd840541cb5"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/tests/veto-copilot-eye-context.test.mjs",
+      "sha": "a69a39f5ca220a9e7dc96b9e71227f095c99cfbd"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/src/domain/veto-copilot-council-archive.mjs",
+      "sha": "390058e3ba440743bd432ccac8eccba64dfe9ae5"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/src/domain/veto-copilot-council-archive.d.mts",
+      "sha": "a6a8102b820108439a92443d6b3dd12b7c5e7a62"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/tests/veto-copilot-council-archive.test.mjs",
+      "sha": "a687f5489f6a86ff185a7e1bdf95aed8b18cdaf2"
+    },
+    {
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "path": "mobile/.global-source/src/domain/eye-council-summary.ts",
+      "sha": "e265bcc5cca71198c349de9d8a7eeb76bcd225bd"
+    }
+  ],
+  "boundary": "Official BLS mobile presentation gated by existing EYE admission. Retained EYE context and Council archive are source candidates only; no new transport or operator permission."
+}

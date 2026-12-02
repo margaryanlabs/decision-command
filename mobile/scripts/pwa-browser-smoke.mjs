@@ -17,6 +17,10 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
  const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
+ assert.equal(await page.locator('.product-markets').count(),0,'market workspace must not mount on cold AI startup');
+ assert.equal(await page.locator('.embedded-terminal').count(),0,'terminal must not mount on cold AI startup');
+ const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||/\\.js(?:\\?|$)/.test(e.name));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
+ console.log('MOBILE COLD START MEASURED (Chromium, no device SLA): '+JSON.stringify(coldStart));
  assert.equal(await page.locator('.app-settings').isVisible(),false);
  await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
  await page.keyboard.press('Escape');
@@ -44,6 +48,8 @@ try{
      if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
      if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+     assert.equal(await page.locator('.pane-slot:not([hidden])>.workspace').evaluate(e=>getComputedStyle(e).animationName),'none','reduced motion workspace');
+     if(i===3){assert.equal(await page.locator('.observer-pulse').evaluate(e=>getComputedStyle(e,'::after').animationName),'none');}
      assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
      checked++;
     }

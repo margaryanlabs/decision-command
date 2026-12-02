@@ -1,7 +1,9 @@
 import React,{useEffect,useId,useRef,useState} from "react";
 import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff} from "lucide-react";
 import {decodeReply,decodeConversationList,decodeConversation,answerParagraphs,marketRange,verifiedCandles,followupSuggestions} from "./shared/veto-ai-dialogue.ts";
+import {projectReceivedCryptoResearch} from "./shared/veto-crypto-research.ts";
 import {ResearchVisuals} from "./research-visuals.tsx";
+import {FinancialReceipt} from "./financial-receipt.jsx";
 import {VerifiedCandleChart} from "./verified-candle-chart.tsx";
 import {SignatureCore,VetoMark} from "./signature-core.jsx";
 import {evidenceRows,signatureState,dialogueFailure} from "./dialogue-presentation.mjs";
@@ -16,25 +18,26 @@ function Answer({turn,ru,onFollowup}){
  const evidenceRef=useRef(null),rows=evidenceRows(reply),range=marketRange(reply);
  const market=reply.evidence.find(e=>e.tool==="market")?.payload;
  const chart=market?.context?.instrument===turn.asset&&market?.context?.venue==="binance_us"&&market?.context?.market_type==="spot"&&market?.context?.timeframe==="1h"&&market?.context?.quote==="USDT"&&verifiedCandles(reply);
- function reveal(n){setExpanded(true);setFocus(n);requestAnimationFrame(()=>evidenceRef.current?.scrollIntoView({block:"nearest",behavior:"auto"}))}
+ function reveal(n){setExpanded(true);setFocus(n);requestAnimationFrame(()=>{const target=evidenceRef.current?.querySelector(`[data-evidence-number="${n}"]`);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest",behavior:"auto"})}})}
  return <div className="ai-answer signature-answer">
  <div className="answer-heading"><span className="answer-mark"><VetoMark/></span><div><strong>VETO AI</strong><small>{reply.mode==="LLM_ROUTED"?t("Model-assisted","С участием модели"):reply.mode==="RULE_BASED_FALLBACK"?t("Rule-based fallback","Резервный алгоритм"):t("Rule-based","Алгоритмический ответ")}</small></div></div>
  <div className="answer-paragraphs">{answerParagraphs(reply).map((paragraph,i)=><p className="answer-text" key={i}>{paragraph.map((part,k)=>part.source===null?<React.Fragment key={k}>{part.text}</React.Fragment>:<button key={k} type="button" className="evidence-citation" aria-label={t("Show evidence ","Показать доказательство ")+part.source} onClick={()=>reveal(part.source)}>{part.source}</button>)}</p>)}</div>
  {chart?<VerifiedCandleChart reply={reply} asset={turn.asset} ru={ru} archived={!!turn.archived}/>:range&&<div className="market-range"><small>{t("Observed 24h range","Наблюдаемый диапазон 24ч")} · {new Date(range.observedMs).toISOString()} {turn.archived||range.stale?t("Historical","Исторический"):""}</small><strong>{range.low} — {range.high}</strong><small>{t("Close","Закрытие")}: {range.close}</small></div>}
  <ResearchVisuals reply={reply} asset={turn.asset} ru={ru} archived={!!turn.archived}/>
+ {!turn.archived&&<FinancialReceipt reference={turn.financialReference} ru={ru}/>}
  {reply.research&&<div className="research-coverage"><strong>{t("Research coverage","Охват исследования")}</strong><small>{reply.research.observed}/4 {t("observed sections","раздела с наблюдениями")} · {reply.research.historical} {t("historical","исторических")} · {reply.research.unavailable} {t("unavailable","недоступных")}</small></div>}
  <button type="button" className="evidence-reveal" aria-expanded={expanded} aria-controls={id} onClick={()=>{setExpanded(v=>!v);setFocus(null)}}><ShieldCheck size={18}/><span>{t("Evidence","Доказательства")} · {rows.length}</span><ChevronDown size={17}/></button>
- <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list">{rows.map(e=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")} data-highlighted={focus!==null&&focus===e.number}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
+ <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list">{rows.map(e=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")} data-highlighted={focus!==null&&focus===e.number} data-evidence-number={e.number??undefined} tabIndex={-1}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
  {onFollowup&&<div className="ai-followups">{followupSuggestions(reply,ru?"ru":"en").map(q=><button type="button" className="eye-watch" key={q} onClick={()=>onFollowup(q,turn.asset)}>{q}</button>)}</div>}
  <small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
 }
-export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,seed,online=true}){
+export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,seed,onSeedApplied,online=true}){
  const t=(en,r)=>ru?r:en;
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- useEffect(()=>{if(!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false)},[seed,asset,busy]);
+ useEffect(()=>{if(!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false);onSeedApplied?.(seed.id)},[seed,asset,busy,onSeedApplied]);
  const state=signatureState({operation,completed,error,online});
  const errors={
   "signed-out":t("Your session expired. Sign in again.","Сессия истекла. Войдите снова."),
@@ -53,8 +56,10 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
  setPending({question:q,asset:symbol});
  if(id){setConversation(id);setArchiveUncertain(true)}
  const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false});
- const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);onSnapshot(symbol,reply,false);
- setTurns(old=>[...old.slice(-19),{id:crypto.randomUUID(),question:q,asset:symbol,reply}]);setQuestion("");
+ const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);
+ const financialReference=projectReceivedCryptoResearch(data,symbol,Date.now());
+ onSnapshot(symbol,reply,false,financialReference);
+ setTurns(old=>[...old.slice(-19),{id:crypto.randomUUID(),question:q,asset:symbol,reply,financialReference}]);setQuestion("");
  })}
  async function list(){await work("list",async()=>{const data=decodeConversationList(await post("dialogue_list",{}));if(!data)throw Error("invalid-receipt");setHistory(data);setConfirm(null)})}
  async function open(id){await work("read",async()=>{const data=decodeConversation(await post("dialogue_read",{conversation_id:id}),id);if(!data)throw Error("invalid-receipt");setTurns(data);setConversation(id);setConsent(true);setQuestion("");setHistory(null);setArchiveUncertain(false);if(data.length){onAsset(data.at(-1).asset);for(const turn of data)if(turn.reply)onSnapshot(turn.asset,turn.reply,true)}})}
