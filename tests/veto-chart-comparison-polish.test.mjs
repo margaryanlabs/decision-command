@@ -222,3 +222,13 @@ test("QRE-032/036: exact market identity, current SEC receipt, browser ledger pr
  assert.ok(eye.includes('pendingAnchor.current=null;setWorkspace("overview")'));
  assert.ok(eye.includes("if(pendingAnchor.current!==id)return"));
 });
+
+test("QRE-036/037/041: explicit news selection, notification write lock and shared appearance",()=>{
+ const news=read("src/components/charts/veto-eye-lite-context.tsx"),inbox=read("src/components/charts/veto-account-notification-inbox.tsx"),ai=read("src/components/ai/veto-ai-dialogue.tsx");
+ assert.ok(news.includes("const selected=selectedNewsId?"));
+ assert.ok(news.includes('onNewsSelect("")'));
+ assert.ok(inbox.includes("writeLock.current || writing || (unread === value"));
+ assert.ok(inbox.includes("if(!writeLock.current)setRevision"));
+ assert.ok(ai.includes("setVetoAppearancePreference(theme==="));
+ assert.ok(ai.includes('window.addEventListener("veto:appearance-change",onAppearance)'));
+});
