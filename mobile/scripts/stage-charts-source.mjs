@@ -260,3 +260,75 @@ const adaptiveCanvasEdits=[
 for(const [from,to] of adaptiveCanvasEdits){if(adaptiveCanvas.split(from).length!==2)throw Error('MOBILE_ADAPTIVE_CANVAS_DRIFT: '+from);adaptiveCanvas=adaptiveCanvas.replace(from,to);}
 writeFileSync(recoveryCanvasPath,adaptiveCanvas);
 console.log('MOBILE_ADAPTIVE_LAYOUT: original terminal pane-aware guards applied');
+
+// P05: keep expensive LIVE and replay work scoped to visible, focused chart surfaces.
+let activityScopedExperience=readFileSync(path,'utf8');
+const activityScopeEdits=[
+  [
+    "    setClock(Date.now());\n    const timer = window.setInterval(() => setClock(Date.now()), 15_000);\n    return () => window.clearInterval(timer);\n    // Initial hydration only; the provider retains the chosen locale afterward.\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);",
+    "    // Initial hydration only; the provider retains the chosen locale afterward.\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);\n  useEffect(()=>{\n    if(mobileEmbedded&&!mobileActive)return;\n    setClock(Date.now());\n    const timer=window.setInterval(()=>setClock(Date.now()),15000);\n    return()=>window.clearInterval(timer);\n  },[mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    if (!playing || !replaying) return;\n    const timer = window.setInterval(",
+    "    if (!playing || !replaying || (mobileEmbedded&&!mobileActive)) return;\n    const timer = window.setInterval("
+  ],
+  [
+    "  }, [playing, replaying, replaySpeed]);",
+    "  }, [playing, replaying, replaySpeed,mobileEmbedded,mobileActive]);\n  useEffect(()=>{if(mobileEmbedded&&!mobileActive)setPlaying(false)},[mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    const onShortcut = (event: globalThis.KeyboardEvent) => {\n      if(extendedResearch)return;",
+    "    const onShortcut = (event: globalThis.KeyboardEvent) => {\n      if(extendedResearch||(mobileEmbedded&&(!mobileActive||!workspaceRef.current?.contains(event.target as Node))))return;"
+  ],
+  [
+    "  }, [extendedResearch]);\n  useEffect(() => {\n    if (!lensOpen) return;",
+    "  }, [extendedResearch,mobileEmbedded,mobileActive]);\n  useEffect(() => {\n    if (!lensOpen||(mobileEmbedded&&!mobileActive)) return;"
+  ],
+  [
+    "    const onEscape = (event: KeyboardEvent) => {\n      if (event.key !== \"Escape\"",
+    "    const onEscape = (event: KeyboardEvent) => {\n      if(mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node))return;\n      if (event.key !== \"Escape\""
+  ],
+  [
+    "  },[lensOpen]);\n  const closePanel",
+    "  },[lensOpen,mobileEmbedded,mobileActive]);\n  const closePanel"
+  ],
+  [
+    "    const escape = (event: KeyboardEvent) => {\n      if (event.key !== \"Escape\"",
+    "    const escape = (event: KeyboardEvent) => {\n      if(mobileEmbedded&&(!mobileActive||!workspaceRef.current?.contains(event.target as Node)))return;\n      if (event.key !== \"Escape\""
+  ],
+  [
+    "railExpanded,railHidden,extendedResearch,closePanel]);",
+    "railExpanded,railHidden,extendedResearch,closePanel,mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    if(extendedResearch)return;\n    window.addEventListener(\"keydown\", handler);",
+    "    if(extendedResearch||(mobileEmbedded&&!mobileActive))return;\n    window.addEventListener(\"keydown\", handler);"
+  ],
+  [
+    "  }, [changeDrawingHistory, replaying, storageError, storageReady,extendedResearch]);",
+    "  }, [changeDrawingHistory, replaying, storageError, storageReady,extendedResearch,mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "        replaying ||\n        storageError ||",
+    "        (mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node)) ||\n        replaying ||\n        storageError ||"
+  ],
+  [
+    "    if(!designRecovery||designSection===\"chart\")return;",
+    "    if(!designRecovery||designSection===\"chart\"||(mobileEmbedded&&!mobileActive))return;"
+  ],
+  [
+    "    const handler=(event:KeyboardEvent)=>{\n      if(event.key===\"Escape\"",
+    "    const handler=(event:KeyboardEvent)=>{\n      if(mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node))return;\n      if(event.key===\"Escape\""
+  ],
+  [
+    "chartMoreOpen,chartModeOpen,timeframeOpen]);\n  const openTab",
+    "chartMoreOpen,chartModeOpen,timeframeOpen,mobileEmbedded,mobileActive]);\n  const openTab"
+  ],
+  [
+    "            {!focus && !binanceSelected && <VetoLiveMarketStrip",
+    "            {!focus && !binanceSelected && (!mobileEmbedded||(mobileActive&&designSection===\"live\")) && <VetoLiveMarketStrip"
+  ]
+];
+for(const [from,to] of activityScopeEdits){if(activityScopedExperience.split(from).length!==2)throw Error('MOBILE_ACTIVITY_SCOPE_DRIFT: '+from.slice(0,100));activityScopedExperience=activityScopedExperience.replace(from,to);}
+writeFileSync(path,activityScopedExperience);
+console.log('MOBILE_ACTIVITY_SCOPE: '+activityScopeEdits.length+' source anchors');
