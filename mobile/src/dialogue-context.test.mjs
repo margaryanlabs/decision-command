@@ -15,3 +15,5 @@ test('registered noncrypto tickers cannot be sent under a selected crypto instru
 import "./financial-plan.test.mjs";
 
 import "./financial-answer-readout.test.mjs";
+
+import "./financial-composition-readout.test.mjs";
