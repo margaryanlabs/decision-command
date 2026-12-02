@@ -187,3 +187,9 @@
 .vai .vai-financial-reference>small{display:block;line-height:1.5}
 .vai .vai-header button,.vai .vai-context select,.vai .vai-history-tools button{min-height:44px}
 @media(max-width:430px){.vai .vai-financial-reference dl{grid-template-columns:minmax(0,1fr);gap:6px}.vai .vai-financial-reference summary span{margin-inline-start:0;display:block}.vai .vai-input textarea{font-size:16px}.vai .vai-context select{font-size:16px}}
+
+/* QRE-023/024/025/027: clear composer boundaries and honest request animation. */
+.vai .vai-composer-count{text-align:end;font-variant-numeric:tabular-nums;margin-top:3px}
+.vai .vai-evidence code[id]{scroll-margin-top:24px;scroll-margin-bottom:180px}
+.vai .vai-evidence code[id]:target{outline:2px solid var(--vai-accent);outline-offset:3px;border-radius:3px}
+@media(max-width:420px){.vai .vai-input textarea{font-size:16px;min-height:54px}.vai .vai-input>button{min-width:44px;min-height:44px}}
