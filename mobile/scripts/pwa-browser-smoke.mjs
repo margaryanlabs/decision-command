@@ -168,9 +168,15 @@ try{
   }
  }
  // Native comparison structural gate: original workspace, not duplicated terminal or iframe.
+ // The optional Point & Ask test can leave a latent second workspace on narrow screens.
+ // Explicitly restore one workspace before comparing widths; never confuse split with grid.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
  await nav.getByRole('button').nth(2).click();
+ await page.locator('.app>header button').nth(2).click();
+ await page.locator('.dual select').selectOption('');
+ await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
  const multi=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
  const counts=multi.getByRole('group',{name:'Chart count',exact:true});
  await counts.waitFor({timeout:25000});
@@ -192,12 +198,14 @@ try{
  await multi.locator('[data-vcd-workspace-grid="2"]').waitFor();
  assert.equal(await multi.locator('[data-vcd-workspace-grid="2"] [data-vcd-pane-index]').count(),2);
  await counts.getByRole('button',{name:'1',exact:true}).click();
+ await multi.locator('[data-vcd-workspace-grid="2"]').waitFor({state:'detached'});
  await grid.waitFor({state:'detached'});
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
  await nav.getByRole('button').nth(3).click();
  const activity=page.locator('.pane-slot:not([hidden]) .activity-product');
  await activity.getByLabel('Activity type',{exact:true}).selectOption('observer');
