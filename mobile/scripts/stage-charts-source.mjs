@@ -27,7 +27,7 @@ for(const entry of copilot.files){
 const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
 let code=readFileSync(path,'utf8');
 function replace(from,to){if(code.split(from).length!==2)throw Error('CHART_ADAPTER_SOURCE_DRIFT_OR_AMBIGUITY: '+from.slice(0,100));code=code.replace(from,to)}
-replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null,mobileTheme,mobileContext,mobileWatchEvents,mobileActive=true,mobileOwnerEpoch=0,mobileOnMemory}:{mobileEmbedded?:boolean;mobileMarket?:string|null;mobileTheme?:"dark"|"light";mobileContext?:(value:unknown)=>void;mobileWatchEvents?:(value:ScenarioWatch[])=>void;mobileActive?:boolean;mobileOwnerEpoch?:number;mobileOnMemory?:()=>void}={}) {');
+replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null,mobileTheme,mobileContext,mobileWatchEvents,mobileObserverEvents,mobileActive=true,mobileOwnerEpoch=0,mobileOnMemory}:{mobileEmbedded?:boolean;mobileMarket?:string|null;mobileTheme?:"dark"|"light";mobileContext?:(value:unknown)=>void;mobileWatchEvents?:(value:ScenarioWatch[])=>void;mobileObserverEvents?:(value:readonly unknown[])=>void;mobileActive?:boolean;mobileOwnerEpoch?:number;mobileOnMemory?:()=>void}={}) {');
 replace('const professionalPreview = productionProfessional || reviewOptions.professional;','const professionalPreview = mobileEmbedded || productionProfessional || reviewOptions.professional;');
 replace('const designRecovery = professionalPreview && (productionProfessional || designQuery.get("design") !== "legacy");','const designRecovery = professionalPreview && (mobileEmbedded || productionProfessional || designQuery.get("design") !== "legacy");');
 replace('const binanceDataApproved = true;','const binanceDataApproved = !mobileEmbedded;');
@@ -56,7 +56,7 @@ replace('symbol, interval, !extendedResearch && !replay && selectedIdentityReady
 replace('import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";','import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";\nimport {projectCopilotContext} from "@/domain/veto-copilot-chart-context.mjs";\nimport {VetoCopilotObserver} from "./veto-copilot-observer";\nimport {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";');
 replace('  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;','  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  const mobileProjection=mobileEmbedded&&mobileActive&&designActive&&(workspace.size===1||!!replay||focus||activeWorkspacePane===0)?projectCopilotContext(context,selectedVerifiedMarket,candleSource,selected?{kind:"OBJECT",id:selected.id}:null,activeChartSliceKey):null;\n  const mobileDecisionVisible=mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions"&&designSize!=="peek":designDesktop==="decisions");');
 replace('const positionPlanner=(<VetoChartPositionPlan key=','const positionPlanner=(<VetoChartPositionPlan mobileGuardian={mobileEmbedded} key=');
-replace('              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }','              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="watch"&&mobileProjection&&<VetoCopilotObserver context={context} projection={mobileProjection} ru={ru}/>}\n              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }');
+replace('              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }','              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="watch"&&mobileProjection&&<VetoCopilotObserver key={mobileOwnerEpoch} context={context} projection={mobileProjection} ru={ru} onEvents={mobileObserverEvents}/>}\n              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }');
 replace('import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";','import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";\nimport {VetoCopilotScenarioComparison} from "./veto-copilot-scenario-comparison";\nimport {VetoCopilotResearchSession} from "./veto-copilot-research-session";\nimport {VetoCopilotHistorical} from "./veto-copilot-historical";');
 replace('              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}','              {mobileDecisionVisible&&decisionChapter==="scenarios"&&mobileProjection&&<VetoCopilotScenarioComparison context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&<VetoCopilotResearchSession key={mobileOwnerEpoch} context={context} projection={mobileProjection} ru={ru} onMemory={()=>mobileOnMemory?.()}/>}\n              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&replaying&&<VetoCopilotHistorical context={context} projection={mobileProjection} ru={ru}/> }');
 // Strategy Intelligence receives the actual report and canonical Proof Desk result.
@@ -422,3 +422,23 @@ const multiComparisonEdits=[
 for(const [from,to] of multiComparisonEdits){if(multiComparison.split(from).length!==2)throw Error('MOBILE_MULTICHART_COMPARISON_DRIFT: '+from.slice(0,120));multiComparison=multiComparison.replace(from,to);}
 writeFileSync(multiComparisonPath,multiComparison);
 console.log('MOBILE_MULTICHART: original comparison renderer + active pane context');
+
+// P07: publish only new events from the original foreground Observer session.
+const mobileObserverPath=join(dir,'src/components/charts/veto-copilot-observer.tsx');
+let mobileObserverCode=readFileSync(mobileObserverPath,'utf8');
+const mobileObserverEdits=[
+  [
+    "{context,projection,ru}:{context:ChartContext;projection:CopilotProjection;ru:boolean}",
+    "{context,projection,ru,onEvents}:{context:ChartContext;projection:CopilotProjection;ru:boolean;onEvents?:(events:readonly ObserverEvent[])=>void}"
+  ],
+  [
+    "  if(next.state!==prior.state||next.count!==prior.count||next.anchor?.close!==prior.anchor?.close)setView(next);",
+    "  if(next.count>prior.count&&next.events.length)onEvents?.(next.events.slice(-Math.min(next.count-prior.count,next.events.length)));\n  if(next.state!==prior.state||next.count!==prior.count||next.anchor?.close!==prior.anchor?.close)setView(next);"
+  ],
+  [
+    " },[session,observation,context,projection,scope]);",
+    " },[session,observation,context,projection,scope,onEvents]);"
+  ]
+];
+for(const [from,to] of mobileObserverEdits){if(mobileObserverCode.split(from).length!==2)throw Error('MOBILE_OBSERVER_DRIFT: '+from.slice(0,100));mobileObserverCode=mobileObserverCode.replace(from,to);}
+writeFileSync(mobileObserverPath,mobileObserverCode);
