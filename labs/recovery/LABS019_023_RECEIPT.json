@@ -1,0 +1,19 @@
+{
+  "observedDate": "2026-12-01",
+  "checks": {
+    "failureCount": true,
+    "portfolio": true,
+    "pairs": true,
+    "modelRuns": true,
+    "benchmark": true,
+    "rights": true,
+    "rejects": true,
+    "render": true,
+    "escape": true
+  },
+  "scope": "JS isolate projection and validation, historical receipts only; native and hosted tests not run",
+  "native": "NOT_RUN",
+  "legalReview": "PENDING",
+  "storage": "NOT_CONFIGURED",
+  "preview": "HOLD"
+}

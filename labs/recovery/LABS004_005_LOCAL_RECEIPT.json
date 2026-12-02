@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "implementationRevision": "a541943c4bb7c07f037a528840a340be2abbe26a",
+  "runtime": "Node v22.16.0",
+  "sourceBlobs": {
+    "labs/auth.mjs": "fe2e3dd9802545721dbed2074e63c1f19b1de873",
+    "labs/server.mjs": "50f32d702fcc98098d7b14cc9890cc9af9c537",
+    "labs/tests/auth.test.mjs": "a3c6cc72ab678cfc97bf2bb4445461cb05eaa52b"
+  },
+  "sourceMatch": "Local reconstructed files matched all three GitHub blob SHA values exactly",
+  "syntax": {
+    "auth": "PASS",
+    "server": "PASS"
+  },
+  "nativeSuite": {
+    "command": "node --test tests/auth.test.mjs",
+    "passed": 8,
+    "failed": 0,
+    "scope": "Synthetic provider/session fixtures and real loopback HTTP server; no actual Auth provider calls"
+  },
+  "fullCheckout": "BLOCKED_DNS_GITHUB",
+  "browserLogin": "NOT_IMPLEMENTED",
+  "authoritativeSessionAdapter": "NOT_IMPLEMENTED",
+  "hostedAcceptance": "NOT_RUN",
+  "databaseRLS": "NOT_RUN",
+  "publicBundle": "NOT_RUN",
+  "deployment": "HOLD",
+  "limitations": [
+    "No full repository checkout; tests executed from byte-identical reconstructed files.",
+    "Supabase origin, MFA enrollment, active-session authority and real founder identity not configured or verified.",
+    "No durable audit, external ingress, RLS, backup or browser visual acceptance; no deployment.",
+    "Provider response byte cap is checked after buffering; streaming bound required before hosted acceptance."
+  ]
+}

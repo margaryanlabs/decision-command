@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "71ec400900eeb21476101c70ea3f665800ab052b",
+  "scope": "Synthetic offline plan checks with fixture protocol gate; canonical science import integration tests authored but not run. No autonomous hypothesis generation, execution, provider calls, scheduling or persistence.",
+  "checks": 17,
+  "passed": 17,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

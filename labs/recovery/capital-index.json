@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "scope": "Read-only recovered historical evidence; no newly executed experiments, trained models, legal title or independent validation",
+  "ip": [
+    {
+      "id": "advanced-registry",
+      "name": "Advanced Intelligence technology registry",
+      "source": {
+        "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+        "path": "research/advanced-intelligence/technology-registry.json",
+        "blobSha": "c6f1082462a529e87ef7d15d6cd0fd0aabcefea7"
+      },
+      "ownership": "UNVERIFIED",
+      "license": "PENDING",
+      "valuation": null,
+      "patentStatus": "NOT_VERIFIED",
+      "commercialReady": false
+    },
+    {
+      "id": "helix-admission",
+      "name": "HELIX offline admission mechanism",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "research/helix/q019e/admission.mjs",
+        "blobSha": "733534814d1f7f5862dc85acdcb3c9f9c1b1ee43"
+      },
+      "ownership": "UNVERIFIED",
+      "license": "PENDING",
+      "valuation": null,
+      "patentStatus": "NOT_VERIFIED",
+      "commercialReady": false
+    },
+    {
+      "id": "frontier-literature",
+      "name": "Frontier literature discovery",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/literature.py",
+        "blobSha": "675a7f97a0d1cc277be143301ed116c0b4f1a1e0"
+      },
+      "ownership": "UNVERIFIED",
+      "license": "PENDING",
+      "valuation": null,
+      "patentStatus": "NOT_VERIFIED",
+      "commercialReady": false
+    }
+  ],
+  "models": [
+    {
+      "id": "multimodel-runtime-entry",
+      "name": "Multimodel runtime entry",
+      "source": {
+        "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+        "path": "services/veto_intelligence/veto_intelligence/multimodel_registry_entry.py",
+        "blobSha": "59ff0c44cad6f60bee262b500279e560794f109e"
+      },
+      "kind": "ORCHESTRATION_CODE",
+      "weights": null,
+      "trainingRun": null,
+      "modelScore": null
+    },
+    {
+      "id": "financial-benchmark",
+      "name": "Financial benchmark",
+      "source": {
+        "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+        "path": "research/advanced-intelligence/benchmark/validation-receipt.json",
+        "blobSha": "3e0acc0ce3d5a116716c5c5dfa22de1f15b2838f"
+      },
+      "kind": "EVALUATION_INFRASTRUCTURE",
+      "weights": null,
+      "trainingRun": null,
+      "modelScore": null
+    }
+  ],
+  "library": [
+    {
+      "id": "frontier-scientific-memory",
+      "title": "Financial Frontier Scientific Memory v0.7",
+      "kind": "INTERNAL_METHOD_DOCUMENT",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "docs/research/FINANCIAL_FRONTIER_SCIENTIFIC_MEMORY_V07.md",
+        "blobSha": "290ea5a68ac0781568fee9943bd1d86866e778ed"
+      }
+    },
+    {
+      "id": "frontier-replay",
+      "title": "Financial Frontier Verification v1.0",
+      "kind": "INTERNAL_VERIFICATION_REPORT",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "docs/research/FINANCIAL_FRONTIER_VERIFICATION_V10.md",
+        "blobSha": "c9e6d0e2808066134ef44d6cde85c5d62ca5d2f4"
+      }
+    }
+  ],
+  "experiments": [
+    {
+      "id": "q017a-autopsy",
+      "name": "HELIX historical failure autopsy",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "outcome": "11 HISTORICAL REJECTIONS",
+      "independentValidation": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "id": "q019a-breakout",
+      "name": "HELIX breakout screening",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q019A_BREAKOUT_RESULTS_20261129.json",
+        "blobSha": "9c65fa4217138d8a57bc14e6218e73124fee9d75"
+      },
+      "outcome": "WAIT",
+      "uniqueEpisodes": 9,
+      "screeningPassed": false,
+      "independentValidation": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "id": "financial-benchmark-check",
+      "name": "Benchmark label validation",
+      "source": {
+        "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+        "path": "research/advanced-intelligence/benchmark/validation-receipt.json",
+        "blobSha": "3e0acc0ce3d5a116716c5c5dfa22de1f15b2838f"
+      },
+      "outcome": "HISTORICAL LABEL VALIDATION",
+      "testsPassed": 6,
+      "numericLabelsRecomputed": 21,
+      "modelRuns": 0,
+      "competitorScores": null,
+      "independentValidation": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    }
+  ],
+  "failures": [
+    {
+      "id": "q017a-portfolio-1",
+      "name": "crossMomentum",
+      "status": "REJECTED",
+      "reason": "Positive average price PnL but execution stress erases it; gross negative in 3 windows; high turnover.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 0,
+      "sourceSection": "portfolio",
+      "uncertainty": "window sign variation and active decision count only; no independent intervals"
+    },
+    {
+      "id": "q017a-portfolio-2",
+      "name": "relativeReversal",
+      "status": "REJECTED",
+      "reason": "Negative average gross and pre-cost result; costs deepen loss, risk drawdown above 6%.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 1,
+      "sourceSection": "portfolio",
+      "uncertainty": "window sign variation and active decision count only; no independent intervals"
+    },
+    {
+      "id": "q017a-portfolio-3",
+      "name": "fundingDispersion",
+      "status": "REJECTED",
+      "reason": "Only 15 active decision days across nine windows; sparse and regime-dependent, not 15 independent trades; no reliable edge.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 2,
+      "sourceSection": "portfolio",
+      "uncertainty": "window sign variation and active decision count only; no independent intervals"
+    },
+    {
+      "id": "q017a-portfolio-4",
+      "name": "compression",
+      "status": "REJECTED",
+      "reason": "Positive average gross, stress costs erase it; only 3/9 stress-positive windows; prior quality filter rejected.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 3,
+      "sourceSection": "portfolio",
+      "uncertainty": "window sign variation and active decision count only; no independent intervals"
+    },
+    {
+      "id": "q017a-portfolio-5",
+      "name": "adaptiveTrend",
+      "status": "REJECTED",
+      "reason": "Positive average gross concentrated in a few windows, high turnover and funding drag; base negative and drawdown exceeds 6%.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 4,
+      "sourceSection": "portfolio",
+      "uncertainty": "window sign variation and active decision count only; no independent intervals"
+    },
+    {
+      "id": "q017a-pairs-1",
+      "name": "BTCUSDT/ETHUSDT",
+      "status": "REJECTED",
+      "reason": "Nonpositive pooled pre-cost alpha, no cost reduction can rescue the observed average.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 0,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    },
+    {
+      "id": "q017a-pairs-2",
+      "name": "BTCUSDT/ETHUSDT",
+      "status": "REJECTED",
+      "reason": "Positive pooled pre-cost mean but unstable across windows and below modeled execution cost; no stress-positive window.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 1,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    },
+    {
+      "id": "q017a-pairs-3",
+      "name": "BTCUSDT/SOLUSDT",
+      "status": "REJECTED",
+      "reason": "Nonpositive pooled pre-cost alpha, no cost reduction can rescue the observed average.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 2,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    },
+    {
+      "id": "q017a-pairs-4",
+      "name": "BTCUSDT/SOLUSDT",
+      "status": "REJECTED",
+      "reason": "Positive pooled pre-cost mean but unstable across windows and below modeled execution cost; no stress-positive window.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 3,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    },
+    {
+      "id": "q017a-pairs-5",
+      "name": "ETHUSDT/SOLUSDT",
+      "status": "REJECTED",
+      "reason": "Tiny positive pre-cost mean driven by funding; stress and base negative.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 4,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    },
+    {
+      "id": "q017a-pairs-6",
+      "name": "ETHUSDT/SOLUSDT",
+      "status": "REJECTED",
+      "reason": "Nonpositive pooled pre-cost alpha, no cost reduction can rescue the observed average.",
+      "source": {
+        "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+        "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+        "blobSha": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+      },
+      "sourceIndex": 5,
+      "sourceSection": "pairs",
+      "uncertainty": "63–70 opportunities per pair; direction variants reuse identical opportunities; no independent confidence interval"
+    }
+  ],
+  "writeAuthority": false,
+  "verifiedDiscoveries": 0
+}

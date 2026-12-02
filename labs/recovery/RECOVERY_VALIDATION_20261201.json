@@ -1,0 +1,20 @@
+{
+  "asOf": "2026-12-01",
+  "sourceRevision": "0f59cbd95b90da1fd648f56b5960ece7e7148158",
+  "scope": "Read-back structural assertions on committed JSON and pinned upstream registry; not native/runtime tests",
+  "checks": {
+    "nineUniquePrograms": true,
+    "programDependenciesResolve": true,
+    "researchOnlyFailClosed": true,
+    "historicalEvidencePinned": true,
+    "dependencyNodesPinned": true,
+    "dependencyEdgesResolve": true,
+    "labsBoundaryClosed": true
+  },
+  "passed": 7,
+  "failed": 0,
+  "fullCheckout": "NOT_RUN",
+  "runtime": "NOT_RUN",
+  "securityAcceptance": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

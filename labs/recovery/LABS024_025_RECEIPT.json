@@ -1,0 +1,17 @@
+{
+  "observedDate": "2026-12-01",
+  "checks": {
+    "cases": true,
+    "categories": true,
+    "unique": true,
+    "numeric": true,
+    "missing": true,
+    "completeStillHold": true,
+    "noPromotion": true,
+    "render": true
+  },
+  "scope": "Source TSV parsing and pure JS projection checks; not a new model evaluation or native test run",
+  "native": "NOT_RUN",
+  "experimentExecution": "DISABLED",
+  "preview": "HOLD"
+}

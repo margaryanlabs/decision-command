@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "7c445b8fd23d0c6fb688220812cda5baeb183f8d",
+  "scope": "Synthetic structural checks only; no proof of source authenticity or claim truth; source groups declared, not independently verified",
+  "checks": 14,
+  "passed": 14,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

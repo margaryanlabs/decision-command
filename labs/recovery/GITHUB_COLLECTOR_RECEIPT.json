@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "exactSha": true,
+    "missingCI": true,
+    "rejectMismatchedPR": true,
+    "branch": true
+  },
+  "scope": "Pure normalization assertions executed in JS tool isolate. Collector live API calls not run; existing connector observations used in mission snapshot.",
+  "native": "NOT_RUN",
+  "tokenConfigured": false,
+  "hosted": "NOT_RUN",
+  "writeAuthority": false
+}

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {project} from "../registry.mjs";
+import {genomeProject,reviewGenomeCandidate,renderGenome} from "../genome.mjs";
+const pre={"decision_id":"synthetic-1","decision_version":1,"instrument_id":"TEST","direction":"LONG","decision":"WAIT","confidence":50,"horizon":"1h","model_version":"fixture","calculation_version":"fixture","schema_version":"fixture","feature_snapshot_reference":"fixture","created_at":"2026-12-01T00:00:00Z","expires_at":"2026-12-01T01:00:00Z","privacy_scope":"synthetic"};
+const post={"trace_id":"synthetic-trace","decision_id":"synthetic-1","updated_at":"2026-12-01T01:01:00Z","market_outcome_id":"synthetic-outcome","forward_return_bps":0,"net_edge_bps":-1};
+const read=p=>JSON.parse(readFileSync(new URL("../recovery/"+p,import.meta.url),"utf8"));
+test("canonical registry and HOLD projection",()=>{const m=genomeProject(project(read("technology-snapshot.json"),read("frontier-recovery-index.json")));assert.equal(m.dependencies.length,5);assert.equal(m.recordsObserved,null);assert.equal(m.executionAuthority,false);assert.match(renderGenome(m,true),/Канонические зависимости/);assert.throws(()=>genomeProject({technologies:[]}))});
+test("candidate shape never grants execution",()=>{for(const outcome of [null,post]){const r=reviewGenomeCandidate(pre,outcome);assert.equal(r.shapeAccepted,true);assert.equal(r.state,"HOLD");assert.equal(r.executionAuthority,false);assert.equal(r.promotionAuthority,false);assert.equal(r.provesProfitability,false)}});
+test("reject future leakage, invalid calendar, nonfinite and wrong lineage",()=>{for(const [a,b] of [[{...pre,net_edge_bps:1},null],[{...pre,confidence:101},null],[{...pre,created_at:"2026-11-31T00:00:00Z"},null],[pre,{...post,decision_id:"other"}],[pre,{...post,updated_at:pre.created_at}],[pre,{...post,net_edge_bps:Infinity}]])assert.equal(reviewGenomeCandidate(a,b).shapeAccepted,false)});

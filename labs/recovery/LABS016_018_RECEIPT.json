@@ -1,0 +1,20 @@
+{
+  "observedDate": "2026-12-01",
+  "sourceRevision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+  "checks": {
+    "datasets": true,
+    "bars": true,
+    "rights": true,
+    "knowledge": true,
+    "allDenied": true,
+    "metadataOnly": true,
+    "unknownDenied": true,
+    "rejects": true,
+    "render": true
+  },
+  "scope": "Pure projection and authorization policy executed in JS isolate; raw data bytes not read; native tests and hosted verification not run",
+  "native": "NOT_RUN",
+  "storage": "NOT_CONFIGURED",
+  "rights": "PENDING",
+  "preview": "HOLD"
+}

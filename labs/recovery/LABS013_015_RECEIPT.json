@@ -1,0 +1,22 @@
+{
+  "sourceRevision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+  "observedDate": "2026-12-01",
+  "checks": {
+    "tasks": true,
+    "gates": true,
+    "hold": true,
+    "rejects": true,
+    "evidence": true,
+    "auditAcknowledged": true,
+    "auditNoAck": true,
+    "auditUnavailable": true,
+    "noSink": true,
+    "secretFieldRejected": true,
+    "routeRedaction": true,
+    "render": true
+  },
+  "scope": "Pure functions and injected audit acknowledgment executed in JS tool isolate; native and hosted tests not run",
+  "native": "NOT_RUN",
+  "durableAudit": "NOT_CONFIGURED",
+  "preview": "HOLD"
+}

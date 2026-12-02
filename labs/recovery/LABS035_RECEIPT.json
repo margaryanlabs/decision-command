@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "7dcb059d5372606f77bad0b367f267b9bd8212a2",
+  "scope": "Synthetic structured council review validation and registry projection; no actual agent invocation, source authentication, model independence, calibration or native suite. Declared model families are not independent evidence.",
+  "checks": 20,
+  "passed": 20,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

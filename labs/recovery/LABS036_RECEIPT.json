@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "9cbea1d7bb9972d05f201afedf4443d32ed63a10",
+  "scope": "Synthetic paired scenario review and cost arithmetic; no actual simulation, forecast, causal identification, source authentication or native suite. USD integer cents; means may be fractional cents.",
+  "checks": 18,
+  "passed": 18,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

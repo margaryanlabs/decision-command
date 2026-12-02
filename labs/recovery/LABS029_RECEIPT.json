@@ -1,0 +1,23 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "7f327c085cd369c611be70e07529865cb2cdd6bf",
+  "scope": "Synthetic shape checks and registry projection in connector JS evaluator; not native checkout or real financial data",
+  "checks": {
+    "pre": true,
+    "post": true,
+    "wrongId": true,
+    "leak": true,
+    "early": true,
+    "nonfinite": true,
+    "invalidConfidence": true,
+    "invalidCalendar": true,
+    "hold": true,
+    "dependencies": true,
+    "render": true,
+    "missing": true
+  },
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}
