@@ -213,6 +213,12 @@ try{
  await nav.getByRole('button').nth(1).click();
  await page.getByRole('button',{name:/Global registry/}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await page.getByRole('textbox',{name:'Search instruments'}).fill('SPY');
+ await page.locator('.global-instrument').filter({hasText:'SPY'}).first().click();
+ await page.getByRole('heading',{name:'Instrument profile',exact:true}).waitFor();
+ assert.equal(await page.locator('.research-room .veto-invest-filings__valuation').count(),0,'ETF must not receive company DCF');
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
  await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
  await page.getByRole('heading',{name:'Valuation lab',exact:true}).waitFor();
@@ -229,6 +235,17 @@ try{
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await nav.getByRole('button').nth(4).click();
+ await page.locator('.personal-overview').getByRole('button',{name:/Membership/}).click();
+ const membership=page.locator('#mobile-membership-detail[open] .membership-hero');
+ await membership.waitFor();
+ assert.notEqual(await membership.getAttribute('data-membership-state'),'verified','guest must not inherit verified membership');
+ assert.equal(await membership.locator('.membership-tier').innerText(),'—');
+ assert.equal(await page.locator('.membership-policy-tier').count(),4);
+ for(const width of [320,390,720,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'membership viewport '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.locator('.personal-workspace').getByRole('button',{name:/Portfolio/}).click();
  await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
  await page.locator('.veto-portfolio-what-if__add select').selectOption('AAPL');
