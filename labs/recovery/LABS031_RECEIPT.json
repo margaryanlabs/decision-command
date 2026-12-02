@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "dfff6b382d3dfe08dc1df19986be75f7f12391b1",
+  "scope": "Synthetic descriptive cohort screening only; no statistical inference or actual market cohort; funding signed, stress multiplier applied to fees and slippage only",
+  "checks": 19,
+  "passed": 19,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

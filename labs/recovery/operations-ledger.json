@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-030; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-031; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -570,6 +570,28 @@
         "LABS-006"
       ],
       "blocker": "Source authenticity, independent provenance, canonical challenge adapter, content verification and replay pending",
+      "evidence": [
+        {
+          "revision": "dfff6b382d3dfe08dc1df19986be75f7f12391b1",
+          "path": "labs/recovery/LABS030_RECEIPT.json",
+          "blobSha": "c0b5d14c165f2795512bc23454809d95cdbfac10"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-031",
+      "title": "Financial Edge Discovery",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-025",
+        "LABS-027",
+        "LABS-029",
+        "LABS-030"
+      ],
+      "blocker": "Canonical strategy adapter, authenticated preregistration, real matched cohorts, inference and independent replay pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
