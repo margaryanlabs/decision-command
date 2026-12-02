@@ -54,7 +54,7 @@ replace('requestedSavedMarket,professionalPreview,candleVenue,extendedResearch])
 replace('useChartMidQuote(symbol, !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)','useChartMidQuote(symbol, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)');
 replace('symbol, interval, !extendedResearch && !replay && selectedIdentityReady,','symbol, interval, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady,');
 replace('import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";','import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";\nimport {projectCopilotContext} from "@/domain/veto-copilot-chart-context.mjs";\nimport {VetoCopilotObserver} from "./veto-copilot-observer";\nimport {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";');
-replace('  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;','  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  const mobileProjection=mobileEmbedded&&mobileActive&&designActive?projectCopilotContext(context,selectedVerifiedMarket,candleSource,selected?{kind:"OBJECT",id:selected.id}:null,activeChartSliceKey):null;\n  const mobileDecisionVisible=mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions"&&designSize!=="peek":designDesktop==="decisions");');
+replace('  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;','  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  const mobileProjection=mobileEmbedded&&mobileActive&&designActive&&(workspace.size===1||!!replay||focus||activeWorkspacePane===0)?projectCopilotContext(context,selectedVerifiedMarket,candleSource,selected?{kind:"OBJECT",id:selected.id}:null,activeChartSliceKey):null;\n  const mobileDecisionVisible=mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions"&&designSize!=="peek":designDesktop==="decisions");');
 replace('const positionPlanner=(<VetoChartPositionPlan key=','const positionPlanner=(<VetoChartPositionPlan mobileGuardian={mobileEmbedded} key=');
 replace('              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }','              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="watch"&&mobileProjection&&<VetoCopilotObserver context={context} projection={mobileProjection} ru={ru}/>}\n              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }');
 replace('import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";','import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";\nimport {VetoCopilotScenarioComparison} from "./veto-copilot-scenario-comparison";\nimport {VetoCopilotResearchSession} from "./veto-copilot-research-session";\nimport {VetoCopilotHistorical} from "./veto-copilot-historical";');
@@ -363,6 +363,17 @@ const multiExperienceEdits=[
   ]
 ];
 for(const [from,to] of multiExperienceEdits){if(multiExperience.split(from).length!==2)throw Error('MOBILE_MULTICHART_EXPERIENCE_DRIFT: '+from.slice(0,120));multiExperience=multiExperience.replace(from,to);}
+const multiScopeEdits=[
+  [
+    "onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>",
+    "onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}} onFocusCapture={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>"
+  ],
+  [
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\"",
+    "      {mobileEmbedded&&designActive&&!focus&&!replay&&workspace.size>1&&activeWorkspacePane>0&&<p className=\"mobile-primary-scope-note\" role=\"status\">{ru?\"CoPilot использует выбранный график. Разделы Аналитика, Решения и LIVE относятся к основному графику.\":\"CoPilot follows the selected chart. Intelligence, Decisions and LIVE use the primary chart.\"}</p>}\n      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\""
+  ]
+];
+for(const [from,to] of multiScopeEdits){if(multiExperience.split(from).length!==2)throw Error('MOBILE_MULTICHART_SCOPE_DRIFT: '+from.slice(0,100));multiExperience=multiExperience.replace(from,to);}
 writeFileSync(path,multiExperience);
 const multiComparisonPath=join(dir,'src/components/charts/veto-chart-workspace.tsx');
 let multiComparison=readFileSync(multiComparisonPath,'utf8');
