@@ -14,7 +14,7 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
   let opened;
   const label=(en,ru)=>lang==="ru"?ru:en;
   try{
-   opened=await open(width,width<=430?844:900,width<=900,true,null,"?professional=1&lang="+lang,"BTC");
+   opened=await open(width,width<=430?844:900,width<=900,true,null,"?professional=1&qaError=1&lang="+lang,"BTC");
    const {page,errors}=opened, root=page.locator(rootSelector).first(),plot=page.locator(plotSelector).first();
    await root.waitFor({state:"visible"});await plot.waitFor({state:"visible"});
    await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});
@@ -78,6 +78,9 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
     const inspector=document.querySelector("#v11-intelligence-inspector");
     const ribbon=document.querySelector("[data-v21-candle-ribbon]");
     return {
+     url:location.pathname+location.search,
+     qaError:document.querySelector("[data-qa-error-details]")?.textContent?.slice(0,500)??null,
+     alert:document.querySelector("main[role=alert]")?.textContent?.slice(0,300)??null,
      panelOpen:inspector?.classList.contains("is-open")??false,
      panelTab:inspector?.getAttribute("data-v46-tab")??null,
      contextMode:inspector?.querySelector("[data-veto-copilot-mode]")?.getAttribute("data-veto-copilot-mode")??null,
