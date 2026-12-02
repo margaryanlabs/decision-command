@@ -69,7 +69,9 @@ try{
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
  if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
- const input=draft.locator('textarea');await input.fill('Local research draft only');
+ const input=draft.locator('textarea');
+ assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
+ await input.fill('Local research draft only');
  await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
  assert.equal(await input.inputValue(),'Local research draft only');
  await page.setViewportSize({width:320,height:460});
@@ -283,8 +285,9 @@ try{
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
- const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]'),r=e.querySelector('[data-pane-side=right]');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
- const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow');
+ const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]:not([hidden])'),r=e.querySelector('[data-pane-side=right]:not([hidden])');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
+ await page.waitForFunction(()=>document.querySelectorAll('.panes.split>.pane-slot[data-pane-side]:not([hidden])').length===2&&document.querySelectorAll('.panes.split>.pane-slot[hidden][data-pane-side]').length===0);
+ const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow: '+JSON.stringify(first));
  assert.equal(first.leftOverflow,'auto');assert.equal(first.rightOverflow,'auto');
  await nav.getByRole('button').nth(2).click();
  await page.waitForFunction(()=>document.querySelector('.app>nav button[aria-current=page]')?.textContent.includes('Charts'));

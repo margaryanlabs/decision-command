@@ -394,3 +394,16 @@
  .app .profile-hero-v2 .profile-symbol{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:no-preference){.app :is(.personal-overview button,.market-research-entry>button){transition:background-color 140ms ease,border-color 140ms ease}.app :is(.personal-overview button,.market-research-entry>button):hover{background:var(--elevated);border-color:var(--muted)}}
+
+/* Native conversation chrome and request-driven original V. */
+.app .live-dialogue :is(.composer-context,.optional-draft-context){min-width:0;margin:0;border:0;background:transparent}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:18px;font-size:12px;color:var(--muted)}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)[open]>summary{margin-bottom:6px}
+.app .live-dialogue .local-draft-tools .composer{background:var(--bg);padding:8px;gap:6px;border-radius:14px}
+.app .live-dialogue .local-draft-tools textarea{min-height:48px;max-height:112px}
+.app .live-dialogue .composer-context-notice{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .live-dialogue .answer-actions{display:flex;gap:6px;align-items:center;margin-top:8px}
+.app .live-dialogue .signature-core [data-mark-part=left],.app .live-dialogue .signature-core [data-mark-part=right]{transform-box:fill-box;transform-origin:center}
+@keyframes mobile-signature-v-left{0%,100%{opacity:.75;transform:translateX(-.7px)}50%{opacity:1;transform:translateX(0)}}
+@keyframes mobile-signature-v-right{0%,100%{opacity:.75;transform:translateX(.7px)}50%{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:no-preference){.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=left]{animation:mobile-signature-v-left 1.8s ease-in-out infinite}.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=right]{animation:mobile-signature-v-right 1.8s ease-in-out infinite}}
