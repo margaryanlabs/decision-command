@@ -50,3 +50,17 @@ export function shouldPanPrice(dx:number,dy:number,manual:boolean):boolean {
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return false;
  return Math.abs(dy)>=3&&(manual||(Math.abs(dy)>=10&&Math.abs(dy)>=Math.abs(dx)*1.5));
 }
+
+/** Count observed candle ranges intersecting the current price scale. */
+export function visibleClosedCandles(rows:readonly PriceViewport[],range:PriceViewport):number{
+ if(!validPriceViewport(range))return 0;
+ return rows.reduce((n,row)=>n+Number(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.high>=row.low&&row.high>=range.low&&row.low<=range.high),0);
+}
+
+/** Available chart height in an explicitly bounded scroll container.
+ * Convert the plot's screen offset to content coordinates; scrolling must
+ * never increase the allocated plot size. All inputs are CSS pixels. */
+export function availableChartHeight(containerHeight:number,containerTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number|null{
+ if(![containerHeight,containerTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||containerHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return null;
+ return Math.floor(containerHeight-(plotTop-containerTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+}
