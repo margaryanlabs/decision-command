@@ -24,5 +24,12 @@ test("Treasury and SEC Invest are independent GET-only research interfaces",()=>
  assert.match(issuer,/GET:/);
  assert.doesNotMatch(treasury+issuer,/POST:|executeOrder|sendOrder/);
  assert.match(statements,/loadSecIssuers/);
- assert.match(statements,/financialResearch\(JSON\.parse\(content\), issuer\.cik, asOf\)/);
+ // Preserve the issuer-bound SEC parser contract after the V3 refactor:
+ // parse the source exactly once and use the resolved CIK, not a browser claim.
+ assert.match(statements,/const cik = issuer\.cik;/);
+ assert.match(statements,/const payload:unknown=JSON\.parse\(content\);/);
+ assert.match(statements,/financialResearch\(payload, cik, asOf\)/);
+ assert.match(statements,/readSecText\(sourceUrl, userAgent, "application\/json", MAX_BYTES\)/);
+ // V3 private capture must not become part of the legacy public response.
+ assert.match(statements,/return \{ok:true as const,issuer:result\.issuer,sourceUrl:result\.sourceUrl,\.\.\.result\.research\};/);
 });
