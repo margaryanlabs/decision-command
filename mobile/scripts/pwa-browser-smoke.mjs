@@ -68,7 +68,10 @@ try{
  assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
- if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
+ const draftDisclosure=draft.locator(':scope > summary');
+ assert.equal(await draftDisclosure.count(),1,'one outer local draft disclosure');
+ assert.equal(await draft.locator('.optional-draft-context > summary').count(),1,'one separate optional context disclosure');
+ if(!await draft.evaluate(e=>e.open))await draftDisclosure.click();
  const input=draft.locator('textarea');
  assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
  await input.fill('Local research draft only');
