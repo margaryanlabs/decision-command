@@ -1238,7 +1238,7 @@ export function VetoChartsExperience() {
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
   const [pointAsk,setPointAsk]=useState<{closeTime:number;sliceKey:string;objectId:string|null;nonce:number}|null>(null);
   const pointNonce=useRef(0);
-  const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId?pointAsk:null;
+  const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId&&displayedWindow.rows.some(row=>row.closeTime===pointAsk.closeTime)?pointAsk:null;
   useLayoutEffect(()=>{if(pointAsk&&(!activePoint||!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview))setPointAsk(null);},[pointAsk,activePoint,panelOpen,tab,space,copilotReview]);
   // Keep the review's captured snapshot immutable, but disclose whether the
   // visible professional chart still represents that exact verified slice.
@@ -1415,7 +1415,7 @@ export function VetoChartsExperience() {
     }
   };
   function askSelectedCandle(closeTime:number){
-    if(!copilotReview||nativePrimaryActive)return;
+    if(!copilotReview||nativePrimaryActive||liveSourceUntrusted||!displayedWindow.rows.some(row=>row.closeTime===closeTime))return;
     const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
     if(projection.status!=="READY_LOCAL"||projection.focus?.kind!=="CANDLE")return;
     setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current});
