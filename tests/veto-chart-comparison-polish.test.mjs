@@ -135,3 +135,30 @@ test("horizontal chart swipes preserve automatic price scaling", async()=>{
  assert.ok(renderer.includes("next!==drag.priceRange||manualPriceRef.current!==null"));
  assert.ok(!renderer.includes("if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange"));
 });
+
+test("QRE-005: manual range visibility uses observed candle extrema",async()=>{
+ const {visibleClosedCandles}=await import("../src/domain/chart-price-viewport.ts");
+ const rows=[{low:59500,high:60500},{low:60200,high:61200}];
+ assert.equal(visibleClosedCandles(rows,{low:38000,high:43000}),0);
+ assert.equal(visibleClosedCandles(rows,{low:59000,high:62000}),2);
+ assert.equal(visibleClosedCandles(rows,{low:60500,high:60800}),2);
+ assert.equal(visibleClosedCandles(rows,{low:62000,high:59000}),0);
+ assert.equal(visibleClosedCandles([{low:1,high:1}],{low:0,high:2}),1);
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("data-veto-price-outside"));
+ assert.ok(renderer.includes("data-veto-visible-candles={visibleCandles}"));
+ assert.ok(!renderer.includes("updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high})"));
+});
+test("QRE-006: bounded plot allocation is scroll invariant and releases dock space",async()=>{
+ const {availableChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ const base=availableChartHeight(660,56,200,0,48,36,12);
+ assert.equal(base,412);
+ assert.equal(availableChartHeight(660,56,160,40,48,36,12),base);
+ assert.equal(availableChartHeight(730,56,200,0,48,36,12),base+70);
+ assert.equal(availableChartHeight(660,56,200,0,0,36,12),base+48);
+ assert.equal(availableChartHeight(0,56,200,0,48,36,12),null);
+ assert.equal(availableChartHeight(660,56,NaN,0,48,36,12),null);
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("if(bounded)observer.observe(bounded)"));
+ assert.ok(renderer.includes("if(keyboardLikely)return;"));
+});
