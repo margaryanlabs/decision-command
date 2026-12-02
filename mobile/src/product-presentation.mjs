@@ -18,7 +18,7 @@ export function membershipPresentation(identity,now=Date.now()){
 export function catalogPresentation(status,observed,now=Date.now()){
  if(status==="loading")return "loading";
  if(status==="idle")return "idle";
- if(status!=="ready")return observed?"retained":"unavailable";
+ if(status!=="ready"&&status!=="partial")return observed?"retained":"unavailable";
  if(!Number.isFinite(observed)||!Number.isFinite(now)||observed>now)return "unavailable";
- return now-observed>300000?"stale":"received";
+ return now-observed>300000?"stale":status==="partial"?"partial":"received";
 }
