@@ -782,7 +782,9 @@ export function VetoChartsContextPanel({
           <b className="v94-inspector-edition">RESEARCH</b>
           <small>{ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL ANALYSIS"}</small>
         </span>}
-        <button
+        {/* Recovery has explicit size buttons and header gestures. Do not
+            mount the legacy overlay handle over those controls. */}
+        {!recoveryLayout&&<button
           type="button"
           className="v12-sheet-handle"
           onPointerDown={(event) => {
@@ -817,7 +819,7 @@ export function VetoChartsContextPanel({
           title={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
         >
           <span aria-hidden="true" />
-        </button>
+        </button>}
         {recoveryLayout&&mobile?<div className="vcd-intelligence-sizes" role="group" aria-label={ru?"Высота панели":"Panel height"}>{(["peek","half","full"] as const).map(size=><button key={size} type="button" aria-pressed={sheetSize===size} onClick={()=>setSheetSize(size)}>{ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}</button>)}</div>:<button type="button" className="v46-sheet-resize"
           aria-label={sheetSize === "full"
             ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
