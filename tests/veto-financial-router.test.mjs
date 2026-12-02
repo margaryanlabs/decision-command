@@ -70,3 +70,20 @@ test("crypto candidate must match exact pilot venue and USDT quote",()=>{
  assert.equal(planFinancialResearch("CRYPTO_RESEARCH",{...c,instrument:{...i,currency:"USD"}}).reason,"UNIMPLEMENTED_ENGINE");
  assert.equal(planFinancialResearch("CRYPTO_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
 });
+
+import {planFinancialScope} from "../src/domain/veto-financial-scope-plan.ts";
+const cutoff=1796240000000;
+test("scope planning resolves trusted registry and exact crypto pilot without data",()=>{
+ const p=planFinancialScope({task:"MARKET_OVERVIEW",symbols:["AAPL","EURUSD","BTCUSDT","SPY"]},cutoff);
+ assert.equal(p.status,"PLANNED");assert.equal(p.plans.length,4);
+ assert.ok(p.plans.every(x=>x.contextState==="UNAVAILABLE"&&x.canInvoke===false&&x.authorizesTrade===false));
+ assert.equal(p.plans[2].instrumentId,"spot:binance_us:BTCUSDT");assert.equal(p.evidenceAvailable,false);
+});
+test("asset-free questions remain scope requests, not synthetic BTC analysis",()=>{
+ const p=planFinancialScope({task:"MACRO",symbols:[]},cutoff);
+ assert.equal(p.status,"NEEDS_SCOPE");assert.deepEqual(p.plans,[]);assert.equal(p.canInvoke,false);
+});
+test("scope rejects invented symbols, ambiguous crypto, execution, and injected evidence",()=>{
+ for(const input of [{task:"EXECUTION",symbols:["AAPL"]},{task:"MARKET_OVERVIEW",symbols:["BTC"]},{task:"MARKET_OVERVIEW",symbols:["__proto__"]},{task:"MARKET_OVERVIEW",symbols:["AAPL","AAPL"]},{task:"MARKET_OVERVIEW",symbols:["AAPL"],evidence:[]},{task:"MARKET_OVERVIEW",symbols:["aapl"]},{task:"MARKET_OVERVIEW",symbols:["AAPL","NVDA","MSFT","SPY","QQQ"]}])assert.equal(planFinancialScope(input,cutoff),null);
+ assert.equal(planFinancialScope({task:"VALUATION",symbols:["SPY"]},cutoff).plans[0].reason,"UNSUPPORTED_INSTRUMENT");
+});

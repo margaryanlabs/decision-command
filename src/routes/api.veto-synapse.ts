@@ -1,6 +1,6 @@
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
 import {v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
-import {parseSynapseEnvelope,publicDialogueAdmission} from "@/domain/veto-synapse-request";
+import {parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
@@ -184,6 +184,32 @@ async function gateway(request: Request, readOnly: boolean) {
           assessed:review.assessedCount,censored:review.censoredCount,
           invalidated:review.invalidatedCount,fullHistory:false,executionAuthority:false},
           {headers});
+      }
+      // A bounded metadata-only plan. No upstream call or data-rights grant.
+      if(input?.["action"]==="financial_plan"){
+        if(process.env["VETO_AI_FINANCIAL_PLAN_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const plan=planFinancialScope(input["payload"],Date.now());
+        return plan?Response.json(plan,{headers}):reply("INVALID_REQUEST",400);
+      }
+      // Dedicated operator-only read. Planning is not an invocation permission.
+      if(input?.["action"]==="financial_research"){
+        if(!isOperator)return reply("OPERATOR_REQUIRED",403);
+        if(process.env["VETO_AI_FINANCIAL_RESEARCH_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const payload=input["payload"] as Record<string,unknown>|null;
+        const plan=planFinancialScope(payload,Date.now());
+        const task=plan?.task,symbol=Array.isArray(payload?.["symbols"])?payload["symbols"][0]:null;
+        const p=plan?.plans[0];
+        if(!plan||plan.plans.length!==1||(task!=="COMPANY_FUNDAMENTALS"&&task!=="EARNINGS")||typeof symbol!=="string"||!["AAPL","MSFT","NVDA"].includes(symbol)||!p||p.status!=="CANDIDATE"||p.engine!==(task==="EARNINGS"?"EARNINGS_RESEARCH":"SEC_ISSUER_RESEARCH")||!p.instrumentId)return reply("INVALID_REQUEST",400);
+        const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
+        if(!rights.allowed)return reply("UNAVAILABLE",404);
+        const [{secV3CurrentContext},{projectFinancialSec}]=await Promise.all([import("@/lib/veto-invest-filings.server"),import("@/domain/veto-financial-sec-research")]);
+        const capture=await secV3CurrentContext(symbol);
+        const current=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
+        if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
+        const result=projectFinancialSec(task,symbol,p.instrumentId,capture,Date.now());
+        return result?Response.json(result,{headers}):reply("RESEARCH_UNAVAILABLE",503);
       }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
