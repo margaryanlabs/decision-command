@@ -87,3 +87,42 @@ test("scope rejects invented symbols, ambiguous crypto, execution, and injected 
  for(const input of [{task:"EXECUTION",symbols:["AAPL"]},{task:"MARKET_OVERVIEW",symbols:["BTC"]},{task:"MARKET_OVERVIEW",symbols:["__proto__"]},{task:"MARKET_OVERVIEW",symbols:["AAPL","AAPL"]},{task:"MARKET_OVERVIEW",symbols:["AAPL"],evidence:[]},{task:"MARKET_OVERVIEW",symbols:["aapl"]},{task:"MARKET_OVERVIEW",symbols:["AAPL","NVDA","MSFT","SPY","QQQ"]}])assert.equal(planFinancialScope(input,cutoff),null);
  assert.equal(planFinancialScope({task:"VALUATION",symbols:["SPY"]},cutoff).plans[0].reason,"UNSUPPORTED_INSTRUMENT");
 });
+
+
+ // Exercise the actual server-to-Mobile wire contract, not hand-written response fixtures.
+import { ASSETS } from "../src/domain/asset-catalog.ts";
+import { researchInstrument } from "../src/domain/veto-global-instrument-registry.ts";
+import { planTasks, planScope, decodeFinancialPlan } from "../mobile/src/financial-plan.mjs";
+const wireRegistry=Object.values(ASSETS).map(researchInstrument).filter(Boolean);
+test("CORE planning receipts round-trip through Mobile for every public planning task",()=>{
+ assert.deepEqual([...planTasks],FINANCIAL_TASKS.filter(task=>task!=="EXECUTION"));
+ const scopes=[[],["AAPL"],["SPY"],["EURUSD"],["BTCUSDT"],["WTI"],["AAPL","SPY","EURUSD","BTCUSDT"]];
+ for(const task of planTasks)for(const symbols of scopes){
+  const label=task+":"+symbols.join(",");
+  const scope=planScope(task,symbols.join(","),wireRegistry);
+  assert.ok(scope,"Mobile scope "+label);
+  const receipt=planFinancialScope(scope.payload,cutoff);
+  assert.ok(receipt,"CORE scope "+label);
+  const decoded=decodeFinancialPlan(JSON.parse(JSON.stringify(receipt)),scope);
+  assert.ok(decoded,"wire contract "+label);
+  assert.deepEqual(decoded.plans.map(p=>p.symbol),symbols,label);
+  assert.equal(decoded.status,symbols.length?"PLANNED":"NEEDS_SCOPE",label);
+  assert.equal(receipt.evidenceAvailable,false,label);
+  assert.equal(receipt.authorizesTrade,false,label);
+  assert.equal(receipt.canInvoke,false,label);
+ }
+});
+test("Mobile rejects mutated authentic server plans without hiding valid scope",()=>{
+ const scope=planScope("MARKET_OVERVIEW","AAPL, BTCUSDT",wireRegistry);
+ assert.ok(scope);
+ const receipt=planFinancialScope(scope.payload,cutoff);
+ assert.ok(decodeFinancialPlan(receipt,scope));
+ const first=receipt.plans[0];
+ for(const changed of [
+  {...receipt,canInvoke:true},
+  {...receipt,evidenceAvailable:true},
+  {...receipt,plans:[...receipt.plans].reverse()},
+  {...receipt,plans:[{...first,requiredInputs:["UNRECOGNIZED"]},receipt.plans[1]]},
+  {...receipt,plans:[{...first,contextState:"OBSERVED"},receipt.plans[1]]}
+ ])assert.equal(decodeFinancialPlan(changed,scope),null);
+});
