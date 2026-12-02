@@ -459,3 +459,5 @@ test("unified answer keeps operator, feature and rights boundaries",async()=>{
  assert.equal((await gateway(noFetch,{...enabled,VETO_AI_FINANCIAL_ANSWER_ENABLED:"false"}).POST({request:request("operator",body)})).status,404);
  assert.equal((await gateway(noFetch,enabled).POST({request:request("operator",body)})).status,404);
 });
+
+import "./veto-financial-composition.test.mjs";
