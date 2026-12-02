@@ -271,3 +271,12 @@
 .app .live-dialogue .signature-core[data-state=restricted]::before{animation:none}
 @media(max-height:540px){.app .live-dialogue .dialogue-body>.dialogue-welcome{padding:6px 2px}.app .live-dialogue .live-composer[data-expanded=true] textarea{min-height:64px;max-height:85px}}
 .app[data-keyboard=true] .live-dialogue .dialogue-body>.dialogue-welcome .signature-status{display:none}
+
+/* P04 selected object reference: never presented as a trade signal or verified AI receipt. */
+.app .point-reference{display:grid;gap:4px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+.app .point-reference strong{font-size:12px;font-weight:650}
+.app .point-reference small{display:block;font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.app .point-reference .eye-watch{justify-self:start;white-space:nowrap}
+.app .chart-point-reference{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.app .chart-point-reference>div{min-width:0;flex:1 1 155px}
+.app .point-reference button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
