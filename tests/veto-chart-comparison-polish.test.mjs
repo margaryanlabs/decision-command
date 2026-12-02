@@ -192,3 +192,20 @@ test("QRE-012/016: hidden drawing rail disarms drawing and offscreen candle clos
  assert.ok(renderer.includes("if(!pinnedVisible)setCandleDetailsOpen(false)"));
  assert.ok(renderer.includes("onClick={closeCandleInspector}"));
 });
+
+test("QRE-017/019/020/021/022: primary scope, stale risk and live panel lifetime",()=>{
+ const decision=read("src/components/charts/veto-decision-cockpit.tsx");
+ assert.ok(shell.includes("if(focus||replay||extendedResearch){setActiveWorkspacePane(0);setExpandedWorkspacePane(null)"));
+ assert.ok(shell.includes("Analysis and risk refer to primary chart: "));
+ assert.ok(shell.includes("marketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}"));
+ assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !binanceSelected"));
+ assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !replay && binanceSelected"));
+ assert.ok(decision.includes("const plan = available && currentTrack && evaluation"));
+ assert.ok(decision.includes("now >= timeframes.observedAt"));
+});
+test("QRE-018: catalog paging resets filter and both scroll hosts",()=>{
+ const picker=read("src/components/charts/veto-market-picker.tsx");
+ assert.ok(picker.includes("old.scope===pageScope?old:{scope:pageScope,index:0}"));
+ assert.ok(picker.includes('querySelector<HTMLElement>(".vcd-catalog-scroll")?.scrollTo'));
+ assert.ok(picker.includes('market.base + "/" + market.quote + " · " + market.venue + " · " + market.kind'));
+});
