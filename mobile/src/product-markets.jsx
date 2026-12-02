@@ -11,13 +11,13 @@ export function ProductMarkets({ru,active,onOpenChart,onOpenRoom}){
  async function refresh(){
   if(running.current||!active)return;
   const controller=new AbortController();running.current=controller;setStatus("loading");
-  try{const next=await fetchChartMarkets(controller.signal,{includeBinance:false});if(controller.signal.aborted)return;if(next.markets.length){setCatalog(next);setObserved(Date.now());setNow(Date.now());setStatus("ready")}else setStatus("unavailable")}
+  try{const next=await fetchChartMarkets(controller.signal,{includeBinance:false});if(controller.signal.aborted)return;if(next.markets.length){setCatalog(next);setObserved(Date.now());setNow(Date.now());setStatus(next.coverageComplete===true?"ready":"partial")}else setStatus("unavailable")}
   catch{if(!controller.signal.aborted)setStatus("unavailable")}finally{if(running.current===controller)running.current=null}
  }
- useEffect(()=>{if(active&&!catalog)void refresh();if(!active)setStatus(v=>v==="loading"?(catalog?"ready":"idle"):v);return()=>{running.current?.abort();running.current=null}},[active]);
+ useEffect(()=>{if(active&&!catalog)void refresh();if(!active)setStatus(v=>v==="loading"?(catalog?(catalog.coverageComplete===true?"ready":"partial"):"idle"):v);return()=>{running.current?.abort();running.current=null}},[active]);
  useEffect(()=>{if(!active)return;setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer)},[active]);
  const catalogState=catalogPresentation(status,observed,now);
- const catalogLabels={idle:t("Awaiting catalog","Ожидание каталога"),loading:t("Connecting…","Подключение…"),received:t("Catalog received","Каталог получен"),stale:t("Earlier catalog · refresh","Каталог устарел · обновите"),retained:t("Retained catalog · source unavailable","Сохранённый каталог · источник недоступен"),unavailable:t("Source unavailable","Источник недоступен")};
+ const catalogLabels={idle:t("Awaiting catalog","Ожидание каталога"),loading:t("Connecting…","Подключение…"),received:t("Catalog received","Каталог получен"),partial:t("Partial catalog · missing sources","Частичный каталог · не все источники"),stale:t("Earlier catalog · refresh","Каталог устарел · обновите"),retained:t("Retained catalog · source unavailable","Сохранённый каталог · источник недоступен"),unavailable:t("Source unavailable","Источник недоступен")};
  const names={all:t("All","Все"),watch:t("Watchlist","Избранное"),crypto:t("Crypto","Крипто"),equity:t("Equity perps","Акции · перп."),index:t("Index perps","Индексы · перп."),commodity:t("Commodity perps","Сырьё · перп.")};
  const rows=useMemo(()=>{const base=(catalog?.markets??[]).filter(m=>category==="all"||(category==="watch"?watch.includes(m.coin):category==="crypto"?(!m.assetClass||m.assetClass==="crypto"):m.assetClass===category));return searchMarkets(base,query,'all',base.length)},[catalog,query,category,watch]);
  return <section className="workspace product-markets"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Markets","Рынки")}</h1></div><button className="icon-button" aria-label={t("Refresh markets","Обновить рынки")} disabled={status==="loading"} onClick={refresh}><RefreshCw size={19}/></button></div>
