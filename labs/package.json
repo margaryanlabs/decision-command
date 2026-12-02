@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node --check auth.mjs && node --check server.mjs && node --check registry.mjs && node --check mission.mjs && node --check github-intelligence.mjs && node --check infrastructure.mjs && node --check operations.mjs && node --check vault.mjs && node --check capital.mjs && node --check science.mjs && node --check laboratories.mjs",
+    "build": "node --check auth.mjs && node --check server.mjs && node --check registry.mjs && node --check mission.mjs && node --check github-intelligence.mjs && node --check infrastructure.mjs && node --check operations.mjs && node --check vault.mjs && node --check capital.mjs && node --check science.mjs && node --check laboratories.mjs && node --check genome.mjs",
     "test": "node --test tests/*.test.mjs",
     "start": "node server.mjs",
     "collect:github": "node github-intelligence.mjs"

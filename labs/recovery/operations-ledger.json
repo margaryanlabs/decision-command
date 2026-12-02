@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger with historical evidence through LABS-025; LABS-026–028 current tranche not yet independently accepted",
+  "scope": "Read-only recovery ledger through LABS-029; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -489,7 +489,13 @@
         "LABS-025"
       ],
       "blocker": "Shadow gate source located; real sample and evaluation pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "revision": "7f327c085cd369c611be70e07529865cb2cdd6bf",
+          "path": "labs/recovery/LABS026_028_RECEIPT.json",
+          "blobSha": "82801a49acbb2dd7f6850c30abd64deed5373486"
+        }
+      ],
       "owner": "LABS",
       "priority": "P0",
       "acceptance": "NOT_VERIFIED"
@@ -502,7 +508,13 @@
         "LABS-025"
       ],
       "blocker": "Synchronized WS and independent replay pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "revision": "7f327c085cd369c611be70e07529865cb2cdd6bf",
+          "path": "labs/recovery/LABS026_028_RECEIPT.json",
+          "blobSha": "82801a49acbb2dd7f6850c30abd64deed5373486"
+        }
+      ],
       "owner": "LABS",
       "priority": "P0",
       "acceptance": "NOT_VERIFIED"
@@ -515,6 +527,28 @@
         "LABS-007"
       ],
       "blocker": "Original charters and prior-art recovery pending",
+      "evidence": [
+        {
+          "revision": "7f327c085cd369c611be70e07529865cb2cdd6bf",
+          "path": "labs/recovery/LABS026_028_RECEIPT.json",
+          "blobSha": "82801a49acbb2dd7f6850c30abd64deed5373486"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-029",
+      "title": "Financial Decision Genome",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-006",
+        "LABS-022",
+        "LABS-025",
+        "LABS-028"
+      ],
+      "blocker": "Canonical passport adapter, verified point-in-time evidence, durable storage, tenant isolation and independent replay pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
