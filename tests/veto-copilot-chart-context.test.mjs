@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {projectCopilotContext,copilotReferenceRequest} from '../src/domain/veto-copilot-chart-context.mjs';
+import {projectCopilotContext,copilotReferenceRequest,currentCopilotPoint} from '../src/domain/veto-copilot-chart-context.mjs';
 function cases(check){
   const t=1800000000000, market={coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid"};
   const candle={openTime:t-3600000,closeTime:t-1,open:100,high:110,low:90,close:105,volume:1000};
@@ -33,4 +33,16 @@ test("outbound scope rejects extra fields",()=>{
  const scope={venue:"binance",market_type:"spot",instrument:"BTCUSDT",base:"BTC",quote:"USDT",timeframe:"4h",anchor_close_ms:1800000000000,replay:false,intent:"EXACT",secret:"never"};
  const out=copilotReferenceRequest({status:"READY_LOCAL",remote:"REFERENCE_ONLY",scope},true);
  assert.ok(out&&!Object.hasOwn(out,"secret")&&out.intent==="REFERENCE");
+});
+
+test("QRE: point remains bound to trusted visible scope and cannot revive after retirement",()=>{
+ const p={closeTime:1800000000000,sliceKey:"slice",objectId:null,nonce:1},rows=[{closeTime:p.closeTime}];
+ assert.equal(currentCopilotPoint(p,true,"slice",null,rows),p);
+ assert.equal(currentCopilotPoint(p,false,"slice",null,rows),null);
+ assert.equal(currentCopilotPoint(p,true,"new",null,rows),null);
+ assert.equal(currentCopilotPoint(p,true,"slice","object",rows),null);
+ assert.equal(currentCopilotPoint(p,true,"slice",null,[]),null);
+ assert.equal(currentCopilotPoint({...p,retired:true},true,"slice",null,rows),null);
+ assert.equal(currentCopilotPoint({...p,closeTime:NaN},true,"slice",null,rows),null);
+ assert.equal(copilotReferenceRequest({status:"INVALID_SELECTION"},true),null);
 });
