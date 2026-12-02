@@ -1,0 +1,46 @@
+name: VETO Mobile candidate QA
+
+on:
+  pull_request:
+    branches: [feat/veto-mobile-intelligence-001-20261201]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/veto-mobile-candidate-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-mobile-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guest-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_MOBILE_AI_ENABLED: "false"
+      VITE_MOBILE_IDENTITY_ENABLED: "false"
+      VITE_MOBILE_ACTIVITY_ENABLED: "false"
+      VITE_MOBILE_PCC_ENABLED: "false"
+      VITE_MOBILE_EYE_ENABLED: "false"
+      VETO_MOBILE_CHART_LIVE_QA: "true"
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup required Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: "22.21.1"
+      - name: Resolve mobile dependencies
+        run: npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund
+      - name: Unit and regression tests
+        run: npm test
+      - name: Guest compile, HTTP, browser, live candles and public catalog
+        run: npm run build
+      - name: Record guest-only scope
+        run: echo "Guest QA only. Private API admission, two-account isolation and physical device acceptance are separate release gates. No deployment."
