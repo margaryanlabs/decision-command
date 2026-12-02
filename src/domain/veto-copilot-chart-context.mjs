@@ -46,3 +46,10 @@ export function copilotReferenceRequest(snapshot, explicitConsent) {
   const {venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay}=snapshot.scope;
   return Object.freeze({venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay,intent:"REFERENCE"});
 }
+
+/** A retired Point & Ask selection cannot silently become a different reference. */
+export function currentCopilotPoint(point, available, sliceKey, objectId, visibleRows) {
+  return point && !point.retired && available === true && point.sliceKey === sliceKey &&
+    point.objectId === objectId && Number.isSafeInteger(point.closeTime) &&
+    Array.isArray(visibleRows) && visibleRows.some(row => row.closeTime === point.closeTime) ? point : null;
+}

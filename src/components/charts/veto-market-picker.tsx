@@ -162,8 +162,9 @@ export function VetoMarketPicker({
   const pageCount=Math.max(1,Math.ceil(matched.length/pageSize));
   const pageIndex=paging.scope===pageScope?Math.min(paging.index,pageCount-1):0;
   const results=matched.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
-  // Reset only for a new filter/page, not live catalog refreshes or favorites.
-  useEffect(()=>{if(controlledOpen)catalogRef.current?.scrollTo({top:0,behavior:"auto"});},[controlledOpen,pageScope,pageIndex]);
+  // A return to an old filter must start at page one; preserve current page on catalog refresh.
+  useEffect(()=>{setPaging(old=>old.scope===pageScope?old:{scope:pageScope,index:0});},[pageScope]);
+  useEffect(()=>{if(controlledOpen){catalogRef.current?.scrollTo({top:0,behavior:"auto"});catalogRef.current?.querySelector<HTMLElement>(".vcd-catalog-scroll")?.scrollTo({top:0,behavior:"auto"});}},[controlledOpen,pageScope,pageIndex]);
 
   const closePicker=(restore=false)=>{
     if(controlledOpen!==undefined)onOpenChange?.(false);
@@ -392,7 +393,7 @@ export function VetoMarketPicker({
                 aria-pressed={favorites.includes(market.coin)}
                 aria-label={(favorites.includes(market.coin)
                   ? (ru ? "Убрать из избранного: " : "Remove favorite: ")
-                  : (ru ? "В избранное: " : "Add favorite: ")) + market.base}
+                  : (ru ? "В избранное: " : "Add favorite: ")) + market.base + "/" + market.quote + " · " + market.venue + " · " + market.kind}
                 onClick={() => toggleFavorite(market.coin)}>
                 <Star size={16} fill={favorites.includes(market.coin) ? "currentColor" : "none"}/>
               </button>

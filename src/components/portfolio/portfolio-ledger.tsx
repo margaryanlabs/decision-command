@@ -46,6 +46,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   const [symbol, setSymbol] = useState(listings[0]?.id ?? "");
   const [cashCurrency, setCashCurrency] = useState<LedgerCurrency>("USD");
   const [notice, setNotice] = useState("");
+  const [confirmForget,setConfirmForget]=useState(false);
   const [error, setError] = useState<LedgerError | null>(null);
   const performance = useMemo(() => report ? convertLedgerToPerformance(report.valuations) : null, [report]);
 
@@ -114,6 +115,11 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
     }
   }
 
+  function forgetSaved(){
+    try{window.localStorage.removeItem(storageKey);setConfirmForget(false);setError(null);setNotice(tr("Saved browser copy removed. The open ledger is unchanged.","Сохранённая копия браузера удалена. Открытый журнал не изменён."));}
+    catch{setError(new LedgerError("STORAGE_UNAVAILABLE"));}
+  }
+
   async function openPerformance() {
     if (performance?.status !== "ready") return;
     setError(null);
@@ -123,6 +129,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
       }));
       await navigate({ to: "/portfolio-performance" });
     } catch {
+      try{window.sessionStorage.removeItem(PORTFOLIO_PERFORMANCE_TRANSFER);}catch{/* Storage may be unavailable. */}
       setError(new LedgerError("PERFORMANCE_TRANSFER_FAILED"));
     }
   }
@@ -171,13 +178,15 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
       </label>
       <button type="button" disabled={!report} onClick={save}>{tr("Save on this device", "Сохранить на устройстве")}</button>
       <button type="button" onClick={restore}>{tr("Restore saved ledger", "Загрузить сохранённый журнал")}</button>
+      <button type="button" aria-expanded={confirmForget} onClick={()=>setConfirmForget(v=>!v)}>{tr("Remove saved copy","Удалить сохранённую копию")}</button>
+      {confirmForget&&<div role="group" aria-label={tr("Confirm browser storage removal","Подтверждение удаления копии")}><small>{tr("Remove only the saved copy from this browser?","Удалить только сохранённую копию в этом браузере?")}</small><button type="button" onClick={forgetSaved}>{tr("Remove copy","Удалить копию")}</button><button type="button" onClick={()=>setConfirmForget(false)}>{tr("Cancel","Отмена")}</button></div>}
       {report && <button type="button" onClick={() => {
         setCommitted(LEDGER_HEADER); setCsv(LEDGER_HEADER); setReport(null); setError(null);
         setNotice(tr("Started a blank ledger. Your saved copy is still available.", "Открыт пустой журнал. Сохранённая копия доступна."));
       }}>{tr("Start blank", "Новый журнал")}</button>}
     </div>
-    <small>{tr("Optional device storage. Imported currencies are converted to base cash at each supplied rate.",
-      "Сохранение на устройстве по выбору. Валюты переводятся в базовый денежный остаток по указанному курсу каждой операции.")}</small>
+    <small>{tr("Optional browser storage, not a private account vault. Anyone with access to this browser profile may read the saved copy. Imported currencies are converted at each supplied rate.",
+      "Сохранение в браузере по выбору, не защищённое хранилище аккаунта. Копию может прочитать любой с доступом к профилю браузера. Валюты переводятся по указанному курсу каждой операции.")}</small>
     {notice && <p role="status">{notice}</p>}
     {error && <p className="veto-portfolio-ledger__error" role="alert">
       {error.row && tr("CSV row ", "Строка CSV ") + error.row + " · "}

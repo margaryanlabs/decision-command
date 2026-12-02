@@ -18,3 +18,6 @@ export function projectCopilotContext(context:ChartContext,market:VetoMarket|nul
   selection:CopilotSelection,sliceKey:string):CopilotProjection;
 /** Explicit user consent is not a substitute for existing server admission. */
 export function copilotReferenceRequest(snapshot:CopilotProjection,explicitConsent:boolean):CopilotReferenceScope|null;
+
+export type CopilotPoint = {closeTime:number;sliceKey:string;objectId:string|null;nonce:number;retired?:boolean};
+export function currentCopilotPoint(point:CopilotPoint|null,available:boolean,sliceKey:string,objectId:string|null,visibleRows:readonly {closeTime:number}[]):CopilotPoint|null;

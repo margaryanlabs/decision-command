@@ -69,7 +69,9 @@ try{
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
  if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
- const input=draft.locator('textarea');await input.fill('Local research draft only');
+ const input=draft.locator('textarea');
+ assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
+ await input.fill('Local research draft only');
  await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
  assert.equal(await input.inputValue(),'Local research draft only');
  await page.setViewportSize({width:320,height:460});
@@ -89,6 +91,9 @@ try{
   const tools=terminal.getByRole('group',{name:'Chart tools',exact:true});
   await tools.waitFor();
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
+  assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
+  assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
+  assert.equal(await terminal.locator('.vcd-legacy-tabs').count(),0,'legacy tabs not mounted in native chart');
   assert.equal(await page.locator('.app>nav').count(),1);
   await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
   for(const name of ['Decisions','Intelligence','LIVE','More']){
@@ -150,6 +155,15 @@ try{
     const point=page.locator('.pane-slot:not([hidden]) [data-point-ask=ready]');
     await point.waitFor({timeout:15000});
     await point.getByRole('button',{name:'Point & Ask',exact:true}).click();
+    const sheet=page.locator('.pane-slot[data-copilot-sheet=half][data-sheet-ready=true]');
+    await sheet.waitFor();
+    assert.equal(await page.locator('.live-dialogue').count(),1,'CoPilot reuses the single AI dialogue');
+    for(const [label,size] of [['Peek','peek'],['Full','full'],['Half','half']]){
+     await page.locator('.pane-slot[data-copilot-sheet]').getByRole('button',{name:label,exact:true}).click();
+     const current=page.locator('.pane-slot[data-copilot-sheet='+size+']');await current.waitFor();
+     const bounds=await current.evaluate(e=>{const r=e.getBoundingClientRect(),m=e.closest('.app').querySelector('main').getBoundingClientRect();return {top:r.top,bottom:r.bottom,min:m.top,max:m.bottom}});
+     assert.ok(bounds.top>=bounds.min-2&&bounds.bottom<=bounds.max+2,'CoPilot sheet bounds '+JSON.stringify(bounds));
+    }
     const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
     await ai.waitFor();
     const draft=ai.locator('.local-draft-tools textarea');
@@ -174,7 +188,11 @@ try{
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
  await nav.getByRole('button').nth(2).click();
  await page.locator('.app>header button').nth(2).click();
- await page.locator('.dual select').selectOption('');
+ const secondWorkspace=page.locator('.app-settings').getByLabel('Second workspace',{exact:true});
+ await secondWorkspace.waitFor({state:'visible'});
+ await secondWorkspace.selectOption('ai');
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ await secondWorkspace.selectOption('');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
  const multi=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
@@ -279,8 +297,9 @@ try{
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
- const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]'),r=e.querySelector('[data-pane-side=right]');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
- const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow');
+ const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]:not([hidden])'),r=e.querySelector('[data-pane-side=right]:not([hidden])');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
+ await page.waitForFunction(()=>document.querySelectorAll('.panes.split>.pane-slot[data-pane-side]:not([hidden])').length===2&&document.querySelectorAll('.panes.split>.pane-slot[hidden][data-pane-side]').length===0);
+ const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow: '+JSON.stringify(first));
  assert.equal(first.leftOverflow,'auto');assert.equal(first.rightOverflow,'auto');
  await nav.getByRole('button').nth(2).click();
  await page.waitForFunction(()=>document.querySelector('.app>nav button[aria-current=page]')?.textContent.includes('Charts'));

@@ -14,7 +14,7 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
   let opened;
   const label=(en,ru)=>lang==="ru"?ru:en;
   try{
-   opened=await open(width,width<=430?844:900,width<=900,true,null,"?professional=1&lang="+lang,"BTC");
+   opened=await open(width,width<=430?844:900,width<=900,true,null,"?professional=1&qaError=1&lang="+lang,"BTC");
    const {page,errors}=opened, root=page.locator(rootSelector).first(),plot=page.locator(plotSelector).first();
    await root.waitFor({state:"visible"});await plot.waitFor({state:"visible"});
    await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});
@@ -33,11 +33,15 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    await ribbon.waitFor({state:"visible"});
    const close=Number(await ribbon.getAttribute("data-close-time"));assert.ok(Number.isSafeInteger(close)&&close>0);
    const point=ribbon.locator("[data-veto-point-ask]");
+   await point.waitFor({state:"visible"});
+   assert.equal(await point.isEnabled(),true,"Point & Ask must be enabled for verified fixture");
+   assert.equal(Number(await ribbon.getAttribute("data-close-time")),close,"Selected candle changed before click");
    await point.click();
    const panel=page.locator("#v11-intelligence-inspector.is-open");
    const modes=panel.locator("[data-veto-copilot-mode]");
    const evidence=modes.locator("[data-veto-point-evidence]");
    await panel.waitFor({state:"visible"});
+   assert.equal(await panel.getAttribute("data-v46-tab"),"ask","Point & Ask opened the wrong tab");
    await modes.waitFor({state:"visible"});
    await evidence.waitFor({state:"visible"});
    assert.equal(await modes.getAttribute("data-veto-copilot-mode"),"FOLLOW");
@@ -74,11 +78,16 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
     const inspector=document.querySelector("#v11-intelligence-inspector");
     const ribbon=document.querySelector("[data-v21-candle-ribbon]");
     return {
+     url:location.pathname+location.search,
+     qaError:document.querySelector("[data-qa-error-details]")?.textContent?.slice(0,500)??null,
+     alert:document.querySelector("main[role=alert]")?.textContent?.slice(0,300)??null,
      panelOpen:inspector?.classList.contains("is-open")??false,
      panelTab:inspector?.getAttribute("data-v46-tab")??null,
      contextMode:inspector?.querySelector("[data-veto-copilot-mode]")?.getAttribute("data-veto-copilot-mode")??null,
      candleClose:ribbon?.getAttribute("data-close-time")??null,
      pointActionAvailable:!!ribbon?.querySelector("[data-veto-point-ask]:not([disabled])"),
+     sourceState:document.querySelector("[data-v137-source]")?.getAttribute("data-v137-source")??null,
+     chartScope:document.querySelector("[data-vcd-review=true]")?.getAttribute("data-vcd-active-interval")??null,
      evidenceAttached:!!inspector?.querySelector("[data-veto-point-evidence]")
     };
    }).catch(()=>null);

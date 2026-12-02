@@ -97,6 +97,15 @@ async function gateway(request: Request, readOnly: boolean) {
     const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
     const isOperator = !isMobilePreview(request) && operatorEnabled && operators.includes(user.id.toLowerCase());
     if (!isOperator && !publicEnabled) return reply("OPERATOR_REQUIRED", 403);
+    let origin:URL;
+    try { origin=new URL(endpoint); } catch { return reply("INVALID_RESEARCH_ORIGIN",503); }
+    const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
+    const privateHost = origin.hostname.endsWith(".internal") ||
+      /^srv-[a-z0-9-]+$/.test(origin.hostname) ||
+      /^veto-intelligence-private-api(?:-[a-z0-9]+)?$/.test(origin.hostname);
+    if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
+        !["http:","https:"].includes(origin.protocol) || !(local || privateHost))
+      return reply("INVALID_RESEARCH_ORIGIN", 503);
     const params = new URL(request.url).searchParams;
     // Reject ambiguous routes instead of silently falling through to workspace or a write action.
     if (!readOnly && [...params.keys()].length) return reply("INVALID_REQUEST",400);
@@ -125,14 +134,6 @@ async function gateway(request: Request, readOnly: boolean) {
         (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome","eye_world_context","invest_world_context"].includes(view)) ||
         [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome"||view==="eye_world_context"||view==="invest_world_context")))))
       return reply("INVALID_REQUEST",400);
-    const origin = new URL(endpoint);
-    const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
-    const privateHost = origin.hostname.endsWith(".internal") ||
-      /^srv-[a-z0-9-]+$/.test(origin.hostname) ||
-      /^veto-intelligence-private-api(?:-[a-z0-9]+)?$/.test(origin.hostname);
-    if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
-        !["http:","https:"].includes(origin.protocol) || !(local || privateHost))
-      return reply("INVALID_RESEARCH_ORIGIN", 503);
     // Local metadata-only EYE integration, operator gated and fail closed.
     if(readOnly&&view==="eye_world_context"){
       const symbol=params.get("symbol");

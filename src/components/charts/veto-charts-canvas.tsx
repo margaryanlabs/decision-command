@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -419,6 +419,8 @@ export function VetoChartsCanvas({
   useEffect(()=>{
     if(!recoveryLayout||focused||workspacePane||!host.current)return;
     const root=host.current.closest(".v10-workspace");
+    // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
+    const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
     let frame=0;
     // Input overlays may shrink/pan the visual viewport without a layout
     // resize. Retain the last normal plot height during that transient IME.
@@ -427,19 +429,21 @@ export function VetoChartsCanvas({
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const node=host.current;
-        if(!node)return;
+        if(!node||node.getBoundingClientRect().width<=0)return;
         const viewportHeight=window.visualViewport?.height??window.innerHeight;
         const active=document.activeElement;
         const editing=active instanceof HTMLElement&&active.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]");
         const keyboardLikely=editing&&normalViewport?.width===window.innerWidth&&normalViewport.height-viewportHeight>100;
-        if(!keyboardLikely)normalViewport={width:window.innerWidth,height:viewportHeight};
+        if(keyboardLikely)return;
+        normalViewport={width:window.innerWidth,height:viewportHeight};
         // Use document-relative top so ordinary scrolling cannot enlarge the plot.
         // The dock's measured height already contains its safe-area padding.
         const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
         const dock=root?.querySelector<HTMLElement>(".vcd-mobile-dock");
         const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
         const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
-        const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);
+        const local=bounded?availableChartHeight(bounded.clientHeight,bounded.getBoundingClientRect().top+bounded.clientTop,svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top,bounded.scrollTop,dockHeight,footer,parseFloat(getComputedStyle(bounded).paddingBottom)||0):null;
+        const available=local??Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);
         // Keep the minimum usable plot on unusually short viewports; allow real
         // vertical scrolling rather than clipping chart or controls.
         setRecoveryPlotHeight(Math.max(180,workspaceCompact&&window.innerWidth>=600?Math.floor(available/2)-20:available));
@@ -447,6 +451,9 @@ export function VetoChartsCanvas({
     };
     const observer=new ResizeObserver(measure);
     observer.observe(host.current);
+    if(bounded)observer.observe(bounded);
+    nodeObserverTargets();
+    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot").forEach(node=>observer.observe(node));}
     root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
     window.addEventListener("resize",measure);
     window.visualViewport?.addEventListener("resize",measure);
@@ -581,6 +588,7 @@ export function VetoChartsCanvas({
       maxVolume:maxVolume>0?maxVolume:1,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
+  const visibleCandles=g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0;
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -713,6 +721,8 @@ export function VetoChartsCanvas({
   const pinnedIndex = pinnedCloseTime == null ? -1
     : candleIndex.get(pinnedCloseTime)??-1;
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
+  // Closing or navigating away from a candle must not reopen its full inspector later.
+  useEffect(()=>{if(!pinnedVisible)setCandleDetailsOpen(false);},[pinnedVisible]);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
@@ -1382,7 +1392,10 @@ export function VetoChartsCanvas({
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));
+      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null)){
+        const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
+        if(next!==drag.priceRange||manualPriceRef.current!==null)updatePriceRange(next);
+      }
       if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
       );
@@ -1862,6 +1875,7 @@ export function VetoChartsCanvas({
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
+  const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
   const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
             aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
             <div className="v21-ribbon-identity">
@@ -1896,7 +1910,7 @@ export function VetoChartsCanvas({
               </button>
               {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
               <button type="button" className="v21-ribbon-expand"
-                aria-expanded={candleDetailsOpen} aria-controls={"v21-candle-details-"+clip}
+                aria-expanded={candleDetailsOpen} aria-controls={candleDetailsOpen?"v21-candle-details-"+clip:undefined}
                 onClick={() => setCandleDetailsOpen((value) => !value)}>
                 {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
                 <ChevronDown size={15} aria-hidden="true"/>
@@ -1919,6 +1933,7 @@ export function VetoChartsCanvas({
         </div>
       </details>
         {candleRibbon}
+        {manualPriceRange&&g&&g.rows.length>0&&visibleCandles===0&&<div data-veto-price-outside role="status"><small>{ru?"Свечи вне ручной шкалы цен.":"Candles are outside the manual price scale."}</small> <button type="button" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?"Восстановить автошкалу":"Restore AutoScale"}</button></div>}
         <details className="vcd-autoanalysis-menu" ref={analysisMenu} onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}>
           <summary aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"} title={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>AutoAnalysis <ChevronDown size={12}/></summary>
           <div className="vcd-autoanalysis-actions" role="group" aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>
@@ -2026,6 +2041,7 @@ export function VetoChartsCanvas({
           data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
+          data-veto-visible-candles={visibleCandles}
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
           data-object-count={plottedObjects.length}
@@ -2751,7 +2767,7 @@ export function VetoChartsCanvas({
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
           <div className="v20-candle-heading">
             <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
-            <button type="button" onClick={() => setCandleDetailsOpen(false)}
+            <button type="button" onClick={closeCandleInspector}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
           {!recoveryLayout&&<div className="v20-candle-time">
@@ -2992,7 +3008,7 @@ export function VetoChartsCanvas({
           </span>
         )}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
-          {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
+          {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(null);setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
             type="button"
             disabled={!g}

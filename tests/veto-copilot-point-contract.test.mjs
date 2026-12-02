@@ -5,12 +5,14 @@ function checkPoint(host,canvas,panel,ui,check){
 check(canvas.includes('onCandleAsk?: (closeTime: number) => void;'),"optional SVG callback");
 check(canvas.includes('onClick={()=>onCandleAsk(candle.closeTime)}'),"explicit selected timestamp");
 check(canvas.includes('disabled={result.status!=="READY"||waiting||sourceFailed}'),"stale source guard");
-check(host.includes('pointAsk.sliceKey===activeChartSliceKey')&&host.includes('pointAsk.objectId===context.selectedObjectId'),"point identity guard");
+check(host.includes('currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows)'),"point identity, availability and viewport guard");
+check(host.includes('pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}')&&host.includes('setPointAsk({...pointAsk,retired:true})'),"retired point does not become generic reference");
 check(host.includes('!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview'),"point retirement on navigation");
-check(host.includes('if(!copilotReview||nativePrimaryActive)return;'),"review SVG only");
+check(host.includes('if(!copilotReview||nativePrimaryActive)return;')&&host.includes('const valid=!liveSourceUntrusted&&displayedWindow.rows.some(row=>row.closeTime===closeTime)'),"review SVG only, trusted visible candle");
+check(host.includes('retired:!valid')&&host.includes('copilotPointNonce:pointAsk?.nonce??0'),"expired click has explicit non-reviving point state");
 check(host.includes('projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL"')&&
   host.includes('copilotPointAvailable?{onCandleAsk:askSelectedCandle}'),"point action waits for verified market context");
-check(host.includes('projection.focus?.kind!=="CANDLE"'),"validate exact point before open");
+check(host.includes('projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE"'),"validate exact point before analysis");
 check(host.includes('activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}'),"point context projection");
 check(panel.includes('copilotPointNonce?: number;')&&panel.includes('+":"+copilotPointNonce}'),"explicit point resets mode");
 check(ui.includes('snapshot.focus?.kind!=="CANDLE"'),"no remote action on point");

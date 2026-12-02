@@ -394,3 +394,33 @@
  .app .profile-hero-v2 .profile-symbol{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:no-preference){.app :is(.personal-overview button,.market-research-entry>button){transition:background-color 140ms ease,border-color 140ms ease}.app :is(.personal-overview button,.market-research-entry>button):hover{background:var(--elevated);border-color:var(--muted)}}
+
+/* Native conversation chrome and request-driven original V. */
+.app .live-dialogue :is(.composer-context,.optional-draft-context){min-width:0;margin:0;border:0;background:transparent}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:18px;font-size:12px;color:var(--muted)}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)[open]>summary{margin-bottom:6px}
+.app .live-dialogue .local-draft-tools .composer{background:var(--bg);padding:8px;gap:6px;border-radius:14px}
+.app .live-dialogue .local-draft-tools textarea{min-height:48px;max-height:112px}
+.app .live-dialogue .composer-context-notice{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .live-dialogue .answer-actions{display:flex;gap:6px;align-items:center;margin-top:8px}
+.app .live-dialogue .signature-core [data-mark-part=left],.app .live-dialogue .signature-core [data-mark-part=right]{transform-box:fill-box;transform-origin:center}
+@keyframes mobile-signature-v-left{0%,100%{opacity:.75;transform:translateX(-.7px)}50%{opacity:1;transform:translateX(0)}}
+@keyframes mobile-signature-v-right{0%,100%{opacity:.75;transform:translateX(.7px)}50%{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:no-preference){.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=left]{animation:mobile-signature-v-left 1.8s ease-in-out infinite}.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=right]{animation:mobile-signature-v-right 1.8s ease-in-out infinite}}
+
+/* Mobile CoPilot shares the existing mounted AI workspace, not a new dialogue. */
+.app .embedded-terminal .mobile-chart-command-surface{display:contents}
+.app .pane-slot[data-copilot-sheet]:not([hidden]){position:fixed;z-index:1000;left:var(--sheet-left,0px);right:var(--sheet-right,0px);bottom:var(--sheet-bottom,0px);height:var(--sheet-height,0px);display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -12px 32px #0003;overflow:hidden}
+.app .pane-slot[data-copilot-sheet][data-sheet-ready=false]{visibility:hidden;pointer-events:none}
+.app .pane-slot[data-copilot-sheet]>.ai-workspace{flex:1 1 0;min-height:0!important;max-width:none;width:100%;padding:6px 8px;overflow:hidden;gap:0}
+.app .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{height:100%;min-height:0;flex:1 1 0}
+.app .pane-slot[data-copilot-sheet=peek]>.ai-workspace{display:none}
+.app .copilot-sheet-bar{flex:0 0 auto;min-width:0;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg)}
+.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:14px;border:0;background:transparent;touch-action:none}
+.app .copilot-sheet-handle>span{height:3px;width:30px;border-radius:4px;background:var(--muted)}
+.app .copilot-sheet-controls{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:44px}
+.app .copilot-sheet-controls strong{font-size:11px;white-space:nowrap}
+.app .copilot-sheet-controls>div{display:flex;gap:2px;min-width:0}
+.app .copilot-sheet-controls>div button{font-size:10px;padding:3px 5px;min-height:36px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--fg)}
+.app .copilot-sheet-controls>div button[aria-pressed=true]{border-color:var(--brand);background:var(--surface)}
+.app .copilot-sheet-controls>.icon-button{width:38px;height:38px;flex:none}

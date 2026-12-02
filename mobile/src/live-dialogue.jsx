@@ -1,5 +1,6 @@
 import React,{useEffect,useId,useRef,useState} from "react";
-import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff,LockKeyhole} from "lucide-react";
+import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff,LockKeyhole,Square} from "lucide-react";
+import {dialogueContext} from "./dialogue-context.mjs";
 import {canSubmitResearch,researchSuggestions} from "./ai-workspace-state.mjs";
 import {decodeReply,decodeConversationList,decodeConversation,answerParagraphs,marketRange,verifiedCandles,followupSuggestions} from "./shared/veto-ai-dialogue.ts";
 import {projectReceivedCryptoResearch} from "./shared/veto-crypto-research.ts";
@@ -15,7 +16,7 @@ const labels={
 };
 function Answer({turn,ru,onFollowup}){
  const reply=turn.reply,t=(en,r)=>ru?r:en,d=labels[ru?"ru":"en"],id=useId();
- const [expanded,setExpanded]=useState(false),[focus,setFocus]=useState(null);
+ const [expanded,setExpanded]=useState(false),[focus,setFocus]=useState(null),[copyState,setCopyState]=useState("idle");
  const evidenceRef=useRef(null),rows=evidenceRows(reply),range=marketRange(reply);
  const market=reply.evidence.find(e=>e.tool==="market")?.payload;
  const chart=market?.context?.instrument===turn.asset&&market?.context?.venue==="binance_us"&&market?.context?.market_type==="spot"&&market?.context?.timeframe==="1h"&&market?.context?.quote==="USDT"&&verifiedCandles(reply);
@@ -30,17 +31,18 @@ function Answer({turn,ru,onFollowup}){
  <button type="button" className="evidence-reveal" aria-expanded={expanded} aria-controls={id} onClick={()=>{setExpanded(v=>!v);setFocus(null)}}><ShieldCheck size={18}/><span>{t("Evidence","Доказательства")} · {rows.length}</span><ChevronDown size={17}/></button>
  <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list">{rows.map(e=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")} data-highlighted={focus!==null&&focus===e.number} data-evidence-number={e.number??undefined} tabIndex={-1}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
  {onFollowup&&<div className="ai-followups">{followupSuggestions(reply,ru?"ru":"en").map(q=><button type="button" className="eye-watch" key={q} onClick={()=>onFollowup(q,turn.asset)}>{q}</button>)}</div>}
- <small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
+ <div className="answer-actions"><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(reply.answer);setCopyState("copied")}catch{setCopyState("failed")}}}>{copyState==="copied"?t("Copied","Скопировано"):t("Copy answer","Копировать ответ")}</button>{copyState==="failed"&&<small role="status">{t("Copy unavailable","Копирование недоступно")}</small>}</div><small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
 }
-export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,seed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
+export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset,onAsset,onSnapshot,contextCard,seed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
  const t=(en,r)=>ru?r:en;
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const authorized=admission==="authorized";
- const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true);
+ const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true),askController=useRef(null);
  const workspaceRef=useRef(null),bodyRef=useRef(null),inputRef=useRef(null),followRef=useRef(true);
  const [privacyOpen,setPrivacyOpen]=useState(false),[expandedInput,setExpandedInput]=useState(false);
- const submitAllowed=canSubmitResearch({admission,online,busy,question,consent,turnCount:turns.length,archiveUncertain});
+ const context=dialogueContext(question,requestedAsset);
+ const submitAllowed=!!context.symbol&&canSubmitResearch({admission,online,busy,question,consent,turnCount:turns.length,archiveUncertain});
  useEffect(()=>{
   const root=workspaceRef.current,main=root?.closest(".app>main");
   if(!active||!root||!main)return;
@@ -65,8 +67,8 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
   "access-unavailable":t("AI access could not be verified. Sign in again to recheck.","Не удалось подтвердить доступ к AI. Войдите повторно для проверки.")
  };
 
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- useEffect(()=>{if(!authorized||!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false);onSeedApplied?.(seed.id)},[seed,asset,busy,onSeedApplied,authorized]);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;askController.current?.abort()}},[]);
+ useEffect(()=>{if(!authorized||!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;onAsset(seed.symbol);setQuestion(seed.question.slice(0,1600));setCompleted(false);onSeedApplied?.(seed.id)},[seed,asset,busy,onSeedApplied,authorized]);
  const state=authorized?signatureState({operation,completed,error,online}):online?"restricted":"offline";
  const errors={
   "signed-out":t("Your session expired. Sign in again.","Сессия истекла. Войдите снова."),
@@ -74,26 +76,31 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
   limited:t("Request limit reached. Try again later.","Лимит запросов исчерпан. Повторите позже."),
   busy:t("Another request is in progress.","Другой запрос уже выполняется."),
   superseded:t("Request is no longer current.","Запрос больше не актуален."),
+  cancelled:t("Stopped waiting. The server may still finish the request.","Ожидание остановлено. Сервер может продолжить обработку."),
   unavailable:t("Server unavailable or request failed.","Сервер недоступен или запрос не выполнен."),
   "invalid-receipt":t("The response receipt could not be validated.","Не удалось проверить запись ответа.")
  };
  async function work(name,fn){if(!authorized||lock.current||!online)return;lock.current=true;setOperation(name);setError("");setCompleted(false);try{await fn();if(mounted.current&&name==="ask")setCompleted(true)}catch(e){if(mounted.current)setError(dialogueFailure(e?.message))}finally{lock.current=false;if(mounted.current){setOperation(null);setPending(null)}}}
- async function post(action,payload){const result=await identity.aiRequest(action,payload);if(!mounted.current||!identity.isCurrentSession())throw Error("superseded");if(result.state!=="received")throw Error(result.state);return result.data}
+ async function post(action,payload,signal){const result=await identity.aiRequest(action,payload,signal);if(!mounted.current||!identity.isCurrentSession())throw Error("superseded");if(signal?.aborted)throw Error("cancelled");if(result.state!=="received")throw Error(result.state);return result.data}
  async function ask(event){event.preventDefault();if(lock.current||!submitAllowed)return;followRef.current=true;
- const q=question.trim(),symbol=asset,locale=ru?"ru":"en",persistent=consent;
- await work("ask",async()=>{const id=persistent?(conversation??crypto.randomUUID()):null;
+ const q=question.trim(),symbol=context.symbol,locale=ru?"ru":"en",persistent=consent;
+ const controller=new AbortController();askController.current=controller;
+ try{await work("ask",async()=>{const id=persistent?(conversation??crypto.randomUUID()):null;
  setPending({question:q,asset:symbol});
  if(id){setConversation(id);setArchiveUncertain(true)}
- const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false});
+ const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false},controller.signal);
+ if(controller.signal.aborted)throw Error("cancelled");
  const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);
  const financialReference=projectReceivedCryptoResearch(data,symbol,Date.now());
+ onAsset(symbol);
  onSnapshot(symbol,reply,false,financialReference);
  setTurns(old=>[...old.slice(-19),{id:crypto.randomUUID(),question:q,asset:symbol,reply,financialReference}]);setQuestion("");
- })}
+ })}finally{if(askController.current===controller)askController.current=null}}
+ function stopAsk(){if(operation==="ask")askController.current?.abort()}
  async function list(){await work("list",async()=>{const data=decodeConversationList(await post("dialogue_list",{}));if(!data)throw Error("invalid-receipt");setHistory(data);setConfirm(null)})}
  async function open(id){await work("read",async()=>{const data=decodeConversation(await post("dialogue_read",{conversation_id:id}),id);if(!data)throw Error("invalid-receipt");setTurns(data);setConversation(id);setConsent(true);setQuestion("");setHistory(null);setArchiveUncertain(false);if(data.length){onAsset(data.at(-1).asset);for(const turn of data)if(turn.reply)onSnapshot(turn.asset,turn.reply,true)}})}
  async function remove(id){await work("delete",async()=>{const data=await post("dialogue_delete",{conversation_id:id});if(data?.deleted!==true||data?.conversation_id!==id)throw Error("invalid-receipt");if(conversation===id){setConversation(null);setTurns([]);setArchiveUncertain(false);setConsent(false)}setHistory(old=>old?.filter(x=>x.id!==id)??null);setConfirm(null)})}
- function reset(){if(!authorized||lock.current)return;setPrivacyOpen(false);setExpandedInput(false);followRef.current=true;setTurns([]);setQuestion("");setConversation(null);setConsent(false);setHistory(null);setConfirm(null);setError("");setArchiveUncertain(false);setCompleted(false)}
+ function reset(){if(!authorized||lock.current)return;onClearAsset?.();setPrivacyOpen(false);setExpandedInput(false);followRef.current=true;setTurns([]);setQuestion("");setConversation(null);setConsent(false);setHistory(null);setConfirm(null);setError("");setArchiveUncertain(false);setCompleted(false)}
  return <section ref={workspaceRef} className="live-dialogue" data-ai-admission={admission}><div className="workspace-bar dialogue-toolbar"><span className="eyebrow">VETO AI</span><div className="controls"><button type="button" className="icon-button" aria-label={t("New dialogue","Новый диалог")} disabled={!authorized||busy} onClick={reset}><Plus size={20}/></button><button type="button" className="icon-button" aria-label={t("History","История")} disabled={!authorized||busy||!online} onClick={list}><History size={20}/></button></div></div>
  <div ref={bodyRef} className="dialogue-body" onScroll={e=>{const el=e.currentTarget;followRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<96;}}>
  {contextCard}
@@ -105,5 +112,5 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
  {!online&&<p className="privacy-note"><WifiOff size={14}/> {t("Connection unavailable","Нет подключения")}</p>}{archiveUncertain&&<p role="status">{t("Archive result uncertain. Reopen the saved conversation or start a new one before sending again.","Результат сохранения неизвестен. Откройте сохранённый диалог или начните новый перед повторной отправкой.")}</p>}{error&&<p role="alert">{errors[error]??errors.unavailable}</p>}
  </div>
  {authorized&&history===null&&
- <form className="composer live-composer" data-expanded={expandedInput} onSubmit={ask}><div className="composer-market"><label>{t("Instrument","Инструмент")} <select disabled={busy} value={asset} onChange={e=>onAsset(e.target.value)}>{assets.map(a=><option key={a}>{a}</option>)}</select></label><small>Binance.US Spot · 1h</small></div><label className="question"><span className="sr-only">{t("Question","Вопрос")}</span><textarea ref={inputRef} rows={expandedInput?5:2} disabled={busy} value={question} maxLength={1600} placeholder={t("Ask VETO anything about this market…","Спросите VETO об этом рынке…")} onChange={e=>{setQuestion(e.target.value);setCompleted(false)}}/></label><div className="composer-foot"><div className="composer-controls"><button type="button" aria-expanded={expandedInput} onClick={()=>setExpandedInput(v=>!v)}>{expandedInput?t("Compact","Свернуть"):t("Expand","Развернуть")}</button><button type="button" aria-expanded={privacyOpen} onClick={()=>setPrivacyOpen(v=>!v)}><BookOpen size={14}/>{consent?t("Archive on","Архив вкл."):t("Archive off","Архив выкл.")}</button></div><button type="submit" className="primary send-question" aria-label={t("Ask VETO","Спросить VETO")} disabled={!submitAllowed}><ArrowUp size={20}/></button></div>{privacyOpen&&<div className="composer-privacy"><label className="archive-option"><input type="checkbox" checked={consent} disabled={busy||turns.length>0||!!conversation} onChange={e=>setConsent(e.target.checked)}/>{t("Save dialogue","Сохранять диалог")}</label><small>{t("Without consent, messages are not sent to the conversation archive. Research only; no execution authority.","Без согласия сообщения не отправляются в архив диалогов. Только исследование; без полномочий исполнения.")}</small></div>}</form>}</section>
+ <form className="composer live-composer" data-expanded={expandedInput} onSubmit={ask}><details className="composer-context"><summary>{context.symbol?context.symbol+" · Spot 1h":t("Research context","Контекст исследования")}</summary><div className="composer-market"><label>{t("Instrument","Инструмент")} <select disabled={busy} value={requestedAsset??""} onChange={e=>e.target.value?onAsset(e.target.value):onClearAsset?.()}><option value="">{t("From question","Из вопроса")}</option>{assets.map(a=><option key={a}>{a}</option>)}</select></label><small>Binance.US Spot · 1h</small></div></details><label className="question"><span className="sr-only">{t("Question","Вопрос")}</span><textarea ref={inputRef} rows={expandedInput?5:2} disabled={busy} value={question} maxLength={1600} placeholder={t("Ask VETO…","Спросите VETO…")} onChange={e=>{setQuestion(e.target.value);setCompleted(false);setError("")}}/></label>{question.trim().length>=3&&!context.symbol&&<small role="status" className="composer-context-notice">{context.reason==="multiple"?t("This connection supports one instrument per request.","Это подключение поддерживает один инструмент за запрос."):context.reason==="conflict"?t("Question and selected instrument differ. Clear or change the context.","Инструмент вопроса отличается от выбранного. Измените или сбросьте контекст."):t("Choose BTC, ETH or SOL, or name it in your question. General dialogue is not connected yet.","Выберите BTC, ETH или SOL либо укажите в вопросе. Общий диалог пока не подключён.")}</small>}<div className="composer-foot"><div className="composer-controls"><button type="button" aria-expanded={expandedInput} onClick={()=>setExpandedInput(v=>!v)}>{expandedInput?t("Compact","Свернуть"):t("Expand","Развернуть")}</button><button type="button" aria-expanded={privacyOpen} onClick={()=>setPrivacyOpen(v=>!v)}><BookOpen size={14}/>{consent?t("Archive on","Архив вкл."):t("Archive off","Архив выкл.")}</button></div>{operation==="ask"?<button type="button" className="primary send-question" aria-label={t("Stop waiting","Остановить ожидание")} onClick={stopAsk}><Square size={18}/></button>:<button type="submit" className="primary send-question" aria-label={error&&!archiveUncertain?t("Retry request","Повторить запрос"):t("Ask VETO","Спросить VETO")} disabled={!submitAllowed}><ArrowUp size={20}/></button>}</div>{privacyOpen&&<div className="composer-privacy"><label className="archive-option"><input type="checkbox" checked={consent} disabled={busy||turns.length>0||!!conversation} onChange={e=>setConsent(e.target.checked)}/>{t("Save dialogue","Сохранять диалог")}</label><small>{t("Without consent, messages are not sent to the conversation archive. Research only; no execution authority.","Без согласия сообщения не отправляются в архив диалогов. Только исследование; без полномочий исполнения.")}</small></div>}</form>}</section>
 }

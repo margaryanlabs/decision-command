@@ -96,7 +96,8 @@ function MarketsPage() {
   const radar = useDecisionRadar();
   const observations = useAssetObservations();
   const events = useDecisionPulse(radar.snapshots);
-  const selectedSnapshot = radar.bySymbol[selected] ?? radar.snapshots[0]!;
+  const candidateSnapshot = radar.bySymbol[selected];
+  const selectedSnapshot = candidateSnapshot?.symbol===selected?candidateSnapshot:null;
   const liveCount = radar.snapshots.filter((snapshot) => snapshot.isLive).length;
   useEffect(() => {
     try {
@@ -206,6 +207,7 @@ function MarketsPage() {
         </div>
       </section>
 
+      {selectedSnapshot ? <>
       <MarketEvidenceTransport snapshot={selectedSnapshot} transport={radar.markets.connection} runtime={radar.safety.runtime} safety={radar.safety.status} admission={radar.admission.status}/>
 
       <div id="veto-markets-decision" className="markets-command-stage">
@@ -261,6 +263,7 @@ function MarketsPage() {
       <div className="veto-now-stage__chart markets-featured-chart">
         <CommandMarketTrace symbol={selectedSnapshot.symbol} />
       </div>
+      </> : <section id="veto-markets-decision" role="status" className="markets-command-stage"><p>{selected} · {ru?"Подтверждённый снимок решения для выбранного актива недоступен. Выберите другой инструмент или используйте исследовательский каталог.":"No decision snapshot for the selected instrument. Choose another instrument or use the research catalog."}</p></section>}
 
       <section id="veto-markets-radar" className="radar-section" aria-label="Global Decision Radar">
         <div className="radar-toolbar">
@@ -511,7 +514,7 @@ function MarketsPage() {
             {ru ? "Открыть анализ" : "Explore evidence"} <ArrowUpRight size={16} aria-hidden="true" />
           </span>
         </summary>
-        {researchOpen ? (
+        {researchOpen && selectedSnapshot ? (
           <div className="veto-markets-research-drawer__content">
             <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
             <RegimeEvolution symbol={selectedSnapshot.symbol} />
@@ -521,7 +524,7 @@ function MarketsPage() {
               <DecisionPulse events={events} live={liveCount > 0} />
             </div>
           </div>
-        ) : null}
+        ) : researchOpen ? <p role="status">{ru?"Нет снимка выбранного актива.":"Selected asset snapshot unavailable."}</p> : null}
       </details>
       <details
         className="workspace-disclosure"
