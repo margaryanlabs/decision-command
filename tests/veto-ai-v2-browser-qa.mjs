@@ -99,7 +99,11 @@ try{
     assert.equal(await provenance.getAttribute("open"),null);
     if(checkSessionContinuity){
      assert.deepEqual(accessTokens,["Bearer fixture-only"],"A repeated sign-in must keep the authorized request active");
+     const nextAccess=page.waitForResponse(response=>response.ok()&&
+      new URL(response.url()).pathname==="/api/veto-synapse"&&response.request().method()==="GET"&&
+      response.request().headers().authorization==="Bearer other-fixture-token");
      await signIn("other-fixture-actor","other-fixture-token");
+     await nextAccess;
      await page.waitForFunction(()=>document.querySelector(".vai-input textarea")?.value===""&&
       !document.querySelector(".vai-overview"));
      assert.deepEqual(accessTokens,["Bearer fixture-only","Bearer other-fixture-token"]);
