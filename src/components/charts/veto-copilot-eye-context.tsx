@@ -1,6 +1,7 @@
 import {useLayoutEffect,useEffect,useRef,useState} from "react";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
-import {getPublicEyeWarningCenter} from "@/components/world/world-feed.functions";
+// The isolated static Charts review has no TanStack Start server runtime.
+const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
 import {projectEyeContext,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
 export function VetoCopilotEyeContext({projection,ru}:{projection:CopilotProjection;ru:boolean}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
@@ -10,10 +11,12 @@ export function VetoCopilotEyeContext({projection,ru}:{projection:CopilotProject
  useLayoutEffect(()=>{epoch.current++;lock.current=false;setRaw(null);setBusy(false);setFailed(false);return()=>{epoch.current++;lock.current=false;window.clearTimeout(timer.current);};},[key]);
  useEffect(()=>{if(raw===null)return;const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id);},[raw]);
  async function load(){
-  if(!key||lock.current)return;
+  if(staticReview||!key||lock.current)return;
   const current=++epoch.current;lock.current=true;setBusy(true);setRaw(null);setFailed(false);
   timer.current=window.setTimeout(()=>{if(epoch.current!==current)return;epoch.current++;lock.current=false;setBusy(false);setFailed(true);},12000);
   try{
+   const {getPublicEyeWarningCenter}=await import("@/components/world/world-feed.functions");
+   if(epoch.current!==current)return;
    const data=await getPublicEyeWarningCenter();
    if(epoch.current!==current)return;
    const clock=Date.now();if(projectEyeContext(data,projection,clock).status!=="INDEPENDENT_REFERENCE"){setFailed(true);return;}
@@ -27,7 +30,8 @@ export function VetoCopilotEyeContext({projection,ru}:{projection:CopilotProject
  return <section className="vcp-action-preview" data-veto-eye-context>
   <strong>VETO EYE · {tr("Global context","Глобальный контекст")}</strong>
   <small>{tr("Independent current reference from EYE retained process memory. No upstream refresh, automatic monitoring or chart-context transfer.","Независимый текущий обзор из сохранённой памяти процесса EYE. Без обновления внешних поставщиков, автоматического мониторинга или передачи контекста графика.")}</small>
-  <button type="button" disabled={!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
+  <button type="button" disabled={staticReview||!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
+  {staticReview&&<small role="status">{tr("The static review has no EYE server runtime. Use the server-backed workspace to read retained context.","Статическая версия не имеет серверного EYE. Для чтения сохранённого контекста откройте серверное рабочее пространство.")}</small>}
   {!key&&<small>{tr("Unavailable for Replay or unverified chart scope.","Недоступно в Replay или при непроверенном контексте графика.")}</small>}
   {(failed||result?.status==="UNAVAILABLE")&&<p role="status">{tr("Reference unavailable or stale; read again.","Контекст недоступен или устарел; повторите чтение.")}</p>}
   {result?.status==="INDEPENDENT_REFERENCE"&&<>
