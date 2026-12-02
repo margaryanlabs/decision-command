@@ -8,6 +8,8 @@ check(canvas.includes('disabled={result.status!=="READY"||waiting||sourceFailed}
 check(host.includes('pointAsk.sliceKey===activeChartSliceKey')&&host.includes('pointAsk.objectId===context.selectedObjectId'),"point identity guard");
 check(host.includes('!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview'),"point retirement on navigation");
 check(host.includes('if(!copilotReview||nativePrimaryActive)return;'),"review SVG only");
+check(host.includes('projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL"')&&
+  host.includes('copilotPointAvailable?{onCandleAsk:askSelectedCandle}'),"point action waits for verified market context");
 check(host.includes('projection.focus?.kind!=="CANDLE"'),"validate exact point before open");
 check(host.includes('activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}'),"point context projection");
 check(panel.includes('copilotPointNonce?: number;')&&panel.includes('+":"+copilotPointNonce}'),"explicit point resets mode");

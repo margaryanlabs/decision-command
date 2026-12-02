@@ -18,6 +18,8 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    const {page,errors}=opened, root=page.locator(rootSelector).first(),plot=page.locator(plotSelector).first();
    await root.waitFor({state:"visible"});await plot.waitFor({state:"visible"});
    await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});
+   await root.locator('[data-v166-sources] [data-source-state="verified"]')
+     .filter({hasText:"Hyperliquid Perpetual"}).first().waitFor({state:"attached"});
    if(await root.getAttribute("data-theme")!==theme){
     await page.locator('button[aria-controls="v16-advanced-controls"]:visible').first().click();
     const settings=page.locator('[data-vcd-tools="true"].is-expanded');
@@ -35,6 +37,8 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    const panel=page.locator("#v11-intelligence-inspector.is-open");
    const modes=panel.locator("[data-veto-copilot-mode]");
    const evidence=modes.locator("[data-veto-point-evidence]");
+   await panel.waitFor({state:"visible"});
+   await modes.waitFor({state:"visible"});
    await evidence.waitFor({state:"visible"});
    assert.equal(await modes.getAttribute("data-veto-copilot-mode"),"FOLLOW");
    assert.ok((await evidence.innerText()).includes(new Date(close).toISOString()));
@@ -65,7 +69,22 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    if([320,820,1440].includes(width))await page.screenshot({path:output+"copilot-"+width+"-"+lang+"-"+theme+".png"});
    await panel.locator(".v10-panel-close").click();await modes.waitFor({state:"detached"});
    record({...spec,status:"PASS",source:"synthetic_fixture",physicalDevice:false,close,geometry});
-  }catch(error){record({...spec,status:"FAIL",source:"synthetic_fixture",physicalDevice:false,error:String(error)});}
+  }catch(error){
+   const state=await opened?.page.evaluate(()=>{
+    const inspector=document.querySelector("#v11-intelligence-inspector");
+    const ribbon=document.querySelector("[data-v21-candle-ribbon]");
+    return {
+     panelOpen:inspector?.classList.contains("is-open")??false,
+     panelTab:inspector?.getAttribute("data-v46-tab")??null,
+     contextMode:inspector?.querySelector("[data-veto-copilot-mode]")?.getAttribute("data-veto-copilot-mode")??null,
+     candleClose:ribbon?.getAttribute("data-close-time")??null,
+     pointActionAvailable:!!ribbon?.querySelector("[data-veto-point-ask]:not([disabled])"),
+     evidenceAttached:!!inspector?.querySelector("[data-veto-point-evidence]")
+    };
+   }).catch(()=>null);
+   record({...spec,status:"FAIL",source:"synthetic_fixture",physicalDevice:false,error:String(error),
+     state,pageErrors:opened?.errors.slice(0,4).map(message=>message.slice(0,200))??[]});
+  }
   finally{await opened?.context.close();}
  }
  const receipt={engine:"chromium",physicalDevice:false,source:"synthetic_fixture",expected:expected.length,passed:rows.filter(r=>r.status==="PASS").length,rows};
