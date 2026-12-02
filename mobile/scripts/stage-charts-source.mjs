@@ -150,3 +150,41 @@ macroReplace('  ru,exploreRevision=0\n}:{ru:boolean;exploreRevision?:number}){',
 macroReplace('        const response=await fetch("/api/eye-official-macro",{\n          cache:"no-store",signal:AbortSignal.any([','        const response=await fetch(mobile?"https://vetointelligence.com/api/eye-official-macro":"/api/eye-official-macro",{\n          ...(mobile?{credentials:"omit" as const,redirect:"error" as const,headers:{Accept:"application/json"}}:{}),cache:"no-store",signal:AbortSignal.any([');
 macroReplace('  },[open,revision]);','  },[open,revision,mobile]);\n  useEffect(()=>{if(!mobile||!open||!data)return;const remaining=20*60000-(Date.now()-data.fetchedAt);const id=window.setTimeout(()=>{setData(null);setStatus("error")},Math.max(0,remaining));return()=>window.clearTimeout(id)},[mobile,open,data]);');
 writeFileSync(macroPath,macro);
+
+
+// MOBILE-NATIVE-RECOVERY-P0: adapt the original pinned renderer without changing its source tree.
+const recoveryCanvasPath=join(dir,'src/components/charts/veto-charts-canvas.tsx');
+let recoveryCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const recoveryCanvasEdits=[
+  [
+    "    const root=host.current.closest(\".v10-workspace\");",
+    "    const root=host.current.closest(\".v10-workspace\");\n    const appMain=host.current.closest<HTMLElement>(\".app>main\");\n    const appNav=appMain?.parentElement?.querySelector<HTMLElement>(\":scope > nav\");"
+  ],
+  [
+    "        if(!node)return;\n        const viewportHeight=",
+    "        if(!node||node.getBoundingClientRect().width<=0)return;\n        const viewportHeight="
+  ],
+  [
+    "        const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);",
+    "        // Mobile owns a bounded scroll container; document viewport is not the layout contract.\n        // Recover the content-relative position so scrolling cannot increase the plot height.\n        if(appMain&&keyboardLikely)return;\n        const plotTop=svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top;\n        const mainRect=appMain?.getBoundingClientRect();\n        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;\n        const available=Math.floor(appMain&&mainRect&&appMain.clientHeight>0\n          ? appMain.clientHeight-(plotTop-mainRect.top+appMain.scrollTop)-dockHeight-footer-mainPadding-8\n          : (normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);"
+  ],
+  [
+    "    observer.observe(host.current);\n    root?.querySelectorAll(",
+    "    observer.observe(host.current);\n    if(appMain)observer.observe(appMain);\n    if(appNav)observer.observe(appNav);\n    root?.querySelectorAll("
+  ],
+  [
+    "      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));",
+    "      // A near-horizontal swipe must not accidentally detach automatic pricing.\n      // Explicit price-axis drag, vertical pinch and deliberate vertical pan remain available.\n      const verticalIntent=Math.abs(dy)>=10&&Math.abs(dy)>=Math.abs(dx)*1.5;\n      if(recoveryLayout&&Math.abs(dy)>=3&&(manualPriceRef.current!==null||verticalIntent))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));"
+  ],
+  [
+    "      {!g ? (",
+    "      {recoveryLayout&&manualPriceRange&&g&&!g.rows.some(row=>row.high>=g.low&&row.low<=g.high)&&<div data-veto-price-outside role=\"status\"><small>{ru?\"Свечи вне ручной шкалы цен.\":\"Candles are outside the manual price scale.\"}</small> <button type=\"button\" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?\"Автошкала\":\"Restore AutoScale\"}</button></div>}\n      {!g ? ("
+  ],
+  [
+    "          data-bars={g.rows.length}",
+    "          data-veto-visible-candles={g.rows.filter(row=>row.high>=g.low&&row.low<=g.high).length}\n          data-bars={g.rows.length}"
+  ]
+];
+for(const [from,to] of recoveryCanvasEdits){if(recoveryCanvas.split(from).length!==2)throw Error('MOBILE_RECOVERY_CANVAS_DRIFT: '+from.slice(0,90));recoveryCanvas=recoveryCanvas.replace(from,to);}
+writeFileSync(recoveryCanvasPath,recoveryCanvas);
+console.log('MOBILE_NATIVE_RECOVERY: '+recoveryCanvasEdits.length+' unique original renderer anchors');
