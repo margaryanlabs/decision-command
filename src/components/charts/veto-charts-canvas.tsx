@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,shouldPanPrice,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -1382,7 +1382,7 @@ export function VetoChartsCanvas({
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));
+      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));
       if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
       );
