@@ -1,4 +1,7 @@
 import {v3RightsAdmission} from "../src/domain/veto-ai-v3-data-rights.ts";
+import {resolveCurrentScope,resolveCurrentBatch} from "../src/domain/veto-financial-dispatch.ts";
+import {buildFinancialAnswer} from "../src/domain/veto-financial-answer.ts";
+import {composeFinancialResearch} from "../src/domain/veto-financial-composition.ts";
 import {parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope} from "../src/domain/veto-synapse-request.ts";
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
 import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
@@ -26,7 +29,7 @@ function load(path,imports,env,transport){
   return exports;
 }
 
-function gateway(transport,extra={}){
+function gateway(transport,extra={},readResearch=()=>assert.fail("unexpected research source")){
   const auth={verifyVetoChartsUser:async request=>{
     if(request.headers.get("authorization")==="Bearer operator")return {id:owner};
     if(request.headers.get("authorization")==="Bearer visitor")return {id:run};
@@ -38,6 +41,10 @@ function gateway(transport,extra={}){
     "@/lib/veto-charts-auth.server":auth,
     "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope},
     "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
+    "@/domain/veto-financial-dispatch":{resolveCurrentScope,resolveCurrentBatch},
+    "@/domain/veto-financial-answer":{buildFinancialAnswer},
+    "@/domain/veto-financial-composition":{composeFinancialResearch},
+    "@/lib/veto-financial-dispatch.server":{readCurrentFinancialResearch:readResearch},
     "@/lib/veto-mobile-preview-origin.server":{isMobilePreview,
       mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true"),
       mobilePreflight:(r,scope)=>mobilePreflight(r,scope,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true")},
@@ -461,3 +468,27 @@ test("unified answer keeps operator, feature and rights boundaries",async()=>{
 });
 
 import "./veto-financial-composition.test.mjs";
+
+import "./veto-financial-dispatch.test.mjs";
+test("batch gate validates every scope and right before source access; no public grants",async()=>{
+ const body={action:"financial_composition",payload:{requests:[{task:"FX_RESEARCH",symbols:["EURUSD"]},{task:"TREASURY_CURVE",symbols:[]}]}};
+ const env={VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_RESEARCH_ENABLED:"true",VETO_AI_FINANCIAL_ANSWER_ENABLED:"true",VETO_AI_FINANCIAL_COMPOSITION_ENABLED:"true"};
+ const noFetch=()=>assert.fail("unexpected upstream");
+ assert.equal((await gateway(noFetch,env).POST({request:request("visitor",body)})).status,403);
+ assert.equal((await gateway(noFetch,{...env,VETO_AI_FINANCIAL_COMPOSITION_ENABLED:"false"}).POST({request:request("operator",body)})).status,404);
+ assert.equal((await gateway(noFetch,env).POST({request:request("operator",body)})).status,404);
+ assert.equal((await gateway(noFetch,env).POST({request:request("operator",{...body,payload:{requests:[body.payload.requests[0],body.payload.requests[0]]}})})).status,400);
+ const now=Date.now(),rights=(scope)=>JSON.stringify({version:"v3-rights-review-v1",scope,purpose:"OPERATOR_CURRENT_RESEARCH",reviewId:"fixture-"+scope,expiresMs:now+60000});
+ const fxEnv={...env,VETO_AI_V3_FX_CONTEXT_ENABLED:"true",VETO_AI_V3_FX_METADATA_APPROVED:"true",VETO_AI_V3_FX_RIGHTS_REVIEW:rights("ECB_REFERENCE")};
+ assert.equal((await gateway(noFetch,fxEnv).POST({request:request("operator",body)})).status,404);
+ const full={...fxEnv,VETO_AI_V3_TREASURY_CONTEXT_ENABLED:"true",VETO_AI_V3_TREASURY_METADATA_APPROVED:"true",VETO_AI_V3_TREASURY_RIGHTS_REVIEW:rights("US_TREASURY_PAR")};
+ const calls=[];
+ const route=gateway(noFetch,full,async scope=>{
+  calls.push(scope.task);
+  if(scope.task==="TREASURY_CURVE")return null;
+  return {version:"financial-fx-reference-v1",task:"FX_RESEARCH",symbol:"EURUSD",instrumentId:scope.instrumentId,source:"ECB_REFERENCE",captureMs:now,receiptId:"a".repeat(64),archiveState:"NOT_PERSISTED",receiptBasis:"NORMALIZED_CAPTURE",priceBasis:"ECB_DAILY_REFERENCE",date:new Date(now-86400000).toISOString().slice(0,10),baseCurrency:"EUR",quoteCurrency:"USD",rate:1.2,changePct:1,return20Pct:null,authorizesTrade:false};
+ });
+ const response=await route.POST({request:request("operator",body)});
+ assert.equal(response.status,200);const result=await response.json();
+ assert.equal(result.version,"financial-composition-v1");assert.equal(result.state,"PARTIAL");assert.equal(result.sections.length,1);assert.equal(result.unavailable[0].task,"TREASURY_CURVE");assert.deepEqual(calls,["FX_RESEARCH","TREASURY_CURVE"]);
+});

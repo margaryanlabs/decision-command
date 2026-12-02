@@ -192,65 +192,54 @@ async function gateway(request: Request, readOnly: boolean) {
         const plan=planFinancialScope(input["payload"],Date.now());
         return plan?Response.json(plan,{headers}):reply("INVALID_REQUEST",400);
       }
-      // Dedicated operator-only read. Planning is not an invocation permission.
-      if(input?.["action"]==="financial_research"||input?.["action"]==="financial_answer"){
+      // Same operator and source-rights boundary for single and batch research.
+      if(input?.["action"]==="financial_research"||input?.["action"]==="financial_answer"||input?.["action"]==="financial_composition"){
         if(!isOperator)return reply("OPERATOR_REQUIRED",403);
         if(process.env["VETO_AI_FINANCIAL_RESEARCH_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
-        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
-        const payload=input["payload"] as Record<string,unknown>|null;
-        const plan=planFinancialScope(payload,Date.now());
-        const task=plan?.task,symbol=Array.isArray(payload?.["symbols"])?payload["symbols"][0]:null;
-        const p=plan?.plans[0];
-        const answerMode=input["action"]==="financial_answer";
+        const action=input["action"],batch=action==="financial_composition",answerMode=action!=="financial_research";
         if(answerMode&&process.env["VETO_AI_FINANCIAL_ANSWER_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
-        const respond=async(result:unknown)=>{
-          if(!result)return reply("RESEARCH_UNAVAILABLE",503);
-          if(!answerMode)return Response.json(result,{headers});
-          if(!task)return reply("INVALID_REQUEST",400);
-          const {buildFinancialAnswer}=await import("@/domain/veto-financial-answer");
-          const answer=buildFinancialAnswer({task,symbol:typeof symbol==="string"?symbol:null,instrumentId:p?.instrumentId??null},result,Date.now());
-          return answer?Response.json(answer,{headers}):reply("RESEARCH_UNAVAILABLE",503);
-        };
-        if(task==="FX_RESEARCH"){
-          if(!plan||plan.plans.length!==1||typeof symbol!=="string"||!p||p.status!=="CANDIDATE"||p.engine!=="FX_RESEARCH")return reply("INVALID_REQUEST",400);
-          const rights=v3RightsAdmission("ECB_REFERENCE",process.env,Date.now());
-          if(!rights.allowed)return reply("UNAVAILABLE",404);
-          const {fxV3CurrentContext}=await import("@/lib/veto-global-market-data.server");
-          const result=await fxV3CurrentContext(symbol);
-          const current=v3RightsAdmission("ECB_REFERENCE",process.env,Date.now());
-          if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
-          return respond(result&&result.instrumentId===p.instrumentId?result:null);
+        if(batch&&process.env["VETO_AI_FINANCIAL_COMPOSITION_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {resolveCurrentScope,resolveCurrentBatch}=await import("@/domain/veto-financial-dispatch");
+        const now=Date.now();
+        const one=batch?null:resolveCurrentScope(input["payload"],now,planFinancialScope);
+        const scopes=batch?resolveCurrentBatch(input["payload"],now,planFinancialScope):one?[one]:null;
+        if(!scopes)return reply("INVALID_REQUEST",400);
+        // Validate the whole batch before any source call. Recheck the same rights
+        // review before every acquisition and again before returning any facts.
+        const admitted=scopes.map(scope=>v3RightsAdmission(scope.rightsScope,process.env,now));
+        if(admitted.some(r=>!r.allowed))return reply("UNAVAILABLE",404);
+        const stillAllowed=()=>scopes.every((scope,i)=>{
+          const r=v3RightsAdmission(scope.rightsScope,process.env,Date.now());
+          return r.allowed&&r.reviewId===admitted[i]?.reviewId;
+        });
+        const {readCurrentFinancialResearch}=await import("@/lib/veto-financial-dispatch.server");
+        const results:unknown[]=[];
+        for(const scope of scopes){
+          if(!stillAllowed())return reply("UNAVAILABLE",404);
+          if(request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
+          // Deliberately sequential, at most four requests, no extra provider retry.
+          const result=await readCurrentFinancialResearch(scope).catch(()=>null);
+          results.push(result);
+          if(!stillAllowed())return reply("UNAVAILABLE",404);
         }
-        // Dedicated macro scope, never infer a Treasury request from an asset.
-        if(task==="TREASURY_CURVE"){
-          if(!plan||plan.status!=="NEEDS_SCOPE"||plan.plans.length!==0||!Array.isArray(payload?.["symbols"])||payload["symbols"].length!==0)return reply("INVALID_REQUEST",400);
-          const rights=v3RightsAdmission("US_TREASURY_PAR",process.env,Date.now());
-          if(!rights.allowed)return reply("UNAVAILABLE",404);
-          const {treasuryV3CurrentContext}=await import("@/lib/veto-us-treasury-rates.server");
-          const result=await treasuryV3CurrentContext();
-          const current=v3RightsAdmission("US_TREASURY_PAR",process.env,Date.now());
-          if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
-          return respond(result);
+        if(request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
+        if(!answerMode)return results[0]?Response.json(results[0],{headers}):reply("RESEARCH_UNAVAILABLE",503);
+        const {buildFinancialAnswer}=await import("@/domain/veto-financial-answer");
+        const cutoff=Date.now();
+        const answers=scopes.map((scope,i)=>{
+          const {task,symbol,instrumentId}=scope;
+          const publicScope={task,symbol,instrumentId};
+          return {scope:publicScope,answer:buildFinancialAnswer(publicScope,results[i],cutoff)};
+        });
+        if(!batch){
+          if(!stillAllowed())return reply("UNAVAILABLE",404);
+          return answers[0]?.answer?Response.json(answers[0].answer,{headers}):reply("RESEARCH_UNAVAILABLE",503);
         }
-        if(task==="COMMODITY_RESEARCH"){
-          if(!plan||plan.plans.length!==1||typeof symbol!=="string"||!(symbol==="WTI"||symbol==="BRENT"||symbol==="NATGAS")||!p||p.status!=="CANDIDATE"||p.engine!=="COMMODITY_RESEARCH"||p.instrumentId!=="commodity_reference:"+symbol)return reply("INVALID_REQUEST",400);
-          const rights=v3RightsAdmission("EIA_FRED_SPOT",process.env,Date.now());
-          if(!rights.allowed)return reply("UNAVAILABLE",404);
-          const {energyV3CurrentContext}=await import("@/lib/veto-council-energy.server");
-          const result=await energyV3CurrentContext(symbol);
-          const current=v3RightsAdmission("EIA_FRED_SPOT",process.env,Date.now());
-          if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
-          return respond(result);
-        }
-        if(!plan||plan.plans.length!==1||(task!=="COMPANY_FUNDAMENTALS"&&task!=="EARNINGS")||typeof symbol!=="string"||!["AAPL","MSFT","NVDA"].includes(symbol)||!p||p.status!=="CANDIDATE"||p.engine!==(task==="EARNINGS"?"EARNINGS_RESEARCH":"SEC_ISSUER_RESEARCH")||!p.instrumentId)return reply("INVALID_REQUEST",400);
-        const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
-        if(!rights.allowed)return reply("UNAVAILABLE",404);
-        const [{secV3CurrentContext},{projectFinancialSec}]=await Promise.all([import("@/lib/veto-invest-filings.server"),import("@/domain/veto-financial-sec-research")]);
-        const capture=await secV3CurrentContext(symbol);
-        const current=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
-        if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
-        const result=projectFinancialSec(task,symbol,p.instrumentId,capture,Date.now());
-        return respond(result);
+        const {composeFinancialResearch}=await import("@/domain/veto-financial-composition");
+        const result=composeFinancialResearch(answers,Date.now());
+        if(!stillAllowed())return reply("UNAVAILABLE",404);
+        return result?Response.json(result,{headers}):reply("RESEARCH_UNAVAILABLE",503);
       }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
