@@ -19,10 +19,10 @@ export function useNetworkStatus(){
    }catch{if(!stopped&&id===seq)setStatus(navigator.onLine?"unreachable":"offline")}
    finally{clearTimeout(timer)}
   }
-  const visible=()=>{if(document.visibilityState==="visible")check()};
-  window.addEventListener("online",check);window.addEventListener("offline",check);document.addEventListener("visibilitychange",visible);window.addEventListener("focus",visible);
-  const interval=setInterval(visible,15000);check();
-  return()=>{stopped=true;seq++;controller?.abort();clearInterval(interval);window.removeEventListener("online",check);window.removeEventListener("offline",check);document.removeEventListener("visibilitychange",visible);window.removeEventListener("focus",visible)};
+  const visible=()=>{if(document.visibilityState==="visible")check();else{seq++;controller?.abort()}};
+  window.addEventListener("online",visible);window.addEventListener("offline",visible);document.addEventListener("visibilitychange",visible);window.addEventListener("focus",visible);
+  const interval=setInterval(()=>{if(document.visibilityState==="visible")check()},15000);visible();
+  return()=>{stopped=true;seq++;controller?.abort();clearInterval(interval);window.removeEventListener("online",visible);window.removeEventListener("offline",visible);document.removeEventListener("visibilitychange",visible);window.removeEventListener("focus",visible)};
  },[]);
  return status;
 }

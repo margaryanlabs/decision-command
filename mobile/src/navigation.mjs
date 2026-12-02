@@ -19,3 +19,15 @@ export function resolveNavigationAction(input) {
   return input.type === "open_workspace" && tabs.includes(input.tab)
     ? { type: "open_workspace", tab: input.tab } : null;
 }
+
+// Promote the focused secondary pane without discarding the user's split configuration.
+export function promoteEditablePane(state,tab,dual,editable){
+ if(!dual||!editable||!tabs.includes(tab)||state.secondary!==tab||state.active===tab)return state;
+ return {...state,active:tab,secondary:state.active};
+}
+export function roomTab(kind){return kind==="portfolio"?"you":["global","invest","eye"].includes(kind)?"markets":null}
+export function resolveRoomBack(stack){
+ if(!Array.isArray(stack)||!stack.length)return null;
+ const rooms=stack.slice(0,-1),last=rooms.at(-1),tab=roomTab(last?.kind??stack.at(-1)?.kind);
+ return tab?{rooms,tab}:null;
+}

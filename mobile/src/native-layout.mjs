@@ -12,3 +12,8 @@ export function workspaceVisible(tab,active,secondary,layout){
 export function canVibrate({native,enabled,visible,reducedMotion}){
  return native===true&&enabled===true&&visible===true&&reducedMotion===false;
 }
+
+// Shared focus predicate for keyboard detection and pane promotion.
+export function isEditableTarget(target){
+ return !!target&&(target.isContentEditable===true||target.matches?.('textarea:not([disabled]):not([readonly]),input:not([disabled]):not([readonly]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden])')===true);
+}

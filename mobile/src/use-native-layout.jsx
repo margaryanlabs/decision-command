@@ -1,10 +1,10 @@
 import {useEffect,useState} from "react";
 import {Capacitor} from "@capacitor/core";
 import {keyboardBaseline} from "./visual-preferences.mjs";
-import {viewportState} from "./native-layout.mjs";
+import {viewportState,isEditableTarget} from "./native-layout.mjs";
 function read(previous=null){
  const target=document.activeElement;
- const editable=!!target&&(target.matches?.("textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])")||target.isContentEditable);
+ const editable=isEditableTarget(target);
  const width=window.innerWidth,height=window.innerHeight,baseline=keyboardBaseline(previous,{width,height,editable:!!editable});
  const state=viewportState({width,height:baseline?.height??height,visualHeight:Math.min(height,window.visualViewport?.height??height),editable:!!editable,visible:document.visibilityState==="visible"});
  return {...state,baseline,platform:Capacitor.getPlatform()};

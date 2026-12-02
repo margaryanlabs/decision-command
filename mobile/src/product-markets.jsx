@@ -13,7 +13,7 @@ export function ProductMarkets({ru,active,onOpenChart,onOpenRoom}){
   try{const next=await fetchChartMarkets(controller.signal,{includeBinance:false});if(controller.signal.aborted)return;setCatalog(next);setObserved(Date.now());setStatus(next.markets.length?"ready":"unavailable")}
   catch{if(!controller.signal.aborted)setStatus("unavailable")}finally{if(running.current===controller)running.current=null}
  }
- useEffect(()=>{if(active&&!catalog)void refresh();return()=>{running.current?.abort();running.current=null}},[active]);
+ useEffect(()=>{if(active&&!catalog)void refresh();if(!active)setStatus(v=>v==="loading"?(catalog?"ready":"idle"):v);return()=>{running.current?.abort();running.current=null}},[active]);
  const names={all:t("All","Все"),watch:t("Watchlist","Избранное"),crypto:t("Crypto","Крипто"),equity:t("Equity perps","Акции · перп."),index:t("Index perps","Индексы · перп."),commodity:t("Commodity perps","Сырьё · перп.")};
  const rows=useMemo(()=>{const base=(catalog?.markets??[]).filter(m=>category==="all"||(category==="watch"?watch.includes(m.coin):category==="crypto"?(!m.assetClass||m.assetClass==="crypto"):m.assetClass===category));return searchMarkets(base,query,'all',base.length)},[catalog,query,category,watch]);
  return <section className="workspace product-markets"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Markets","Рынки")}</h1></div><button className="icon-button" aria-label={t("Refresh markets","Обновить рынки")} disabled={status==="loading"} onClick={refresh}><RefreshCw size={19}/></button></div>
