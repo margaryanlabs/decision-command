@@ -1,17 +1,20 @@
 // Read-only diagnostic. No user token, OTP, POST or mutation is sent.
-import {origin,acceptsPreflight,deniesAnonymous,deniesForeignOrigin,deniesOutOfScope} from './api-preflight-contract.mjs';
-const api='https://vetointelligence.com';
+import {origin,acceptsPreflight,deniesAnonymous,deniesForeignOrigin,deniesOutOfScope,preflightDiagnostic} from './api-preflight-contract.mjs';
+const canonical='https://vetointelligence.com';
+const renderOrigin='https://veto-charts-live.onrender.com';
+const compareRender=process.argv.includes('--compare-render');
 const routes=[['/api/veto-synapse?access=1','GET','authorization'],['/api/veto-synapse','POST','authorization,content-type'],['/api/vc-billing/membership','GET','authorization'],['/api/charts-memory','GET','authorization']];
 const strict=process.argv.includes('--strict');
+async function runGate(api,target){
 const outcomes=[];
 async function probe(name,path,options,accept){
- let result='UNAVAILABLE',status=null;
+ let result='UNAVAILABLE',status=null,diagnostic='NETWORK_UNAVAILABLE';
  try{
   const r=await fetch(api+path,{...options,redirect:'manual',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
-  status=r.status;result=accept(r)?'PASS':'NOT_ACCEPTED';
+  status=r.status;result=accept(r)?'PASS':'NOT_ACCEPTED';diagnostic=preflightDiagnostic(r);
   await r.body?.cancel();
  }catch{result='UNAVAILABLE'}
- outcomes.push(result);console.log(name,JSON.stringify({path,status,result}));
+ outcomes.push(result);console.log(name,JSON.stringify({target,path,status,result,diagnostic}));
 }
 const options=(method,requested,requestOrigin=origin)=>({method:'OPTIONS',headers:{Origin:requestOrigin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':requested}});
 for(const [path,method,requested] of routes){
@@ -24,5 +27,10 @@ for(const [path,method] of routes.filter(r=>r[1]==='GET')){
 await probe('MOBILE_API_SCOPE_DENIAL','/api/veto-synapse?access=1&extra=1',options('GET','authorization'),deniesOutOfScope);
 await probe('MOBILE_API_SCOPE_DENIAL','/api/charts-memory',options('POST','authorization,content-type'),deniesOutOfScope);
 const ready=outcomes.every(x=>x==='PASS');
-console.log('MOBILE_API_RELEASE_GATE',JSON.stringify({result:ready?'PASS':'HOLD',passed:outcomes.filter(x=>x==='PASS').length,total:outcomes.length,strict,authenticatedAcceptance:'NOT_TESTED'}));
-if(strict&&!ready)process.exitCode=1;
+console.log(target==='canonical'?'MOBILE_API_RELEASE_GATE':'MOBILE_API_RENDER_DIAGNOSTIC',JSON.stringify({target,result:ready?'PASS':'HOLD',passed:outcomes.filter(x=>x==='PASS').length,total:outcomes.length,strict,authenticatedAcceptance:'NOT_TESTED'}));
+return ready;
+}
+const ready=await runGate(canonical,'canonical');
+// Optional origin comparison is read-only and cannot replace canonical release acceptance.
+const renderReady=compareRender?await runGate(renderOrigin,'render'):true;
+if(strict&&(!ready||!renderReady))process.exitCode=1;
