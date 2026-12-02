@@ -17,7 +17,10 @@ test("memory refresh preserves same-owner state and revokes other-owner snapshot
 test("required PCC test suite participates in the existing render gate",()=>{
  const scripts=JSON.parse(read("package.json")).scripts;
  assert.match(scripts["build:charts-render"],/npm run typecheck:charts && npm run test:pcc && npm run test:charts-ux-staging/);
- assert.match(scripts["build:charts-server-v124"],/npm run typecheck:charts && npm run test:pcc && npm run test:charts-memory/);
+ const bundle = "build:charts-server-v124:bundle";
+ assert.ok(scripts["build:charts-server-v124"].split(" && ").includes("npm run " + bundle));
+ assert.ok(scripts["qa:charts-v134-candidate:offline"].split(" && ").includes("npm run " + bundle));
+ assert.match(scripts[bundle],/npm run typecheck:charts && npm run test:pcc && npm run test:charts-memory/);
  assert.match(scripts["qa:charts-v134-candidate"],/npm run build:charts-server-v124/);
  for(const name of ["private-memory","session-mutations","workspaces","financial-brief","ai-handoff","capital-performance","risk-attention","membership","premium","release-boundary"])assert.ok(scripts["test:pcc"].includes("tests/veto-pcc-"+name+".test.mjs"));
 });
