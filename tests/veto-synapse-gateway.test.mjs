@@ -427,3 +427,5 @@ test("financial research keeps SEC rights and operator-only gates before source 
  assert.equal((await route.POST({request:request("operator",body)})).status,404);
  assert.equal((await route.POST({request:request("operator",{...body,payload:{task:"VALUATION",symbols:["AAPL"]}})})).status,400);
 });
+
+import "./veto-financial-sec-research.test.mjs";
