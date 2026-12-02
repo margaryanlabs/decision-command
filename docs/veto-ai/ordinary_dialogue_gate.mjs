@@ -1,0 +1,146 @@
+import {randomUUID} from "node:crypto";
+import {pathToFileURL} from "node:url";
+import {decodeConversation, decodeConversationList, decodeReply, verifiedCandles} from "../../src/domain/veto-ai-dialogue.ts";
+import {acceptsPreflight, origin as mobileOrigin} from "../../mobile/scripts/api-preflight-contract.mjs";
+
+const api = "https://vetointelligence.com";
+const dialogue = "/api/veto-synapse";
+const asset = "BTCUSDT";
+const access = dialogue + "?access=1";
+
+function require(condition, check) {
+  if (!condition) throw new Error(check);
+}
+
+function accountId(token) {
+  if (typeof token !== "string" || token.length > 8192 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return typeof payload?.sub === "string" ? payload.sub.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function runOrdinaryDialogueGate({mode, tokenA, tokenB, fetcher = fetch}) {
+  require(mode === "web" || mode === "web-mobile", "MODE_REQUIRED");
+  const accountA = accountId(tokenA), accountB = accountId(tokenB);
+  // These are only a distinct-account check. The gateway verifies both tokens.
+  require(accountA && accountB && accountA !== accountB, "TWO_DISTINCT_TEST_ACCOUNTS_REQUIRED");
+  const mobile = mode === "web-mobile";
+  const send = (path, method, headers, body) => fetcher(api + path, {
+    method, headers, body, credentials: "omit", redirect: "error", cache: "no-store",
+    signal: AbortSignal.timeout(method === "OPTIONS" ? 10000 : 75000),
+  });
+
+  if (mobile) {
+    for (const [path, method, requested] of [[access, "GET", "authorization"], [dialogue, "POST", "authorization,content-type"]]) {
+      const response = await send(path, "OPTIONS", {
+        Origin: mobileOrigin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": requested,
+      });
+      const accepted = acceptsPreflight(response, method, requested);
+      await response.body?.cancel();
+      require(accepted, "MOBILE_PREFLIGHT_" + method + "_HTTP_" + response.status);
+    }
+  }
+
+  const client = (token, crossOrigin = false) => async (action, payload) => {
+    const isAccess = action === "access";
+    const headers = {Accept: "application/json", Authorization: "Bearer " + token};
+    if (crossOrigin) headers.Origin = mobileOrigin;
+    if (!isAccess) headers["Content-Type"] = "application/json";
+    const response = await send(isAccess ? access : dialogue, isAccess ? "GET" : "POST", headers,
+      isAccess ? undefined : JSON.stringify({action, payload}));
+    const label = (crossOrigin ? "MOBILE_" : "WEB_") + action.toUpperCase();
+    try {
+      require(response.status === 200, label + "_HTTP_" + response.status);
+      const cache = (response.headers.get("cache-control") ?? "").toLowerCase().split(",").map(item => item.trim());
+      require(cache.includes("private") && cache.includes("no-store"), label + "_CACHE");
+      if (crossOrigin) {
+        require(response.headers.get("access-control-allow-origin") === mobileOrigin &&
+          !response.headers.has("access-control-allow-credentials"), label + "_CORS");
+      }
+      return await response.json();
+    } finally {
+      if (!response.bodyUsed) await response.body?.cancel();
+    }
+  };
+
+  const webA = client(tokenA), webB = client(tokenB);
+  const readA = mobile ? client(tokenA, true) : webA;
+  const readB = mobile ? client(tokenB, true) : webB;
+  for (const gateway of new Set([webA, webB, readA, readB])) {
+    const result = await gateway("access");
+    require(result?.code === "AUTHORIZED" && result?.scope === "dialogue", "ORDINARY_DIALOGUE_SCOPE_REQUIRED");
+  }
+
+  const conversation = randomUUID();
+  const key = {conversation_id: conversation};
+  const ask = {...key, request_id: randomUUID(), symbol: asset, locale: "en", question: "Market price",
+    include_previous: false, consent_to_store: true};
+  const followup = {...ask, request_id: randomUUID(), question: "Financial memory history", include_previous: true};
+  async function nativeReply(gateway, payload) {
+    const data = await gateway("dialogue_ask", payload);
+    const reply = decodeReply(data, asset);
+    require(reply?.mode === "RULE_BASED" && data?.llm_calls_attempted === 0, "NATIVE_REPLY_REQUIRED");
+    return reply;
+  }
+  async function read(gateway) {
+    const turns = decodeConversation(await gateway("dialogue_read", key), conversation);
+    require(turns, "INVALID_CONVERSATION");
+    return turns;
+  }
+  async function list(gateway) {
+    const conversations = decodeConversationList(await gateway("dialogue_list", {}));
+    require(conversations, "INVALID_HISTORY");
+    return conversations.find(row => row.id === conversation);
+  }
+  async function remove(gateway) {
+    const result = await gateway("dialogue_delete", key);
+    require(result?.version === "ai-dialogue-v1" && result?.deleted === true &&
+      result?.conversation_id === conversation, "INVALID_DELETE_RECEIPT");
+  }
+
+  // Use a fresh UUID and delete only this generated test conversation.
+  require(!(await read(webA)).length && !(await read(webB)).length, "TEST_CONVERSATION_ALREADY_EXISTS");
+  try {
+    const reply = await nativeReply(webA, ask);
+    const chart = verifiedCandles(reply);
+    require(chart && !chart.stale, "OBSERVED_MARKET_CANDLES_REQUIRED");
+    const next = await nativeReply(readA, followup);
+
+    const turns = await read(readA);
+    require(turns.length === 2 && turns[0].question === ask.question && turns[0].reply?.answer === reply.answer &&
+      turns[1].question === followup.question && turns[1].reply?.answer === next.answer &&
+      (await list(readA))?.count === 2, "OWNER_HISTORY_MISSING");
+    require(!(await read(readB)).length && !(await list(readB)), "NON_OWNER_HISTORY_VISIBLE");
+    await remove(readB);
+    require((await read(readA)).length === 2, "NON_OWNER_DELETED_CONVERSATION");
+  } finally {
+    await remove(webA);
+    require(!(await read(webA)).length && !(await list(webA)), "TEST_CONVERSATION_CLEANUP_FAILED");
+  }
+  return {result: "PASS", mode, ordinaryAccounts: 2, completedNativeTurns: 2, observedMarketCandles: true, ownerHistory: true,
+    nonOwnerReadListDeleteIsolated: true, cleanup: true, browserAcceptance: "NOT_RUN"};
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [mode, ...extra] = process.argv.slice(2);
+  if (extra.length || !["web", "web-mobile"].includes(mode)) {
+    console.error("Usage: node --experimental-strip-types docs/veto-ai/ordinary_dialogue_gate.mjs <web|web-mobile>");
+    console.error("Set VETO_QA_USER_A_JWT and VETO_QA_USER_B_JWT to access tokens for two dedicated ordinary test accounts.");
+    process.exitCode = 2;
+  } else {
+    try {
+      const result = await runOrdinaryDialogueGate({mode, tokenA: process.env.VETO_QA_USER_A_JWT, tokenB: process.env.VETO_QA_USER_B_JWT});
+      console.log("VETO_AI_ORDINARY_DIALOGUE_GATE", JSON.stringify(result));
+    } catch (error) {
+      const reason = typeof error?.message === "string" && /^[A-Z][A-Z_]+(?:\d+)?$/.test(error.message)
+        ? error.message : "TRANSPORT_OR_RESPONSE_ERROR";
+      console.error("VETO_AI_ORDINARY_DIALOGUE_GATE", JSON.stringify({result: "HOLD", mode, reason}));
+      process.exitCode = 1;
+    }
+  }
+}
