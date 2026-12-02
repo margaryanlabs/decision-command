@@ -22,6 +22,7 @@ export default function EmbeddedTerminal({ru,market,light,active,ownerEpoch,onCo
    const h=host.getBoundingClientRect(),p=pane?.getBoundingClientRect()??h;
    if(h.width<=0)return;
    host.dataset.paneCompact=String(h.width<=900);
+   host.dataset.chartGridCompact=String(h.width<600);
    const bounds=workspaceBounds(main.getBoundingClientRect(),{left:h.left,right:h.right,top:p.top,bottom:p.bottom},{left,top,right:left+(visual?.width??layout.width),bottom:top+(visual?.height??layout.height)},layout);
    if(!bounds)return;
    for(const [name,value] of Object.entries(bounds))host.style.setProperty("--mobile-workspace-"+name,value+"px");
@@ -32,7 +33,7 @@ export default function EmbeddedTerminal({ru,market,light,active,ownerEpoch,onCo
   main.addEventListener("scroll",sync,{passive:true});pane?.addEventListener("scroll",sync,{passive:true});
   const nav=main.parentElement?.querySelector(":scope>nav");if(nav)resize.observe(nav);
   window.addEventListener("resize",sync);visual?.addEventListener("resize",sync);visual?.addEventListener("scroll",sync);sync();
-  return()=>{cancelAnimationFrame(frame);resize.disconnect();main.removeEventListener("scroll",sync);pane?.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);visual?.removeEventListener("resize",sync);visual?.removeEventListener("scroll",sync);delete host.dataset.workspaceMeasured;delete host.dataset.paneCompact;for(const name of ["left","right","bottom","height"])host.style.removeProperty("--mobile-workspace-"+name);};
+  return()=>{cancelAnimationFrame(frame);resize.disconnect();main.removeEventListener("scroll",sync);pane?.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);visual?.removeEventListener("resize",sync);visual?.removeEventListener("scroll",sync);delete host.dataset.workspaceMeasured;delete host.dataset.paneCompact;delete host.dataset.chartGridCompact;for(const name of ["left","right","bottom","height"])host.style.removeProperty("--mobile-workspace-"+name);};
  },[active]);
  const router=useMemo(()=>{const root=createRootRoute({notFoundComponent:RestrictedRoute});const chart=createRoute({getParentRoute:()=>root,path:"/veto-charts",component:Terminal});return createRouter({routeTree:root.addChildren([chart]),history:createMemoryHistory({initialEntries:["/veto-charts"]})})},[]);
  useEffect(()=>{return router.subscribe("onResolved",()=>{if(router.state.location.pathname!=="/veto-charts")void router.navigate({to:"/veto-charts",replace:true})})},[router]);
