@@ -53,7 +53,7 @@ function Invest() {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const title = (en: string, translated: string) => ru ? translated : en;
-  const [state, setState] = useState<{ symbol: string; result: Result } | null>(null);
+  const [state, setState] = useState<{ symbol: string; attempt:number; result: Result } | null>(null);
   const [view, setView] = useState<View>("annual");
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<{ symbol: string; view: View; end: string } | null>(null);
@@ -88,20 +88,21 @@ function Invest() {
   },[query]);
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = setTimeout(()=>{controller.abort();setState({symbol,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
+    const timeout = setTimeout(()=>{controller.abort();setState({symbol,attempt,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
     const query = new URLSearchParams({ symbol });
     void fetch("/api/charts-invest-filings?" + query, { signal: controller.signal })
-      .then(response => response.json() as Promise<Result>)
+      .then(async response => {if(!response.ok)throw Error("SEC_SOURCE_UNAVAILABLE");return await response.json() as Result;})
       .then(result => {
-        if (!controller.signal.aborted) setState({ symbol, result });
+        if(!result||typeof result!=="object"||typeof result.ok!=="boolean"||(result.ok&&(result.issuer?.symbol!==symbol||!Array.isArray(result.statements)||!Array.isArray(result.quarters))))throw Error("SEC_SOURCE_UNAVAILABLE");
+        if (!controller.signal.aborted) setState({ symbol, attempt, result });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState({ symbol, result: { ok: false, code: "SEC_SOURCE_UNAVAILABLE" } });
+        if (!controller.signal.aborted) setState({ symbol, attempt, result: { ok: false, code: "SEC_SOURCE_UNAVAILABLE" } });
       }).finally(()=>clearTimeout(timeout));
     return () => {clearTimeout(timeout);controller.abort();};
   }, [symbol, attempt]);
 
-  const result = state && state.symbol === symbol ? state.result : null;
+  const result = state && state.symbol === symbol && state.attempt===attempt ? state.result : null;
   const marketAsset=ASSETS[symbol];
   const listing=marketAsset?researchInstrument(marketAsset):null;
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);

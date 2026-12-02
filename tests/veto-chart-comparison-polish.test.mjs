@@ -117,3 +117,130 @@ test("Ask archive admits only validated prospective records and Decision Memory 
  const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
  assert.match(memory,/validDecisionMarketMoves\(v\.decisions,v\.marks,Date\.now\(\)\)/);
 });
+
+// QRE-005: test the real shared price viewport policy and its renderer binding.
+test("horizontal chart swipes preserve automatic price scaling", async()=>{
+ const {shouldPanPrice,panPriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ for(const [dx,dy] of [[100,12],[100,-12],[20,20],[3,8],[0,9],[100,3]])assert.equal(shouldPanPrice(dx,dy,false),false);
+ for(const [dx,dy] of [[8,30],[8,-30],[0,10]])assert.equal(shouldPanPrice(dx,dy,false),true);
+ assert.equal(shouldPanPrice(100,12,true),true);
+ assert.equal(shouldPanPrice(0,2,true),false);
+ assert.equal(shouldPanPrice(NaN,30,false),false);
+ assert.equal(shouldPanPrice(0,Infinity,false),false);
+ const origin={low:100,high:200};
+ assert.equal(panPriceViewport(origin,30,0),origin);
+ assert.deepEqual(panPriceViewport(origin,30,300),{low:110,high:210});
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("shouldPanPrice(dx,dy,manualPriceRef.current!==null)"));
+ assert.ok(renderer.includes("next!==drag.priceRange||manualPriceRef.current!==null"));
+ assert.ok(!renderer.includes("if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange"));
+});
+
+test("QRE-005: manual range visibility uses observed candle extrema",async()=>{
+ const {visibleClosedCandles}=await import("../src/domain/chart-price-viewport.ts");
+ const rows=[{low:59500,high:60500},{low:60200,high:61200}];
+ assert.equal(visibleClosedCandles(rows,{low:38000,high:43000}),0);
+ assert.equal(visibleClosedCandles(rows,{low:59000,high:62000}),2);
+ assert.equal(visibleClosedCandles(rows,{low:60500,high:60800}),2);
+ assert.equal(visibleClosedCandles(rows,{low:62000,high:59000}),0);
+ assert.equal(visibleClosedCandles([{low:1,high:1}],{low:0,high:2}),1);
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("data-veto-price-outside"));
+ assert.ok(renderer.includes("data-veto-visible-candles={visibleCandles}"));
+ assert.ok(!renderer.includes("updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high})"));
+});
+test("QRE-006: bounded plot allocation is scroll invariant and releases dock space",async()=>{
+ const {availableChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ const base=availableChartHeight(660,56,200,0,48,36,12);
+ assert.equal(base,412);
+ assert.equal(availableChartHeight(660,56,160,40,48,36,12),base);
+ assert.equal(availableChartHeight(730,56,200,0,48,36,12),base+70);
+ assert.equal(availableChartHeight(660,56,200,0,0,36,12),base+48);
+ assert.equal(availableChartHeight(0,56,200,0,48,36,12),null);
+ assert.equal(availableChartHeight(660,56,NaN,0,48,36,12),null);
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("if(bounded)observer.observe(bounded)"));
+ assert.ok(renderer.includes("if(keyboardLikely)return;"));
+});
+
+test("QRE-007/008: extended intervals keep verified research and only one closable panel",()=>{
+ const extended=read("src/components/charts/veto-extended-timeframe-research.tsx");
+ assert.ok(extended.includes("useComparisonCandles(market.coin,interval,true,240)"));
+ assert.ok(extended.includes("nativeEvidenceMatchesClose(result,expectedClose,asOf,!!replay)"));
+ assert.ok(extended.includes("data-research-trade-authorized=\"false\""));
+ assert.ok(extended.includes('(!unifiedSections||section!=="chart")&&<div'));
+ assert.ok(extended.includes('sectionChange("chart")'));
+ assert.ok(extended.includes('if(unifiedSections)sectionChange("intelligence")'));
+ assert.ok(shell.includes('section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart"'));
+ assert.ok(shell.includes('if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}'));
+});
+
+test("QRE-013: same-kind duplicate zones are hidden, opposite sides and selected evidence survive",async()=>{
+ const {chartVisualPriority}=await import("../src/domain/chart-visual-priority.ts");
+ const zone=(id,kind,score)=>({id,kind,score,state:"ACTIVE",price:100,inView:true});
+ const rows=[zone("a","support_zone",80),zone("b","support_zone",60),zone("c","resistance_zone",70)];
+ const roles=chartVisualPriority(rows,null,"normal").roles;
+ assert.equal(roles.get("a"),"primary");assert.equal(roles.get("b"),"hidden");assert.notEqual(roles.get("c"),"hidden");
+ const selected=chartVisualPriority(rows,"b","normal").roles;
+ assert.equal(selected.get("b"),"primary");assert.equal(selected.get("a"),"hidden");
+ assert.equal(rows.length,3);
+});
+test("QRE-012/016: hidden drawing rail disarms drawing and offscreen candle closes inspector",()=>{
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(shell.includes('selectDrawingTool("cursor");setRailHidden(true);setRailExpanded(false)'));
+ assert.ok(shell.includes("setRailHidden(false);setRailExpanded(true)"));
+ assert.ok(renderer.includes("if(!pinnedVisible)setCandleDetailsOpen(false)"));
+ assert.ok(renderer.includes("onClick={closeCandleInspector}"));
+});
+
+test("QRE-017/019/020/021/022: primary scope, stale risk and live panel lifetime",()=>{
+ const decision=read("src/components/charts/veto-decision-cockpit.tsx");
+ assert.ok(shell.includes("if(focus||replay||extendedResearch){setActiveWorkspacePane(0);setExpandedWorkspacePane(null)"));
+ assert.ok(shell.includes("Analysis and risk refer to primary chart: "));
+ assert.ok(shell.includes("marketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}"));
+ assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !binanceSelected"));
+ assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !replay && binanceSelected"));
+ assert.ok(decision.includes("const plan = available && currentTrack && evaluation"));
+ assert.ok(decision.includes("now >= timeframes.observedAt"));
+});
+test("QRE-018: catalog paging resets filter and both scroll hosts",()=>{
+ const picker=read("src/components/charts/veto-market-picker.tsx");
+ assert.ok(picker.includes("old.scope===pageScope?old:{scope:pageScope,index:0}"));
+ assert.ok(picker.includes('querySelector<HTMLElement>(".vcd-catalog-scroll")?.scrollTo'));
+ assert.ok(picker.includes('market.base + "/" + market.quote + " · " + market.venue + " · " + market.kind'));
+});
+
+test("QRE-032/036: exact market identity, current SEC receipt, browser ledger privacy and Eye navigation",()=>{
+ const markets=read("src/routes/_shell.markets.tsx"),invest=read("src/routes/_shell.invest.tsx"),ledger=read("src/components/portfolio/portfolio-ledger.tsx"),eye=read("src/components/charts/veto-eye-lite.tsx");
+ assert.ok(markets.includes("candidateSnapshot?.symbol===selected?candidateSnapshot:null"));
+ assert.ok(!markets.includes("radar.bySymbol[selected] ?? radar.snapshots[0]"));
+ assert.ok(invest.includes("result.issuer?.symbol!==symbol"));
+ assert.ok(invest.includes("state.attempt===attempt"));
+ assert.ok(ledger.includes("window.localStorage.removeItem(storageKey)"));
+ assert.ok(ledger.includes("confirmForget&&"));
+ assert.ok(ledger.includes("not a private account vault"));
+ assert.ok(eye.includes('pendingAnchor.current=null;setWorkspace("overview")'));
+ assert.ok(eye.includes("if(pendingAnchor.current!==id)return"));
+});
+
+test("QRE-036/037/041: explicit news selection, notification write lock and shared appearance",()=>{
+ const news=read("src/components/charts/veto-eye-lite-context.tsx"),inbox=read("src/components/charts/veto-account-notification-inbox.tsx"),ai=read("src/components/ai/veto-ai-dialogue.tsx");
+ assert.ok(news.includes("const selected=selectedNewsId?"));
+ assert.ok(news.includes('onNewsSelect("")'));
+ assert.ok(inbox.includes("writeLock.current || writing || (unread === value"));
+ assert.ok(inbox.includes("if(!writeLock.current)setRevision"));
+ assert.ok(ai.includes("setVetoAppearancePreference(theme==="));
+ assert.ok(ai.includes('window.addEventListener("veto:appearance-change",onAppearance)'));
+});
+
+test("QRE-042/050: AI original mark, localized links, scoped focus and motion",()=>{
+ const ai=read("src/components/ai/veto-ai-dialogue.tsx"),styles=read("src/components/ai/veto-ai-dialogue.css");
+ assert.ok(ai.includes('src="/veto-mark.svg"'));
+ assert.ok(ai.includes('localizedPublicHref("/invest",locale)'));
+ assert.ok(ai.includes('Research response received'));
+ assert.ok(!ai.includes('className="vai-messages" aria-live="polite"'));
+ assert.ok(styles.includes("--vai-focus:#efc9d1"));
+ assert.ok(styles.includes("--vai-focus:#681a2b"));
+ assert.ok(styles.includes("prefers-reduced-motion:reduce"));
+ assert.ok(styles.includes("max-height:480px) and (orientation:landscape)"));
+});

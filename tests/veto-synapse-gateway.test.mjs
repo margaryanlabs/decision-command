@@ -376,3 +376,32 @@ test("CORE-07B upstream failure does not fabricate financial evidence",async()=>
   assert.deepEqual(await r.json(),{code:"RESEARCH_UNAVAILABLE"});
   assert.match(r.headers.get("cache-control"),/no-store/);
 });
+
+// QRE-010: production admission must not promise usable dialogue on an invalid gateway.
+test("dialogue access fails closed for invalid private origin configuration",async()=>{
+  for(const endpoint of ["not a URL","https://example.com","http://veto-intelligence-private-api.internal/path","http://user:secret@veto-intelligence-private-api.internal","http://veto-intelligence-private-api.internal?extra=1"]){
+    const route=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_RESEARCH_PRIVATE_ORIGIN:endpoint});
+    const r=await route.GET({request:request("visitor",null,"/api/veto-synapse?access=1")});
+    assert.equal(r.status,503);assert.deepEqual(await r.json(),{code:"INVALID_RESEARCH_ORIGIN"});
+    assert.match(r.headers.get("cache-control"),/no-store/);
+  }
+});
+test("mobile preview keeps an operator on public dialogue and actor-scopes two users",async()=>{
+ const origin="https://veto-mobile-pwa-preview.onrender.com",calls=[];
+ const env={VETO_MOBILE_PREVIEW_CORS_ENABLED:"true",VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"};
+ const route=gateway((url,init)=>{calls.push([url.pathname,init.headers["X-Veto-Actor"]]);return Response.json({fixture:true})},env);
+ const mobile=(auth,body,path="/api/veto-synapse")=>{const r=request(auth,body,path);r.headers.set("Origin",origin);return r;};
+ const access="/api/veto-synapse?access=1";
+ const pre=await route.OPTIONS({request:new Request("https://fixture.invalid/api/veto-synapse",{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"}})});
+ assert.equal(pre.status,204);assert.equal(pre.headers.get("access-control-allow-origin"),origin);
+ for(const actor of ["operator","visitor","visitorB"]){
+  const r=await route.GET({request:mobile(actor,null,access)});assert.equal(r.status,200);assert.deepEqual(await r.json(),{code:"AUTHORIZED",scope:"dialogue"});
+  assert.equal(r.headers.get("access-control-allow-origin"),origin);assert.equal(r.headers.get("access-control-allow-credentials"),null);
+  assert.equal((await route.POST({request:mobile(actor,{action:"sentinel_create",payload:{symbol:"BTCUSDT"}})})).status,403);
+  assert.equal((await route.POST({request:mobile(actor,{action:"dialogue_read",payload:{conversation_id:owner}})})).status,200);
+ }
+ assert.deepEqual(calls,[["/v1/dialogue/read",owner],["/v1/dialogue/read",run],["/v1/dialogue/read","33333333-3333-4333-8333-333333333333"]]);
+ assert.equal((await route.GET({request:mobile(null,null,access)})).status,403);
+ const disabled=gateway(()=>assert.fail("unexpected upstream"),{...env,VETO_MOBILE_PREVIEW_CORS_ENABLED:"false"});
+ assert.equal((await disabled.GET({request:mobile("visitor",null,access)})).status,403);
+});

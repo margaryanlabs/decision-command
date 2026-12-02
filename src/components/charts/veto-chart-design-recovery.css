@@ -1320,3 +1320,34 @@
  [data-vcd-review="true"][data-theme] .vcd-plot-context:has(.v21-candle-ribbon){flex-wrap:wrap}
  [data-vcd-review="true"][data-theme] .vcd-plot-context>.v21-candle-ribbon{flex-basis:100%}
 }
+
+/* QRE-007/008: closed-bar research retains the original renderer and one
+ * inline, unmounted-on-close panel. No fixed dock or reserved empty space. */
+[data-vcd-research-shell="true"] .vcd-extended-section-nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px;border-top:1px solid var(--vcd-line)}
+[data-vcd-research-shell="true"] .vcd-extended-section-nav>button{flex:1 1 90px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+[data-vcd-research-shell="true"] .vcd-extended-panel{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+[data-vcd-research-shell="true"] .vcd-extended-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--vcd-line);padding-block:4px}
+[data-vcd-research-shell="true"] .vcp-extended-admission{color:var(--v19-muted);font-size:12px}
+[data-vcd-research-shell="true"] .vcd-extended-section-nav button:focus-visible,[data-vcd-research-shell="true"] .vcd-extended-panel button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* QRE-011/012/016 — keep commands reachable at narrow widths; do not clip popovers. */
+@media(max-width:430px){
+ [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-market-meta{flex-wrap:wrap;align-items:center;gap:2px}
+ [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-chart-tools{flex:1 1 auto;min-width:0}
+ [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-chart-buttons{flex-wrap:wrap;min-width:0}
+ [data-vcd-review="true"][data-theme] .vcd-plot-context>[data-veto-price-outside]{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+ [data-vcd-review="true"][data-theme] .vcd-plot-context:has(>[data-veto-price-outside]){flex-wrap:wrap}
+}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v20-candle-inspector{scroll-padding-block:8px;overscroll-behavior:contain}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v20-candle-heading{position:sticky;top:0;z-index:2;background:var(--v19-panel)}
+@media(max-width:900px),(pointer:coarse){
+ :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v20-candle-heading>button{min-width:44px;min-height:44px}
+}
+
+/* QRE-017/019/020/021: make the primary research scope visible in secondary chart sessions. */
+[data-vcd-review="true"][data-theme] .vcd-primary-scope{margin:4px 0;padding:6px 8px;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-panel);color:var(--v19-text);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+
+/* QRE-043/049: finance values and focus are scoped to the professional chart. */
+[data-vcd-review="true"][data-theme] :is(.v18-quote,.vcd-ohlcv,.v21-candle-ribbon,.v20-candle-stats,.v20-candle-volume,.vcd-workspace-pane-head){font-variant-numeric:tabular-nums}
+[data-vcd-review="true"][data-theme] :is(.vcd-plot-context,.vcd-workspace-pane-head,.vcd-extended-panel) :is(button,summary):focus-visible{outline:2px solid var(--v19-text);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){[data-vcd-review="true"][data-theme] :is(.vcd-mobile-dock,.vcd-drawing-rail,.vcd-group-header) button{animation:none!important;transition:none!important}}

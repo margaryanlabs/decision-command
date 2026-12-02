@@ -106,7 +106,7 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
   }, [client, cursor, unread, revision, ownerId]);
 
   const setFilter = (value: boolean) => {
-    if (unread === value && !cursors.length) return;
+    if (writeLock.current || writing || (unread === value && !cursors.length)) return;
     setUnread(value);
     setCursors([]);
     setPage(null);
@@ -154,7 +154,7 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
         onClick={() => setFilter(true)}>{ru ? "Непрочитанные" : "Unread"}</button>
     </div>
     {unavailable && <p role="status">{ru ? "Журнал временно недоступен." : "Notification history is temporarily unavailable."}
-      {client && <button type="button" className="vi-action" onClick={() => setRevision(value => value + 1)}>
+      {client && <button type="button" className="vi-action" disabled={writing} onClick={() => {if(!writeLock.current)setRevision(value => value + 1);}}>
         {ru ? "Повторить" : "Retry"}
       </button>}
     </p>}
