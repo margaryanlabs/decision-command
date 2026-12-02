@@ -1,0 +1,65 @@
+{
+  "version": "veto-ai-v3-performance-dev-receipt-v1",
+  "sourceCommit": "24830195faccb4e4bb6c1c091866648bb96a70d2",
+  "baselineCommit": "a2d37ca8c0fcd156ce4694a1971b3834a8289722",
+  "runtime": "Node.js 22.16.0",
+  "classification": "VISIBLE_SYNTHETIC_LOCAL_MICROBENCHMARK",
+  "blobs": {
+    "baselineWorld": "2689c759d39e05491e010e4e71fc742e97133413",
+    "optimizedWorld": "148e462259d7c2406aa76275ab12062efa441523",
+    "worldTests": "e19c1bbc48929336629b6d52f7dc1848fb1a9c8e",
+    "dialogue": "494520b13b896928a5374c04177b1e1836918f39"
+  },
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "deepEqualBeforeAfterCases": 33
+  },
+  "benchmark": {
+    "contexts": 256,
+    "nodes": 256,
+    "edges": 512,
+    "warmupEach": 200,
+    "batchesEach": 12,
+    "iterationsPerBatch": 100,
+    "alternatingOrder": true,
+    "metric": "median of batch mean milliseconds per invocation",
+    "baselineMs": 1.699002130000001,
+    "optimizedMs": 1.1045243099999993,
+    "reductionPct": 34.989821937421674,
+    "baselineBatches": [
+      1.75759155,
+      1.70076972,
+      1.70645519,
+      1.84991964,
+      1.6533004,
+      1.6497214,
+      1.69904372,
+      1.56377359,
+      1.69896054,
+      1.63925401,
+      1.70210414,
+      1.62020691
+    ],
+    "optimizedBatches": [
+      1.08782611,
+      1.09948728,
+      1.57661109,
+      1.20457135,
+      1.11558168,
+      1.10165436,
+      1.41628237,
+      1.09096494,
+      1.15635582,
+      1.10026791,
+      1.10739426,
+      1.09542865
+    ]
+  },
+  "limitations": [
+    "Local synthetic microbenchmark, not API latency or real market workload",
+    "No measured browser performance; memoization code not browser-tested",
+    "No full native checkout, typecheck, build or production acceptance"
+  ],
+  "productionAuthorized": false
+}
