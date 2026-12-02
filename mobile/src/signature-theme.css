@@ -438,3 +438,18 @@
 .app .answer-table-scroll tbody tr:last-child td{border-bottom:0}
 .app .research-mode-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .app .live-dialogue .research-mode-controls button[aria-pressed=true]{border-color:var(--brand);background:var(--surface);color:var(--fg)}
+
+/* Current-turn financial receipt: compact, theme-native, no fixed width or live claim. */
+.app .financial-answer-card{display:grid;gap:8px;min-width:0;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--inset);color:var(--fg);overflow-wrap:anywhere}
+.app .financial-answer-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.app .financial-answer-card header>div{display:grid;gap:3px;min-width:0}
+.app .financial-answer-card small,.app .financial-answer-card dt{font-size:11px;line-height:1.45;color:var(--muted)}
+.app .financial-answer-state{font-size:10px;letter-spacing:.06em;border:1px solid var(--line);padding:4px 6px;border-radius:6px;color:var(--fg)}
+.app .financial-answer-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr));gap:8px;margin:0}
+.app .financial-answer-metrics>div{min-width:0;border-top:1px solid var(--line);padding-top:7px}
+.app .financial-answer-metrics dd{margin:2px 0 0;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app .financial-answer-card details{border-top:1px solid var(--line)}
+.app .financial-answer-card summary{min-height:36px;cursor:pointer;padding:8px 0;font-size:12px}
+.app .financial-answer-card summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.app .financial-answer-details{display:grid;gap:5px;min-width:0;padding-bottom:4px}
+.app .financial-answer-details code{white-space:normal;overflow-wrap:anywhere;font-size:11px}
