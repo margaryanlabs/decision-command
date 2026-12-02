@@ -139,3 +139,9 @@
   .vc73-auth .vc-ex-modal-backdrop {align-items:flex-start}
   .vc73-auth .vc-ex-modal {max-block-size:calc(100dvh - 12px)}
 }
+
+/* QRE-043/049/050: account-specific financial numerals, focus and safe areas. */
+.vc73-auth :is(.vc110-stat,.vc-paid-period,.vc-paid-history,.vc127-watch-receipt){font-variant-numeric:tabular-nums}
+.vc73-auth :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--vi-accent-ink,currentColor);outline-offset:2px}
+@media(max-width:700px){.vc73-auth.vc111-auth .vc111-mobile-nav{padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px))}.vc73-auth .vc73-market-list button{min-inline-size:44px;min-block-size:44px}}
+@media(prefers-reduced-motion:reduce){.vc73-auth :is(.vc111-mobile-nav,.vc111-content,.vc110-shortcuts) :is(button,a){transition:none!important;animation:none!important}}
