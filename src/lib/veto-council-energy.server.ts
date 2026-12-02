@@ -1,4 +1,9 @@
 import "@tanstack/react-start/server-only";
+import {createHash} from "node:crypto";
+import {ASSETS} from "../domain/asset-catalog";
+import {researchInstrument} from "../domain/veto-global-instrument-registry";
+import {v3RightsAdmission} from "../domain/veto-ai-v3-data-rights";
+import {projectCurrentEnergy} from "../domain/veto-financial-energy-research";
 import {ENERGY_SERIES,energyReceipts,energyHistory,type EnergySymbol} from "../domain/veto-council-energy";
 type EnergySnapshot={csv:string;retrievedAt:number};
 const cache=new Map<EnergySymbol,EnergySnapshot&{until:number}>();
@@ -37,4 +42,19 @@ export async function eyeEnergySnapshot(symbol:EnergySymbol){
   const receipts=energyReceipts(snapshot?.csv??null,symbol,now).map(row=>row.status==="OBSERVED"&&snapshot?{...row,retrievedAt:new Date(snapshot.retrievedAt).toISOString()}:row);
   const history=energyHistory(snapshot?.csv??null,symbol,now)?.slice(-90).map(row=>({date:row.date,close:row.price}))??[];
   return {receipts,history};
+}
+
+/** Current capture only. Reuse existing bounded cache, not another acquisition path. */
+export async function energyV3CurrentContext(symbol:EnergySymbol){
+ const rights=v3RightsAdmission("EIA_FRED_SPOT",process.env,Date.now());
+ if(!rights.allowed||!Object.hasOwn(ENERGY_SERIES,symbol))return null;
+ const asset=Object.hasOwn(ASSETS,symbol)?ASSETS[symbol]:null;
+ const instrument=asset?researchInstrument(asset):null;
+ if(!instrument||instrument.kind!=="commodity_reference"||instrument.id!=="commodity_reference:"+symbol)return null;
+ const snapshot=await load(symbol,Date.now());
+ const now=Date.now(),current=v3RightsAdmission("EIA_FRED_SPOT",process.env,now);
+ if(!current.allowed||current.reviewId!==rights.reviewId||!snapshot)return null;
+ const rawHash=createHash("sha256").update(snapshot.csv,"utf8").digest("hex");
+ const receiptId=createHash("sha256").update(JSON.stringify(["energy-current-capture-v1",instrument.id,snapshot.retrievedAt,rawHash])).digest("hex");
+ return projectCurrentEnergy(instrument,snapshot.csv,snapshot.retrievedAt,receiptId,now);
 }

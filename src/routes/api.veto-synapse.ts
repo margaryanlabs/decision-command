@@ -201,6 +201,16 @@ async function gateway(request: Request, readOnly: boolean) {
         const plan=planFinancialScope(payload,Date.now());
         const task=plan?.task,symbol=Array.isArray(payload?.["symbols"])?payload["symbols"][0]:null;
         const p=plan?.plans[0];
+        if(task==="COMMODITY_RESEARCH"){
+          if(!plan||plan.plans.length!==1||typeof symbol!=="string"||!(symbol==="WTI"||symbol==="BRENT"||symbol==="NATGAS")||!p||p.status!=="CANDIDATE"||p.engine!=="COMMODITY_RESEARCH"||p.instrumentId!=="commodity_reference:"+symbol)return reply("INVALID_REQUEST",400);
+          const rights=v3RightsAdmission("EIA_FRED_SPOT",process.env,Date.now());
+          if(!rights.allowed)return reply("UNAVAILABLE",404);
+          const {energyV3CurrentContext}=await import("@/lib/veto-council-energy.server");
+          const result=await energyV3CurrentContext(symbol);
+          const current=v3RightsAdmission("EIA_FRED_SPOT",process.env,Date.now());
+          if(!current.allowed||current.reviewId!==rights.reviewId)return reply("UNAVAILABLE",404);
+          return result?Response.json(result,{headers}):reply("RESEARCH_UNAVAILABLE",503);
+        }
         if(!plan||plan.plans.length!==1||(task!=="COMPANY_FUNDAMENTALS"&&task!=="EARNINGS")||typeof symbol!=="string"||!["AAPL","MSFT","NVDA"].includes(symbol)||!p||p.status!=="CANDIDATE"||p.engine!==(task==="EARNINGS"?"EARNINGS_RESEARCH":"SEC_ISSUER_RESEARCH")||!p.instrumentId)return reply("INVALID_REQUEST",400);
         const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
         if(!rights.allowed)return reply("UNAVAILABLE",404);

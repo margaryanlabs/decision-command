@@ -1,13 +1,14 @@
 // V3 pilot policy only. Public availability is not a licence or legal certification.
 // Trusted deployment configuration, never an approval supplied by a client.
 export const OFFICIAL_EYE_SOURCES=["FEDERAL_RESERVE","BLS_CPI","BLS_EMPLOYMENT","BLS_PPI"] as const;
-export type V3RightsScope="EYE_OFFICIAL_METADATA"|"SEC_NUMERIC_FACTS";
+export type V3RightsScope="EYE_OFFICIAL_METADATA"|"SEC_NUMERIC_FACTS"|"EIA_FRED_SPOT";
 export function v3RightsAdmission(scope:V3RightsScope,env:Readonly<Record<string,string|undefined>>,now:number){
  const eye=scope==="EYE_OFFICIAL_METADATA";
- const known=eye||scope==="SEC_NUMERIC_FACTS";
- const feature=eye?"VETO_AI_V3_EYE_CONTEXT_ENABLED":"VETO_AI_V3_INVEST_CONTEXT_ENABLED";
- const approval=eye?"VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED":"VETO_AI_V3_SEC_METADATA_APPROVED";
- const review=eye?"VETO_AI_V3_EYE_RIGHTS_REVIEW":"VETO_AI_V3_SEC_RIGHTS_REVIEW";
+ const energy=scope==="EIA_FRED_SPOT";
+ const known=eye||energy||scope==="SEC_NUMERIC_FACTS";
+ const feature=energy?"VETO_AI_V3_ENERGY_CONTEXT_ENABLED":eye?"VETO_AI_V3_EYE_CONTEXT_ENABLED":"VETO_AI_V3_INVEST_CONTEXT_ENABLED";
+ const approval=energy?"VETO_AI_V3_ENERGY_METADATA_APPROVED":eye?"VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED":"VETO_AI_V3_SEC_METADATA_APPROVED";
+ const review=energy?"VETO_AI_V3_ENERGY_RIGHTS_REVIEW":eye?"VETO_AI_V3_EYE_RIGHTS_REVIEW":"VETO_AI_V3_SEC_RIGHTS_REVIEW";
  const denied={allowed:false,reviewId:null,expiresMs:null};
  if(!known||!Number.isSafeInteger(now)||now<1e12||env[feature]!=="true"||env[approval]!=="true")return denied;
  const raw=env[review];
