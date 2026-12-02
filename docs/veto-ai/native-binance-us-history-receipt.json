@@ -1,0 +1,61 @@
+{
+  "archive_integrity_controls_passed": 2,
+  "classification": "RETROSPECTIVE_ARITHMETIC_REPLAY",
+  "commercial_data_rights_verified": false,
+  "independent_holdout_verified": false,
+  "input": {
+    "archive_count": 9,
+    "archive_hourly_rows": 6624,
+    "months": [
+      "2025-08",
+      "2025-09",
+      "2025-10"
+    ],
+    "preregistered_design_sha256": "7e1e2b414fc90faf1543a7b045faf5af10959fc8d7d6cfd48f463e9c620815a6",
+    "provider_zip_checksums_verified": true,
+    "publication_vintage_verified": false,
+    "replay_clocks": "SIMULATED_AS_OF",
+    "source_manifest_sha256": "dc000785e6d0b3694c3262ab4e1adc5dc2967a8136b2723d3ca74bf04580dcf0"
+  },
+  "production_authorized": false,
+  "receipts_sha256": {
+    "challenges": "b6075a397f809be297a31e46904c6923a333fa4d57148a64350fc099491ff30e",
+    "gold": "f25e483bfc8538e6307ad7e57f0cd7ac80435f61a58930bac135e17aeadcd1bc",
+    "manifest": "0d539c95a94797fe51ec360e42e32a31c82816a9a630d63c38e02cc22a486961",
+    "score": "02024d400699c2aeca983b1f3ad3ad52f9da4fa8eabd5a73589e1d2b9b371de6",
+    "submission": "37c70244b3b186df9738e4c1aa23f3f9ab5f09cfb42b223d1a041827364d190d"
+  },
+  "repeated_run_byte_identical": true,
+  "results": {
+    "actions_correct": 50,
+    "case_counts": {
+      "late": 2,
+      "missing": 1,
+      "observed": 45,
+      "stale": 2
+    },
+    "cases": 50,
+    "grounded_claim_precision": 1.0,
+    "locale_counts": {
+      "en": 25,
+      "ru": 25
+    },
+    "market_states_correct": 50,
+    "numeric_fact_recall": 1.0,
+    "numeric_facts": 329,
+    "status": "PASS",
+    "symbol_counts": {
+      "BTCUSDT": 17,
+      "ETHUSDT": 17,
+      "SOLUSDT": 16
+    },
+    "unsupported_claims": 0
+  },
+  "runtime": "Python 3.12.16",
+  "runtime_revision": "a4709a267a8dd61582f54957f20969a1279dfc87",
+  "separate_evaluator": false,
+  "source_documentation": "https://www.binance.us/institutions/market-history",
+  "targeted_python_tests_passed": 33,
+  "training_source_overlap_gate": "NOT_DECLARED",
+  "version": "veto-ai-native-binance-us-history-receipt-v1"
+}

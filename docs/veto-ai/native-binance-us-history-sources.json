@@ -1,0 +1,101 @@
+[
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-08",
+    "retrieved_utc": "2026-12-02T20:07:23.093888+00:00",
+    "row_count": 744,
+    "sha256": "fae2e92211d5b8057c16bdf81d0cead914d597102b6bb643fba0145ecc5525d4",
+    "symbol": "BTCUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2025-08.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-08",
+    "retrieved_utc": "2026-12-02T20:07:23.143454+00:00",
+    "row_count": 744,
+    "sha256": "7018c9000cf79c89df73cc93e0d2fa4afcffd6ab3f5dd6ef79f9f45974459244",
+    "symbol": "ETHUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/ETHUSDT/1h/ETHUSDT-1h-2025-08.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-08",
+    "retrieved_utc": "2026-12-02T20:07:23.083064+00:00",
+    "row_count": 744,
+    "sha256": "6ab0e4b9249631e55d097b39ad1fa0cfd93537def94facb646712b3873bffaac",
+    "symbol": "SOLUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2025-08.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-09",
+    "retrieved_utc": "2026-12-02T20:07:28.000667+00:00",
+    "row_count": 720,
+    "sha256": "ef92184cc5d48dc84099da1a9f705fb779a9946fa9d5f047d65a8c0a1597be4e",
+    "symbol": "BTCUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2025-09.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-09",
+    "retrieved_utc": "2026-12-02T20:07:28.069463+00:00",
+    "row_count": 720,
+    "sha256": "2c7454dbac1e062a07f66c3851182e8d18f536100dc07764cff8c6be52c79eb3",
+    "symbol": "ETHUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/ETHUSDT/1h/ETHUSDT-1h-2025-09.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-09",
+    "retrieved_utc": "2026-12-02T20:07:28.013119+00:00",
+    "row_count": 720,
+    "sha256": "5ccb72961d83c01a408801fe09c7ce5190c51451ea540c91d9f8a1daa0942abc",
+    "symbol": "SOLUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2025-09.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-10",
+    "retrieved_utc": "2026-12-02T20:07:35.917878+00:00",
+    "row_count": 744,
+    "sha256": "6c27a93fc7ef6811579a76e7e7bc980fee89fcae03fdb9003ddb1946c61f3530",
+    "symbol": "BTCUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2025-10.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-10",
+    "retrieved_utc": "2026-12-02T20:07:35.598564+00:00",
+    "row_count": 744,
+    "sha256": "32e4a2e22cc2a67343be774be278464266d5b4e92210e8881b43ad402f3f2a4d",
+    "symbol": "ETHUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/ETHUSDT/1h/ETHUSDT-1h-2025-10.zip"
+  },
+  {
+    "field_count": 11,
+    "has_header": true,
+    "month": "2025-10",
+    "retrieved_utc": "2026-12-02T20:07:35.601829+00:00",
+    "row_count": 744,
+    "sha256": "8c0378b9db45a70730ba89216cbc909c315f46aab47f957e316c91dba0997752",
+    "symbol": "SOLUSDT",
+    "timestamp_column_digits": 13,
+    "url": "https://data.binance.us/public_data/spot/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2025-10.zip"
+  }
+]
