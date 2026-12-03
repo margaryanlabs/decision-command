@@ -24,7 +24,7 @@ import {createChartContextSession,mobileCopilotScope,localComparisonDraft} from 
 import {copilotReceipt,sessionDraft,visibleSessionDraft} from "./global-intelligence-bridge.mjs";
 import {FinancialReceipt} from "./financial-receipt.jsx";
 import {watchReceipt,appendActivity,observerStatus,researchReceipt} from "./session-activity.mjs";
-import {observerReceipt,eyeReferenceReceipt} from "./observer-activity.mjs";
+import {observerReceipt,eyeReferenceReceipt,admitForegroundObserver} from "./observer-activity.mjs";
 import {workspaceScope,scopedValue,updateScoped} from "./workspace-continuity.mjs";
 import {readVisualPreferences,writeVisualPreferences} from "./visual-preferences.mjs";
 import {splitGeometry,focusWorkspace,copilotWorkspace,paneOrder,leftWorkspace,visiblePaneSide} from "./adaptive-workspace.mjs";
@@ -94,7 +94,8 @@ function App(){
  useEffect(()=>{const sync=e=>setLight(e.detail==="light");window.addEventListener("veto:appearance-change",sync);return()=>window.removeEventListener("veto:appearance-change",sync)},[]);
  const receiveChartContext=useCallback(value=>{if(scopeRef.current!==scopeKey)return;const next=chartContext(value);setChartEntry(old=>updateScoped(old,scopeKey,scopeRef.current,previous=>sameChartContext(previous,next)?previous:next,()=>null))},[scopeKey]);
  const receiveWatchEvents=useCallback(rows=>{if(!Array.isArray(rows)||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>watchReceipt(w,now))),()=>[]))},[scopeKey]);
- const receiveObserverEvents=useCallback(rows=>{if(!Array.isArray(rows)||rows.length>20||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>observerReceipt(w,now))),()=>[]))},[scopeKey]);
+ const observerChartVisible=useRef(false);observerChartVisible.current=visibleTab("charts");
+ const receiveObserverEvents=useCallback(rows=>{if(!admitForegroundObserver(rows,observerChartVisible.current,document.visibilityState==="visible")||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>observerReceipt(w,now))),()=>[]))},[scopeKey]);
  const observer=observerStatus({online,visible:visibleTab("charts"),chartState:chartSelection?.state});
  function openCopilot(){setRoomStack([]);setSettings(false);setSheetSize("half");setState(v=>copilotWorkspace(v,true))}
  function closeCopilot(){setSheetSize(null);setState(v=>({...v,active:"charts",secondary:null,leftPane:"charts"}));requestAnimationFrame(()=>document.querySelector(".copilot-strip button")?.focus({preventScroll:true}))}
