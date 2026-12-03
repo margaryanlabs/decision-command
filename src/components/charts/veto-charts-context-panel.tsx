@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {createPortal} from "react-dom";
 import {
   Activity,
@@ -31,6 +31,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+import {answerIntelligenceFusion,isFusionQuestion} from "@/domain/veto-copilot-eye-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
@@ -202,7 +203,7 @@ export function VetoChartsContextPanel({
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
+  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true; fusionOwner?: string }>>([]);
   const archiveAuthUnsubscribe = useRef<(() => void) | null>(null);
   useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
@@ -248,6 +249,9 @@ export function VetoChartsContextPanel({
   };
   const key = chartContextKey(context);
   const activeSliceKey = chartSliceKey(context);
+  const fusionReference=useRef<{key:string;owner:string;raw:unknown}|null>(null);
+  const onFusionReference=useCallback((raw:unknown)=>{fusionReference.current=raw===null?null:{key,owner:copilotOwnerKey,raw};},[key,copilotOwnerKey]);
+  useLayoutEffect(()=>{setTurns(old=>old.filter(turn=>turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));},[copilotOwnerKey]);
   // Server archive receipts belong to the context where they were requested.
   // Abort on market, interval, focus, viewport or Replay transitions.
   useLayoutEffect(() => {
@@ -263,7 +267,7 @@ export function VetoChartsContextPanel({
   // A transcript turn is evidence for one exact chart context: live answers
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
-  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));
   const ready = context.result.status === "READY";
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
@@ -465,6 +469,13 @@ export function VetoChartsContextPanel({
     historicalSeedApplied.current = false;
     setInput("");
     const baseline = askChartEvidence(q, context, ru);
+    if(isFusionQuestion(q)){
+      const ref=fusionReference.current;
+      const eye=ref?.key===key&&ref.owner===copilotOwnerKey?ref.raw:null;
+      const report=answerIntelligenceFusion(context,copilotProjection??{status:"UNVERIFIED_SLICE"},eye,Date.now(),ru);
+      setTurns(old=>[...old.slice(-7),{question:q,answer:{...baseline,...report,action:null,evidenceIds:[]},fusionOwner:copilotOwnerKey}]);
+      return;
+    }
     // The server archive is queried as of *now*. During Replay its receipts
     // and retrospective outcomes may postdate the historical candle cursor.
     // Abstain before any network call, even if symbol/timeframe match.
@@ -1526,7 +1537,7 @@ export function VetoChartsContextPanel({
             </details>}
             {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} context={context} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submit(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA")}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
