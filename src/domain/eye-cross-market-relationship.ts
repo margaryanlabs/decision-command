@@ -62,16 +62,30 @@ function parseCloses(raw:unknown,now:number):Close[]|null{
 function pearson(values:readonly [number,number][]):number|null{
   if(values.length<2)return null;
   const n=values.length;
-  const meanX=values.reduce((s,v)=>s+v[0],0)/n;
-  const meanY=values.reduce((s,v)=>s+v[1],0)/n;
+  // Center around an actual observation first: constant nonzero returns remain exactly constant.
+  const originX=values[0]![0],originY=values[0]![1];
+  const shifted=values.map(([x,y])=>[x-originX,y-originY] as const);
+  const scaleX=Math.max(...shifted.map(v=>Math.abs(v[0])));
+  const scaleY=Math.max(...shifted.map(v=>Math.abs(v[1])));
+  if(!(scaleX>0)||!(scaleY>0)||!Number.isFinite(scaleX)||!Number.isFinite(scaleY))return null;
+  const normalized=shifted.map(([x,y])=>[x/scaleX,y/scaleY] as const);
+  const meanX=normalized.reduce((s,v)=>s+v[0],0)/n;
+  const meanY=normalized.reduce((s,v)=>s+v[1],0)/n;
   let xx=0,yy=0,xy=0;
-  for(const [x,y] of values){
+  for(const [x,y] of normalized){
     const dx=x-meanX,dy=y-meanY;
     xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;
   }
-  if(xx<=1e-20||yy<=1e-20)return null;
+  if(!(xx>0)||!(yy>0))return null;
   const r=xy/Math.sqrt(xx*yy);
   return Number.isFinite(r)?Math.max(-1,Math.min(1,r)):null;
+}
+/** Avoid ratio overflow/underflow and preserve small representable price changes. */
+function logReturn(current:number,previous:number):number{
+  const difference=current-previous;
+  return Math.abs(difference)<=previous*0.5
+    ?Math.log1p(difference/previous)
+    :Math.log(current)-Math.log(previous);
 }
 function windowFor(
   pairs:readonly [number,number][],hours:24|168
@@ -102,7 +116,7 @@ export function buildEyeCrossMarketRelationship(
   const pairs:[number,number][]=[];
   for(let i=1;i<contiguous.length;i++){
     const prev=contiguous[i-1]!,cur=contiguous[i]!;
-    const retA=Math.log(cur[0].c/prev[0].c),retB=Math.log(cur[1].c/prev[1].c);
+    const retA=logReturn(cur[0].c,prev[0].c),retB=logReturn(cur[1].c,prev[1].c);
     if(!Number.isFinite(retA)||!Number.isFinite(retB))return fail();
     pairs.push([retA,retB]);
   }
