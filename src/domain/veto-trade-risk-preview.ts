@@ -125,7 +125,7 @@ export function tradeRiskBudgetPreview(value:unknown) {
   // Match the forward calculator's operation order at the boundary.
   // Floating-point roundoff must not turn the ceiling into excess risk.
   const exceeds=(notional:number)=>{
-    const loss=notional*(move*100)/100+notional*(costs*100)/100;
+    const loss=notional*(move*100)/100+notional*(typeof estimatedRoundTripCostPct==="number"?estimatedRoundTripCostPct:0)/100;
     return loss>riskUsd||loss/(accountEquityUsd as number)*100>(riskBudgetPct as number)||notional>capped;
   };
   if(cents>0&&exceeds(cents/100))cents--;
