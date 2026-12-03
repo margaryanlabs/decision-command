@@ -78,6 +78,8 @@ if [[ "$mode" == node ]]; then
     tests/veto-qre-cross-product-design.test.mjs \
     tests/veto-qre-archive-request-scope.test.mjs \
     tests/veto-qre-market-open-epoch.test.mjs \
+    tests/veto-copilot-risk-guardian.test.mjs \
+    tests/veto-qre-risk-math.test.mjs \
     tests/veto-multivenue-flow.test.mjs \
     tests/veto-copilot-eye-context.test.mjs \
     tests/veto-qre-context-key-performance.test.mjs \
