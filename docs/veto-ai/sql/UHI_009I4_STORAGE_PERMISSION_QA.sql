@@ -59,6 +59,25 @@ begin
    then raise exception 'replay resurrected response'; end if;
   end if;
  end loop;
+ if not exists(select 1 from uhi_private.hybrid_responses where actor=a and request_id=r)
+ then raise exception 'expiry fixture absent'; end if;
+ if uhi_private.purge_expired_hybrid_responses(1)<>1
+ or uhi_private.purge_expired_hybrid_responses(1)<>0
+ or exists(select 1 from uhi_private.hybrid_responses where actor=a and request_id=r)
+ then raise exception 'retention purge'; end if;
+ if not exists(select 1 from uhi_private.storage_permissions where actor=a and request_id=r and revoked_at is not null)
+ then raise exception 'purge tombstone missing'; end if;
+ if uhi_private.record_hybrid_response(a,r,ah,gid,2,2000,receipt,c,'ru','fixture')<>'response_unavailable'
+ then raise exception 'purge replay'; end if;
+ begin
+  perform uhi_private.purge_expired_hybrid_responses(101);
+  raise exception 'invalid purge limit accepted';
+ exception when raise_exception then
+  if sqlerrm<>'INVALID_PURGE_LIMIT' then raise; end if;
+ end;
+ if has_function_privilege('authenticated','uhi_private.purge_expired_hybrid_responses(integer)','EXECUTE')
+ or not has_function_privilege('service_role','uhi_private.purge_expired_hybrid_responses(integer)','EXECUTE')
+ then raise exception 'purge privilege'; end if;
  if (public.uhi_credit_balance(a)->>'available')::int<>90
  or (public.uhi_credit_balance(a)->>'held')::int<>0 then raise exception 'wallet conservation'; end if;
  if not exists(select 1 from uhi_private.company_budget where singleton and spent=spent_before+10000)
