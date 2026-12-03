@@ -26,3 +26,9 @@ test("Mobile loads canonical tokens first and does not redefine brand or surface
  for(const key of ["bg","brand","fg","surface","muted","inset","on-brand"])assert.ok(!new RegExp("--"+key+":#","i").test(legacy));
  assert.ok(!/#(?:D997AA|B84A68)\b/i.test(src("design-tokens.css")+legacy+src("signature-theme.css")));
 });
+
+test("shared product heading is used by Markets, Activity, Personal and research rooms",()=>{
+ for(const name of ["product-markets.jsx","activity-workspace.jsx","command-center.jsx","research-workspace.jsx"]){const code=src(name);assert.ok(code.includes('from "./mobile-product-heading.jsx"'));assert.ok(code.includes("<MobileProductHeading "))}
+ assert.ok(src("mobile-product-heading.jsx").includes('data-mobile-product-heading="true"'));
+ assert.ok(src("mobile-product-heading.jsx").includes("<h1>{title}</h1>"));
+});

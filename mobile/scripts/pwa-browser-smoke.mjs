@@ -47,6 +47,7 @@ try{
      await nav.getByRole('button').nth(i).click();
      await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
      const visible=page.locator('.pane-slot:not([hidden]) > .workspace');assert.equal(await visible.count(),1);
+     if([1,3,4].includes(i)){const heading=visible.locator('[data-mobile-product-heading=true]');await heading.waitFor({timeout:25000});assert.equal(await heading.count(),1,'one shared product heading');assert.equal(await heading.locator('h1').count(),1);assert.ok(await heading.locator('h1').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'heading fits pane '+width+' '+language);}
      if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
      if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);

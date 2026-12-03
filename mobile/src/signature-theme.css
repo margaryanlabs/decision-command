@@ -328,7 +328,7 @@
 .app .observer-event[data-session-kind=eye]>svg{color:var(--muted)}
 
 /* P08 — quiet product chrome; never override candle, evidence, P&L or risk semantics. */
-.app{--mobile-radius:14px;--mobile-gap:12px;--border:var(--line);--card:var(--surface);--muted-foreground:var(--muted)}
+.app{--mobile-radius:var(--radius-surface);--mobile-gap:var(--space-3);--border:var(--line);--card:var(--surface);--muted-foreground:var(--muted)}
 .app .mobile-section-kicker{font-size:10px;line-height:1.5;letter-spacing:.12em;font-weight:650;text-transform:uppercase;color:var(--muted);overflow-wrap:anywhere}
 .app :is(.product-markets,.personal-workspace,.research-room){min-width:0;container-type:inline-size;container-name:product}
 .app :is(.product-markets,.personal-workspace) .product-title{margin:2px 0 8px}
@@ -516,3 +516,42 @@
 .app .embedded-terminal [data-native-chart-workspace=true] :is(.v18-market,.v10-work-area,.vcd-workspace-layout){box-shadow:none}
 .app .embedded-terminal [data-native-chart-command-surface=true] button[aria-pressed=true]{color:var(--fg);font-weight:650}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) :is(button,summary,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* P0.3 — shared product chrome. Preserve receipt, risk, and source boundaries. */
+.app .mobile-product-heading{display:flex;align-items:center;gap:var(--space-2);min-width:0;margin:0 0 var(--space-2);padding:var(--space-1) 0}
+.app .mobile-heading-title{flex:1;min-width:0}
+.app .mobile-heading-title h1{font-size:clamp(23px,4vw,28px);font-weight:650;letter-spacing:-.035em;line-height:1.15;margin:3px 0 0;overflow-wrap:anywhere}
+.app .mobile-heading-title .eyebrow{font-size:var(--font-caption);letter-spacing:.1em;line-height:1.4;color:var(--muted)}
+.app :is(.mobile-heading-action,.mobile-heading-leading){flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.app .mobile-product-heading .icon-button{min-width:var(--touch-target);min-height:var(--touch-target);border-radius:var(--radius-control)}
+.app :is(.product-markets,.personal-workspace,.activity-product,.research-room){gap:var(--space-3);min-width:0;background:transparent}
+.app .market-research-entry>button{background:transparent;border-radius:var(--radius-control);min-height:84px}
+.app .market-research-entry>button>small{font-size:var(--font-caption)}
+.app :is(.market-tabs,.activity-filter-row) button{min-height:var(--touch-target)}
+.app .market-tabs button{font-size:var(--font-caption)}
+.app .market-tabs button[aria-pressed=true]{border-bottom-color:var(--brand)}
+.app .market-list .instrument-main{min-height:56px;padding-block:var(--space-2)}
+.app :is(.market-list .instrument-main,.product-links button,.global-instrument) small{font-size:var(--font-caption);line-height:1.4}
+.app .ticker-mark{border-radius:var(--radius-control);background:var(--inset);color:var(--fg)}
+.app .personal-workspace .profile-hero-v2{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:var(--space-2) 0 var(--space-3)}
+.app .personal-overview button{background:transparent;border-radius:var(--radius-surface);min-height:80px;padding:var(--space-3)}
+.app .personal-workspace .product-links{border:0;border-radius:0;background:transparent;padding:0;margin:0}
+.app .personal-workspace .product-links button:last-child{border-bottom:1px solid var(--line)}
+.app .personal-workspace .personal-detail{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0}
+.app .personal-workspace .personal-detail[open]{padding-bottom:var(--space-3)}
+.app .activity-product .observer-strip{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:var(--space-2) 0;min-width:0}
+.app .activity-product .observer-strip small,.app .observer-event small{font-size:var(--font-caption);line-height:1.4}
+.app .activity-product .activity-filter-row label{font-size:var(--font-caption)}
+.app .activity-product .activity-filter-row select{font-size:var(--font-input);border-radius:var(--radius-control)}
+.app .research-room .research-disclosure{background:transparent;border-inline-start:2px solid var(--brand);padding:var(--space-2) var(--space-3)}
+.app .research-room .instrument-identity{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:var(--space-2) 0}
+.app .research-room .instrument-reference{background:transparent;border-radius:var(--radius-surface)}
+.app .charts-workspace .copilot-strip>div{min-width:0;overflow-wrap:anywhere}
+.app .charts-workspace .copilot-strip>div small{font-size:var(--font-caption);line-height:1.35}
+.app .embedded-terminal .mobile-multichart-controls{padding:2px var(--space-1);font-size:var(--font-caption)}
+.app .embedded-terminal .mobile-multichart-controls>button{border-radius:var(--radius-control)}
+@container product (max-width:390px){
+ .app .market-research-entry{gap:0}
+ .app .market-research-entry>button{min-height:52px;padding:var(--space-2) 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+ .app .profile-hero-v2 button{grid-column:1/-1}
+}
