@@ -22,6 +22,7 @@ import {evidenceRows,signatureState,dialogueFailure} from "./dialogue-presentati
 import {evidenceTargetIndex} from "./signature-motion.mjs";
 import {handoffDisposition} from "./copilot-handoff.mjs";
 import {restoreArchiveState,continuationRequest} from "./research-continuity.mjs";
+import {dialogueHeight} from "./dialogue-height.mjs";
 const assets=["BTCUSDT","ETHUSDT","SOLUSDT"];
 const labels={
  en:{market:"Market",challenge:"Challenge",macro:"Macro",memory:"Memory",sentinel:"Observer",microstructure:"Microstructure",observed:"Recorded observation",historical:"Historical / stale",unavailable:"Unavailable",unknown:"Unrecognized status"},
@@ -81,13 +82,20 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
   const sync=()=>{if(frame!==null)return;frame=requestAnimationFrame(()=>{
    frame=null;
    const parent=root.parentElement;if(!parent||root.getBoundingClientRect().width<=0)return;
-   const pane=root.closest(".panes.split>.pane-slot"),host=pane??main;
-   const m=getComputedStyle(host),p=getComputedStyle(parent);
-   const height=host.clientHeight-(parseFloat(m.paddingTop)||0)-(parseFloat(m.paddingBottom)||0)-(parseFloat(p.paddingTop)||0)-(parseFloat(p.paddingBottom)||0);
-   if(height>0){const value=height+"px";if(root.style.getPropertyValue("--ai-usable-height")!==value)root.style.setProperty("--ai-usable-height",value)}
+   const slot=root.closest(".pane-slot");
+   // The sheet uses flex allocation; avoid applying the main/split height to it.
+   const height=slot?.hasAttribute("data-copilot-sheet")?null:(()=>{
+    const host=root.closest(".panes.split>.pane-slot")??main,m=getComputedStyle(host),p=getComputedStyle(parent);
+    return dialogueHeight({hostHeight:host.clientHeight,hostTop:host.getBoundingClientRect().top+host.clientTop,rootTop:root.getBoundingClientRect().top,scrollTop:host.scrollTop,hostBottomPadding:parseFloat(m.paddingBottom)||0,parentBottomPadding:parseFloat(p.paddingBottom)||0});
+   })();
+   if(height===null){if(root.style.getPropertyValue("--ai-usable-height"))root.style.removeProperty("--ai-usable-height");return}
+   const value=height+"px";if(root.style.getPropertyValue("--ai-usable-height")!==value)root.style.setProperty("--ai-usable-height",value)
   });};
-  const ro=new ResizeObserver(sync);ro.observe(main);ro.observe(root.parentElement);const pane=root.closest(".pane-slot");if(pane)ro.observe(pane);sync();
-  return()=>{if(frame!==null)cancelAnimationFrame(frame);ro.disconnect();root.style.removeProperty("--ai-usable-height")};
+  const ro=new ResizeObserver(sync);ro.observe(main);ro.observe(root.parentElement);const pane=root.closest(".pane-slot");if(pane)ro.observe(pane);
+  const panes=root.closest(".panes");if(panes)ro.observe(panes);
+  const notice=main.querySelector(".navigation-notice");if(notice)ro.observe(notice);
+  const visual=window.visualViewport;window.addEventListener("resize",sync);visual?.addEventListener("resize",sync);sync();
+  return()=>{if(frame!==null)cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener("resize",sync);visual?.removeEventListener("resize",sync);root.style.removeProperty("--ai-usable-height")};
  },[active]);
  useEffect(()=>{if(!active||history!==null||!followRef.current)return;const body=bodyRef.current;if(body)body.scrollTop=body.scrollHeight},[active,turns.length,!!pending,history]);
  function fillQuestion(value){if(!authorized||busy)return;voice.stop();setQuestion(value.slice(0,1600));setCompleted(false);requestAnimationFrame(()=>inputRef.current?.focus({preventScroll:true}));}

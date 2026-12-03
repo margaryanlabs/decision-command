@@ -586,3 +586,7 @@
 .app .attachment-template code{display:block;white-space:pre-wrap;user-select:text}
 .app .attachment-csv-values[open]{max-height:220px;overflow:auto;overscroll-behavior:contain}
 .app .attachment-csv-values>div{padding:var(--space-1) 0;border-bottom:1px solid var(--line)}
+
+/* Short visual viewports: let the composer scroll within the actual content budget. */
+.app[data-keyboard=true] .ai-workspace[data-ai-workspace=true]>.live-dialogue{min-height:0;max-height:var(--ai-usable-height,calc(var(--visual-height,100dvh) - 64px))}
+.app[data-keyboard=true] .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{max-height:none}
