@@ -1,9 +1,10 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
-import { AUTO_CHART_INTERVALS, analyzeAutoChart, type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { AUTO_CHART_INTERVALS, analyzeNativeFixedChart, type AutoChartInterval } from "./auto-chart-analysis.ts";
 import { type ChartContext, type ChartCandleSource } from "./chart-intelligence.ts";
 import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import { type ChartScenario } from "./chart-scenarios.ts";
 import { analyzeChartStructure } from "./veto-charts-structure.ts";
+import type {ChartCandleVenue} from "./chart-native-intervals.ts";
 
 export type SetupState = "WATCHING" | "CONFIRMING" | "CONFIRMED" | "INVALIDATED" | "EXPIRED" | "DATA_UNAVAILABLE";
 type SetupEvent = { at: number; state: SetupState; reason: "ORIGIN" | "FIRST_CLOSE" | "BREAK_FAILED" | "TWO_CLOSES" | "OPPOSITE_LEVEL" | "HORIZON" };
@@ -150,8 +151,13 @@ export function cockpitTimeframeCurrent(close:number,interval:AutoChartInterval,
 export function cockpitMtfScope(symbol:string,interval:AutoChartInterval,sliceKey:string,spot:boolean,owner:string|null):string{
   return JSON.stringify([symbol,interval,sliceKey,spot,owner]);
 }
-export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number) {
-  const result = analyzeAutoChart(rows, interval, asOf);
+export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number, venue:ChartCandleVenue="hyperliquid") {
+  if(!Array.isArray(rows)||!Number.isSafeInteger(asOf)||asOf<=0)return null;
+  // Use the same strict fixed-duration geometry and OHLCV admission as the
+  // native chart. A forming or later candle cannot influence a closed prefix.
+  // Malformed timestamps are not silently discarded as future observations.
+  const prefix=rows.filter(row=>!row||!Number.isSafeInteger(row.closeTime)||row.closeTime<asOf);
+  const result = analyzeNativeFixedChart(prefix,venue,interval,asOf);
   if (result.status !== "READY" || result.lastCloseTime == null ||
       !cockpitTimeframeCurrent(result.lastCloseTime+1,interval,asOf)) return null;
   const structure = analyzeChartStructure(result);
