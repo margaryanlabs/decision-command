@@ -37,7 +37,7 @@ import {
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
-import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
+import { createChartGestureFrameScheduler,createChartLayoutFrameScheduler } from "@/domain/chart-gesture-frames";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {createV79ClosedMarkCache,v79PlotProjection} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
@@ -364,17 +364,19 @@ export function VetoChartsCanvas({
     touches.current.clear();
     gesture.current=null;
     activeAnchor.current=null;
+    planDrag.current=null;
     setAnchorPreview(null);
     setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
   },[gestureFrames,resetHover,clearLongPress]);
   useEffect(()=>{
-    const onWindowBlur=()=>{if(touches.current.size||activeAnchor.current)abortPointerGesture();};
-    const onVisibility=()=>{
-      if(document.visibilityState!=="visible"&&(touches.current.size||activeAnchor.current))
-        abortPointerGesture();
+    const interrupt=()=>{
+      if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
+      else resetHover();
     };
+    const onWindowBlur=interrupt;
+    const onVisibility=()=>{if(document.visibilityState!=="visible")interrupt();};
     window.addEventListener("blur",onWindowBlur);
     document.addEventListener("visibilitychange",onVisibility);
     return()=>{
@@ -383,7 +385,7 @@ export function VetoChartsCanvas({
       gestureFrames.cancel();
       clearLongPress();
     };
-  },[abortPointerGesture,gestureFrames,clearLongPress]);
+  },[abortPointerGesture,gestureFrames,clearLongPress,resetHover]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   // Focus is a real expanded chart, not merely a hidden navigation dock.
@@ -403,17 +405,19 @@ export function VetoChartsCanvas({
     return sample;
   },[]);
   useEffect(() => {
-    const resize = () => {
+    const measure = () => {
       const sample=readStableViewport();
       if(!sample)return;
       setFocusViewportHeight(sample.height);
       setLayoutViewportWidth(sample.width);
     };
-    resize();
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure});
+    const resize=frames.schedule;
+    measure();
     window.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("resize",resize);
     document.addEventListener("focusout",resize);
-    return () => {window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);document.removeEventListener("focusout",resize);};
+    return () => {frames.dispose();window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);document.removeEventListener("focusout",resize);};
   }, [readStableViewport]);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
@@ -436,11 +440,8 @@ export function VetoChartsCanvas({
     const root=host.current.closest(".v10-workspace");
     // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
     const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
-    let frame=0;
     // Use the same stable sample as Focus and Multi-Chart.
-    const measure=()=>{
-      cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>{
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:()=>{
         const node=host.current;
         if(!node||node.getBoundingClientRect().width<=0)return;
         const sample=readStableViewport();
@@ -456,8 +457,8 @@ export function VetoChartsCanvas({
         // Keep the minimum usable plot on unusually short viewports; allow real
         // vertical scrolling rather than clipping chart or controls.
         setRecoveryPlotHeight(Math.max(180,workspaceCompact&&sample.width>=600?Math.floor(available/2)-20:available));
-      });
-    };
+      }});
+    const measure=frames.schedule;
     const observer=new ResizeObserver(measure);
     observer.observe(host.current);
     if(bounded)observer.observe(bounded);
@@ -468,7 +469,7 @@ export function VetoChartsCanvas({
     window.visualViewport?.addEventListener("resize",measure);
     document.addEventListener("focusout",measure);
     measure();
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
+    return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
   },[recoveryLayout,focused,width,workspaceCompact,workspacePane,readStableViewport]);
   useEffect(() => {
     if (!host.current) return;
@@ -487,6 +488,17 @@ export function VetoChartsCanvas({
     observer.observe(host.current);
     return () => {observer.disconnect();if(frame!==null)window.cancelAnimationFrame(frame);};
   }, []);
+  // Fold/unfold, rotation and real plot resize invalidate the pointer-down
+  // CSS geometry. Retire pending interaction before paint, without changing
+  // the accepted price range, saved time viewport or completed drawing history.
+  const priorPlotSize=useRef({width,height});
+  useLayoutEffect(()=>{
+    const previous=priorPlotSize.current;
+    priorPlotSize.current={width,height};
+    if(previous.width===width&&previous.height===height)return;
+    if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
+    else resetHover();
+  },[width,height,abortPointerGesture,resetHover]);
   // A new closed candle should not destroy an unfinished user trendline.
   // Changing drawing tool or entering Replay still cancels the draft, and the
   // parent remounts this chart on market/timeframe changes (key={marketKey}).
