@@ -63,9 +63,37 @@ def _pct(a,b):
     return str(((b/a-1)*100).quantize(Decimal("0.0001")))
 
 
+def _treasury_values(row):
+    ten,two=row["ten_year_pct"],row["two_year_pct"]
+    return {"ten_year_pct":ten,"two_year_pct":two,"spread_bps":str((_num(ten)-_num(two))*100)}
+
+
+def treasury_comparison(receipt, previous):
+    """Compare the two latest complete observations in one verified capture."""
+    base={"version":"treasury-2s10s-change-v1","evidence_id":receipt["evidence_id"]}
+    if previous is None:
+        return {**base,"state":"INSUFFICIENT_HISTORY"}
+    period=receipt["observation_period"]
+    old=previous["period"]
+    if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}",old) or old[:4]!=period[:4]
+            or _period_day(old)>=_period_day(period)):
+        raise ValueError("invalid Treasury comparison periods")
+    baseline={"period":old,**_treasury_values(previous)}
+    current={"period":period,**receipt["values"]}
+    change=_num(current["spread_bps"])-_num(baseline["spread_bps"])
+    return {**base,"state":"COMPARED","previous":baseline,"current":current,
+            "spread_change_bps":str(change),
+            "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
+
+
 def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     """Reuse official source parsers, not benchmark tasks or sealed gold."""
+    return _project(source,raw,captured_ms,year=year,cik=cik,tag=tag)[0]
+
+
+def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     today=_timestamp(captured_ms).date()
+    treasury_previous=None
     if source not in METRICS or not isinstance(raw,bytes) or not raw:
         raise ValueError("invalid source snapshot")
     if len(raw) > (sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES):
@@ -100,8 +128,8 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         latest=rows[-1]
         if any(int(r["period"][:4])!=year for r in rows):
             raise ValueError("Treasury year mismatch")
-        values={"ten_year_pct":latest["ten_year_pct"],"two_year_pct":latest["two_year_pct"],
-                "spread_bps":str((_num(latest["ten_year_pct"])-_num(latest["two_year_pct"]))*100)}
+        values=_treasury_values(latest)
+        treasury_previous=rows[-2] if len(rows)>1 else None
         inputs=[latest]
         url=macro.source_url(source,year=year)
     else:
@@ -136,7 +164,7 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
              "quality":"VALIDATED_SOURCE_SCHEMA","historical_vintage_verified":False,
              "calculation_reference":VERSION,"raw_sha256":digest(raw),
              "inputs":inputs,"values":values}
-    return {**payload,"evidence_id":digest(canonical(payload))}
+    return {**payload,"evidence_id":digest(canonical(payload))},treasury_previous
 
 
 def capture(objects, *, include_sec=False, cik=None, tag=None):
@@ -185,7 +213,8 @@ def validate_receipt(source, receipt):
     _timestamp(receipt["captured_ms"])
 
 
-def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True, sources=None):
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True,
+         sources=None, compare_treasury=False):
     """Verify each eligible source once, at both cutoffs when supplied."""
     today=_timestamp(as_of_ms).date()
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
@@ -207,6 +236,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
     if sources is not None and (not isinstance(sources,tuple) or not sources or not set(sources)<=set(METRICS)):
         raise ValueError("invalid requested macro sources")
     accepted,missing={},{}
+    derived={}
     for source in (*SOURCES, *(("sec_edgar",) if include_sec and snap.get("sec_requested") else ())):
         if sources is not None and source not in sources:
             continue
@@ -249,8 +279,11 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
                 kwargs["year"]=int(r["observation_period"][:4])
             elif source=="sec_edgar":
                 kwargs={"cik":r["values"]["cik"],"tag":r["values"]["concept"]}
-            if project(source,source_bytes,r["captured_ms"],**kwargs)!=r:
+            replayed,previous=_project(source,source_bytes,r["captured_ms"],**kwargs)
+            if replayed!=r:
                 raise ValueError("official metric recomputation mismatch")
+            if source=="treasury_yields" and compare_treasury:
+                derived["treasury_comparison"]=treasury_comparison(r,previous)
         except Exception:
             missing[source]="EVIDENCE_REJECTED"
             continue
@@ -258,7 +291,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
     status="READY" if not missing and accepted else "PARTIAL" if accepted else "UNAVAILABLE"
     return {"version":VERSION,"status":status,"as_of_ms":as_of_ms,"artifact_id":artifact_id,
             "snapshot_created_ms":snap["created_ms"],"original_cutoff_ms":original,
-            "facts":accepted,"missing":missing,"causal_attribution":False,
+            "facts":accepted,"missing":missing,"causal_attribution":False,**derived,
             "limitations":["context only; no causal attribution to crypto moves",
                            "official snapshot vintages are not verified historical releases",
                            "ECB reference rate is not DXY or executable FX",
@@ -266,7 +299,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
                            "no S&P 500, Nasdaq, VIX, gold, oil, news or economic calendar"]}
 
 
-def configured_context(as_of_ms, objects=None, *, sources=None):
+def configured_context(as_of_ms, objects=None, *, sources=None, compare_treasury=False):
     """Missing optional data never suppresses verified crypto observations."""
     if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
@@ -275,7 +308,8 @@ def configured_context(as_of_ms, objects=None, *, sources=None):
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
     try:
         return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms,
-                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true",sources=sources)
+                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true",sources=sources,
+                    compare_treasury=compare_treasury)
     except Exception as exc:
         log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
         return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}

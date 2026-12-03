@@ -125,6 +125,12 @@ The follow-up to #1049 routes explicit English and Russian US CPI-U, Treasury 2Y
 
 The receipt distinguishes request-level snapshots from market-observation context. Both paths reuse the official source replay. Local verification passed 229 Python tests and 25 Web dialogue tests. The #1044 stateless UHI route carried the four positive requests, missing-source states and a mixed cutoff control through the Web decoder using fixture archives. The shared UHI request still uses the existing selected pilot instrument field. Hosted data and broader macro instrument coverage remain pending.
 
+### AI-NATIVE-015/020/025 Treasury spread comparison
+
+The follow-up to #1050 compares the two latest complete US Treasury 2Y/10Y observations in one approved archive. Explicit change questions in English and Russian show both dates, the yields and spreads, and the exact signed spread change in basis points. An archive with one complete observation returns an explicit insufficient-history state. The calculation uses the source receipt and the existing query cutoff. The two dates represent observations in the admitted capture. Their independent first-publication vintages remain unverified.
+
+The optional comparison reuses the same raw read and parser as the existing Treasury receipt. BLS, ECB, Treasury and SEC fixture receipts match #1050 byte for byte. Local verification passed 231 Python tests and 25 Web dialogue tests. The actual #1044 stateless HTTP route and Web decoder carried both languages and the one-observation control using fixture archives and simulated quota. Hosted source and release acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -164,7 +170,7 @@ The receipt distinguishes request-level snapshots from market-observation contex
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
 | AI-NATIVE-019 | ETF and index intelligence | PARTIAL | V3 holdings and instrument projections. Rights and public research routes pending. |
-| AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source without a crypto observation lookup. Wider coverage and hosted acceptance remain pending. |
+| AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source. Treasury comparisons report signed change between the two latest complete observations in the same capture. Wider coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |

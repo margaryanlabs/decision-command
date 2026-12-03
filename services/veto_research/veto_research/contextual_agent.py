@@ -5,6 +5,7 @@ No external tool execution, user-supplied object IDs, trading or job mutations.
 """
 from __future__ import annotations
 from datetime import UTC,datetime
+from decimal import Decimal
 import json
 import os
 import re
@@ -47,6 +48,11 @@ MACRO_SNAPSHOT_TOPICS={
     "treasury_yields":r"(?:u\.?s\.? )?(?:treasury yield curve|treasury 2s10s spread|2s10s treasury spread|"
                     r"крив(?:ая|ую) доходности сша|спред 2[лy][ /-]10[лy] сша)",
 }
+TREASURY_COMPARISON_QUESTION=re.compile(
+    r"(?:how (?:has|did) the (?:u\.?s\.? )?treasury (?:yield curve|2s10s spread) change(?:d)?|"
+    r"treasury (?:yield curve|2s10s spread) change|"
+    r"как изменилась кривая доходности сша|как изменился спред 2[лy][ /-]10[лy] сша)"
+)
 MACRO_SOURCE_LABELS={
     "bls_cpi":("ИПЦ США","US CPI-U"),
     "ecb_fx":("Справочный курс EUR/USD ЕЦБ","ECB EUR/USD reference rate"),
@@ -55,8 +61,14 @@ MACRO_SOURCE_LABELS={
 }
 
 
+def treasury_comparison_requested(question):
+    return TREASURY_COMPARISON_QUESTION.fullmatch(question.strip().casefold().rstrip(".!?").strip()) is not None
+
+
 def macro_snapshot_source(question):
     """Match an explicit latest official snapshot, including localised queries."""
+    if treasury_comparison_requested(question):
+        return "treasury_yields"
     text=re.sub(r"[.!?]+$","",question.strip().casefold()).strip()
     text=re.sub(r"^(?:show(?: me)?|give me|what is|what's|покажи(?:те)?|какой|какая) +","",text)
     text=re.sub(r"^(?:the )?(?:(?:latest|current|последн\w*|текущ\w*|сейчас) )?","",text)
@@ -233,13 +245,16 @@ def _macro_payload(current, basis):
            for source,row in current["facts"].items()}
     if not facts:
         return {"state":"NOT_CONFIGURED" if current.get("status")=="NOT_CONFIGURED" else "NO_CURRENT_MACRO_CONTEXT"}
-    return {"state":"OBSERVED","facts":facts,"missing":current["missing"],"artifact_id":current["artifact_id"],
+    payload={"state":"OBSERVED","facts":facts,"missing":current["missing"],"artifact_id":current["artifact_id"],
             "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
             "as_of_ms":current["as_of_ms"],"context_basis":basis,"causal_attribution":False}
+    if "treasury_comparison" in current:
+        payload["treasury_comparison"]=current["treasury_comparison"]
+    return payload
 
 
-def project_macro_snapshot(source, cutoff):
-    return _macro_payload(gc.configured_context(cutoff,sources=(source,)),"REQUEST_SNAPSHOT")
+def project_macro_snapshot(source, cutoff, *, compare_treasury=False):
+    return _macro_payload(gc.configured_context(cutoff,sources=(source,),compare_treasury=compare_treasury),"REQUEST_SNAPSHOT")
 
 
 def project(section,observation,now_ms,objects, *, cross_context=None):
@@ -424,6 +439,19 @@ def render(sections,evidence,ru, *, macro_source=None):
                     value=(f"2 г. {values['two_year_pct']}%, 10 л. {values['ten_year_pct']}%, спред {value}" if ru else
                            f"2Y {values['two_year_pct']}%, 10Y {values['ten_year_pct']}%, spread {value}")
                 out.append(f"{MACRO_SOURCE_LABELS[source][language]} · {r['observation_period']}: {value} [{r['evidence_id']}]")
+            comparison=data.get("treasury_comparison")
+            if comparison and comparison["state"]=="COMPARED":
+                earlier=comparison["previous"]
+                change=Decimal(comparison["spread_change_bps"])
+                out.append((f"Предыдущее наблюдение за {earlier['period']} — 2 г. {earlier['two_year_pct']}%, "
+                            f"10 л. {earlier['ten_year_pct']}%, спред {earlier['spread_bps']} б.п. "
+                            f"Изменение спреда {change:+f} б.п." if ru else
+                            f"Previous observation on {earlier['period']} had 2Y {earlier['two_year_pct']}%, "
+                            f"10Y {earlier['ten_year_pct']}%, and a {earlier['spread_bps']} bps spread. "
+                            f"The spread changed by {change:+f} bps.")+f" [{comparison['evidence_id']}]")
+            elif comparison:
+                out.append("В этом архиве нет предыдущего полного наблюдения для сравнения." if ru else
+                           "This archive has no previous complete observation for comparison.")
             if data.get("missing"):
                 gaps={
                     "UNAVAILABLE":("снимок отсутствует","snapshot missing"),
@@ -491,6 +519,11 @@ def checked_result(name,result,scope):
             gc.validate_receipt(source,row)
             if row["captured_ms"]>created:
                 raise ValueError("official source postdates the snapshot")
+        if "treasury_comparison" in result:
+            comparison=result["treasury_comparison"]
+            expected=gc.treasury_comparison(result["facts"]["treasury_yields"],comparison.get("previous"))
+            if basis!="REQUEST_SNAPSHOT" or canonical(comparison)!=canonical(expected):
+                raise ValueError("inconsistent Treasury comparison")
     elif name=="microstructure":
         from . import microstructure as ms
         c=result["context"]

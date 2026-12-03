@@ -20,7 +20,7 @@ SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 class AgentTests(unittest.TestCase):
     def test_explicit_macro_dialogue_uses_the_official_snapshot_without_candles(self):
         from fastapi.testclient import TestClient
-        from test_global_context import STAMP, cpi, fx, yields
+        from test_global_context import STAMP, cpi, fx, yields, yields_history
         from veto_research import api, observatory
 
         actor=UUID("11111111-1111-4111-8111-111111111111")
@@ -30,13 +30,16 @@ class AgentTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             store=FilesystemObjects(directory)
             receipts={}
-            for source,raw,options in (("treasury_yields",yields(),{"year":2026}),
+            for source,raw,options in (("treasury_yields",yields_history(),{"year":2026}),
                                        ("bls_cpi",cpi(),{}),("ecb_fx",fx(),{})):
                 store.put(raw)
                 receipts[source]=a.gc.project(source,raw,STAMP,**options)
             artifact=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,"facts":receipts}))
             missing_treasury=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
                                                 "facts":{"ecb_fx":receipts["ecb_fx"]}}))
+            store.put(yields())
+            one_observation=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
+                "facts":{"treasury_yields":a.gc.project("treasury_yields",yields(),STAMP,year=2026)}}))
 
             @contextmanager
             def session(session_actor):
@@ -81,10 +84,36 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["state"],"OBSERVED")
                         self.assertEqual(data["facts"],{source:receipts[source]})
                         self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
+                        self.assertNotIn("treasury_comparison",data)
                         self.assertEqual(data["original_cutoff_ms"],cutoff)
                         self.assertEqual(reply["llm_calls_attempted"],0)
                         self.assertIn(expected,reply["answer"])
                         self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact,receipts[source]["raw_sha256"]])
+
+                for question,locale,expected in (
+                    ("How has the US Treasury yield curve changed?","en","changed by +40.0 bps"),
+                    ("Как изменилась кривая доходности США?","ru","Изменение спреда +40.0 б.п."),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        answer=ask(question,locale).json()
+                        [item]=answer["evidence"]
+                        comparison=item["payload"]["treasury_comparison"]
+                        self.assertEqual(comparison["state"],"COMPARED")
+                        self.assertEqual(comparison["spread_change_bps"],"40.0")
+                        self.assertEqual(comparison["previous"]["period"],"2026-11-25")
+                        self.assertIn(expected,answer["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                         [artifact,receipts["treasury_yields"]["raw_sha256"]])
+                        altered=deepcopy(item["payload"])
+                        altered["treasury_comparison"]["spread_change_bps"]="400"
+                        blocked=a.answer(question,{**SCOPE,"locale":locale},lambda _:altered,as_of_ms=cutoff)
+                        self.assertEqual(blocked["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":one_observation}):
+                    single=ask("How did the Treasury 2s10s spread change?").json()
+                    self.assertEqual(single["evidence"][0]["payload"]["treasury_comparison"]["state"],"INSUFFICIENT_HISTORY")
+                    self.assertIn("no previous complete observation",single["answer"])
 
                 with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":missing_treasury}):
                     reads.reset_mock()
