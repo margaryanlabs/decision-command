@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect,useRef,useState } from "react";
+import {chartVenueForSymbol} from "@/domain/chart-venue-capabilities";
 import {createPortal} from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
@@ -46,6 +47,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
   const [timeframes, setTimeframes] = useState<{ scope:string; asOf: number; observedAt: number; frames: Frame[] } | null>(null);
   const [loading, setLoading] = useState(false);
+  const mtfRequest=useRef<AbortController|null>(null);
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
@@ -80,6 +82,12 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         : waiting ? pick(["Для подтверждения нужны два последовательных закрытия за уровнем.", "Confirmation needs two consecutive closes beyond the level."])
           : pick(["Проверенного направленного сценария пока нет.", "No verified directional case is available."]);
   const mtfScope=cockpitMtfScope(context.symbol,context.interval,sliceKey,spot,historyOwner);
+  useLayoutEffect(()=>{
+    setLoading(false);setTimeframes(null);
+    return ()=>{
+      const retired=mtfRequest.current;mtfRequest.current=null;retired?.abort();
+    };
+  },[mtfScope,context.asOf,context.replaying,available]);
   const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
   const currentFrames=tied?timeframes.frames.map(frame=>({...frame,view:frame.view&&cockpitTimeframeCurrent(frame.view.close,frame.interval,now)?frame.view:null})):[];
   const mtfSummary = summarizeCockpitTimeframes(currentFrames);
@@ -93,20 +101,32 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   } as const;
 
   async function loadTimeframes() {
-    if (!available || context.replaying || loading) return;
+    if (!available || context.replaying || mtfRequest.current) return;
+    const controller=new AbortController();mtfRequest.current=controller;
     setLoading(true);
     const asOf = Date.now();
-    const frames = await Promise.all(intervalSet.map(async interval => {
-      try {
-        const rows = interval === context.interval ? context.result.rows
-          : await fetchCandles(context.symbol, interval, 96, AbortSignal.timeout(7_000));
-        return { interval, view: cockpitTimeframe(rows, interval, asOf) };
-      } catch {
-        return { interval, view: null };
-      }
-    }));
-    setTimeframes({ scope:mtfScope, asOf: context.asOf, observedAt: asOf, frames });
-    setLoading(false);
+    const source=chartVenueForSymbol(context.symbol);
+    const venue=source==="BINANCE_SPOT"?"binance-spot":source==="BINANCE_USDM"?"binance-usdm":"hyperliquid";
+    // Race even a transport that ignores AbortSignal. A deadline preserves
+    // completed frames; retirement prevents publication of the whole batch.
+    const cancelled=new Promise<null>(resolve=>controller.signal.addEventListener("abort",()=>resolve(null),{once:true}));
+    const deadline=window.setTimeout(()=>controller.abort(),7_000);
+    try{
+      const frames = await Promise.all(intervalSet.map(async interval => {
+        try {
+          const rows = interval === context.interval ? context.result.rows
+            : await Promise.race([fetchCandles(context.symbol, interval, 96, controller.signal),cancelled]);
+          return { interval, view: rows===null?null:cockpitTimeframe(rows, interval, asOf,venue) };
+        } catch {
+          return { interval, view: null };
+        }
+      }));
+      if(mtfRequest.current!==controller)return;
+      setTimeframes({ scope:mtfScope, asOf: context.asOf, observedAt: asOf, frames });
+    }finally{
+      window.clearTimeout(deadline);
+      if(mtfRequest.current===controller){mtfRequest.current=null;setLoading(false);}
+    }
   }
 
   const mtf=available && !context.replaying && <div className="vdc-mtf">
