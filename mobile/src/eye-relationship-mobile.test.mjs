@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readRelationship as read} from './eye-relationship-mobile.mjs';
+const good={base:'BTC',peer:'ETH',source:'Hyperliquid',instrumentType:'PERPETUAL',status:'PARTIAL'};
+const verify=(v,b,p,t)=>v.base===b&&v.peer===p&&t===123?v:null;
+const response=(v=good,status=200)=>({status,text:async()=>JSON.stringify(v)});
+test('fixed endpoint, pair order and no credentials',async()=>{let args;assert.deepEqual(await read(async(...a)=>{args=a;return response()},verify,'BTC','ETH',undefined,()=>123),good);assert.equal(args[0],'https://vetointelligence.com/api/eye-cross-market-relationship?base=BTC&peer=ETH');assert.equal(args[1].credentials,'omit');assert.equal(args[1].redirect,'error');assert.equal(args[1].method,'GET')});
+test('invalid scope or pre-abort never fetches',async()=>{let n=0;const f=async()=>{n++;return response()};const c=new AbortController();c.abort();for(const [a,b,s] of [['BTC','BTC'],['BTC','EURUSD'],['BTC&x=1','ETH'],['BTC','ETH',c.signal]])assert.equal(await read(f,verify,a,b,s),null);assert.equal(n,0)});
+test('reject HTTP error, malformed and oversized bodies',async()=>{for(const r of [response(good,429),{status:200,text:async()=>'{bad'},{status:200,text:async()=> 'x'.repeat(50001)}])assert.equal(await read(async()=>r,verify,'BTC','ETH',undefined,()=>123),null)});
+test('wrong pair, source, market type or validator refusal rejected',async()=>{for(const v of [{...good,base:'ETH'},{...good,source:'Binance'},{...good,instrumentType:'SPOT'}])assert.equal(await read(async()=>response(v),verify,'BTC','ETH',undefined,()=>123),null);assert.equal(await read(async()=>response(),()=>null,'BTC','ETH'),null)});
+test('cancelled response is never admitted',async()=>{const c=new AbortController();assert.equal(await read(async()=>({status:200,text:async()=>{c.abort();return JSON.stringify(good)}}),verify,'BTC','ETH',c.signal,()=>123),null)});
