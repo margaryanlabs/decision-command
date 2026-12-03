@@ -92,6 +92,42 @@ class OrchestratorTests(unittest.TestCase):
             self.assertFalse(kw['claim'](self.d,self.d.export_sha256));return Result('DISPATCH_DENIED')
         self.m.execute.side_effect=transport
         self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED');self.store.cancel_ready.assert_called_once();self.store.claim.assert_not_called()
+    def test_preclaim_transport_exception_releases_ready(self):
+        self.m.execute.side_effect=OSError("transport setup")
+        self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+        self.store.uncertain.assert_not_called()
+        self.m.execute.assert_called_once()
+
+    def test_preclaim_revalidation_exception_releases_ready(self):
+        self.check.side_effect=[True, OSError("consent read failed")]
+        self.m.execute.side_effect=lambda **kw:kw['claim'](self.d,self.d.export_sha256)
+        self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+
+    def test_preclaim_cancellation_ack_lost_no_retry(self):
+        self.m.execute.side_effect=OSError("transport setup")
+        self.store.cancel_ready.side_effect=OSError("commit acknowledgement lost")
+        self.assertEqual(self.run_attempt().state,'RECONCILIATION_REQUIRED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+
+    def test_normal_cancellation_ack_lost_no_retry(self):
+        self.m.execute.return_value=Result('DISPATCH_DENIED')
+        self.store.cancel_ready.side_effect=OSError("commit acknowledgement lost")
+        self.assertEqual(self.run_attempt().state,'RECONCILIATION_REQUIRED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+
+    def test_preclaim_cancellation_unconfirmed(self):
+        self.m.execute.side_effect=OSError("transport setup")
+        self.store.cancel_ready.return_value='RECONCILIATION_REQUIRED'
+        self.assertEqual(self.run_attempt().state,'RECONCILIATION_REQUIRED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+
     def test_lost_claim_ack_not_cancelled_or_retried(self):
         self.store.claim.side_effect=OSError()
         self.m.execute.side_effect=lambda **kw:kw['claim'](self.d,self.d.export_sha256)
