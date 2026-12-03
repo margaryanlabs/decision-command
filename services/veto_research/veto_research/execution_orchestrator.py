@@ -108,6 +108,7 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         return Result("DISPATCH_REPLAY_BLOCKED")
 
     claim_attempted = False
+    cancel_attempted = False
     claimed = False
     observed = None
     settled = False
@@ -176,6 +177,7 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
                                  cancelled=cancelled) if approval.streaming else execute(**args))
         if not claim_attempted:
             # Release only a known new, never-claimed reservation. SQL also checks state.
+            cancel_attempted = True
             if store.cancel_ready() != "cancelled_new":
                 return Result("RECONCILIATION_REQUIRED")
             return result
@@ -191,6 +193,15 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         if claim_attempted:
             try:
                 store.uncertain(observed)
+            except Exception:
+                pass
+        elif not cancel_attempted:
+            # A transport/revalidation exception before any claim cannot have
+            # dispatched inference. Release only the known new ready reservation.
+            # Never retry a cancellation whose commit acknowledgement was lost.
+            try:
+                if store.cancel_ready() == "cancelled_new":
+                    return Result("DISPATCH_DENIED")
             except Exception:
                 pass
         return Result("RECONCILIATION_REQUIRED", generation_id=observed)
