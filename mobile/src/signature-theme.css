@@ -483,3 +483,9 @@
 .app .embedded-terminal [data-native-instrument-header=true] :is(.v18-market-hero,.v18-market-meta){min-width:0;gap:6px}
 .app .embedded-terminal[data-pane-compact=true] [data-native-instrument-header=true] .v18-market-hero{padding-block:4px}
 .app .embedded-terminal[data-pane-compact=true] [data-native-instrument-header=true] .v18-market-meta{padding-block:2px}
+
+/* Native grid owns the compact drawing state; no desktop column reservation on entry. */
+.app .embedded-terminal [data-native-chart-grid=true],.app .embedded-terminal [data-native-chart-primary=true]{min-width:0;max-width:100%}
+.app .embedded-terminal [data-native-drawing-rail=true] .vcd-rail-toggle{min-width:40px;min-height:40px}
+.app .embedded-terminal [data-native-drawing-rail=true][hidden]{display:none!important}
+.app .embedded-terminal [data-native-drawing-rail=true] .vcd-rail-tools[hidden]{display:none!important}

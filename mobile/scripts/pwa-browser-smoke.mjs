@@ -100,6 +100,11 @@ try{
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
   assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
+  assert.equal(await terminal.locator('[data-native-chart-grid=true]').count(),1,'native grid owns chart layout');
+  assert.equal(await terminal.locator('[data-native-chart-primary=true]').count(),1,'native primary hosts original renderer');
+  assert.equal(await terminal.locator('[data-native-drawing-rail=true]').count(),1,'native drawing rail');
+  assert.equal(await terminal.locator('[data-native-drawing-rail=true] .vcd-rail-toggle').getAttribute('aria-expanded'),'false','initial drawing controls compact');
+  assert.equal(await terminal.locator('[data-native-chart-primary=true] .v17-price-canvas').getAttribute('data-vcd-rail-pinned'),'false','no initial reserved drawing column');
   assert.equal(await terminal.locator('[data-vcd-layout-selector]').count(),0,'one chart count surface, no duplicate desktop selector');
   assert.equal(await terminal.locator('[data-v27-source-receipt]').count(),1,'source receipt preserved');
   assert.equal(await terminal.locator('.vcd-legacy-tabs').count(),0,'legacy tabs not mounted in native chart');
