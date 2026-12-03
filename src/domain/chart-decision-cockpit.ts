@@ -138,10 +138,21 @@ export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation)
   return { entry, worst, stop, risk, stopPct: risk / worst * 100, targets };
 }
 
+/** Compare only a current, settled native interval. Close is the exclusive
+ * boundary used in the existing MTF receipt, not the exchange's inclusive T. */
+export function cockpitTimeframeCurrent(close:number,interval:AutoChartInterval,now:number):boolean{
+  const span=AUTO_CHART_INTERVALS[interval];
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(close)||close<=0||
+    !Number.isSafeInteger(now)||now<close||close%span!==0)return false;
+  return close>=Math.floor((now-2000)/span)*span;
+}
+export function cockpitMtfScope(symbol:string,interval:AutoChartInterval,sliceKey:string,spot:boolean,owner:string|null):string{
+  return JSON.stringify([symbol,interval,sliceKey,spot,owner]);
+}
 export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number) {
   const result = analyzeAutoChart(rows, interval, asOf);
   return result.status === "READY" && result.lastCloseTime != null &&
-    result.lastCloseTime + AUTO_CHART_INTERVALS[interval] > asOf - 5_000
+    cockpitTimeframeCurrent(result.lastCloseTime+1,interval,asOf)
     ? { direction: result.direction, close: result.lastCloseTime + 1, support: result.supports[0]?.price ?? null,
         resistance: result.resistances[0]?.price ?? null, atr: result.atr14, rsi: result.rsi14 }
     : null;
