@@ -368,26 +368,27 @@ export function askChartEvidence(
         : active
           ? [active]
           : scenarios;
+    const reviewed=relevant.map(s=>({s,challenge:challengeChartScenario(context,s)}));
     return {
       ...base,
       tool: "get_scenarios",
-      conclusion: relevant.length
+      conclusion: reviewed.some(r=>r.challenge.state!=="UNAVAILABLE")
         ? ru
           ? "Проверяемые условия сценария, без вероятностей."
           : "Verifiable scenario conditions; no probabilities."
         : ru
           ? "Подтверждённых границ недостаточно."
           : "Confirmed boundaries are unavailable.",
-      evidence: relevant.flatMap((s) => {
+      evidence: reviewed.flatMap(({s,challenge}) => {
         const side = s.direction === "ABOVE" ? ">" : "<";
         const opposite = s.direction === "ABOVE" ? "<" : ">";
         const condition = `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
-        const challenge=challengeChartScenario(context,s);
-        return [condition,...challenge.issues.map(issue=>(ru?"Проверка гипотезы: ":"Scenario challenge: ")+scenarioChallengeLabel(issue,ru))];
+        const notes=challenge.issues.map(issue=>(ru?"Проверка гипотезы: ":"Scenario challenge: ")+scenarioChallengeLabel(issue,ru));
+        return challenge.state==="UNAVAILABLE"?notes:[condition,...notes];
       }),
       evidenceIds: [
         ...new Set(
-          relevant
+          reviewed.filter(r=>r.challenge.state!=="UNAVAILABLE").map(r=>r.s)
             .flatMap((s) => [s.evidenceObjectId, s.opposingEvidenceObjectId])
             .filter((id): id is string => id != null),
         ),
