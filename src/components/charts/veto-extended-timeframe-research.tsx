@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {Activity,ChartCandlestick,TrendingUp,X} from "lucide-react";
 import {VetoResearchCockpit} from "./veto-research-cockpit";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
@@ -29,7 +29,7 @@ const NativeChart=lazy(()=>import("./veto-terminal-native-preview"));
 const noop=()=>{};
 type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[];viewport:ChartViewport;researchRenderer?:"svg"|"canvas"};
 type ResearchProps={
- professionalShell?:boolean;rendererLab?:boolean;
+ professionalShell?:boolean;rendererLab?:boolean;marketPicker?:ReactNode;
  section?:"chart"|"intelligence"|"decisions";onSectionChange?:(section:"chart"|"intelligence"|"decisions")=>void;
  timeframeOpen?:boolean;onTimeframeOpenChange?:(open:boolean)=>void;showPriceGrid?:boolean;showTimeGrid?:boolean;
  settingsOpen?:boolean;onSettingsOpenChange?:(open:boolean)=>void;onPriceGridChange?:(show:boolean)=>void;onTimeGridChange?:(show:boolean)=>void;
@@ -40,13 +40,13 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  const {market,interval,ru,onExit}=props;
  const venue=workspaceMarketVenue(market);
  if(!market||!venue)return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-research-trade-authorized="false">
-   <header className="vcp-extended-header"><span role="status">{ru?"Источник не подтверждён":"Source not verified"}</span><button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button></header>
+   <header className="vcp-extended-header">{props.marketPicker&&<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{props.marketPicker}</div></div>}<span role="status">{ru?"Источник не подтверждён":"Source not verified"}</span><button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button></header>
  </section>;
  // Source revalidation/removal and exact venue changes must discard local
  // evidence, selected objects, viewport and frozen Replay before rendering.
  return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
 }
-function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,section="chart",onSectionChange,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true,settingsOpen=false,onSettingsOpenChange,onPriceGridChange,onTimeGridChange}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,marketPicker,section="chart",onSectionChange,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true,settingsOpen=false,onSettingsOpenChange,onPriceGridChange,onTimeGridChange}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const panelId=useId();
  const settingsDialog=useRef<HTMLDialogElement>(null);
  const settingsTrigger=useRef<HTMLButtonElement>(null);
@@ -62,6 +62,8 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const closeSettings=()=>{onSettingsOpenChange?.(false);};
  const sectionChange=(next:"chart"|"intelligence"|"decisions")=>{onSectionChange?.(next);};
  const unifiedSections=professionalShell&&!!onSectionChange;
+ const panelNav=useRef<HTMLElement>(null);
+ const closeSection=()=>{sectionChange("chart");requestAnimationFrame(()=>panelNav.current?.querySelector<HTMLButtonElement>('[data-vcd-research-section="chart"]')?.focus({preventScroll:true}));};
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
  const [viewport,setViewport]=useState<ChartViewport>(()=>researchViewportPreference(presentation.viewport));
@@ -160,12 +162,12 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   </details>
   </div>);
  return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-vcd-research-professional={professionalShell?"true":undefined} data-research-trade-authorized="false">
-  <header className="vcp-extended-header">
-   <div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>
+  <header className="vcp-extended-header" data-vcd-research-header={professionalShell?"true":undefined}>
+   {marketPicker?<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{marketPicker}</div><small>{ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>:<div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>}
    <button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button>
   </header>
   <details className="vcp-extended-admission" open={unifiedSections?undefined:true}><summary>{ru?"Закрытые свечи · ограничения":"Closed bars · limitations"}</summary><p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. LIVE, торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. LIVE, trading scenarios and orders are not available yet."}</p></details>
-  <div className="vcp-extended-controls">
+  <div className="vcp-extended-controls" data-vcd-research-command={professionalShell?"true":undefined}>
    <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval} {...(timeframeOpen!==undefined&&onTimeframeOpenChange?{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange}:{})}/>
    <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean","Clean"],["smart","Smart"],["pro","Pro"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={v60VisualMode(mode)===value} onClick={()=>{onPresentation(v60VisualPreset(value));setSelected(null)}}>{label}</button>)}</div>
    {modalSettings&&<button ref={settingsTrigger} type="button" data-vcp-research-settings aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={()=>onSettingsOpenChange?.(true)}>{ru?"Настройки":"Settings"}</button>}
@@ -202,9 +204,9 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(researchViewportPreference(presentation.viewport))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
   {evidence&&visibleClose===evidence.result.lastCloseTime&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
-  {unifiedSections&&<nav className="vcd-extended-section-nav" aria-label={ru?"Разделы графика":"Chart sections"}>{([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"]] as const).map(([name,Icon,label])=><button key={name} type="button" aria-pressed={section===name} aria-controls={name!=="chart"&&section===name?panelId:undefined} onClick={()=>sectionChange(section===name?"chart":name)}><Icon size={17}/>{label}</button>)}</nav>}
-  {(!unifiedSections||section!=="chart")&&<div id={panelId} className="vcd-extended-panel" data-vcd-extended-panel={section}>
-  {unifiedSections&&<header><strong>{section==="decisions"?(ru?"Исследование решений":"Decision research"):(ru?"Аналитика и доказательства":"Intelligence & evidence")}</strong><button type="button" aria-label={ru?"Закрыть панель":"Close panel"} onClick={()=>sectionChange("chart")}><X size={18}/></button></header>}
+  {unifiedSections&&<nav ref={panelNav} className="vcd-extended-section-nav" aria-label={ru?"Разделы графика":"Chart sections"}>{([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"]] as const).map(([name,Icon,label])=><button key={name} type="button" data-vcd-research-section={name} aria-pressed={section===name} aria-controls={name!=="chart"&&section===name?panelId:undefined} onClick={()=>sectionChange(section===name?"chart":name)}><Icon size={17}/>{label}</button>)}</nav>}
+  {(!unifiedSections||section!=="chart")&&<div id={panelId} className="vcd-extended-panel" data-vcd-extended-panel={section} onKeyDown={event=>{if(unifiedSections&&event.key==="Escape"&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeSection();}}}>
+  {unifiedSections&&<header><strong>{section==="decisions"?(ru?"Исследование решений":"Decision research"):(ru?"Аналитика и доказательства":"Intelligence & evidence")}</strong><button type="button" aria-label={ru?"Закрыть панель":"Close panel"} onClick={closeSection}><X size={18}/></button></header>}
   {(!unifiedSections||section==="decisions")&&<VetoResearchCockpit riskMarketKind={market.assetClass==="crypto"&&["USD","USDC","USDT"].includes(market.quote)?market.kind:null} venue={venue} result={evidence?.result??result} context={evidence?.context??{symbol:market.coin,interval,source:venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines",asOf:result.lastCloseTime===null?0:result.lastCloseTime+1}} registry={evidence?.objects??[]} visibleClose={visibleClose} trusted={!!evidence&&verified} replaying={!!replay} ru={ru} onEvidence={id=>{
     if(!evidence)return;
     const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose,trusted:verified});

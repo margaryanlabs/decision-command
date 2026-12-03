@@ -1351,3 +1351,20 @@
 [data-vcd-review="true"][data-theme] :is(.v18-quote,.vcd-ohlcv,.v21-candle-ribbon,.v20-candle-stats,.v20-candle-volume,.vcd-workspace-pane-head){font-variant-numeric:tabular-nums}
 [data-vcd-review="true"][data-theme] :is(.vcd-plot-context,.vcd-workspace-pane-head,.vcd-extended-panel) :is(button,summary):focus-visible{outline:2px solid var(--v19-text);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){[data-vcd-review="true"][data-theme] :is(.vcd-mobile-dock,.vcd-drawing-rail,.vcd-group-header) button{animation:none!important;transition:none!important}}
+
+/* QRE-007/008: same compact instrument/timeframe controls in verified research.
+ * Keep the original research source, chart engine and permissions unchanged. */
+[data-vcd-research-shell="true"] [data-vcd-research-header]{min-width:0;gap:8px}
+[data-vcd-research-shell="true"] .vcd-research-market{flex:1 1 0;min-width:0;max-width:100%;margin:0;padding:0;background:transparent;border:0}
+[data-vcd-research-shell="true"] .vcd-research-market .v18-market-hero{display:flex;min-width:0;max-width:100%;padding:0;gap:4px}
+[data-vcd-research-shell="true"] .vcd-research-market .v43-market-picker{min-width:0;max-width:100%}
+[data-vcd-research-shell="true"] [data-vcd-research-command]{gap:4px;align-items:center;min-width:0}
+[data-vcd-research-shell="true"] [data-vcd-research-command] .vcp-timeframe-bar{display:flex;flex:0 1 auto;gap:3px;min-width:0;max-width:100%}
+[data-vcd-research-shell="true"] [data-vcd-research-command] .vcp-timeframe-menu>summary{display:flex;align-items:center;justify-content:center;min-height:36px;min-width:32px;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-control);color:var(--v19-text)}
+[data-vcd-research-shell="true"] [data-vcd-research-command] [role="group"]{display:flex;gap:3px;max-width:100%}
+[data-vcd-research-shell="true"] [data-vcd-research-command] [role="status"]{font-size:11px;color:var(--v19-muted)}
+@media(max-width:599px){
+ [data-vcd-research-shell="true"] [data-vcd-research-command] .vcp-timeframe-bar>button:not([aria-pressed="true"]){display:none}
+ [data-vcd-research-shell="true"] [data-vcd-research-command] .vcp-timeframe-menu>summary{min-height:44px;min-width:40px}
+ [data-vcd-research-shell="true"] [data-vcd-research-header]>button{flex:0 1 auto;max-width:42%;white-space:normal}
+}

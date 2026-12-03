@@ -175,6 +175,10 @@ test("QRE-007/008: extended intervals keep verified research and only one closab
  assert.ok(extended.includes('(!unifiedSections||section!=="chart")&&<div'));
  assert.ok(extended.includes('sectionChange("chart")'));
  assert.ok(extended.includes('if(unifiedSections)sectionChange("intelligence")'));
+ assert.ok(shell.includes("marketPicker={designRecovery?researchMarketPicker:undefined}"));
+ assert.ok(extended.includes("data-vcd-research-command={professionalShell?"));
+ assert.ok(extended.includes("onClick={closeSection}"));
+ assert.ok(extended.includes('event.key==="Escape"&&!event.defaultPrevented'));
  assert.ok(shell.includes('section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart"'));
  assert.ok(shell.includes('if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}'));
 });
