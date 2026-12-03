@@ -1,7 +1,96 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable} from './chart-recovery.ts';
+import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer,panSampleActive,sameGestureGeometry} from './chart-recovery.ts';
 test('horizontal and near-horizontal swipes preserve AutoScale',()=>{assert.equal(shouldPanPrice(100,12,false),false);assert.equal(shouldPanPrice(20,20,false),false);assert.equal(shouldPanPrice(3,8,false),false)});
 test('deliberate vertical motion and manual panning remain available',()=>{assert.equal(shouldPanPrice(8,30,false),true);assert.equal(shouldPanPrice(100,12,true),true);assert.equal(shouldPanPrice(0,2,true),false);assert.equal(shouldPanPrice(NaN,30,false),false)});
 test('mismatched manual scale reports no visible candles without changing data',()=>{const rows=[{low:59500,high:60500},{low:60200,high:61200}];assert.equal(visibleClosedCandles(rows,38000,43000),0);assert.equal(visibleClosedCandles(rows,59000,62000),2);assert.equal(visibleClosedCandles(rows,60500,60800),2);assert.equal(visibleClosedCandles(rows,62000,59000),0)});
 test('embedded height is scroll invariant and follows actual container resizing',()=>{const a=embeddedPlotAvailable(660,56,200,0,48,36,12);assert.equal(a,412);assert.equal(embeddedPlotAvailable(660,56,160,40,48,36,12),a);assert.equal(embeddedPlotAvailable(730,56,200,0,48,36,12),a+70);assert.equal(embeddedPlotAvailable(660,56,200,0,0,36,12),a+48)});
+
+test('horizontal-first thumb swipe cannot detach AutoScale later in the same gesture',()=>{
+ const locked=pricePanIntent(null,20,4,false);
+ assert.equal(locked,false);
+ assert.equal(pricePanIntent(locked,25,45,false),false);
+ assert.equal(pricePanIntent(locked,0,90,true),false);
+});
+test('vertical-first gesture keeps price pan when direction drifts or returns to origin',()=>{
+ const locked=pricePanIntent(null,4,20,false);
+ assert.equal(locked,true);
+ assert.equal(pricePanIntent(locked,50,20,false),true);
+ assert.equal(pricePanIntent(locked,0,0,false),true);
+});
+test('intent waits for decisive motion and resets with a new gesture',()=>{
+ assert.equal(pricePanIntent(null,3,8,false),null);
+ assert.equal(pricePanIntent(null,NaN,20,false),null);
+ assert.equal(pricePanIntent(null,10,10,false),false);
+ assert.equal(pricePanIntent(null,0,20,false),true);
+ assert.equal(pricePanIntent(null,20,1,true),true);
+});
+
+test('highlight follows visible geometry rather than reference price',()=>{
+ const visible=new Set(['line','zone']);
+ const roles=new Map([['line','primary'],['zone','secondary'],['off','primary']]);
+ const zones=new Map([[105,'zone']]);
+ assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles,zones),true);
+ assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles,zones),true);
+ assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles,zones),false);
+});
+test('hidden geometry and duplicate zones do not consume highlight slots',()=>{
+ const visible=new Set(['first','duplicate','hidden','unknown']);
+ const roles=new Map([['first','primary'],['duplicate','context'],['hidden','hidden']]);
+ const zones=new Map([[100,'first']]);
+ const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles,zones);
+ assert.equal(eligible('first'),true);
+ for(const id of ['duplicate','hidden','unknown'])assert.equal(eligible(id),false);
+});
+
+test('native plot consumes remaining pane height, including focus and one visible pane',()=>{
+ assert.equal(nativePlotHeight(520,1),520);
+ assert.equal(nativePlotHeight(390,1,34),356);
+ assert.equal(nativePlotHeight(132,1,20),180);
+});
+test('two-row grid uses stable shared height, measured chrome and gap',()=>{
+ assert.equal(nativePlotHeight(620,2,40,8),266);
+ assert.equal(nativePlotHeight(620,1,40,8),580);
+ assert.equal(nativePlotHeight(0,1),null);
+ assert.equal(nativePlotHeight(500,4),null);
+ assert.equal(nativePlotHeight(NaN,1),null);
+ assert.equal(nativePlotHeight(500,2,-1),null);
+});
+
+test('close touch landing waits for a usable pinch axis without freezing',()=>{
+ for(const pair of [[0,0],[8,8],[11,11],[NaN,50],[50,Infinity]])assert.equal(pinchBaselineReady(...pair),false);
+ for(const pair of [[12,0],[0,12],[12,12],[-20,5]])assert.equal(pinchBaselineReady(...pair),true);
+});
+test('residual pinch finger cannot establish a replacement baseline',()=>{
+ assert.equal(admitChartPointer(0,false),true);
+ assert.equal(admitChartPointer(1,false),true);
+ assert.equal(admitChartPointer(1,true),false);
+ assert.equal(admitChartPointer(2,true),false);
+ assert.equal(admitChartPointer(0,true),true);
+ assert.equal(admitChartPointer(-1,false),false);
+});
+
+
+test('admitted time pan follows reversal through the original position',()=>{
+ let active=false;
+ for(const [delta,expected] of [[1,false],[2,false],[3,true],[30,true],[2,true],[0,true],[-1,true]]){
+  active=panSampleActive(active,delta);assert.equal(active,expected);
+ }
+ assert.equal(panSampleActive(true,NaN),false);
+ assert.equal(panSampleActive(false,0),false);
+});
+
+
+test('fold, rotation, pane resize and scroll invalidate stale gesture geometry',()=>{
+ const base={left:12,top:80,width:366,height:520,viewWidth:366,viewHeight:520};
+ assert.equal(sameGestureGeometry(base,{...base,left:12.5,top:81,width:367}),true);
+ for(const patch of [{width:720},{height:240},{left:380},{top:30},{viewWidth:720},{viewHeight:240}])assert.equal(sameGestureGeometry(base,{...base,...patch}),false);
+});
+test('unmeasured, non-finite and cumulative drift geometry cannot admit a sample',()=>{
+ const base={left:12,top:80,width:366,height:520,viewWidth:366,viewHeight:520};
+ for(const patch of [{width:0},{height:-1},{left:NaN},{viewHeight:Infinity},{viewWidth:0},{top:83}]){
+  assert.equal(sameGestureGeometry(base,{...base,...patch}),false);
+  assert.equal(sameGestureGeometry({...base,...patch},base),false);
+ }
+ assert.equal(sameGestureGeometry({...base,width:0},{...base,width:0}),false);
+});

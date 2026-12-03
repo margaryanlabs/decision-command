@@ -8,9 +8,10 @@ export function useCopilotSheetBounds(active,panesRef,size,keyboard){
   if(!active)return;
   const main=panesRef.current?.closest(".app>main");
   if(!main)return;
-  let frame=0;
+  let frame=null;
   const visual=window.visualViewport;
-  const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+  const update=()=>{if(frame!==null)return;frame=requestAnimationFrame(()=>{
+   frame=null;
    const m=main.getBoundingClientRect(),p=panesRef.current?.getBoundingClientRect()??m;
    const layout={width:window.innerWidth,height:window.innerHeight};
    const left=visual?.offsetLeft??0,top=visual?.offsetTop??0;
@@ -19,7 +20,7 @@ export function useCopilotSheetBounds(active,panesRef,size,keyboard){
   })};
   const ro=new ResizeObserver(update);ro.observe(main);ro.observe(panesRef.current);
   window.addEventListener("resize",update);visual?.addEventListener("resize",update);visual?.addEventListener("scroll",update);update();
-  return()=>{cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener("resize",update);visual?.removeEventListener("resize",update);visual?.removeEventListener("scroll",update);setBounds(null)};
+  return()=>{if(frame!==null)cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener("resize",update);visual?.removeEventListener("resize",update);visual?.removeEventListener("scroll",update);setBounds(null)};
  },[active,panesRef]);
  return active?sheetGeometry(bounds,size,keyboard):null;
 }

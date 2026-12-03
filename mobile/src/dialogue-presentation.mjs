@@ -18,6 +18,7 @@ export function evidenceRows(reply){
 }
 export function signatureState({operation,completed,error,online}){
  if(operation==="ask")return "waiting";
+ if(operation==="plan")return "planning";
  if(operation)return "working";
  if(!online)return "offline";
  if(error==="cancelled")return "stopped";
@@ -25,5 +26,5 @@ export function signatureState({operation,completed,error,online}){
  return completed?"completed":"idle";
 }
 export function dialogueFailure(state){
- return ["signed-out","restricted","limited","busy","superseded","unavailable","invalid-receipt","uncertain-archive","cancelled"].includes(state)?state:"unavailable";
+ return ["signed-out","restricted","limited","busy","superseded","unavailable","invalid-receipt","uncertain-archive","cancelled","invalid-request","dialogue-conflict","rejected"].includes(state)?state:"unavailable";
 }

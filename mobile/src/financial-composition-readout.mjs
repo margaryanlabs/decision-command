@@ -1,3 +1,5 @@
+import {reconcileDocumentReceipt} from './document-binding.mjs';
+import {compareDecodedDocumentRows} from './document-financial-comparison.mjs';
 // Presentation only. Accept only a response received from an authorized server
 // and bind it to the requested canonical scopes. Never authorize or fetch here.
 const exact=(v,keys)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -61,4 +63,11 @@ export function decodeFinancialComposition(raw,requested,receivedMs){
  }
  for(const s of raw.unavailable){if(!validScope(s)||!remaining.delete(key(s)))return null;}
  return remaining.size?null:structuredClone(raw);
+}
+
+// Operator-side comparison seam. Both receipt contracts must pass; no network or authorization.
+export function reconcileDocumentComposition({rawDocument,expected,localRows,rawComposition,requested,receivedMs,binding}){
+ const document=reconcileDocumentReceipt(rawDocument,expected,localRows);
+ const composition=decodeFinancialComposition(rawComposition,requested,receivedMs);
+ return document&&composition?compareDecodedDocumentRows(document,composition,binding):null;
 }
