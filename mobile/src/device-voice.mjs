@@ -38,8 +38,18 @@ export function createDeviceVoice(env,emit,accept){
    r.onresult=e=>{
     if(current!==job)return;
     if(!e?.results||!Number.isSafeInteger(e.results.length)||e.results.length<0||e.results.length>128){fail(job);return}
-    const parts=[];
-    for(let i=e.resultIndex??0;i<e.results.length;i++){const result=e.results[i];if(result.isFinal===true&&typeof result[0]?.transcript==="string")parts.push(result[0].transcript)}
+    const from=e.resultIndex??0;
+    if(!Number.isSafeInteger(from)||from<0||from>e.results.length){fail(job);return}
+    const parts=[];let length=0;
+    for(let i=from;i<e.results.length;i++){
+     const result=e.results[i];
+     if(!result||typeof result.isFinal!=="boolean"){fail(job);return}
+     if(!result.isFinal)continue;
+     const text=result[0]?.transcript;
+     if(typeof text!=="string"){fail(job);return}
+     if(text.length>1600||length+text.length+(parts.length?1:0)>1600){fail(job,"draft-limit");return}
+     length+=text.length+(parts.length?1:0);parts.push(text);
+    }
     const transcript=parts.join(" ").trim();if(!transcript)return;
     stop(false);let accepted=false;try{accepted=accept(transcript)===true}catch{}publish(accepted?"idle":"draft-limit");
    };
