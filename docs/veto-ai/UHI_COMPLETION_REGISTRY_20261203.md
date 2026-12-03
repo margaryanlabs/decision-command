@@ -65,3 +65,17 @@ See UHI_PHASE_9F_20261204.md for proposed atomic response recovery, separate sto
 See UHI_PHASE_9G_20261204.md for the internal response-settlement callback integration and remaining API/runtime release gates.
 
 See UHI_PHASE_9H_20261204.md for default-off authenticated response recovery API; live acceptance remains HOLD.
+
+
+### UHI-009I — first runtime safety tranche (2026-12-04)
+
+Source changes a9b84633cf47754e01b812045be3ba66493ec1ad and 1da3487fb70b27981bb8a2c5d9f181000942fdec: release only a known new ready reservation when transport setup or revalidation raises before a claim is attempted; do not retry cancellation after ambiguous acknowledgement. Confirmed cancellation returns DISPATCH_DENIED; ambiguity remains RECONCILIATION_REQUIRED. Existing claim uncertainty and no inference retry preserved. Five regression tests added (not executed in this tranche). CI query for 1da3487 returned no pull_request workflow runs and a failing Vercel isolated-QA status with build-rate-limit URL. No migration, activation, intentional deployment or paid provider request. RELEASE HOLD.
+
+Remaining UHI-009I gates, in dependency order:
+1. Run isolated regressions, full Python/Node checks and production-equivalent build on the exact candidate; no deployment as a substitute for tests.
+2. Execute proposed SQL and QA against an isolated disposable PostgreSQL environment; verify role isolation, atomic wallet/dispatch/response settlement, concurrent claim, lost acknowledgements, revocation and expiry. Do not apply to production.
+3. Bind authoritative AI entitlements, exact request export consent, storage consent/revocation and endpoint attestations to server-owned projections; verify no browser-provided authority and no native history leakage.
+4. Integrate authenticated runtime with mock transport and DB; verify disabled defaults, cancellation, streaming provisional/final distinction, recovery, no duplicate paid POST, and two-account isolation before any external probe.
+5. Complete Web/Mobile/CoPilot shared contract, payment verification and commercial acceptance; obtain explicit bounded external calibration approval before real provider spending. No new paid resources or auto-refill.
+
+All 30 live acceptance items remain pending until evidence is recorded.
