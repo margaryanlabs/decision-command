@@ -29,6 +29,36 @@ export function projectEyeContext(raw,projection,now){
 // not independent confirmations. MA remains a separate current reference.
 // Prepare the closed-candle evidence once for a mounted view. The returned
 // projection rechecks clock/expiry on every read; Ask still rebuilds from source.
+// Local measured activity is not an independent MA/EYE observation.
+function projectLocalMarketActivity(result,scope,cutoff){
+ const spans={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000};
+ const span=spans[scope.timeframe],rows=result.rows;
+ if(!span)return null;
+ const finite=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
+ const near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
+ const contiguous=n=>rows.length>=n&&rows.slice(-n).every((r,i,tail)=>r&&Number.isSafeInteger(r.openTime)&&
+   r.closeTime===r.openTime+span-1&&r.closeTime===cutoff-1-(n-1-i)*span&&
+   (i===0||r.openTime-tail[i-1].openTime===span));
+ const v=result.volatility,a=result.volumeActivity,last=rows.at(-1);
+ const matches=x=>x&&x.intervalMs===span&&x.lastCloseTime===cutoff-1;
+ const vr=v?.previousRealized20Pct>0?v.realized20Pct/v.previousRealized20Pct:null;
+ const vv=vr!==null&&Number.isFinite(vr)?vr:null;
+ const regime=v?.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):vr>=1.5?"EXPANDING":vr<=2/3?"COMPRESSING":"STABLE";
+ const vol=matches(v)&&v.windowBars===20&&contiguous(41)&&
+  [v.normalizedAtr14Pct,v.realized20Pct,v.previousRealized20Pct].every(finite)&&
+  last.close>0&&near(v.normalizedAtr14Pct,result.atr14/last.close*100)&&
+  (vv===null?v.ratio===null:near(v.ratio,vv))&&v.regime===regime
+  ?Object.freeze({normalizedAtr14Pct:v.normalizedAtr14Pct,realized20Pct:v.realized20Pct,previousRealized20Pct:v.previousRealized20Pct,regime:v.regime}):null;
+ const ar=a?.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
+ const av=ar!==null&&Number.isFinite(ar)?ar:null;
+ const activity=a?.lastBaseVolume===0?"NO_ACTIVITY":a?.priorMeanBaseVolume===0?"FROM_ZERO":ar>=2?"ELEVATED":ar<=0.5?"LOW":"TYPICAL";
+ const volume=matches(a)&&a.baselineBars===20&&contiguous(21)&&
+  [a.lastBaseVolume,a.priorMeanBaseVolume].every(finite)&&a.lastBaseVolume===last.volume&&
+  (av===null?a.relativeVolume===null:near(a.relativeVolume,av))&&a.activity===activity
+  ?Object.freeze({relativeVolume:a.relativeVolume,activity:a.activity}):null;
+ return vol||volume?Object.freeze({intervalMs:span,cutoff,volatility:vol,volume,source:"SHARED_CLOSED_CANDLES",independentConfirmation:false,tradeAuthorized:false}):null;
+}
+
 export function prepareIntelligenceFusion(context,projection){
  const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
  const reject=reason=>()=>unavailable(reason);
@@ -62,6 +92,7 @@ export function prepareIntelligenceFusion(context,projection){
  for(const o of objects)counts.set(o.kind,(counts.get(o.kind)??0)+1);
  const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
    objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
+ const marketActivity=projectLocalMarketActivity(context.result,scope,cutoff);
  const aa=Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null});
  // Capture only the validated time/replay identity for EYE. No retained rows,
  // user drawings or cross-session cache are needed by the clock projection.
@@ -70,7 +101,7 @@ export function prepareIntelligenceFusion(context,projection){
    if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
    if(cutoff>now)return unavailable("SLICE");
    const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
-   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
      sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
  };
 }
@@ -93,6 +124,10 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
  const evidence=[tr("Closed chart cutoff: ","Срез закрытых свечей: ")+new Date(f.cutoff).toISOString(),
   "AC · "+tr("admitted local objects: ","допущенные локальные объекты: ")+f.ac.objectCount+" · "+tr("excluded: ","исключено: ")+f.ac.rejectedCount,
   "AA · "+(directions[f.aa.direction]??"—")+" · "+(f.aa.swingState??"—")];
+ const activity=f.marketActivity;
+ if(activity?.volatility)evidence.push("AA · "+tr("Non-annualized RV 20: ","Негодовая RV 20: ")+activity.volatility.realized20Pct.toPrecision(4)+"% · "+activity.volatility.regime+" · NATR 14: "+activity.volatility.normalizedAtr14Pct.toPrecision(4)+"%");
+ if(activity?.volume)evidence.push("AA · RVOL 20: "+(activity.volume.relativeVolume===null?"—":activity.volume.relativeVolume.toPrecision(4)+"×")+" · "+activity.volume.activity);
+ if(activity)evidence.push(tr("Activity metrics share the chart candles; not order-book liquidity.","Метрики активности используют свечи графика; это не ликвидность стакана."));
  const observed=f.ma?.sections.filter(s=>s.state==="OBSERVED")??[];
  if(context.replaying)evidence.push("MA · "+tr("Current EYE intentionally excluded in Replay.","Текущий EYE исключён в Replay."));
  else if(!f.ma)evidence.push("MA · "+tr("No current reference. Read retained EYE context first.","Нет актуального обзора. Сначала прочитайте сохранённый контекст EYE."));
