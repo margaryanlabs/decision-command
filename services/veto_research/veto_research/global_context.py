@@ -185,7 +185,7 @@ def validate_receipt(source, receipt):
     _timestamp(receipt["captured_ms"])
 
 
-def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True):
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True, sources=None):
     """Verify each eligible source once, at both cutoffs when supplied."""
     today=_timestamp(as_of_ms).date()
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
@@ -204,8 +204,12 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
     facts=snap["facts"]
     if not isinstance(facts,dict) or not set(facts)<=set(METRICS):
         raise ValueError("unexpected context facts")
+    if sources is not None and (not isinstance(sources,tuple) or not sources or not set(sources)<=set(METRICS)):
+        raise ValueError("invalid requested macro sources")
     accepted,missing={},{}
     for source in (*SOURCES, *(("sec_edgar",) if include_sec and snap.get("sec_requested") else ())):
+        if sources is not None and source not in sources:
+            continue
         r=facts.get(source)
         if r is None:
             missing[source]="UNAVAILABLE"
@@ -262,7 +266,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
                            "no S&P 500, Nasdaq, VIX, gold, oil, news or economic calendar"]}
 
 
-def configured_context(as_of_ms, objects=None):
+def configured_context(as_of_ms, objects=None, *, sources=None):
     """Missing optional data never suppresses verified crypto observations."""
     if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
@@ -271,7 +275,7 @@ def configured_context(as_of_ms, objects=None):
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
     try:
         return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms,
-                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true")
+                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true",sources=sources)
     except Exception as exc:
         log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
         return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}

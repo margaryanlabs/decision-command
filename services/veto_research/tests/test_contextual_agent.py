@@ -18,6 +18,114 @@ NOW=BASE+80*STEP+1000
 SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 
 class AgentTests(unittest.TestCase):
+    def test_explicit_macro_dialogue_uses_the_official_snapshot_without_candles(self):
+        from fastapi.testclient import TestClient
+        from test_global_context import STAMP, cpi, fx, yields
+        from veto_research import api, observatory
+
+        actor=UUID("11111111-1111-4111-8111-111111111111")
+        token="x"*48
+        headers={"Authorization":"Bearer "+token,"X-Veto-Actor":str(actor)}
+        cutoff=STAMP+1000
+        with TemporaryDirectory() as directory:
+            store=FilesystemObjects(directory)
+            receipts={}
+            for source,raw,options in (("treasury_yields",yields(),{"year":2026}),
+                                       ("bls_cpi",cpi(),{}),("ecb_fx",fx(),{})):
+                store.put(raw)
+                receipts[source]=a.gc.project(source,raw,STAMP,**options)
+            artifact=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,"facts":receipts}))
+            missing_treasury=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
+                                                "facts":{"ecb_fx":receipts["ecb_fx"]}}))
+
+            @contextmanager
+            def session(session_actor):
+                self.assertEqual(session_actor,actor)
+                yield object()
+
+            flags={"VETO_RESEARCH_GATEWAY_TOKEN":token,"VETO_CONTEXTUAL_AGENT_ENABLED":"true",
+                   "VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true","VETO_GLOBAL_CONTEXT_ARTIFACT_ID":artifact,
+                   "VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED":"true","VETO_SEC_SOURCE_APPROVED":"false"}
+            with patch.dict("os.environ",flags),patch.object(api.db,"session",session), \
+                 patch.object(api.db,"quota",return_value=True) as quota,patch.object(mb,"now_ms",return_value=cutoff), \
+                 patch.object(a.gc,"configured_objects",return_value=store),patch.object(store,"get",wraps=store.get) as reads, \
+                 patch.object(a,"load_common_observation",return_value=(None,None)) as market_reads, \
+                 patch.object(api.copilot,"active_provider",return_value="fixture") as provider, \
+                 patch.object(a,"external_plan",return_value=["macro"]) as planner, \
+                 patch.object(observatory,"capture_agent",side_effect=lambda _,reply:reply),TestClient(api.app) as client:
+                def ask(question,locale="en",auth=headers,external_planner=True):
+                    return client.post("/v1/contextual-agent",headers=auth,json={
+                        "symbol":SCOPE["symbol"],"locale":locale,"question":question,"external_planner":external_planner,
+                    })
+
+                self.assertEqual(ask("Treasury yield curve",auth={}).status_code,404)
+                quota.return_value=False
+                self.assertEqual(ask("Treasury yield curve").status_code,429)
+                quota.return_value=True
+                reads.assert_not_called()
+
+                for question,locale,source,expected in (
+                    ("Treasury yield curve","en","treasury_yields","2Y 3.9%, 10Y 4.1%, spread 20.0 bps"),
+                    ("Какая текущая кривая доходности США?","ru","treasury_yields","спред 20.0 bps"),
+                    ("Show the latest U.S. CPI","en","bls_cpi","315, 5.0000% year over year"),
+                    ("Курс ЕЦБ EUR/USD","ru","ecb_fx","1 EUR = 1.11 USD"),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        response=ask(question,locale)
+                        self.assertEqual(response.status_code,200)
+                        reply=response.json()
+                        [item]=reply["evidence"]
+                        self.assertEqual(item["tool"],"macro")
+                        data=item["payload"]
+                        self.assertEqual(data["state"],"OBSERVED")
+                        self.assertEqual(data["facts"],{source:receipts[source]})
+                        self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
+                        self.assertEqual(data["original_cutoff_ms"],cutoff)
+                        self.assertEqual(reply["llm_calls_attempted"],0)
+                        self.assertIn(expected,reply["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact,receipts[source]["raw_sha256"]])
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":missing_treasury}):
+                    reads.reset_mock()
+                    absent=ask("Treasury yield curve").json()
+                    self.assertEqual(absent["evidence"],[{"tool":"macro","payload":{"state":"NO_CURRENT_MACRO_CONTEXT"}}])
+                    self.assertIn("US Treasury 2–10-year yields",absent["answer"])
+                    self.assertNotIn("1.11 USD",absent["answer"])
+                    self.assertEqual([c.args[0] for c in reads.call_args_list],[missing_treasury])
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}):
+                    reads.reset_mock()
+                    denied=ask("CPI").json()
+                    self.assertEqual(denied["evidence"][0]["payload"],{"state":"NOT_CONFIGURED"})
+                    reads.assert_not_called()
+
+                provider.assert_not_called()
+                planner.assert_not_called()
+                market_reads.assert_not_called()
+
+                response=ask("Market price and Treasury yield curve",external_planner=False)
+                self.assertEqual(response.status_code,200)
+                self.assertEqual([e["payload"]["state"] for e in response.json()["evidence"]],
+                                 ["NO_VERIFIED_OBSERVATION","NO_VERIFIED_OBSERVATION"])
+                market_reads.assert_called_once()
+
+                earlier=STAMP-STEP
+                rows=fixture()
+                offset=earlier-(BASE+80*STEP)
+                for row in rows:
+                    row[0]+=offset
+                    row[6]+=offset
+                raw=json.dumps(rows).encode()
+                brief=mb.analyze(SCOPE["symbol"],raw,earlier,earlier+100)
+                brief["global_context"]={"artifact_id":artifact}
+                index={"artifact_id":store.put(canonical(brief)),"raw_sha256":store.put(raw),
+                       "evidence_id":brief["evidence"]["id"],"observed_ms":earlier,"available_ms":earlier+200}
+                market_reads.return_value=(a.verify_observation(index,SCOPE["symbol"],cutoff,store),store)
+                mixed=ask("Market price and Treasury yield curve",external_planner=False).json()
+                self.assertEqual([e["payload"]["state"] for e in mixed["evidence"]],["OBSERVED","UNAVAILABLE"])
+                self.assertNotIn("20.0 bps",mixed["answer"])
+
     def test_dialogue_compares_only_the_previous_verified_close(self):
         from fastapi.testclient import TestClient
         from veto_research import api, observatory
@@ -506,7 +614,7 @@ class AgentTests(unittest.TestCase):
         with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join") as join:
             self.assertEqual(a.project("macro",observation,NOW,store)["state"],"NOT_CONFIGURED")
             join.assert_not_called()
-        result={"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}},
+        result={"artifact_id":"b"*64,"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}},
                 "missing":{},"snapshot_created_ms":NOW-800,"original_cutoff_ms":NOW-500,"as_of_ms":NOW}
         with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true","VETO_SEC_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join",return_value=result) as join:
             self.assertEqual(a.project("macro",observation,NOW,store)["state"],"OBSERVED")
@@ -552,6 +660,7 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["snapshot_created_ms"],STAMP)
                         self.assertEqual(data["original_cutoff_ms"],end+100)
                         self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertEqual(data["context_basis"],"MARKET_OBSERVATION")
                         self.assertIn("20.0 bps",reply["answer"])
                         self.assertIn(treasury["evidence_id"],reply["answer"])
                         self.assertNotIn("999%",reply["answer"])
