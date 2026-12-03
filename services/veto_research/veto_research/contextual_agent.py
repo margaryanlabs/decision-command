@@ -112,14 +112,18 @@ def external_plan(client,key,question,scope):
     return checked_plan(payload["sections"],PUBLIC_TOOLS)
 
 
-def observation_index(conn,symbol,as_of_ms):
+def observation_index(conn,symbol,as_of_ms, *, observed_ms=None):
     """Select only completed DB-indexed artifacts; no external I/O here."""
     mb.scope(symbol)
-    return conn.execute("""select observed_ms,artifact_id,evidence_id,raw_sha256,
+    query="""select observed_ms,artifact_id,evidence_id,raw_sha256,
         ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
         from genesis.market_observations where symbol=%s and state='complete'
-        and finished_at<=to_timestamp(%s/1000.0)
-        order by observed_ms desc limit 1""",(symbol,as_of_ms)).fetchone()
+        and finished_at<=to_timestamp(%s/1000.0)"""
+    params=(symbol,as_of_ms)
+    if observed_ms is not None:
+        query+=" and observed_ms=%s"
+        params+=(observed_ms,)
+    return conn.execute(query+" order by observed_ms desc limit 1",params).fetchone()
 
 
 def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
@@ -226,6 +230,7 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
                     reasoning["supplemental_context"]=admit_cross_market(
                         cross_context,reasoning,observation["available_ms"],
                         anchor_return_pct=core["facts"]["return_24h_pct"],
+                        anchor_raw_sha256=core["evidence"].get("raw_sha256"),
                     )
             except (ValueError,KeyError,TypeError,ArithmeticError):
                 pass
