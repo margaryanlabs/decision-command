@@ -17,6 +17,17 @@ function cases(check){
  check(run({...raw,world:{...raw.world,state:"STALE"}}).sections[0].retainedCount===null,"stale not zero");
  check(run({...raw,world:{...raw.world,marketImpactVerified:true}}).sections[0].state==="UNAVAILABLE","impact claim");
  check(run({...raw,world:{...raw.world,items:[{availableAt:t-500,baselineAt:t-1000}]}}).sections[0].retainedCount===1,"retained item");
+ check(run(raw,{...p,scope:{...p.scope,anchor_close_ms:t+2}}).reason==="CONTEXT","future chart cutoff");
+ const boundary={...raw,world:{...raw.world,capturedAt:t-900000}};
+ check(run(boundary,p,t).sections[0].state==="OBSERVED","capture valid at exact age boundary");
+ check(run(boundary,p,t+1).sections[0].state==="STALE"&&run(boundary,p,t+1).sections[0].retainedCount===null,"world expires while report remains readable");
+ const narrative={asOf:t,currentAt:t-900000,baselineAt:t-901000,state:"OBSERVED",sampling:"BOUNDED_ADAPTER_OUTPUT",statisticalSignificanceEstablished:false,publicOpinionMeasured:false,marketImpactVerified:false,sources:[]};
+ const divergence={asOf:t,snapshotAt:t-900000,state:"OBSERVED",method:"EDITORIAL_SAMPLE_TOTAL_VARIATION",misinformationEstablished:false,independenceEstablished:false,publicOpinionMeasured:false,pairs:[]};
+ const all={...boundary,narrative,divergence};
+ check(run(all,p,t).sections.every(s=>s.state==="OBSERVED"&&s.retainedCount===0),"fresh empty samples distinguish zero");
+ check(run(all,p,t+1).sections.every(s=>s.state==="STALE"&&s.retainedCount===null),"all sections expire independently of report");
+ check(run(all,p,t+1).sections.every(s=>s.capturedAt===t-900000),"stale timestamps preserved");
+ check(run(all,p,t+120001).reason==="REPORT","report expiry unchanged");
  check(Object.isFrozen(run().sections[0]),"immutable");
 }
 test('COP-021A current reference clock and coverage',()=>cases((ok,l)=>assert.ok(ok,l)));
