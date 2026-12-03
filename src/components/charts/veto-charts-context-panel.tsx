@@ -295,6 +295,13 @@ export function VetoChartsContextPanel({
   const ready = context.result.status === "READY";
   const volatility = ready ? context.result.volatility : null;
   const volumeActivity = ready ? context.result.volumeActivity : null;
+  const priceVolume = ready ? context.result.priceVolume : null;
+  const priceVolumeLabel = priceVolume ? ({
+    ALIGNED: ru ? "Согласованы" : "Aligned",
+    OPPOSED: ru ? "Расходятся" : "Opposed",
+    NEUTRAL: ru ? "Нейтрально" : "Neutral",
+    NO_VOLUME: ru ? "Нет объёма" : "No volume",
+  }[priceVolume.state]) : null;
   const volumeActivityLabel = volumeActivity ? ({
     ELEVATED: ru ? "Повышенный объём" : "Elevated volume",
     LOW: ru ? "Низкий объём" : "Low volume",
@@ -1205,6 +1212,14 @@ export function VetoChartsContextPanel({
                 <div><dt>{ru ? "Среднее 20" : "Prior 20 mean"}</dt><dd>{fmt(volumeActivity.priorMeanBaseVolume)}</dd></div>
               </dl>
               <p className="v10-note">{ru ? "Базовый объём закрытой свечи относительно предыдущих 20. Повышенный ≥2×, низкий ≤0,5×. Не глубина стакана и не торговый сигнал." : "Closed bar base volume versus prior 20 bars. Elevated ≥2×, low ≤0.5×. Not order-book depth or a trading signal."}</p>
+            </details>}
+            {priceVolume && <details data-vcd-price-volume={priceVolume.state}>
+              <summary>{ru ? "Цена и объём" : "Price and volume"} · {priceVolumeLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>{ru ? "Цена · 20 свечей" : "Price · 20 bars"}</dt><dd>{fmt(priceVolume.priceChangePct)}%</dd></div>
+                <div><dt>{ru ? "Знаковая доля объёма" : "Signed volume share"}</dt><dd>{priceVolume.signedVolumeShare===null?"—":fmt(priceVolume.signedVolumeShare*100)+"%"}</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Знак объёма определяется изменением закрытия. Это приближение OBV, а не CVD, поток агрессивных ордеров или прогноз. Пороги: 0,2% цены и 10% доли." : "Volume sign follows close direction. OBV-style proxy, not CVD, aggressor flow or prediction. Deadbands: 0.2% price and 10% share."}</p>
             </details>}
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
