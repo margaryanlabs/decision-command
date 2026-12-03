@@ -7,7 +7,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,challengeChartScenario,scenarioChallengeLabel,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -51,6 +51,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
+  const lifecycle=currentTrack&&evaluation?summarizeHypothesisLifecycle(currentTrack,evaluation):null;
+  const lifecycleLabels={WAITING:["Ожидание","Waiting"],ACTIVE:["Проверяется","Active"],CHALLENGED:["Оспорена","Challenged"],CONFIRMED:["Условие подтверждено","Condition confirmed"],INVALIDATED:["Опровергнута","Invalidated"],EXPIRED:["Истекла","Expired"],INSUFFICIENT:["Недостаточно данных","Insufficient evidence"]} as const;
   const plan = available && currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
@@ -238,8 +240,14 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
           <small>{pick(["Сессия этой вкладки", "This tab’s session"])} · {currentTrack.scenario.algorithmVersion}</small>
           <p>{formatVetoPrice(currentTrack.scenario.trigger)} · {currentTrack.source} · {currentTrack.scenario.horizonBars} {pick(["свечей", "bars"])}</p>
-          <ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
-            {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>
+          {lifecycle&&<div data-hypothesis-lifecycle={lifecycle.state}>
+            <strong>{pick(lifecycleLabels[lifecycle.state])}</strong>
+            {lifecycle.failedBreaks!==null&&<small>{pick(["Неудачные попытки пробоя","Failed break attempts"])} · {lifecycle.failedBreaks}</small>}
+            {lifecycle.firstConfirmation!==null&&<small>{pick(["Первое подтверждение","First confirmation"])} · {utc(lifecycle.firstConfirmation)}</small>}
+            <small>{pick(["Переоценка по загруженным свечам. Не доказательство доходности и не торговый допуск.","Re-evaluated from loaded candles. No performance proof or trade authorization."])}</small>
+          </div>}
+          {!evaluation.evidenceIssue&&<ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
+            {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>}
           {excursion && <p data-cockpit-excursion>
             {pick(["Диапазон после подтверждения", "Range after confirmation"])} · {excursion.bars} {pick(["закр. свечей", "closed bars"])} ·
             {" "}MFE +{excursion.favorable.toFixed(2)}% / MAE −{excursion.adverse.toFixed(2)}% ·
