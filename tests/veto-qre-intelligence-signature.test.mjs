@@ -28,7 +28,7 @@ test("signature stays presentation-only, reports actual coverage and respects re
  assert.ok(css.includes('var(--v19-text'));
  assert.ok(css.includes('data-theme="light"'));
  assert.ok(css.includes('prefers-reduced-motion:reduce'));
- assert.ok(css.includes('min-height:44px'));
+ assert.ok(css.includes('min-height:var(--veto-ds-research-touch,44px)'));
  assert.ok(css.includes('160ms'));
  assert.ok(css.includes('focus-visible'));
 });
