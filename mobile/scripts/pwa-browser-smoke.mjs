@@ -356,6 +356,11 @@ try{
   await counts.getByRole('button',{name:'1',exact:true}).click();
  }
 
+ // Opt-in live interaction acceptance: no fake price data or synthetic DOM pointer events.
+ if(process.env.VETO_MOBILE_CHART_INTERACTION_QA==='true'){
+  const {runChartInteractionQA}=await import('./chart-interaction-qa.mjs');
+  await runChartInteractionQA({page,context,nav,browserVersion:browser.version(),out:process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-interaction'});
+ }
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
