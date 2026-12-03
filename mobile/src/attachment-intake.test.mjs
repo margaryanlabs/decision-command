@@ -8,3 +8,20 @@ test('limits size before reading and rejects unsafe display names',async()=>{con
 test('read failure does not retain a file',async()=>{const f=file('a.pdf','application/pdf',[]);f.slice=()=>{throw Error('read')};assert.deepEqual(await inspectAttachment(f),{state:'unavailable'})});
 
 test("financial CSV inspection extracts exact values locally and enforces byte limits",async()=>{const bytes=new TextEncoder().encode("metric,value,unit,period_end\nCLOSE,123.45678901,USD,2025-12-31");const f={name:"market.csv",type:"text/csv",size:bytes.length,slice:(a,b)=>{assert.equal(a,0);assert.equal(b,bytes.length);return {arrayBuffer:async()=>bytes.buffer}}};const r=await inspectAttachment(f);assert.equal(r.state,"csv-inspected");assert.equal(r.observations[0].value_decimal,"123.45678901");assert.equal(r.instrument,null);assert.equal(r.expectation?.bytes,bytes.length);assert.match(r.expectation?.sha256,/^[a-f0-9]{64}$/);assert.equal((await inspectAttachment({...f,size:65537,slice:()=>assert.fail("oversized read")})).state,"csv-size");assert.equal((await inspectAttachment({...f,type:"application/pdf"})).state,"unsupported")});
+
+test('PNG fingerprint binds the entire bounded file without implying image validation',async()=>{
+ const b=new Uint8Array(64);b.set([137,80,78,71,13,10,26,10]);b[63]=1;
+ const reads=[];const f={name:'a.png',type:'image/png',size:b.length,slice:(a,z)=>{reads.push([a,z]);return {arrayBuffer:async()=>b.slice(a,z).buffer}}};
+ const first=await inspectAttachment(f);
+ assert.deepEqual(reads,[[0,16],[0,64]]);
+ assert.equal(first.state,'selected');assert.equal(first.expectation.type,'image/png');assert.equal(first.expectation.bytes,64);assert.match(first.expectation.sha256,/^[a-f0-9]{64}$/);
+ assert.equal(Object.hasOwn(first,'bytes'),false);assert.equal(Object.hasOwn(first,'observations'),false);
+ b[63]=2;const second=await inspectAttachment(f);assert.notEqual(second.expectation.sha256,first.expectation.sha256);
+});
+test('PNG truncated or changed full reads cannot produce a fingerprint',async()=>{
+ const b=new Uint8Array(64);b.set([137,80,78,71,13,10,26,10]);
+ for(const change of ['short','signature']){
+  const f={name:'a.png',type:'image/png',size:64,slice:(a,z)=>({arrayBuffer:async()=>z===16?b.slice(0,16).buffer:change==='short'?b.slice(0,63).buffer:new ArrayBuffer(64)})};
+  assert.deepEqual(await inspectAttachment(f),{state:'unavailable'});
+ }
+});

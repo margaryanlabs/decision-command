@@ -22,6 +22,15 @@ export async function inspectAttachment(file){
   }
   const b=new Uint8Array(await file.slice(0,16).arrayBuffer());
   const match=type==='image/png'?starts(b,0,[137,80,78,71,13,10,26,10]):type==='image/jpeg'?starts(b,0,[255,216,255]):type==='image/webp'?starts(b,0,[82,73,70,70])&&starts(b,8,[87,69,66,80]):starts(b,0,[37,80,68,70,45]);
-  return match?{state:'selected',name:file.name,type,size:file.size}:{state:'signature'};
+  if(!match)return {state:'signature'};
+  const metadata={state:'selected',name:file.name,type,size:file.size};
+  // PNG gateway admission requires the exact file digest, not a header digest.
+  // This is a local identity check only; no decoding or content analysis.
+  if(type==='image/png'&&file.size>=45){
+   const bytes=await file.slice(0,file.size).arrayBuffer();
+   if(bytes.byteLength!==file.size||!starts(new Uint8Array(bytes),0,[137,80,78,71,13,10,26,10]))return {state:'unavailable'};
+   return {...metadata,expectation:await documentExpectation(bytes,type)};
+  }
+  return metadata;
  }catch{return {state:'unavailable'}}
 }
