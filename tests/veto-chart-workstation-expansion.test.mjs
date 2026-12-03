@@ -1413,6 +1413,9 @@ test("secondary plot drawing manager is actionable and stays scoped to its activ
  assert.ok(source.includes("ref={drawingManager}"));
  assert.ok(source.includes("onActivate?.(paneIndex);"));
  assert.ok(source.includes("manager.open=true;"));
+ assert.ok(source.includes("if(!drawingManagerRequested||!reviewLayout||activePane!==paneIndex)return;"));
+ assert.ok(source.includes("setDrawingManagerRequested(true);"));
+ assert.ok(source.includes("onPointerDown={event=>event.stopPropagation()} onClick={showPaneDrawings}"));
  assert.ok(source.includes('manager.querySelector("summary")?.focus({preventScroll:true})'));
  assert.ok(source.includes('if(!manager||!manager.getClientRects().length)return;'));
  assert.ok(source.includes('if(reviewLayout&&activePane!==paneIndex){setPaneDrawingId(null);setPaneDrawingTool("cursor");}'));

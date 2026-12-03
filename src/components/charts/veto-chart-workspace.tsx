@@ -216,6 +216,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const [paneDrawingTool,setPaneDrawingTool]=useState<DrawingTool>("cursor");
   const [paneDrawingId,setPaneDrawingId]=useState<string|null>(null);
   const drawingManager=useRef<HTMLDetailsElement>(null);
+  const [drawingManagerRequested,setDrawingManagerRequested]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
@@ -305,15 +306,19 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const redoPaneDrawing=()=>{mutatePaneDrawing({kind:"redo"});setPaneDrawingId(null);};
   const showPaneDrawings=()=>{
     if(!reviewLayout)return;
+    setDrawingManagerRequested(true);
     onActivate?.(paneIndex);
-    requestAnimationFrame(()=>{
-      const manager=drawingManager.current;
-      if(!manager||!manager.getClientRects().length)return;
-      manager.open=true;
-      manager.querySelector("summary")?.focus({preventScroll:true});
-      manager.scrollIntoView({block:"nearest"});
-    });
   };
+  // Wait for React to commit the active pane and mount its manager.
+  useEffect(()=>{
+    if(!drawingManagerRequested||!reviewLayout||activePane!==paneIndex)return;
+    const manager=drawingManager.current;
+    setDrawingManagerRequested(false);
+    if(!manager||!manager.getClientRects().length)return;
+    manager.open=true;
+    manager.querySelector("summary")?.focus({preventScroll:true});
+    manager.scrollIntoView({block:"nearest"});
+  },[drawingManagerRequested,reviewLayout,activePane,paneIndex]);
   const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
   const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
   // A pane uses its own local hover, never its own published cursor as an echo.
@@ -338,7 +343,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
     onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
-    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" data-vcd-pane-drawing-manager aria-label={ru?"Рисунки графика":"Chart drawings"} title={ru?"Рисунки графика":"Chart drawings"} onClick={showPaneDrawings}><List size={15}/></button><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
+    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" data-vcd-pane-drawing-manager aria-label={ru?"Рисунки графика":"Chart drawings"} title={ru?"Рисунки графика":"Chart drawings"} onPointerDown={event=>event.stopPropagation()} onClick={showPaneDrawings}><List size={15}/></button><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
     {!reviewLayout&&<ComparisonPaneControls pane={pane} markets={markets} onChange={onChange} ru={ru}/>}
 
     <div className="vc-chart-comparison-context" data-comparison-interval={pane.interval}>
