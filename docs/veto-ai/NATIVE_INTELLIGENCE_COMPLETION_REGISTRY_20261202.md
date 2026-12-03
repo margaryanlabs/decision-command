@@ -103,6 +103,14 @@ The follow-up to #1046 exposes the existing `close-to-close-return-v1` receipt a
 
 The exact source set passed 162 focused Python tests including the latest #1044 Native UHI unit suite, 24 Web dialogue tests, and 16 replay/holdout tests. The regression injects an incorrect return under an unchanged evidence identity and verifies abstention. The current private #1044 stateless HTTP route retained the evidence through the Web decoder in EN and RU with fixture storage and quota. Hosted integration and independent provider evaluation remain pending.
 
+### AI-NATIVE-032/033 observation comparison
+
+The follow-up to #1047 answers explicit English and Russian questions about the previous close or observation in Native dialogue. It looks up the exact previous hourly close in the same instrument archive under the current actor. The previous archive must have completed before the later candle closed and must pass the existing raw-source replay. The response shows the change in price and 4h/24h directional alignment with both source references.
+
+When the two verified archives disagree on the previous close, the response shows the two observed versions and withholds the hourly percentage in the answer. Missing, late, corrupt and stale inputs have explicit unavailable reasons. Existing market questions continue to use one archive lookup. The comparison is read-only and runs without provider planning.
+
+Local verification passed 174 focused Python tests and 25 Web dialogue tests. The same file-backed archive fixture exercised the existing Native HTTP handler and the #1044 stateless UHI HTTP handler in both languages, with mocked database access and quota. Hosted data and broader research revision remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -154,8 +162,8 @@ The exact source set passed 162 focused Python tests including the latest #1044 
 | AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |
 | AI-NATIVE-031 | Multi-turn intelligence | PARTIAL | Current-topic cross-market routing and session-continuity fixes merged via #999/#1010. UHI scoped history work is open in #1044. Real persistence acceptance remains pending. |
-| AI-NATIVE-032 | Living Analysis | PARTIAL | Hypothesis and observation history source. Versioned, consent-bound research revision acceptance pending. |
-| AI-NATIVE-033 | Belief revision | PARTIAL | Fixed-proposition comparison tested. Research-level revision and actual version history pending. |
+| AI-NATIVE-032 | Living Analysis | PARTIAL | On-demand comparison of two consecutive verified spot observations in the Native dialogue candidate. Versioned, consent-bound multi-session research remains pending. |
+| AI-NATIVE-033 | Belief revision | PARTIAL | The candidate surfaces conflicting archive values for the same hour and withholds the change until a consistent baseline is available. Broader research revision remains pending. |
 | AI-NATIVE-034 | Blind Spot | PARTIAL | CoPilot implementation. Hosted integration verification pending. |
 | AI-NATIVE-035 | Time Machine | PARTIAL | CoPilot Historical and Genesis replay source. Point-in-time coverage and vintage availability pending. |
 | AI-NATIVE-036 | Research Council | PARTIAL | Existing analytical contracts. Shared Native methods with validated independence pending. |

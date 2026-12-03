@@ -14,7 +14,7 @@ SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
-       'CROSS_MARKET_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
+       'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
        'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
@@ -96,6 +96,14 @@ class PlannerBoundaryTests(unittest.TestCase):
         self.assertEqual(result['llm_calls_attempted'],0)
         self.assertEqual(result['research']['unavailable'],4)
         self.assertEqual(result['research']['observed'],0)
+
+    def test_previous_close_comparison_routes_locally(self):
+        for question, sections in (("What changed since the previous close?", ["market"]),
+                                   ("Compare with the last observation and review memory", ["market", "memory"]),
+                                   ("Что изменилось с прошлого закрытия?", ["market"])):
+            with self.subTest(question=question):
+                self.assertEqual(self.env["local_plan"](question), sections)
+                self.assertFalse(self.env["planner_allowed"](question, SCOPE))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

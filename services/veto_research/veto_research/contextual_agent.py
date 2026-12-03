@@ -37,6 +37,10 @@ def enabled():
 
 
 CROSS_MARKET_QUESTION=re.compile(r"(?i)cross.market|correlat|relative performance|межрыноч|коррел|относительн.{0,12}доход")
+MARKET_CHANGE_QUESTION=re.compile(
+    r"(?i)\b(?:what changed since|compare (?:with|to)) (?:the )?(?:previous|last) (?:verified )?(?:close|observation)\b"
+    r"|\b(?:что изменилось с|сравни с) (?:предыдущ|прошл|последн)\w* (?:проверенн\w* )?(?:закрыти|наблюдени|свеч)\w*"
+)
 
 
 def split_dialogue_question(question):
@@ -51,9 +55,10 @@ def split_dialogue_question(question):
 
 
 def matched_sections(text):
-    text=text.casefold()
+    text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
-            (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
+            (name=="challenge" and CROSS_MARKET_QUESTION.search(text)) or
+            (name=="market" and comparison)]
 
 
 def dialogue_topic(question):
@@ -87,6 +92,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
+            and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
 
@@ -292,9 +298,16 @@ def render(sections,evidence,ru):
         cite=" ["+data["evidence_id"]+"]" if "evidence_id" in data else ""
         if tool=="market":
             f=data["facts"]
+            comparison=data.get("observation_comparison")
+            hour=("1ч " if ru else "1h ")+f"{f['return_1h_pct']:+.2f}%; "
+            if comparison and comparison.get("state")=="BASELINE_CONFLICT":
+                hour=""
             out.append(prefix+f"{data['context']['instrument']} Binance.US spot, 1h, {_date(data['observed_ms'])}: "+
-                (f"закрытие {f['close']:.8g} USDT; 1ч {f['return_1h_pct']:+.2f}%; 24ч {f['return_24h_pct']:+.2f}%."
-                 if ru else f"close {f['close']:.8g} USDT; 1h {f['return_1h_pct']:+.2f}%; 24h {f['return_24h_pct']:+.2f}%.")+cite)
+                (f"закрытие {f['close']:.8g} USDT; {hour}24ч {f['return_24h_pct']:+.2f}%."
+                 if ru else f"close {f['close']:.8g} USDT; {hour}24h {f['return_24h_pct']:+.2f}%.")+cite)
+            if "observation_comparison" in data:
+                from .market_evolution import describe
+                out.append(describe(data,ru))
             regime=data.get("market_regime")
             if regime is not None:
                 if (regime["version"]!="closed-bar-regime-v1" or regime["evidence_id"]!=data["evidence_id"]

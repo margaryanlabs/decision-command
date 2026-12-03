@@ -315,7 +315,11 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             except Exception:
                 pass  # Optional context failure never suppresses the verified base.
             return contextual_agent.project(name,observation,cutoff,objects,cross_context=cross_context)
-        return contextual_agent.project(name,observation,cutoff,objects)
+        result=contextual_agent.project(name,observation,cutoff,objects)
+        if name=="market" and observation and contextual_agent.MARKET_CHANGE_QUESTION.search(topic):
+            from .market_evolution import configured as compare_previous
+            result["observation_comparison"]=compare_previous(db.session,actor,result,objects)
+        return result
     key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,as_of_ms=cutoff))

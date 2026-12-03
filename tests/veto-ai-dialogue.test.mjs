@@ -8,6 +8,22 @@ test("rejects cross-asset evidence",()=>assert.equal(decodeReply(fixture(),"ETHU
 test("rejects execution authority",()=>assert.equal(decodeReply({...fixture(),grants_execution_authority:true},"BTCUSDT"),null));
 test("rejects duplicate tools",()=>assert.equal(decodeReply({...fixture(),evidence:[evidence,evidence]},"BTCUSDT"),null));
 test("rejects malformed receipt",()=>{const f=fixture();f.evidence[0].payload.evidence_id="bad";assert.equal(decodeReply(f,"BTCUSDT"),null);});
+test("links a verified previous observation only inside the known comparison contract",()=>{
+ const f=structuredClone(fixture());
+ const p=f.evidence[0].payload, end=1800000000000, prev="b".repeat(64);
+ p.observed_ms=end; p.available_ms=end+100;
+ p.observation_comparison={
+  version:"market-observation-comparison-v1",state:"COMPARED",
+  previous:{artifact_id:"c".repeat(64),evidence_id:prev,observed_ms:end-3600000,available_ms:end-3599900},
+ };
+ f.answer="Previous ["+prev+"] and current ["+p.evidence_id+"]";
+ assert.deepEqual(evidenceCitationIds(decodeReply(f,"BTCUSDT")),[p.evidence_id,prev]);
+ assert.equal(answerCitationParts(decodeReply(f,"BTCUSDT")).find(part=>part.id===prev).source,2);
+ p.observation_comparison.state="BASELINE_CONFLICT";
+ assert.deepEqual(evidenceCitationIds(decodeReply(f,"BTCUSDT")),[p.evidence_id,prev]);
+ p.observation_comparison.previous.available_ms=end;
+ assert.deepEqual(evidenceCitationIds(decodeReply(f,"BTCUSDT")),[p.evidence_id]);
+});
 test("rejects unavailable payload with attached facts",()=>{const f=fixture();f.evidence[0].payload.state="UNAVAILABLE";assert.equal(decodeReply(f,"BTCUSDT"),null);});
 test("visualizes only supplied range",()=>assert.equal(marketRange(decodeReply(fixture(),"BTCUSDT")).position,50));
 test("rejects invalid range without inventing a chart",()=>{const f=fixture();f.evidence[0].payload.facts.close=999;assert.equal(marketRange(decodeReply(f,"BTCUSDT")),null);});
