@@ -10,10 +10,23 @@ export function isChartHypothesisQuestion(question: string) {
     /\b(?:hypothesis|scenario|setup)\b.*\b(?:still (?:valid|active|in play)|invalidated|expired)\b/iu.test(question);
 }
 
+export const chartHypothesisChangeQuestion = (ru: boolean) =>
+  ru ? "Что изменилось с предыдущей проверки гипотезы?" : "What changed since the previous hypothesis check?";
+
+export function isChartHypothesisChangeQuestion(question: string, hasObservation: boolean) {
+  if (hasObservation &&
+    /^(?:что (?:изменилось|поменялось)(?: с (?:прошлой|предыдущей|последней) проверки)?|what changed(?: since (?:the )?(?:last|previous) check)?)[?!]?$/iu.test(question.trim())) return true;
+  return /(?:что (?:изменилось|поменялось).*(?:гипотез|сценар)|(?:гипотез|сценар).*что (?:изменилось|поменялось))/iu.test(question) ||
+    /\bwhat changed\b.*\b(?:hypothesis|scenario|setup)\b/iu.test(question);
+}
+
+export type ChartHypothesisAskReview = { review: ChartSetupReview; comparedAfter: number | null };
+
 export function chartHypothesisReply(
   context: ChartContext,
   observation: ChartSetupReview | null,
   ru: boolean,
+  comparison?: { after: number | null },
 ): EvidenceReply {
   const tr = (en: string, local: string) => ru ? local : en;
   const base: EvidenceReply = {
@@ -66,6 +79,25 @@ export function chartHypothesisReply(
     INVALIDATED: tr("A closed candle invalidated the hypothesis.", "Гипотеза отменена закрытием свечи."),
     EXPIRED: tr("The observation window has ended.", "Горизонт наблюдения истёк."),
   };
+  const statusNames = {
+    WATCHING: tr("Watching", "под наблюдением"),
+    CONFIRMING: tr("Awaiting a second close", "ожидает второго закрытия"),
+    CONFIRMED: tr("Confirmed", "подтверждена"),
+    INVALIDATED: tr("Invalidated", "отменена"),
+    EXPIRED: tr("Expired", "срок наблюдения истёк"),
+  };
+  const after = comparison?.after ?? null;
+  const checked = review.lastChecked;
+  const start = after === null ? null : review.events.filter(event => event.at <= after + 1).at(-1);
+  if (comparison && (after === null || !checked || !start || checked.closeTime <= after ||
+    (after !== track.origin && !track.checked?.some(([time]) => time === after)))) {
+    return {
+      ...base,
+      conclusion: tr("A comparison will be available after the next verified close.", "Сравнение появится после следующего проверенного закрытия."),
+      evidence: [tr("Current status", "Текущий статус") + " · " + statusNames[review.state]],
+    };
+  }
+
   const evidence = [
     tr("Observation", "Наблюдение") + " · " + track.source + " · " + utc(track.origin),
     tr("Confirmation requires two closes", "Для подтверждения нужны два закрытия") + " · " + (long ? ">" : "<") + " " + trigger,
@@ -82,9 +114,22 @@ export function chartHypothesisReply(
     OPPOSITE_LEVEL: tr("Invalidating close", "Закрытие отмены"),
     HORIZON: tr("Final close in the window", "Последнее закрытие в горизонте"),
   };
-  const proof = review.events.filter(event => event.reason === "TWO_CLOSES").slice(-1);
-  const latest = review.events.at(-1);
-  if (latest && latest.reason !== "ORIGIN" && latest !== proof[0]) proof.push(latest);
+  let conclusion = conclusions[review.state];
+  const proof = after === null ? review.events.filter(event => event.reason === "TWO_CLOSES").slice(-1)
+    : review.events.filter(event => event.at > after + 1);
+  if (comparison && after !== null && start && checked) {
+    const previous = start.state === "DATA_UNAVAILABLE" ? null : statusNames[start.state];
+    if (previous) {
+      evidence.unshift(tr("Status", "Статус") + " · " + previous +
+        (proof.length > 0 ? " → " + statusNames[review.state] : ""));
+    }
+    evidence.unshift(tr("Compared closed candles", "Сравнение закрытий") + " · " + utc(after) + " → " + utc(checked.closeTime));
+    if (proof.length === 0) conclusion = tr("The status stayed the same after the previous check.", "После предыдущей проверки статус сохранился.");
+    else if (start.state === review.state) conclusion = tr("The status returned to its previous value.", "Статус успел измениться и вернулся к прежнему.");
+  } else {
+    const latest = review.events.at(-1);
+    if (latest && latest.reason !== "ORIGIN" && latest !== proof[0]) proof.push(latest);
+  }
   for (const event of proof) {
     if (event.reason === "ORIGIN" || !event.closes) continue;
     const closes = event.closes.map(candle => utc(candle.closeTime) + " · " + candle.close);
@@ -98,5 +143,5 @@ export function chartHypothesisReply(
     evidence.push(tr("Checked through close", "Проверено по закрытию") + " · " +
       utc(review.lastChecked.closeTime) + " · " + review.lastChecked.close);
   }
-  return { ...base, conclusion: conclusions[review.state], evidence, evidenceIds: [...evidenceIds] };
+  return { ...base, conclusion, evidence, evidenceIds: [...evidenceIds] };
 }
