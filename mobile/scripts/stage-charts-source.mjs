@@ -659,3 +659,16 @@ if(primaryContextSource.split(priorPrimaryContext).length!==2)throw Error('MOBIL
 primaryContextSource='import {primaryChartObservation} from "@/domain/mobile-primary-chart-context";\n'+primaryContextSource.replace(priorPrimaryContext,"  useEffect(()=>{if(!mobileEmbedded||!mobileContext||!mobileActive||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0))return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,...primaryChartObservation({replay:!!replay,extended:!!extendedResearch,historical:view.viewport.endTime!=null,visibleClose:displayedWindow.rows.at(-1)?.closeTime??null,latestClose:result.lastCloseTime,fetchedAt:current.fetchedAt,sourceTrusted:selectedIdentityReady&&!liveSourceUntrusted,resultStatus:result.status,point:selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null})}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,view.viewport.endTime,displayedWindow.rows.at(-1)?.closeTime,selected,selectedIdentityReady,liveSourceUntrusted,current.fetchedAt,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);");
 writeFileSync(drawingRecoveryPath,primaryContextSource);
 console.log('MOBILE_PRIMARY_CONTEXT: observed cutoff, historical withholding and live receipt trust');
+
+/** R08: exact Global AutoScale kernel; preserve the Mobile controller and gesture policy. */
+const qreViewportSource=join(root,'mobile/.global-source/src/domain/chart-price-viewport.ts');
+if(git(['hash-object',qreViewportSource],{encoding:'utf8'}).trim()!=='2c5352e9365208bcb3be39c406ead5514120e2b0')throw Error('GLOBAL_QRE_VIEWPORT_HASH');
+cpSync(qreViewportSource,join(dir,'src/domain/chart-price-viewport.ts'));
+let qreViewportCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const qreViewportEdits=[
+ ['import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";','import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,automaticPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";'],
+ ['    const autoSpread = Math.max((hi - lo) * 1.2, hi * 0.003) * priceZoom;\n    const autoLow=(lo+hi-autoSpread)/2;\n    const {low,high}=resolvePriceViewport({low:autoLow,high:autoLow+autoSpread},recoveryLayout?manualPriceRange:null);','    const automatic=automaticPriceViewport(lo,hi,priceZoom);\n    if(!automatic)return null;\n    const {low,high}=resolvePriceViewport(automatic,recoveryLayout?manualPriceRange:null);']
+];
+for(const [from,to] of qreViewportEdits){if(qreViewportCanvas.split(from).length!==2)throw Error('GLOBAL_QRE_VIEWPORT_DRIFT: '+from.slice(0,100));qreViewportCanvas=qreViewportCanvas.replace(from,to);}
+writeFileSync(recoveryCanvasPath,qreViewportCanvas);
+console.log('MOBILE_GLOBAL_QRE_VIEWPORT: exact upstream AutoScale f98c7953f7f5a6482e1f664498fca5483dbfe5f1');
