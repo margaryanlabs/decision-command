@@ -67,6 +67,15 @@ export function VetoChartsStructurePanel({
         <div><strong>{event.kind.replaceAll("_"," ")}</strong>
           <small>{ru?"Закрытие ":"Closed at "}{format(event.close)} · {ru?"свинг ":"swing "}{format(event.brokenPivot.price)}</small></div>
       </div>)}
+      {(structure.failedBreaks?.length ?? 0)>0 && <>
+        <div className="v7-subtitle">{ru?"НЕУДАВШИЕСЯ ПРОБОИ":"FAILED BREAKS"}</div>
+        {structure.failedBreaks?.slice(-3).reverse().map(event=><div className="v7-structure-event" key={"failed:"+event.breakTime+":"+event.direction}>
+          <span className="v7-event-symbol">{event.direction==="UP"?"↘":"↗"}</span>
+          <div><strong>{event.direction==="UP"?(ru?"Возврат ниже уровня":"Return below level"):(ru?"Возврат выше уровня":"Return above level")}</strong>
+            <small>{ru?"Закрытие ":"Closed at "}{format(event.close)} · {ru?"уровень ":"level "}{format(event.pivotPrice)} · {event.index-event.breakIndex} {ru?"св.":"bars"}</small></div>
+        </div>)}
+        <p className="v7-sub-empty">{ru?"Возврат за swing-уровень в течение трёх закрытых свечей после пробоя. Не торговый сигнал.":"Return through the swing within three closed bars of the break. Not a trade signal."}</p>
+      </>}
     </>}
     <div className="v7-structure-footer"><ShieldCheck size={14}/>
       <span>{ru?"BOS — закрытие за подтверждённым swing. Shift — смена направления последовательности таких пробоев, не гарантированный разворот.":
