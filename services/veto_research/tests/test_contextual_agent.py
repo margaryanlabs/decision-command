@@ -202,6 +202,18 @@ class AgentTests(unittest.TestCase):
             conn=Mock()
             conn.execute.return_value.fetchone.return_value=row(store.put(canonical(b)))
             observed=a.read_observation(conn,"SOLUSDT",NOW,store)
+            self.assertEqual(observed["replay_evidence"], {
+                "schema": "native-market-archive-clock-v1",
+                "source_id": "binance_us",
+                "record_id": f"SOLUSDT:1h:{BASE+80*STEP}",
+                "content_sha256": raw_id,
+                "observed_at_ms": BASE+80*STEP,
+                "published_at_ms": None,
+                "acquired_at_ms": NOW-100,
+                "admitted_at_ms": NOW,
+            })
+            with self.assertRaisesRegex(ValueError, "index mismatch"):
+                a.read_observation(conn,"SOLUSDT",NOW-1,store)
             data=a.project("market",observed,NOW,store)
             answer=a.render(["market"],[{"tool":"market","payload":data}],False)
             self.assertIn("180 USDT",answer)
