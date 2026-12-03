@@ -12,3 +12,6 @@ export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"
  sharedCandleSource:true;independentConfirmation:false;historicalJoin:false;causalAttribution:false;tradeAuthorized:false;decision:"WAIT";
 }>;
 export function projectIntelligenceFusion(context:ChartContext,projection:CopilotProjection,eye:unknown,now:number):IntelligenceFusion;
+
+export function isFusionQuestion(question:string):boolean;
+export function answerIntelligenceFusion(context:ChartContext,projection:CopilotProjection,eye:unknown,now:number,ru:boolean):{conclusion:string;evidence:string[];limitations:string};
