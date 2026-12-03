@@ -277,7 +277,7 @@ export function VetoChartsContextPanel({
     if(!open||space!=="charts"||tab!=="ask")return;
     const answer=askTranscriptRef.current?.querySelector<HTMLElement>("article:last-child");
     answer?.focus({preventScroll:true});
-    answer?.scrollIntoView({block:"nearest",behavior:"instant"});
+    answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
@@ -1545,12 +1545,12 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            <details className="vsi-tool-group" data-vsi-tool-group="ai">
+            {open&&copilotProjection&&<details className="vsi-tool-group" data-vsi-tool-group="ai">
               <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
               <div className="vsi-tool-content">
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
               </div>
-            </details>
+            </details>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
