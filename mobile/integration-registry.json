@@ -557,5 +557,31 @@
       "server unified intelligence and credits only when admitted"
     ],
     "notes": "Browser guest QA does not prove authenticated AI or physical device acceptance. Real market provider rate-limits remain a separate gate."
+  },
+  "r19Acceptance": {
+    "reviewedRevision": "a169e3899a6057e80324729bd141dd7d1a730c83",
+    "state": "HOLD",
+    "isolatedNodeTests": {
+      "passed": 45,
+      "total": 45,
+      "node": "22.16.0",
+      "scope": "R19C3–R19C6A helper and transport contracts only"
+    },
+    "sourceReview": {
+      "marketReturn24h": "MATCH",
+      "financialMemoryProjectionFields": "MATCH",
+      "publicEyeCors": "NOT_TESTED"
+    },
+    "blockers": [
+      "GitHub DNS unavailable in local container",
+      "Node 22.16.0 below project minimum 22.21.1",
+      "full checkout and dependencies unavailable",
+      "real EYE API/CORS",
+      "full staging, build and browser",
+      "two-account and entitlement tests",
+      "physical Fold/Android/iOS and owner acceptance"
+    ],
+    "releaseGate": "qa:eye:release; strict API gate when process VITE_MOBILE_EYE_ENABLED=true",
+    "deployment": "NOT_DEPLOYED"
   }
 }
