@@ -71,6 +71,7 @@ if [[ "$mode" == node ]]; then
     tests/veto-copilot-modes-contract.test.mjs \
     tests/veto-eye-event-reaction.test.mjs \
     tests/veto-pcc-ai-handoff.test.mjs \
+    tests/veto-qre-market-correlation-integrity.test.mjs \
     tests/veto-portfolio-what-if.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
