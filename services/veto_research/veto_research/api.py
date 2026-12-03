@@ -622,3 +622,31 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
 async def document_intake(request: Request, actor: Actor):
     from .document_gateway import receive_document
     return await receive_document(request, actor, session=db.session, quota=db.quota, env=os.environ)
+
+# UHI-002: opt-in private turn boundary; not a public dialogue or credit grant.
+class UnifiedTurnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, Field(min_length=1, max_length=1600)]
+    intent: Literal["auto", "general", "financial"] = "auto"
+    symbol: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    locale: Literal["ru", "en"] = "en"
+
+
+@app.post("/v1/unified-turn")
+def unified_turn(request: UnifiedTurnRequest, actor: Actor):
+    from . import dialogue, hypothesis_book, unified_dialogue
+    if os.getenv("VETO_UNIFIED_TURN_ENABLED") != "true":
+        raise HTTPException(503, "UNIFIED_TURN_NOT_CONFIGURED")
+    if (contextual_agent.SENSITIVE.search(request.question)
+            or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question)):
+        raise HTTPException(400, "SENSITIVE_INPUT")
+    try:
+        return unified_dialogue.dispatch_turn(
+            request.question, unified_dialogue.Intent(request.intent), request.symbol,
+            pilot_symbols=hypothesis_book.SYMBOLS,
+            native=lambda symbol, question: contextual_ask(ContextualQuestion(
+                symbol=symbol, locale=request.locale, question=question,
+                external_planner=False), actor),
+            validate_native=dialogue.validate_reply)
+    except ValueError:
+        raise HTTPException(400, "UNIFIED_TURN_INVALID") from None
