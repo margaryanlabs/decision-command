@@ -42,6 +42,11 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
     <div><dt>AA · AutoAnalysis</dt><dd>{intelligenceDisplayLabel(fusion.aa.direction,ru)}</dd><small>{fusion.aa.swingState??"—"}</small></div>
     <div><dt>MA · Market Analysis</dt><dd>{fusion.ma?fusion.ma.sections.filter(s=>s.state==="OBSERVED").length+"/3":"—"}</dd><small>{fusion.ma?tr("EYE sections observed","Разделы EYE с данными"):tr("Reference unavailable","Контекст недоступен")}</small></div>
    </dl>
+   {fusion.marketActivity&&<dl className="vsi-metrics" data-fusion-market-activity>
+    {fusion.marketActivity.volatility&&<div><dt>{tr("RV 20 · non-annualized","RV 20 · негодовая")}</dt><dd>{fusion.marketActivity.volatility.realized20Pct.toPrecision(4)}%</dd><small>NATR 14 · {fusion.marketActivity.volatility.normalizedAtr14Pct.toPrecision(4)}%</small></div>}
+    {fusion.marketActivity.volume&&<div><dt>RVOL 20</dt><dd>{fusion.marketActivity.volume.relativeVolume===null?"—":fusion.marketActivity.volume.relativeVolume.toPrecision(4)+"×"}</dd><small>{tr("Closed candle volume","Объём закрытой свечи")}</small></div>}
+   </dl>}
+   {fusion.marketActivity&&<small>{tr("Same chart candle source; not independent confirmation or order-book liquidity.","Тот же источник свечей; не независимое подтверждение и не ликвидность стакана.")}</small>}
    <small>{tr("AC and AA share candle evidence, not independent votes. MA is not a causal explanation or trade signal.","AC и AA используют общие свечи, а не независимые подтверждения. MA не является причинным объяснением или торговым сигналом.")}</small>
   </div>:<p role="status">{tr("Combined evidence unavailable for this snapshot.","Объединённые доказательства для этого среза недоступны.")}</p>}
   <button className="vsi-primary" type="button" disabled={fusion.status!=="LOCAL_REFERENCE"} onClick={onAskFusion}>{tr("Ask VETO about combined evidence","Спросить VETO об объединённых доказательствах")}</button>
