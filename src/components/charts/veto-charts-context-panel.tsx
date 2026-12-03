@@ -220,6 +220,8 @@ export function VetoChartsContextPanel({
   const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const askTranscriptRef=useRef<HTMLDivElement>(null);
+  const revealFusionAnswer=useRef(false);
   // Parent callbacks may be recreated when live market data refreshes. A
   // stable ref prevents dialog focus/scroll from resetting on each render.
   const onCloseRef = useRef(onClose);
@@ -267,6 +269,16 @@ export function VetoChartsContextPanel({
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));
+  // Explicit fusion action from a collapsed tool section brings the new
+  // answer into view. No automatic focus or scroll on background updates.
+  useLayoutEffect(()=>{
+    if(!revealFusionAnswer.current)return;
+    revealFusionAnswer.current=false;
+    if(!open||space!=="charts"||tab!=="ask")return;
+    const answer=askTranscriptRef.current?.querySelector<HTMLElement>("article:last-child");
+    answer?.focus({preventScroll:true});
+    answer?.scrollIntoView({block:"nearest",behavior:"instant"});
+  },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
@@ -459,6 +471,10 @@ export function VetoChartsContextPanel({
     } catch {
       setStorage("failed");
     }
+  }
+  function submitFromFusion(question:string){
+    revealFusionAnswer.current=true;
+    submit(question);
   }
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
@@ -1529,20 +1545,13 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
-              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
-              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
-              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
-            </details>}
-            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
-            {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submit(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA")}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent key={copilotOwnerKey} projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
+            <details className="vsi-tool-group" data-vsi-tool-group="ai">
+              <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
+              <div className="vsi-tool-content">
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
+              </div>
+            </details>
+            {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}
@@ -1580,9 +1589,10 @@ export function VetoChartsContextPanel({
               <VetoCopilotAction key={key+":selected-highlight"} raw={{type:"highlight",objectId:selected.id,contextKey:key}} context={context} ru={ru} onAction={onAction}/>
               {selected.kind==="structure_event"&&<VetoCopilotAction key={key+":selected-event"} raw={{type:"event_study",objectId:selected.id,phase:"at",contextKey:key}} context={context} ru={ru} onAction={onAction}/>}
             </Suspense>}
-            <p className="v46-ask-suggestions-label">
+            <details className="vsi-tool-group vsi-quick-questions" data-vsi-tool-group="quick">
+            <summary className="v46-ask-suggestions-label">
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
-            </p>
+            </summary>
             <div className="v10-prompts">
               {(ru
                 ? [
@@ -1611,7 +1621,27 @@ export function VetoChartsContextPanel({
                 </button>
               ))}
             </div>
-            <div className="v10-transcript" aria-live="polite">
+            </details>
+            <form
+              className="v10-composer"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                submit(input);
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={350}
+                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
+                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
+              />
+              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
+                onPointerDown={(event) => event.preventDefault()}>
+                <ArrowUpRight size={19} />
+              </button>
+            </form>
+            <div className="v10-transcript vsi-native-transcript" ref={askTranscriptRef} aria-live="polite">
               {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
@@ -1620,7 +1650,7 @@ export function VetoChartsContextPanel({
                 </p>
               )}
               {visibleTurns.map((turn, i) => (
-                <article key={i}>
+                <article key={i} tabIndex={-1}>
                   <div className="v10-question">{turn.question}</div>
                   <strong>{turn.answer.conclusion}</strong>
                   <h4>{ru ? "Доказательства" : "Evidence"}</h4>
@@ -1672,25 +1702,44 @@ export function VetoChartsContextPanel({
                 </article>
               ))}
             </div>
-            <form
-              className="v10-composer"
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                submit(input);
-              }}
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                maxLength={350}
-                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
-                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
-              />
-              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
-                onPointerDown={(event) => event.preventDefault()}>
-                <ArrowUpRight size={19} />
-              </button>
-            </form>
+
+            {open&&copilotProjection&&<section className="vsi-tools" aria-label={ru?"Инструменты CoPilot":"CoPilot tools"}>
+              <h3>{ru?"Инструменты CoPilot":"CoPilot tools"}</h3>
+            <details className="vsi-tool-group" data-vsi-tool-group="evidence">
+              <summary><span>{ru?"Объединённые доказательства":"Combined evidence"}</span><small>{ru?"AC · AA · MA / EYE":"AC · AA · MA / EYE"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submitFromFusion(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA")}/></Suspense>}
+              </div>
+            </details>
+            <details className="vsi-tool-group" data-vsi-tool-group="research">
+              <summary><span>{ru?"Исследование и сценарии":"Research & scenarios"}</span><small>{ru?"Сессия · сценарии · слепые зоны":"Session · scenarios · blind spots"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+              </div>
+            </details>
+            <details className="vsi-tool-group" data-vsi-tool-group="observer">
+              <summary><span>{ru?"Observer и наблюдения":"Observer & watches"}</span><small>{ru?"Локальные сессии продолжаются в свёрнутом виде":"Active local sessions continue while collapsed"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent key={copilotOwnerKey} projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
+              </div>
+            </details>
+              {!context.replaying&&copilotProjection.status==="READY_LOCAL"&&<>
+            <details className="vsi-tool-group" data-vsi-tool-group="archive">
+              <summary><span>{ru?"Отдельные исследования":"Independent research"}</span><small>{ru?"Council · Strategy Lab":"Council · Strategy Lab"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
+              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
+              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
+            </details>}
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
+              </div>
+            </details>
+              </>}
+            </section>}
           </>
         )}
       </div>
