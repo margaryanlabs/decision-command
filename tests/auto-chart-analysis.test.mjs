@@ -210,3 +210,47 @@ test("nonrepresentable analytics must not publish READY evidence",async()=>{
  const alternating=candles.map((c,i)=>({...c,open:i%2?1e307:1,close:i%2?1e307:1,high:i%2?1e307:1,low:i%2?1e307:1}));
  assert.equal(analyzeNativeFixedChart(alternating,"hyperliquid","1h",end).status,"INSUFFICIENT");
 });
+
+test("AutoAnalysis ATR and RSI equal the displayed Wilder studies on the admitted closed slice",async()=>{
+ const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+ const {analyzeNativeFixedChart}=await import("../src/domain/auto-chart-analysis.ts");
+ const end=Math.floor(now/SPAN)*SPAN;
+ const rows=Array.from({length:100},(_,i)=>{
+  const openTime=end-(100-i)*SPAN, close=100+Math.sin(i/3)*5+i*.2;
+  const range=i<60?8:1;
+  return {openTime,closeTime:openTime+SPAN-1,open:close,high:close+range,low:close-range,close,volume:10,trades:2};
+ });
+ const reference=(values,period)=>{
+  let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(const next of values.slice(period))value=(value*(period-1)+next)/period;
+  return value;
+ };
+ const truth=bars=>{
+  const changes=bars.slice(1).map((b,i)=>b.close-bars[i].close);
+  const ranges=bars.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-bars[i].close),Math.abs(b.low-bars[i].close)));
+  const gain=reference(changes.map(x=>Math.max(0,x)),14),loss=reference(changes.map(x=>Math.max(0,-x)),14);
+  return {atr:reference(ranges,14),rsi:loss===0?(gain===0?50:100):100-100/(1+gain/loss)};
+ };
+ for(const n of [60,61,80,99,100]){
+  const bars=rows.slice(0,n),cutoff=bars.at(-1).closeTime+1;
+  const result=analyzeNativeFixedChart(bars,"hyperliquid","1h",cutoff);
+  assert.equal(result.status,"READY");
+  const expected=truth(bars);
+  assert.ok(Math.abs(result.atr14-expected.atr)<1e-10);
+  assert.ok(Math.abs(result.rsi14-expected.rsi)<1e-10);
+  assert.equal(result.atr14,calculateChartStudy(bars,SPAN,{id:"atr",period:14})[0].at(-1));
+  assert.equal(result.rsi14,calculateChartStudy(bars,SPAN,{id:"rsi",period:14})[0].at(-1));
+  const forming={...bars.at(-1),openTime:cutoff,closeTime:cutoff+SPAN-1,high:1000};
+  assert.deepEqual(analyzeNativeFixedChart([...bars,forming],"hyperliquid","1h",cutoff),result);
+ }
+ const final=analyzeNativeFixedChart(rows,"hyperliquid","1h",end);
+ const simple=rows.slice(-14).reduce((sum,b,i)=>sum+Math.max(b.high-b.low,Math.abs(b.high-rows[85+i].close),Math.abs(b.low-rows[85+i].close)),0)/14;
+ assert.ok(Math.abs(final.atr14-simple)>0.1,"fixture distinguishes Wilder smoothing from a rolling SMA");
+ const gapped=rows.filter((_,i)=>i!==20);
+ const suffix=rows.slice(21);
+ const actual=analyzeNativeFixedChart(gapped,"hyperliquid","1h",end);
+ assert.equal(actual.status,"READY");
+ assert.deepEqual(actual.rows,suffix);
+ assert.ok(Math.abs(actual.atr14-truth(suffix).atr)<1e-10);
+ assert.ok(Math.abs(actual.rsi14-truth(suffix).rsi)<1e-10);
+});
