@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-03",
+  "baseline": {
+    "mobile": "193674977ded07c71d6e550eaf2174469f8b21fe",
+    "preview": "https://veto-mobile-pwa-preview.onrender.com",
+    "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
+  },
+  "policy": {
+    "nativePresentation": true,
+    "oneServerIdentity": true,
+    "oneServerWallet": true,
+    "providerCallsFromClient": false,
+    "unverifiedPayments": false,
+    "productionApprovalRequired": true
+  },
+  "sources": [
+    {
+      "id": "charts-base",
+      "department": "VETO Charts",
+      "revision": "6c9e3d3665e25968b3d7259a1e8e38e7c5195022",
+      "state": "PREVIEW_INTEGRATED",
+      "gates": [
+        "live candles",
+        "device rendering",
+        "latest upstream migration"
+      ]
+    },
+    {
+      "id": "global-autoscale",
+      "department": "VETO Global",
+      "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
+          "sha": "2c5352e9365208bcb3be39c406ead5514120e2b0"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "real source",
+        "physical device"
+      ]
+    },
+    {
+      "id": "global-rendering",
+      "department": "VETO Global",
+      "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
+      "state": "REVIEW_REQUIRED",
+      "gates": [
+        "renderer and controller delta review",
+        "Smart Highlight",
+        "axes",
+        "drawings",
+        "replay",
+        "performance"
+      ]
+    },
+    {
+      "id": "native-ai",
+      "department": "VETO AI Work",
+      "revision": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+      "pr": 1045,
+      "state": "SERVER_CANDIDATE",
+      "gates": [
+        "hosted contract",
+        "ordinary users",
+        "evidence decoding"
+      ]
+    },
+    {
+      "id": "hybrid",
+      "department": "VETO Hybrid",
+      "revision": "7d7fb44c9a850d64d6067d9e0d677bc6ed84e7fe",
+      "pr": 1044,
+      "state": "SERVER_CANDIDATE",
+      "gates": [
+        "public authenticated shared contract",
+        "general dialogue",
+        "mode/depth entitlement",
+        "stream/cancel/retry/edit",
+        "history"
+      ]
+    },
+    {
+      "id": "credits",
+      "department": "VETO Hybrid",
+      "revision": "7d7fb44c9a850d64d6067d9e0d677bc6ed84e7fe",
+      "pr": 1044,
+      "state": "BLOCKED_SERVER",
+      "gates": [
+        "server wallet and ledger",
+        "welcome grant",
+        "payment and entitlement",
+        "shared balance",
+        "renewal",
+        "credit packs"
+      ]
+    },
+    {
+      "id": "core",
+      "department": "VETO CORE",
+      "revision": null,
+      "state": "REVIEW_REQUIRED",
+      "gates": [
+        "verify latest shared service contract",
+        "no duplicated kernel"
+      ]
+    },
+    {
+      "id": "eye",
+      "department": "VETO EYE",
+      "revision": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "state": "PARTIAL_PINNED",
+      "gates": [
+        "current macro admission",
+        "latest EYE upstream",
+        "real sources"
+      ]
+    },
+    {
+      "id": "invest",
+      "department": "VETO Invest",
+      "revision": null,
+      "state": "PARTIAL_UNVERIFIED_REVISION",
+      "gates": [
+        "verify latest source",
+        "real multi-asset valuation"
+      ]
+    },
+    {
+      "id": "portfolio",
+      "department": "VETO Portfolio",
+      "revision": null,
+      "state": "PARTIAL_UNVERIFIED_REVISION",
+      "gates": [
+        "verify latest source",
+        "shared ledger and history"
+      ]
+    },
+    {
+      "id": "copilot",
+      "department": "VETO CoPilot",
+      "revision": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "state": "PARTIAL_PINNED",
+      "gates": [
+        "latest context/watch/guardian",
+        "cross-device memory",
+        "authenticated actions"
+      ]
+    },
+    {
+      "id": "multimodal",
+      "department": "VETO AI Work",
+      "revision": null,
+      "state": "BLOCKED_SERVER",
+      "gates": [
+        "voice conversation",
+        "authorized image/PDF analysis",
+        "consent and retention",
+        "no unsafe handlers"
+      ]
+    }
+  ],
+  "acceptance": [
+    "two ordinary accounts",
+    "real market and candles",
+    "Fold 5 cover/unfolded",
+    "iPhone Safari",
+    "Android Chrome",
+    "tablet",
+    "desktop",
+    "portrait/landscape",
+    "RU/EN",
+    "dark/light",
+    "IME safe areas",
+    "performance",
+    "PWA install/cache update",
+    "real screenshots",
+    "owner sign-off"
+  ]
+}
