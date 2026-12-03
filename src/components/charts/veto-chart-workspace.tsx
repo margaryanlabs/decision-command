@@ -3,7 +3,7 @@ import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
-import {ChevronDown,Maximize2,Minimize2} from "lucide-react";
+import {ChevronDown,Maximize2,Minimize2,List} from "lucide-react";
 import { fetchCandles, fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
@@ -337,7 +337,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
     onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
-    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
+    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" data-vcd-pane-drawing-manager aria-label={ru?"Рисунки графика":"Chart drawings"} title={ru?"Рисунки графика":"Chart drawings"} onClick={showPaneDrawings}><List size={15}/></button><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
     {!reviewLayout&&<ComparisonPaneControls pane={pane} markets={markets} onChange={onChange} ru={ru}/>}
 
     <div className="vc-chart-comparison-context" data-comparison-interval={pane.interval}>

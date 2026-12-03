@@ -101,8 +101,16 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
   await record("Multi-Chart 1/2/4 and secondary plot",async()=>{
    const control=page.locator("[data-vcd-layout-selector]").first();
    for(const count of [2,4]){await control.selectOption(String(count));await page.waitForFunction(n=>document.querySelectorAll('[data-vcd-secondary-renderer="svg"]').length===n-1,count);assert.equal(await page.locator('[data-chart-comparison-pane]').count(),count-1);}
+   const secondary=page.locator('[data-chart-comparison-pane][data-vcd-pane-index="1"]');
+   await secondary.locator('[data-vcd-pane-drawing-manager]').click();
+   const manager=secondary.locator('[data-vcd-pane-drawings]');
+   await manager.waitFor({state:"visible"});
+   await page.waitForFunction(()=>document.querySelector('[data-chart-comparison-pane][data-vcd-pane-index="1"] [data-vcd-pane-drawings]')?.open===true);
+   assert.equal(await secondary.getAttribute("data-vcd-pane-active"),"true");
+   await page.locator('.vcd-workspace-tabs button').first().click();
+   await manager.waitFor({state:"detached"});
    await control.selectOption("1");await page.waitForFunction(()=>document.querySelectorAll('[data-chart-comparison-pane]').length===0);
-   return {layouts:[1,2,4,1]};
+   return {layouts:[1,2,4,1],secondaryDrawingManager:true};
   },{source:"fixture",physicalDevice:false});
   await record("AutoAnalysis context and single selected candle readout",async()=>{
    const plot=plotOf(page);await reset();
@@ -176,8 +184,6 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
   }catch(error){await record("responsive startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
   finally{await opened?.context.close();}
  }
- // Offline fixture mode never claims real-source acceptance.
- if(fixtureOnly){console.log("FINAL_QA_REAL_SOURCE_NOT_RUN offline_fixture_only");return;}
  // Verify the actual extended research journey separately from the normal matrix.
  if(fixtureOnly)for(const [device,width,height] of [["cover",320,700],["foldOpen",820,700],["desktop1440",1440,900]]){
   let opened;
@@ -244,6 +250,8 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
   }catch(error){await record("QRE extended 8H startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
   finally{await opened?.context.close();}
  }
+ // Offline fixture mode never claims real-source acceptance.
+ if(fixtureOnly){console.log("FINAL_QA_REAL_SOURCE_NOT_RUN offline_fixture_only");return;}
  // Separate read-only real-source smoke; network failure is explicit.
  let real;
  try{
