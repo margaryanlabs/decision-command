@@ -22,9 +22,12 @@ export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:
 }
 
 // Highlight only observed on-screen geometry, not the object's reference price.
-// Co-located zones share one visual priority slot; selected zone wins upstream.
-export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>,zones:ReadonlyMap<number,string>):boolean {
- return visible.has(object.id)&&roles.has(object.id)&&roles.get(object.id)!=="hidden"&&(!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
+// Global visual priority is the canonical plot admission. Same-kind duplicates
+// are hidden upstream; opposite-side zones may coexist at the same price.
+// The separate numeric zone map is reserved for price-axis label collision.
+export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>):boolean {
+ const role=roles.get(object.id);
+ return visible.has(object.id)&&(role==="primary"||role==="secondary"||role==="context");
 }
 
 // Measure actual CSS-pixel allocation; never use window width to infer grid rows.

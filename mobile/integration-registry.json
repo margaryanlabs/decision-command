@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "193674977ded07c71d6e550eaf2174469f8b21fe",
+    "mobile": "660245739c92edb1d2ef9a58f306e2de29cf14ad",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -30,7 +30,7 @@
       "id": "global-autoscale",
       "department": "VETO Global",
       "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
@@ -38,12 +38,16 @@
         }
       ],
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "real source",
         "physical device"
-      ]
+      ],
+      "verification": {
+        "deployment": "dep-dc8ok3gm7kps73e0qku0",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "UNAVAILABLE"
+      }
     },
     {
       "id": "global-rendering",
@@ -162,6 +166,25 @@
         "authorized image/PDF analysis",
         "consent and retention",
         "no unsafe handlers"
+      ]
+    },
+    {
+      "id": "global-visual-priority",
+      "department": "VETO Global",
+      "revision": "a0bcca590ab6279fa0dfee782e11229c4d483696",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
+          "sha": "8ce32eb5c8823b4ea6a1a4647dff7ac7c2974bce"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "real source",
+        "physical device"
       ]
     }
   ],

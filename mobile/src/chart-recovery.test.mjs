@@ -29,16 +29,15 @@ test('intent waits for decisive motion and resets with a new gesture',()=>{
 test('highlight follows visible geometry rather than reference price',()=>{
  const visible=new Set(['line','zone']);
  const roles=new Map([['line','primary'],['zone','secondary'],['off','primary']]);
- const zones=new Map([[105,'zone']]);
- assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles,zones),true);
- assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles,zones),true);
- assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles,zones),false);
+ // Geometry, not the numeric price-label map, owns eligibility.
+ assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles),true);
+ assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles),true);
+ assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles),false);
 });
 test('hidden geometry and duplicate zones do not consume highlight slots',()=>{
  const visible=new Set(['first','duplicate','hidden','unknown']);
- const roles=new Map([['first','primary'],['duplicate','context'],['hidden','hidden']]);
- const zones=new Map([[100,'first']]);
- const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles,zones);
+ const roles=new Map([['first','primary'],['duplicate','hidden'],['hidden','hidden']]);
+ const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles);
  assert.equal(eligible('first'),true);
  for(const id of ['duplicate','hidden','unknown'])assert.equal(eligible(id),false);
 });
@@ -93,4 +92,28 @@ test('unmeasured, non-finite and cumulative drift geometry cannot admit a sample
   assert.equal(sameGestureGeometry({...base,...patch},base),false);
  }
  assert.equal(sameGestureGeometry({...base,width:0},{...base,width:0}),false);
+});
+
+import {chartVisualPriority} from '../.global-source/src/domain/chart-visual-priority.ts';
+const zone=(id,kind,score,inView=true)=>({id,kind,state:'ACTIVE',price:100,score,inView});
+test('Global zone policy keeps opposite sides, hides same-kind duplicates and preserves one axis label',()=>{
+ const support=zone('support','support_zone',90), resistance=zone('resistance','resistance_zone',80),duplicate=zone('duplicate','support_zone',70);
+ const rows=[support,resistance,duplicate];
+ const visible=new Set(rows.map(x=>x.id));
+ const {roles,zones}=chartVisualPriority(rows,null,'dense');
+ assert.equal(zones.get(100),'support');assert.equal(zones.size,1);
+ assert.equal(roles.get('duplicate'),'hidden');
+ assert.equal(mobileHighlightEligible(support,visible,roles),true);
+ assert.equal(mobileHighlightEligible(resistance,visible,roles),true);
+ assert.equal(mobileHighlightEligible(duplicate,visible,roles),false);
+ const selected=chartVisualPriority(rows,'duplicate','dense');
+ assert.equal(selected.zones.get(100),'duplicate');assert.equal(selected.roles.get('support'),'hidden');
+ assert.equal(mobileHighlightEligible(duplicate,visible,selected.roles),true);
+ assert.equal(mobileHighlightEligible(resistance,visible,selected.roles),true);
+});
+test('selected offscreen geometry is not promoted into mobile Smart Highlight',()=>{
+ const off=zone('off','resistance_zone',90,false);
+ const {roles}=chartVisualPriority([off],'off','detail');
+ assert.equal(mobileHighlightEligible(off,new Set(),roles),false);
+ assert.equal(mobileHighlightEligible(off,new Set(['off']),new Map([['off','unexpected']])),false);
 });
