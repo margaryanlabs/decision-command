@@ -46,6 +46,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
+            maximum_gap=timedelta(minutes=3),
         )
         assert outcome is not None
         self.assertTrue(outcome.target_hit)
@@ -58,7 +59,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
     def test_counterfactual_labels_do_not_claim_causality(self) -> None:
         outcome = measure_horizon(
             self.trade,
-            [PricePoint(self.at + timedelta(minutes=5), 110)],
+            [PricePoint(self.at + timedelta(minutes=5), 110, self.at, 100, 110)],
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
@@ -84,6 +85,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
+            maximum_gap=timedelta(minutes=3),
         )
         stop_then_target = measure_horizon(
             self.trade,
@@ -95,6 +97,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
+            maximum_gap=timedelta(minutes=3),
         )
         assert target_then_stop is not None and stop_then_target is not None
         self.assertEqual(
@@ -124,7 +127,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
     def test_successful_veto_does_not_create_a_failure_correction(self) -> None:
         outcome = measure_horizon(
             self.trade,
-            [PricePoint(self.at + timedelta(minutes=5), 90)],
+            [PricePoint(self.at + timedelta(minutes=5), 90, self.at, 90, 100)],
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
@@ -149,7 +152,7 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
     def test_failure_classification_prioritizes_data_quality(self) -> None:
         outcome = measure_horizon(
             self.trade,
-            [PricePoint(self.at + timedelta(minutes=5), 90)],
+            [PricePoint(self.at + timedelta(minutes=5), 90, self.at, 90, 100)],
             decision_at=self.at,
             horizon="5m",
             duration=timedelta(minutes=5),
@@ -167,6 +170,84 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
             model_confidence=0.9,
         )
         self.assertEqual(failure, FailureClass.DATA_QUALITY)
+
+    def test_sparse_path_retains_return_and_leaves_barrier_results_unknown(self) -> None:
+        end = self.at + timedelta(hours=1)
+        sparse = [PricePoint(self.at, 100), PricePoint(end, 101)]
+        with_stop = [*sparse, PricePoint(self.at + timedelta(minutes=30), 94)]
+        for points, expected_stop in ((sparse, None), (with_stop, True)):
+            with self.subTest(expected_stop=expected_stop):
+                outcome = measure_horizon(
+                    self.trade, points, decision_at=self.at, horizon="1h",
+                    duration=timedelta(hours=1), maximum_gap=timedelta(seconds=5),
+                )
+                assert outcome is not None and outcome.path_coverage is not None
+                self.assertEqual(outcome.signed_return_bps, 100)
+                self.assertIs(outcome.stop_hit, expected_stop)
+                self.assertIsNone(outcome.target_hit)
+                self.assertIsNone(outcome.time_to_stop_seconds)
+                self.assertFalse(outcome.path_coverage.complete)
+                self.assertEqual(classify_counterfactual(DecisionState.ENTER, outcome),
+                                 CounterfactualClass.INDETERMINATE)
+
+    def test_gap_policy_includes_the_start_and_end_of_the_window(self) -> None:
+        end = self.at + timedelta(seconds=10)
+        for start_offset, end_offset, covered in ((5, 10, True), (5.001, 10, False), (0, 4.999, False)):
+            with self.subTest(start_offset=start_offset, end_offset=end_offset):
+                outcome = measure_horizon(
+                    self.trade,
+                    [PricePoint(self.at + timedelta(seconds=start_offset), 100),
+                     PricePoint(self.at + timedelta(seconds=end_offset), 101),
+                     PricePoint(end + timedelta(seconds=1), 90)],
+                    decision_at=self.at, horizon="test", duration=timedelta(seconds=10),
+                    maximum_gap=timedelta(seconds=5),
+                )
+                assert outcome is not None and outcome.path_coverage is not None
+                self.assertIs(outcome.path_coverage.complete, covered)
+                self.assertIs(outcome.stop_hit, False if covered else None)
+                self.assertEqual(outcome.future_price, 101)
+
+    def test_bar_ranges_capture_both_touches_without_an_invented_order(self) -> None:
+        end = self.at + timedelta(minutes=5)
+        bar = PricePoint(end, 101, self.at, 94, 111)
+        outcome = measure_horizon(
+            self.trade, [bar, bar], decision_at=self.at, horizon="5m", duration=timedelta(minutes=5),
+        )
+        assert outcome is not None and outcome.path_coverage is not None
+        self.assertTrue(outcome.path_coverage.complete)
+        self.assertEqual(outcome.path_coverage.observations, 1)
+        self.assertTrue(outcome.stop_hit)
+        self.assertTrue(outcome.target_hit)
+        self.assertIsNone(outcome.time_to_stop_seconds)
+        self.assertIsNone(outcome.time_to_target_seconds)
+        self.assertEqual(classify_counterfactual(DecisionState.ENTER, outcome), CounterfactualClass.INDETERMINATE)
+        self.assertIsNone(measure_horizon(
+            self.trade, [bar, PricePoint(end, 101, self.at, 98, 111)],
+            decision_at=self.at, horizon="5m", duration=timedelta(minutes=5),
+        ))
+
+    def test_contiguous_bars_establish_order_with_shuffled_inputs(self) -> None:
+        middle = self.at + timedelta(minutes=2)
+        end = self.at + timedelta(minutes=5)
+        stop_bar = PricePoint(middle, 98, self.at, 94, 103)
+        target_bar = PricePoint(end, 102, middle, 99, 111)
+        outcome = measure_horizon(
+            self.trade, [target_bar, stop_bar], decision_at=self.at, horizon="5m", duration=timedelta(minutes=5),
+        )
+        assert outcome is not None
+        self.assertEqual(classify_counterfactual(DecisionState.ENTER, outcome), CounterfactualClass.FALSE_APPROVAL)
+
+    def test_bar_overlapping_decision_cannot_supply_barrier_evidence(self) -> None:
+        end = self.at + timedelta(minutes=5)
+        outcome = measure_horizon(
+            self.trade,
+            [PricePoint(self.at + timedelta(minutes=1), 100, self.at - timedelta(minutes=1), 90, 112),
+             PricePoint(end, 101)],
+            decision_at=self.at, horizon="5m", duration=timedelta(minutes=5),
+        )
+        assert outcome is not None
+        self.assertIsNone(outcome.stop_hit)
+        self.assertIsNone(outcome.target_hit)
 
     def test_similarity_suppresses_unsupported_statistics(self) -> None:
         history = [

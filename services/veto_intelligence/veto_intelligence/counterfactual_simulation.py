@@ -1,13 +1,20 @@
 """Bounded hypothetical replay. It never places orders or claims realized savings."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from math import isfinite
 from typing import Iterable
 
 from .decision_object import DecisionState, Direction, TradeProposal
-from .outcome_core import CounterfactualClass, HorizonOutcome, PricePoint, measure_horizon
+from .outcome_core import (
+    Barrier,
+    CounterfactualClass,
+    HorizonOutcome,
+    PricePoint,
+    first_touched_barrier,
+    measure_horizon,
+)
 
 SIMULATION_VERSION = "veto-counterfactual-costed-v1"
 
@@ -76,32 +83,41 @@ def simulate_counterfactual(
         raise ValueError("Observation gap limit must be finite and positive")
     start = _utc(decision_at)
     target = start + duration
-    samples = sorted((PricePoint(_utc(point.observed_at), point.price) for point in points),
-                     key=lambda point: point.observed_at)
+    samples = sorted(
+        (replace(point, observed_at=_utc(point.observed_at)) for point in points),
+        key=lambda point: point.observed_at,
+    )
     path = [point for point in samples if start <= point.observed_at <= target]
     times = [start, *[point.observed_at for point in path], target]
     gap = max((b - a).total_seconds() for a, b in zip(times, times[1:]))
-    measured = measure_horizon(proposal, samples, decision_at=start, horizon=horizon, duration=duration,
-                               maximum_delay=timedelta(seconds=maximum_gap_seconds))
+    tolerance = timedelta(seconds=maximum_gap_seconds)
+    measured = measure_horizon(
+        proposal, samples, decision_at=start, horizon=horizon, duration=duration,
+        maximum_delay=tolerance, maximum_gap=tolerance,
+    )
+    coverage = None if measured is None else measured.path_coverage
+    observations = len(path) if coverage is None else coverage.observations
+    if coverage is not None:
+        gap = coverage.largest_gap_seconds
+
     def unavailable(state: str) -> CounterfactualSimulation:
         return CounterfactualSimulation(decision_id, state, CounterfactualClass.INDETERMINATE,
-            None, None, None, None, None, None, None, len(path), gap, costs.source_reference)
+            None, None, None, None, None, None, None, observations, gap, costs.source_reference)
     if decision not in {DecisionState.ENTER, DecisionState.WAIT, DecisionState.VETO}:
         return unavailable("UNSUPPORTED_ACTION")
-    if measured is None or not path or gap > maximum_gap_seconds:
+    if measured is None or coverage is None or not coverage.complete:
         return unavailable("INCOMPLETE_PATH")
-    hits = []
-    if measured.stop_hit and measured.time_to_stop_seconds is not None:
-        hits.append((measured.time_to_stop_seconds, "STOP", proposal.stop))
-    if measured.target_hit and measured.time_to_target_seconds is not None:
-        hits.append((measured.time_to_target_seconds, "TARGET", proposal.target))
-    hits.sort()
-    if len(hits) == 2 and hits[0][0] == hits[1][0]:
+    first_barrier = first_touched_barrier(measured)
+    if first_barrier is None and (measured.stop_hit or measured.target_hit):
         return unavailable("AMBIGUOUS_BARRIER_ORDER")
-    exit_reason = hits[0][1] if hits else "HORIZON"
+    exit_reason = first_barrier.value if first_barrier is not None else "HORIZON"
     # Barrier exits use the planned barrier plus explicitly supplied slippage.
     # They are simulated fills, never observed executions.
-    exit_price = hits[0][2] if hits else measured.future_price
+    exit_price = {
+        Barrier.STOP: proposal.stop,
+        Barrier.TARGET: proposal.target,
+        None: measured.future_price,
+    }[first_barrier]
     direction = 1 if Direction(proposal.direction) is Direction.LONG else -1
     gross = direction * (exit_price - proposal.entry) / proposal.entry * 10_000
     net = gross - total_cost
@@ -114,5 +130,5 @@ def simulate_counterfactual(
     return CounterfactualSimulation(
         decision_id, "HYPOTHETICAL", classification, measured, round(gross, 4), round(net, 4),
         round(pnl, 2), round(max(0.0, -pnl), 2) if blocked else None,
-        round(max(0.0, pnl), 2) if blocked else None, exit_reason, len(path), gap, costs.source_reference,
+        round(max(0.0, pnl), 2) if blocked else None, exit_reason, observations, gap, costs.source_reference,
     )

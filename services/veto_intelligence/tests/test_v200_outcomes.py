@@ -17,7 +17,10 @@ def points(*prices):
 
 
 def measure(path, proposal=TRADE):
-    return measure_horizon(proposal, path, decision_at=NOW, horizon="5m", duration=timedelta(minutes=5))
+    return measure_horizon(
+        proposal, path, decision_at=NOW, horizon="5m",
+        duration=timedelta(minutes=5), maximum_gap=timedelta(minutes=1),
+    )
 
 
 def simulate(path, **changes):
@@ -34,7 +37,7 @@ def test_post_horizon_price_cannot_create_a_stop_hit_or_change_return():
     assert outcome is not None
     assert outcome.future_price == 102
     assert outcome.signed_return_bps == 200
-    assert not outcome.stop_hit
+    assert outcome.stop_hit is None
     assert outcome.maximum_adverse_excursion_bps == 0
 
 
@@ -88,6 +91,14 @@ def test_fees_can_turn_small_gross_gain_into_net_loss():
 def test_sparse_observations_do_not_claim_barrier_order_or_saved_money():
     result = simulate([PricePoint(NOW, 100), PricePoint(NOW + timedelta(minutes=5), 90)])
     assert result.state == "INCOMPLETE_PATH"
+    assert result.estimated_avoided_loss_usd is None
+    assert result.hypothetical_pnl_usd is None
+
+
+def test_costed_simulation_abstains_for_two_touches_in_one_bar():
+    path = [PricePoint(NOW + timedelta(minutes=5), 102, NOW, 94, 111)]
+    result = simulate(path)
+    assert result.state == "AMBIGUOUS_BARRIER_ORDER"
     assert result.estimated_avoided_loss_usd is None
     assert result.hypothetical_pnl_usd is None
 
