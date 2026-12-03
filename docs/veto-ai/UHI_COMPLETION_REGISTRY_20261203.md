@@ -79,3 +79,12 @@ Remaining UHI-009I gates, in dependency order:
 5. Complete Web/Mobile/CoPilot shared contract, payment verification and commercial acceptance; obtain explicit bounded external calibration approval before real provider spending. No new paid resources or auto-refill.
 
 All 30 live acceptance items remain pending until evidence is recorded.
+
+
+### UHI-009I.2 — bounded abandoned-reservation recovery (2026-12-04)
+
+Added proposed SQL expiry sweep using existing company budget lock and cancel_ready_dispatch, maximum 100 expired never-claimed rows per transaction, partial expiry index, service-only execution. Claimed/uncertain requests are excluded even after expiry; no provider calls or automatic retry. SQL QA covers bounded release, replay, wallet/company conservation, role restrictions, and claim rejection. Added trusted explicit Python maintenance adapter, no scheduler or live connection.
+
+Source commits b73c785 (SQL), 0c89a1b (SQL QA), 08aa700 (adapter), ad88a5e (tests). Executed 13 isolated Python 3.13 unittest tests (8 existing, 5 new), all passed with mocked DB connections. Exact local Git blob hashes matched repository: b3fb78d628dd9426f824b29b2bb3d115783cc117 and b65b3650a9b9987224f505935dce18ee5f23789d. No PostgreSQL executable or driver available locally; SQL fixtures, live concurrent transactions, previous orchestrator tests and integrated build remain unexecuted. CI run 47217801257 on 4a70d1a concluded startup_failure; Vercel status reports build-rate-limit. No migration, intentional deployment, paid provider calls, or new resources. RELEASE HOLD.
+
+Next: isolated PostgreSQL and integrated authorization/consent safety, including durable pre-claim and storage revocation gates. No production activation until evidence.
