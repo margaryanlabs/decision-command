@@ -53,3 +53,5 @@ See UHI_PHASE_8B_20261203.md for event provenance, cohort methodology and offlin
 See UHI_PHASE_9A_20261203.md for acceptance gates, verified regression and release blockers.
 
 See UHI_PHASE_9B_20261203.md for provider identity regression and generation binding SQL proposal. Release remains HOLD.
+
+See UHI_PHASE_9C_20261203.md for SQL source repair and isolated dispatch adapter tests. Live database and runtime integration remain HOLD.
