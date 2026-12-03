@@ -61,10 +61,10 @@ begin
  end loop;
  if not exists(select 1 from uhi_private.hybrid_responses where actor=a and request_id=r)
  then raise exception 'expiry fixture absent'; end if;
- if uhi_private.purge_expired_hybrid_responses(1)<>1
- or uhi_private.purge_expired_hybrid_responses(1)<>0
- or exists(select 1 from uhi_private.hybrid_responses where actor=a and request_id=r)
- then raise exception 'retention purge'; end if;
+ if uhi_private.purge_expired_hybrid_responses(1)<>1 then raise exception 'retention purge'; end if;
+ if uhi_private.purge_expired_hybrid_responses(1)<>0 then raise exception 'retention purge replay'; end if;
+ if exists(select 1 from uhi_private.hybrid_responses where actor=a and request_id=r)
+ then raise exception 'retention purge left text'; end if;
  if not exists(select 1 from uhi_private.storage_permissions where actor=a and request_id=r and revoked_at is not null)
  then raise exception 'purge tombstone missing'; end if;
  if uhi_private.record_hybrid_response(a,r,ah,gid,2,2000,receipt,c,'ru','fixture')<>'response_unavailable'
