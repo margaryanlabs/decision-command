@@ -575,3 +575,9 @@
 .app .evidence-receipt:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .app[data-visible=false] .evidence-list,.app .pane-slot[hidden] .evidence-list{animation:none!important}
 @media(prefers-reduced-motion:reduce){.app .observer-pulse::after,.app .evidence-list,.app .pane-slot>.workspace{animation:none!important}}
+
+/* CoPilot handoff is an explicit unsent draft choice, not a research receipt. */
+.app .copilot-handoff-review{display:grid;gap:var(--space-1);padding:var(--space-2);border-inline-start:2px solid var(--brand);min-width:0;overflow-wrap:anywhere}
+.app .copilot-handoff-review strong{font-size:var(--font-body)}
+.app .copilot-handoff-review small{font-size:var(--font-caption);color:var(--muted)}
+.app .copilot-handoff-review button{min-height:var(--touch-target)}

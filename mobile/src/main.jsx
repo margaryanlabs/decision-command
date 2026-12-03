@@ -103,7 +103,7 @@ function App(){
  const currentScope=contextMode==="FOLLOW"?activeScope:contextMode==="PIN"?pinnedScope:null;
  const selectedPoint=contextMode==="FOLLOW"&&activeScope?pointReference(chartSelection):null;
  const contextReceipt=canUseAi&&market.snapshotEpoch===identity.sessionEpoch?copilotReceipt(currentScope,market):null;
- function prepareResearchDraft(draft){const seed=sessionDraft(draft,identity.sessionEpoch,crypto.randomUUID());if(!seed)return;chooseAsset(seed.symbol);if(!canUseAi)setChat(v=>editChat(setContext(newChat(v),seed.symbol.replace(/USDT$/,""),null),seed.question));else setCopilotSeed(seed);}
+ function prepareResearchDraft(draft){const seed=sessionDraft(draft,identity.sessionEpoch,crypto.randomUUID());if(!seed)return;if(!canUseAi){chooseAsset(seed.symbol);setChat(v=>editChat(setContext(newChat(v),seed.symbol.replace(/USDT$/,""),null),seed.question));}else setCopilotSeed(seed);}
  function prepareCopilot(){const reference=contextMode==="FOLLOW"?mobileCopilotScope(currentChartReference(rawChartSelection)):contextMode==="PIN"?pinnedScope:null;prepareResearchDraft(localComparisonDraft(reference,lang==="ru"));}
  function preparePointAsk(){const reference=currentChartReference(rawChartSelection),scope=mobileCopilotScope(reference);if(contextMode!=="FOLLOW"||!scope)return;const draft=pointDraft(reference,localComparisonDraft(scope,lang==="ru"),lang==="ru");if(!draft)return;prepareResearchDraft(draft);openCopilot();}
  function prepareEyeResearch(draft){if(!draft)return;const event=eyeReferenceReceipt(draft);if(!event)return;setSessionActivity(old=>appendActivity(old,[event]));changeContextMode("INDEPENDENT");prepareResearchDraft(draft);choose("ai");}
