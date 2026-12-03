@@ -147,3 +147,25 @@ test("Minute bars must be aligned to UTC minute boundaries, including ignored op
  assert.equal(study([...bars,makeBar(now-1000,0)]).status,"NOT_MEASURED");
  assert.equal(study([...bars,makeBar(now,0)]).status,"OBSERVED");
 });
+
+test("MA and EYE use the same inclusive close finalization boundary",()=>{
+ const rows=full(),end=rows.at(-1).T;
+ const partial=study(rows,"PUBLISHER_PUBLISHED",end);
+ assert.equal(partial.status,"PARTIAL");
+ assert.equal(partial.windows[0].status,"COMPLETE");
+ assert.equal(partial.windows[1].afterPct,null);
+ assert.deepEqual(verifyEyeEventStudy(partial,"BTC",partial.eventId,end),partial);
+ const complete=study(rows,"PUBLISHER_PUBLISHED",end+1);
+ assert.equal(complete.status,"OBSERVED");
+ assert.deepEqual(verifyEyeEventStudy(complete,"BTC",complete.eventId,end+1),complete);
+ assert.equal(verifyEyeEventStudy({...complete,observedAt:end},"BTC",complete.eventId,end+1),null);
+ assert.equal(verifyEyeEventStudy(complete,"BTC",complete.eventId,end),null);
+});
+test("Open minute rows are validated and duplicate open timestamps fail closed",()=>{
+ const rows=full(),open=makeBar(now,0);
+ assert.equal(study([...rows,open]).status,"OBSERVED");
+ assert.equal(study([...rows,open,open]).status,"NOT_MEASURED");
+ assert.equal(study([...rows,{...open,c:"0"}]).status,"NOT_MEASURED");
+ assert.equal(study([...rows,{...open,h:"0"}]).status,"NOT_MEASURED");
+ assert.equal(study([...rows,makeBar(now+MIN,0)]).status,"NOT_MEASURED");
+});
