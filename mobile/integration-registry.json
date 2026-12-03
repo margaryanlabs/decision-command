@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "e9752702bed4a88d15e23020d078abc92b47da94",
+    "mobile": "da4068dc74abde0e8e65e31240b53724e9631862",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -159,7 +159,7 @@
     {
       "id": "multimodal",
       "department": "VETO AI Work",
-      "revision": null,
+      "revision": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
       "state": "BLOCKED_SERVER",
       "gates": [
         "voice conversation",
@@ -374,7 +374,7 @@
       "department": "VETO Hybrid",
       "revision": "49cf261fc7ac6b8ab8eda988d79d47acf64720dc",
       "pr": 1044,
-      "state": "CANDIDATE_DISABLED",
+      "state": "PREVIEW_INTEGRATED_DISABLED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/veto-uhi-wallet-view.ts",
@@ -386,15 +386,34 @@
         }
       ],
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "authenticated server capabilities",
         "general dialogue",
         "streaming",
         "execution admission"
       ],
-      "notes": "Use exact Hybrid model/depth labels; controls disabled and no selection transmitted. Default-off feature flag VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED."
+      "notes": "Use exact Hybrid model/depth labels; controls disabled and no selection transmitted. Default-off feature flag VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED.",
+      "verification": {
+        "deployment": "dep-dc8qtnu7bikc73c6uekg",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "mobile-local-multimodal",
+      "department": "VETO Mobile",
+      "revision": "da4068dc74abde0e8e65e31240b53724e9631862",
+      "state": "CANDIDATE",
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "physical camera",
+        "local speech compatibility",
+        "authorized attachment UI"
+      ],
+      "notes": "Camera capture hint and cancellation for existing local-only intake. No upload, OCR or AI analysis. Native server public document/voice contract still blocked."
     }
   ],
   "acceptance": [
