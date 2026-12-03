@@ -210,3 +210,11 @@
 @media(max-width:360px){.vai .vai-prompts{grid-template-columns:minmax(0,1fr)}.vai .vai-controls{gap:4px}.vai .vai-context{gap:6px}}
 @media(max-height:480px) and (orientation:landscape){.vai .vai-composer{position:static}.vai .vai-layout{min-height:0}}
 @media(prefers-reduced-motion:reduce){.vai .vai-prompts button,.vai .vai-mark[data-pending=true]::after,.vai .vai-thinking-dots i{animation:none!important;transition:none!important}}
+
+/* QRE Signature Experience: reveal only actual received, non-archived results. */
+.vai .vai-response[data-vai-response-state=received][data-vai-archived=false]>.vai-overview{animation:vai-received-reveal var(--vai-motion) ease-out both}
+@keyframes vai-received-reveal{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.vai .vai-evidence code[id]:focus{outline:2px solid var(--vai-focus);outline-offset:3px;border-radius:3px}
+.vai .vai-evidence>summary{min-height:36px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:760px),(pointer:coarse){.vai .vai-evidence>summary{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.vai .vai-response[data-vai-response-state=received]>.vai-overview{animation:none!important}}
