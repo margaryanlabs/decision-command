@@ -52,7 +52,7 @@ function Answer({turn,ru,onFollowup,voice,voiceEnabled,voiceBusy}){
  <div className="answer-actions">{voiceEnabled&&<button type="button" disabled={voiceBusy} onClick={()=>voice.status.id===turn.id?voice.stop():voice.speak(turn.id,reply.answer,turn.locale??(ru?"ru":"en"))}><Volume2 size={14}/>{voice.status.id===turn.id?t("Stop audio","Остановить звук"):t("Read aloud","Озвучить")}</button>}<button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(reply.answer);setCopyState("copied")}catch{setCopyState("failed")}}}>{copyState==="copied"?t("Copied","Скопировано"):t("Copy answer","Копировать ответ")}</button>{copyState==="failed"&&<small role="status">{t("Copy unavailable","Копирование недоступно")}</small>}</div><small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
 }
-export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset,onResetContext,onAsset,onResultAsset,onSnapshot,onOpenResearch,contextCard,seed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
+export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset,onResetContext,onAsset,onResultAsset,onSnapshot,onOpenResearch,contextCard,seed,validateSeed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
  const t=(en,r)=>ru?r:en;
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const [planResult,setPlanResult]=useState(null);
@@ -109,7 +109,7 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
 
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;askController.current?.abort()}},[]);
  const handoff=handoffDisposition({seed,appliedId:appliedSeed.current,epoch:identity.sessionEpoch,authorized,active,busy,historyOpen:history!==null,listening,attachmentPending:intake.status!==null,question});
- function applyHandoff(){if(!["APPLY","CONFIRM"].includes(handoff)||lock.current||!identity.isCurrentSession())return;appliedSeed.current=seed.id;setFollowKey(null);onAsset(seed.symbol);setQuestion(seed.question);setCompleted(false);setError("");onSeedApplied?.(seed.id)}
+ function applyHandoff(){if(!["APPLY","CONFIRM"].includes(handoff)||lock.current||!identity.isCurrentSession()||validateSeed?.(seed)===false)return;appliedSeed.current=seed.id;setFollowKey(null);onAsset(seed.symbol);setQuestion(seed.question);setCompleted(false);setError("");onSeedApplied?.(seed.id)}
  useEffect(()=>{if(handoff==="APPLY")applyHandoff()},[handoff,seed?.id]);
  const state=authorized?signatureState({operation,completed,error,online}):online?"restricted":"offline";
  const errors={
