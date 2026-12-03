@@ -131,3 +131,35 @@ test("Fusion projects scoped local activity without claiming independent evidenc
  assert.equal(replay.ma,null);
  assert.deepEqual(replay.marketActivity,x.marketActivity);
 });
+
+test("Blind spots distinguish opposing evidence from unavailable evidence and recheck signed volume",()=>{
+ const cutoff=1800000000000,H=3600000,p={status:"READY_LOCAL",source:"Hyperliquid/candleSnapshot",scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ let close=100;
+ const rows=Array.from({length:21},(_,i)=>{if(i)close+=i%2?2:-1;return {openTime:cutoff-(21-i)*H,closeTime:cutoff-(20-i)*H-1,close,volume:i%2?1:8}});
+ const v={windowBars:20,intervalMs:H,lastCloseTime:cutoff-1,priceChangePct:10,signedVolumeShare:-70/90,state:"OPPOSED"};
+ const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows,direction:"UP",priceVolume:v},structure:{status:"READY",latestSwingState:"LH / LL"}};
+ const run=(patch={},structure=c.structure)=>projectIntelligenceFusion({...c,structure,result:{...c.result,...patch}},p,null,cutoff);
+ const x=run();
+ assert.equal(x.priceVolume.state,"OPPOSED");
+ assert.ok(x.blindSpots.includes("PRICE_VOLUME_OPPOSITION"));
+ assert.ok(x.blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"));
+ assert.ok(x.blindSpots.includes("VOLATILITY_UNAVAILABLE"));
+ assert.ok(x.blindSpots.includes("NO_CHART_OBJECTS"));
+ assert.equal(x.tradeAuthorized,false);
+ assert.ok(Object.isFrozen(x.blindSpots));
+ for(const patch of [{state:"ALIGNED"},{signedVolumeShare:0},{priceChangePct:0},{intervalMs:H*4},{lastCloseTime:cutoff}]){
+  const invalid=run({priceVolume:{...v,...patch}});
+  assert.equal(invalid.priceVolume,null);
+  assert.ok(invalid.blindSpots.includes("PRICE_VOLUME_UNAVAILABLE"));
+  assert.equal(invalid.blindSpots.includes("PRICE_VOLUME_OPPOSITION"),false);
+ }
+ assert.equal(run({rows:rows.filter((_,i)=>i!==5)}).priceVolume,null);
+ assert.equal(run({rows:rows.map((r,i)=>i===5?{...r,volume:-1}:r)}).priceVolume,null);
+ assert.equal(run({direction:"RANGE"}).blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"),false);
+ assert.equal(run({}, {status:"READY",latestSwingState:"HH / LL"}).blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"),false);
+ const empty=run({rows:rows.map(r=>({...r,volume:0})),priceVolume:{...v,signedVolumeShare:null,state:"NO_VOLUME"}});
+ assert.ok(empty.blindSpots.includes("NO_TRADED_VOLUME"));
+ assert.equal(empty.blindSpots.includes("PRICE_VOLUME_OPPOSITION"),false);
+ assert.ok(answerIntelligenceFusion(c,p,null,cutoff,true).evidence.some(s=>s.includes("Слепая зона: Цена")));
+ assert.ok(answerIntelligenceFusion(c,p,null,cutoff,false).evidence.some(s=>s.includes("Blind spot: Direction and swing")));
+});
