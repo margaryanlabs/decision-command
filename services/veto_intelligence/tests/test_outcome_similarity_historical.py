@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from veto_intelligence.decision_object import DecisionState, Direction, TradeProposal
 from veto_intelligence.historical import (
     ReplayDecisionInput,
+    ReplayEvidence,
     ValidationAssumptions,
     walk_forward_windows,
 )
@@ -202,6 +205,8 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
             ("funding-v1",),
         )
         valid.assert_no_lookahead()
+        with self.assertRaisesRegex(ValueError, "requires source availability evidence"):
+            valid.assert_no_lookahead(require_verified_availability=True)
         with self.assertRaises(ValueError):
             ReplayDecisionInput(
                 self.at,
@@ -245,6 +250,136 @@ class OutcomeSimilarityHistoricalTests(unittest.TestCase):
                 universe_as_of=self.at,
                 random_seed=7,
             ).validate()
+
+
+class ReplayAvailabilityTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cutoff = datetime(2025, 5, 29, 20, 0, tzinfo=timezone.utc)
+        self.tick = timedelta(milliseconds=1)
+        self.original = ReplayEvidence(
+            source_id="test-filings",
+            record_id="company-quarter",
+            revision="original",
+            content_sha256="a" * 64,
+            observed_at=self.cutoff - timedelta(days=30),
+            published_at=self.cutoff - timedelta(days=3),
+            acquired_at=self.cutoff - timedelta(days=3) + self.tick,
+            admitted_at=self.cutoff - timedelta(days=3) + 2 * self.tick,
+        )
+        self.replay = ReplayDecisionInput(
+            decision_at=self.cutoff + timedelta(minutes=1),
+            feature_cutoff=self.cutoff,
+            observation_max_timestamp=self.original.observed_at,
+            model_version="decision-v1",
+            feature_versions=("earnings-v1",),
+            evidence=(self.original,),
+        )
+
+    def test_original_is_eligible_and_later_amendment_is_not(self) -> None:
+        self.replay.assert_no_lookahead(require_verified_availability=True)
+        amendment = replace(
+            self.original,
+            revision="amended",
+            content_sha256="b" * 64,
+            published_at=self.cutoff + self.tick,
+            acquired_at=self.cutoff + 2 * self.tick,
+            admitted_at=self.cutoff + 3 * self.tick,
+        )
+        self.assertLess(amendment.admitted_at, self.replay.decision_at)
+        replay = replace(self.replay, evidence=(amendment,))
+        with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+            replay.assert_no_lookahead(require_verified_availability=True)
+
+    def test_last_admission_sets_cutoff_even_for_an_older_observation(self) -> None:
+        for offset in (-self.tick, timedelta(0), self.tick):
+            with self.subTest(offset=offset):
+                macro_vintage = replace(
+                    self.original,
+                    source_id="test-macro-vintages",
+                    record_id="monthly-indicator",
+                    revision="second-vintage",
+                    observed_at=self.original.observed_at - timedelta(days=1),
+                    published_at=self.cutoff - 3 * self.tick,
+                    acquired_at=self.cutoff - 2 * self.tick,
+                    admitted_at=self.cutoff + offset,
+                )
+                replay = replace(self.replay, evidence=(self.original, macro_vintage))
+                if offset > timedelta(0):
+                    with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+                        replay.assert_no_lookahead(require_verified_availability=True)
+                else:
+                    replay.assert_no_lookahead(require_verified_availability=True)
+
+    def test_late_receipt_rejects_a_version_published_before_cutoff(self) -> None:
+        version = replace(
+            self.original,
+            revision="republished",
+            published_at=self.cutoff - self.tick,
+            acquired_at=self.cutoff + self.tick,
+            admitted_at=self.cutoff + 2 * self.tick,
+        )
+        with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+            replace(self.replay, evidence=(version,)).assert_no_lookahead(require_verified_availability=True)
+
+    def test_candle_with_unknown_publication_stays_unverified(self) -> None:
+        candle = replace(
+            self.original,
+            source_id="test-exchange",
+            record_id="BTC-USDT-closed-candle",
+            observed_at=self.cutoff - timedelta(minutes=1),
+            published_at=None,
+            acquired_at=self.cutoff - self.tick,
+            admitted_at=self.cutoff,
+        )
+        replay = replace(self.replay, observation_max_timestamp=candle.observed_at, evidence=(candle,))
+        replay.assert_no_lookahead()
+        with self.assertRaisesRegex(ValueError, "requires the source publication time"):
+            replay.assert_no_lookahead(require_verified_availability=True)
+        delayed = replace(
+            candle,
+            acquired_at=self.cutoff + self.tick,
+            admitted_at=self.cutoff + 2 * self.tick,
+        )
+        with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+            replace(replay, evidence=(delayed,)).assert_no_lookahead()
+
+    def test_invalid_clock_order_identity_and_offsets_are_rejected(self) -> None:
+        invalid = (
+            ({"published_at": self.original.observed_at - self.tick}, "publication"),
+            ({"published_at": self.original.acquired_at + self.tick}, "publication"),
+            ({"acquired_at": self.original.admitted_at + self.tick}, "acquisition"),
+            ({"admitted_at": self.original.admitted_at.replace(tzinfo=None)}, "timezone-aware"),
+            ({"revision": " "}, "revision is required"),
+            ({"content_sha256": "not-a-digest"}, "SHA-256"),
+        )
+        for changes, error in invalid:
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, error):
+                replace(self.original, **changes)
+        with self.assertRaisesRegex(ValueError, "feature_cutoff must be timezone-aware"):
+            replace(self.replay, feature_cutoff=self.cutoff.replace(tzinfo=None)).assert_no_lookahead(
+                require_verified_availability=True
+            )
+
+    def test_evidence_matches_the_declared_observation_maximum(self) -> None:
+        for timestamp in (self.original.observed_at - self.tick, self.original.observed_at + self.tick):
+            with self.subTest(timestamp=timestamp), self.assertRaisesRegex(ValueError, "declared maximum"):
+                replace(self.replay, observation_max_timestamp=timestamp).assert_no_lookahead(
+                    require_verified_availability=True
+                )
+
+    def test_repeated_dst_hour_is_compared_as_an_absolute_instant(self) -> None:
+        new_york = ZoneInfo("America/New_York")
+        cutoff = datetime(2025, 11, 2, 1, 45, tzinfo=new_york, fold=0)
+        admission = datetime(2025, 11, 2, 1, 15, tzinfo=new_york, fold=1)
+        record = replace(self.original, admitted_at=admission)
+        replay = replace(
+            self.replay,
+            decision_at=admission,
+            feature_cutoff=cutoff,
+            evidence=(record,),
+        )
+        with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+            replay.assert_no_lookahead(require_verified_availability=True)
 
 
 if __name__ == "__main__":
