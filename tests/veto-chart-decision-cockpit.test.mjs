@@ -322,7 +322,7 @@ test("Ask VETO compares the previous and current checked closes with only the ch
   const earlier = advanceChartSetup(tracked, prior, true);
   const current = context([origin, first, second, end]);
   const review = advanceChartSetup(earlier.track, current, true);
-  const reply = chartHypothesisReply(current, review, true, { after: second.closeTime });
+  const reply = chartHypothesisReply(current, review, true, true);
 
   assert.match(reply.conclusion, /Гипотеза отменена/);
   assert.equal(reply.evidence[0], "Сравнение закрытий · " +
@@ -336,14 +336,14 @@ test("Ask VETO compares the previous and current checked closes with only the ch
 test("Ask VETO reports unchanged status separately from an interim breakout that failed", () => {
   const data = context([origin, bar(1, 104), bar(2, 100)]);
   const review = advanceChartSetup(tracked, data, true);
-  const returned = chartHypothesisReply(data, review, false, { after: origin.closeTime });
+  const returned = chartHypothesisReply(data, review, false, true);
   assert.match(returned.conclusion, /returned to its previous value/);
   assert.ok(returned.evidence.some(line => line.startsWith("First qualifying close")));
   assert.ok(returned.evidence.some(line => line.startsWith("Close back through the threshold")));
 
   const data2 = context([origin, bar(1, 104), bar(2, 100), bar(3, 99)]);
   const review2 = advanceChartSetup(review.track, data2, true);
-  const unchanged = chartHypothesisReply(data2, review2, true, { after: bar(2).closeTime });
+  const unchanged = chartHypothesisReply(data2, review2, true, true);
   assert.match(unchanged.conclusion, /статус сохранился/);
   assert.equal(unchanged.evidence[1], "Статус · под наблюдением");
   assert.ok(!unchanged.evidence.some(line => line.startsWith("Возврат за порог")));
@@ -353,11 +353,11 @@ test("Ask VETO waits for a new verified close before comparing and holds compari
   const first = bar(1, 104);
   const good = context([origin, first]);
   const before = advanceChartSetup(tracked, good, true);
-  for (const after of [null, origin.closeTime + 1, first.closeTime]) {
-    assert.match(chartHypothesisReply(good, before, true, { after }).conclusion, /после следующего/);
-  }
+  const originOnly = context([origin]);
+  assert.match(chartHypothesisReply(originOnly, advanceChartSetup(tracked, originOnly, true), true, true)
+    .conclusion, /после следующего/);
   const revised = context([origin, bar(1, 100)]);
-  const refused = chartHypothesisReply(revised, advanceChartSetup(before.track, revised, true), true, { after: origin.closeTime });
+  const refused = chartHypothesisReply(revised, advanceChartSetup(before.track, revised, true), true, true);
   assert.match(refused.conclusion, /приостановлен/);
   assert.ok(refused.evidence.every(line => !line.startsWith("Статус")));
 });
@@ -370,4 +370,57 @@ test("general chart change questions only select hypothesis comparison when a tr
   assert.equal(isChartHypothesisChangeQuestion("What changed in RSI?", true), false);
   assert.equal(isChartHypothesisChangeQuestion(chartHypothesisChangeQuestion(false), false), true);
   assert.equal(isChartHypothesisChangeQuestion(chartHypothesisChangeQuestion(true), false), true);
+});
+
+test("saving and reopening restores the comparison and uses the saved cutoff for later candles", () => {
+  const first = bar(1, 104), second = bar(2, 105), last = bar(3, 95);
+  const early = context([origin, first]);
+  const before = advanceChartSetup(tracked, early, true);
+  const confirmed = context([origin, first, second]);
+  const review = advanceChartSetup(before.track, confirmed, true);
+  const saved = JSON.parse(JSON.stringify(serializeCockpitObservation(review.track)));
+  assert.equal(saved.version, 1);
+  assert.equal(saved.previousCheckedClose, first.closeTime);
+  assert.equal(saved.checked.at(-1)[0], second.closeTime);
+  const restored = restoreCockpitObservation(saved, "BTC", "15m");
+  assert.equal(restored.previousCheckedClose, first.closeTime);
+  const same = advanceChartSetup(restored, confirmed, true);
+  assert.equal(same.track, restored);
+  const answer = chartHypothesisReply(confirmed, same, true, true);
+  assert.equal(answer.evidence[1], "Статус · ожидает второго закрытия → подтверждена");
+
+  const next = context([origin, first, second, last]);
+  const advanced = advanceChartSetup(restored, next, true);
+  assert.equal(advanced.track.previousCheckedClose, second.closeTime);
+  const later = chartHypothesisReply(next, advanced, true, true);
+  assert.ok(later.evidence[0].startsWith("Сравнение закрытий · " + new Date(second.closeTime + 1).toISOString()));
+  assert.equal(later.evidence[1], "Статус · подтверждена → отменена");
+});
+
+test("the journal accepts earlier snapshots and rejects an invented comparison anchor", () => {
+  const first = bar(1, 104), second = bar(2, 105), end = bar(3, 95);
+  const same = context([origin, first, second]);
+  const observed = advanceChartSetup(tracked, same, true);
+  const saved = serializeCockpitObservation(observed.track);
+  const { previousCheckedClose, ...legacy } = saved;
+  assert.equal(previousCheckedClose, origin.closeTime);
+  const restored = restoreCockpitObservation(legacy, "BTC", "15m");
+  const review = advanceChartSetup(restored, same, true);
+  assert.equal(review.track.previousCheckedClose, undefined);
+  assert.match(chartHypothesisReply(same, review, false, true).conclusion, /after the next verified close/);
+  const withNewBar = context([origin, first, second, end]);
+  assert.equal(advanceChartSetup(restored, withNewBar, true).track.previousCheckedClose, second.closeTime);
+  for (const bad of [
+    { ...saved, previousCheckedClose: first.closeTime - 1 },
+    { ...saved, previousCheckedClose: second.closeTime },
+    { ...saved, previousCheckedClose: end.closeTime },
+    { ...saved, previousCheckedClose: origin.closeTime - 900_000 },
+    { ...saved, checked: undefined },
+  ]) {
+    assert.equal(restoreCockpitObservation(bad, "BTC", "15m"), null);
+  }
+  const revised = context([origin, bar(1, 99), second]);
+  const withheld = advanceChartSetup(restoreCockpitObservation(saved, "BTC", "15m"), revised, true);
+  assert.equal(withheld.track.previousCheckedClose, saved.previousCheckedClose);
+  assert.match(chartHypothesisReply(revised, withheld, true, true).conclusion, /приостановлен/);
 });

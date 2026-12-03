@@ -20,13 +20,11 @@ export function isChartHypothesisChangeQuestion(question: string, hasObservation
     /\bwhat changed\b.*\b(?:hypothesis|scenario|setup)\b/iu.test(question);
 }
 
-export type ChartHypothesisAskReview = { review: ChartSetupReview; comparedAfter: number | null };
-
 export function chartHypothesisReply(
   context: ChartContext,
   observation: ChartSetupReview | null,
   ru: boolean,
-  comparison?: { after: number | null },
+  compare = false,
 ): EvidenceReply {
   const tr = (en: string, local: string) => ru ? local : en;
   const base: EvidenceReply = {
@@ -86,10 +84,10 @@ export function chartHypothesisReply(
     INVALIDATED: tr("Invalidated", "отменена"),
     EXPIRED: tr("Expired", "срок наблюдения истёк"),
   };
-  const after = comparison?.after ?? null;
+  const after = compare ? track.previousCheckedClose ?? null : null;
   const checked = review.lastChecked;
   const start = after === null ? null : review.events.filter(event => event.at <= after + 1).at(-1);
-  if (comparison && (after === null || !checked || !start || checked.closeTime <= after ||
+  if (compare && (after === null || !checked || !start || checked.closeTime <= after ||
     (after !== track.origin && !track.checked?.some(([time]) => time === after)))) {
     return {
       ...base,
@@ -117,7 +115,7 @@ export function chartHypothesisReply(
   let conclusion = conclusions[review.state];
   const proof = after === null ? review.events.filter(event => event.reason === "TWO_CLOSES").slice(-1)
     : review.events.filter(event => event.at > after + 1);
-  if (comparison && after !== null && start && checked) {
+  if (compare && after !== null && start && checked) {
     const previous = start.state === "DATA_UNAVAILABLE" ? null : statusNames[start.state];
     if (previous) {
       evidence.unshift(tr("Status", "Статус") + " · " + previous +

@@ -13,6 +13,7 @@ const snapshotSchema = z.object({
   origin: timestamp,
   frozen: z.array(z.tuple([timestamp, z.string().min(1).max(256)])).min(1).max(400),
   checked: z.array(z.tuple([timestamp, z.string().min(1).max(256)])).min(1).max(12).optional(),
+  previousCheckedClose: timestamp.optional(),
   targets: z.array(z.object({ price: z.number().positive(), evidenceId: label })).max(40),
   scenario: z.object({
     id: label, category: z.enum(["PRIMARY", "ALTERNATIVE"]),
@@ -30,7 +31,7 @@ const snapshotSchema = z.object({
 export function restoreCockpitObservation(value: unknown, market: string, timeframe: string): TrackedChartSetup | null {
   const result = snapshotSchema.safeParse(value);
   if (!result.success) return null;
-  const { version: _version, frozen: bars, checked, ...track } = result.data;
+  const { version: _version, frozen: bars, checked, previousCheckedClose, ...track } = result.data;
   const frozen = new Map(bars);
   const interval = AUTO_CHART_INTERVALS[track.interval];
   const closeAt = track.origin + 1;
@@ -39,9 +40,17 @@ export function restoreCockpitObservation(value: unknown, market: string, timefr
       track.scenario.createdAt >= closeAt + interval || !frozen.has(track.origin) ||
       frozen.size !== bars.length || bars.some(([time]) => time > track.origin || (time + 1) % interval !== 0)
       || (checked && !isChartSetupCheckedPrefix(track.origin, interval, checked))) return null;
+  if (previousCheckedClose !== undefined) {
+    const lastChecked = checked?.at(-1)?.[0];
+    if (lastChecked === undefined || previousCheckedClose >= lastChecked ||
+      (previousCheckedClose !== track.origin && !checked?.some(([time]) => time === previousCheckedClose))) return null;
+  }
   const { invalidation, direction, trigger } = track.scenario;
   if (invalidation != null && (direction === "ABOVE" ? invalidation >= trigger : invalidation <= trigger)) return null;
-  return { ...track, frozen, ...(checked ? { checked } : {}) };
+  return {
+    ...track, frozen, ...(checked ? { checked } : {}),
+    ...(previousCheckedClose === undefined ? {} : { previousCheckedClose }),
+  };
 }
 
 export function serializeCockpitObservation(track: TrackedChartSetup) {

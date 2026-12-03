@@ -8,7 +8,10 @@ test("observation journal is immutable, scoped by JWT owner, and rejects invalid
   const alice = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
   const bob = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb";
   const origin = Date.UTC(2026, 10, 21, 10) - 1;
-  const snapshot = { version: 1, symbol: "BTC", interval: "15m", origin, scenario: { direction: "ABOVE" } };
+  const snapshot = {
+    version: 1, symbol: "BTC", interval: "15m", origin, scenario: { direction: "ABOVE" },
+    checked: [[origin + 900_000, "checked-candle"]], previousCheckedClose: origin,
+  };
   try {
     await db.exec(`
       create role anon; create role authenticated; create role service_role;
@@ -31,11 +34,14 @@ test("observation journal is immutable, scoped by JWT owner, and rejects invalid
     `, [owner, at, JSON.stringify(value)]);
     await setOwner(alice);
     const { rows: [row] } = await insert(alice);
+    const { rows: [saved] } = await db.query("select snapshot from public.vc_cockpit_observations where id=$1", [row.id]);
+    assert.deepEqual(saved.snapshot, snapshot);
     await assert.rejects(insert(alice), /duplicate key/);
     await assert.rejects(insert(bob), /row-level security/);
     await assert.rejects(insert(alice, { ...snapshot, symbol: "ETH" }), /check constraint/);
     await assert.rejects(insert(alice, { ...snapshot, origin: origin - 1 }, origin - 1), /check constraint/);
     await assert.rejects(db.query("update public.vc_cockpit_observations set market='ETH'"), /permission denied/);
+    await assert.rejects(db.query("update public.vc_cockpit_observations set snapshot = snapshot - 'previousCheckedClose'"), /permission denied/);
     await assert.rejects(db.query("insert into public.vc_cockpit_observations(id) values ($1)", [row.id]), /permission denied/);
     await setOwner(bob);
     assert.equal((await db.query("select id from public.vc_cockpit_observations")).rows.length, 0);

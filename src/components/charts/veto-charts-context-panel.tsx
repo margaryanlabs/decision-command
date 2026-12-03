@@ -35,8 +35,9 @@ import {
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import {
   chartHypothesisChangeQuestion, chartHypothesisQuestion, chartHypothesisReply,
-  isChartHypothesisChangeQuestion, isChartHypothesisQuestion, type ChartHypothesisAskReview,
+  isChartHypothesisChangeQuestion, isChartHypothesisQuestion,
 } from "@/domain/chart-hypothesis-ask";
+import type { ChartSetupReview } from "@/domain/chart-decision-cockpit";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
@@ -146,7 +147,7 @@ export function VetoChartsContextPanel({
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
-  hypothesisReview?: ChartHypothesisAskReview | null;
+  hypothesisReview?: ChartSetupReview | null;
   tab: ContextTab;
   space: ChartSpace;
   setTab: (tab: ContextTab) => void;
@@ -284,8 +285,7 @@ export function VetoChartsContextPanel({
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const hypothesisTurn = showHypothesis && hypothesisReview ? {
     question: hypothesisPrompt?.question ?? chartHypothesisQuestion(ru),
-    answer: chartHypothesisReply(context, hypothesisReview.review, ru,
-      hypothesisPrompt?.compare ? { after: hypothesisReview.comparedAfter } : undefined),
+    answer: chartHypothesisReply(context, hypothesisReview, ru, hypothesisPrompt?.compare),
   } : null;
   if (hypothesisTurn) visibleTurns.push(hypothesisTurn);
   useEffect(() => {

@@ -39,6 +39,7 @@ export type TrackedChartSetup = {
   origin: number;
   frozen: ReadonlyMap<number, string>;
   checked?: CheckedBars;
+  previousCheckedClose?: number;
   targets: { price: number; evidenceId: string }[];
 };
 
@@ -175,7 +176,7 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartSetup
 export function advanceChartSetup(track: TrackedChartSetup, context: ChartSetupContext, ready: boolean) {
   const evaluation = evaluateChartSetup(track, context, ready);
   return { snapshot: context, evaluation, track: evaluation.checked.length > (track.checked?.length ?? 0)
-    ? { ...track, checked: evaluation.checked }
+    ? { ...track, checked: evaluation.checked, previousCheckedClose: track.checked?.at(-1)?.[0] ?? track.origin }
     : track };
 }
 
