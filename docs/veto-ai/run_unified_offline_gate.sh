@@ -73,6 +73,7 @@ if [[ "$mode" == node ]]; then
     tests/veto-charts-v84-precision-gestures.test.mjs \
     tests/veto-qre-layout-frames.test.mjs \
     tests/veto-qre-market-stream-pool.test.mjs \
+    tests/veto-qre-intelligence-signature.test.mjs \
     tests/veto-multivenue-flow.test.mjs \
     tests/veto-copilot-eye-context.test.mjs \
     tests/veto-qre-context-key-performance.test.mjs \
