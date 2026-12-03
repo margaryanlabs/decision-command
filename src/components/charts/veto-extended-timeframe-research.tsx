@@ -5,7 +5,7 @@ import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {chartWindow} from "@/domain/chart-viewport";
 import {VetoChartStudies} from "./veto-chart-studies";
 import type {ChartStudy} from "@/domain/chart-studies";
-import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,moveManualDrawingAnchor,createResearchDrawing,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
+import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,applyDrawingHistoryAction,createResearchDrawing,type SharedDrawingAction,type ManualChartDrawing,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence,nativeEvidenceMatchesClose,chartTechnicalEvidenceReceipt} from "@/domain/chart-renderer-evidence";
@@ -106,18 +106,26 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const canAdd=canEdit&&drawingStore.history.present.length<MAX_DRAWINGS_PER_MARKET;
  const drawings=replay?[]:drawingStore.history.present;
  const observed=new Set(evidence?.result.rows.map(row=>row.closeTime)??[]);
- const selectDrawing=(id:string)=>{if(!replay&&drawings.some(d=>d.id===id&&!d.hidden))setSelectedDrawingId(id);};
+ const selectDrawing=(id:string)=>{if(canEdit&&drawings.some(d=>d.id===id&&!d.hidden))setSelectedDrawingId(id);};
+ const selectDrawingTool=(tool:DrawingTool)=>{if(tool!=="cursor"&&!canAdd)return;if(tool!=="cursor")setSelectedDrawingId(null);setDrawingTool(tool);};
+ const mutateDrawing=(action:SharedDrawingAction)=>{
+   if(!canEdit)return;
+   drawingStore.mutate(old=>applyDrawingHistoryAction(old,market.coin,interval,observed,action,true));
+ };
+ const undoDrawing=()=>{mutateDrawing({kind:"undo"});setSelectedDrawingId(null);};
+ const redoDrawing=()=>{mutateDrawing({kind:"redo"});setSelectedDrawingId(null);};
  const createDrawing=(kind:DrawingKind,points:DrawingPoint[])=>{
    if(!canAdd)return;
    const drawing=createResearchDrawing(market.coin,interval,kind,points,crypto.randomUUID(),observed);
    if(!drawing)return;
-   drawingStore.mutate(old=>old.present.length<MAX_DRAWINGS_PER_MARKET?commitDrawingHistory(old,[...old.present,drawing]):old);
+   mutateDrawing({kind:"create",drawing});
    setSelectedDrawingId(drawing.id);setDrawingTool("cursor");
  };
  const moveDrawing=(id:string,index:number,point:DrawingPoint)=>{
    if(!canEdit)return;
-   drawingStore.mutate(old=>{const drawing=old.present.find(d=>d.id===id&&!d.hidden);const moved=drawing&&moveManualDrawingAnchor(drawing,index,point,observed);return moved?commitDrawingHistory(old,old.present.map(d=>d.id===id?moved:d)):old;});
+   mutateDrawing({kind:"anchor",id,index,point});
  };
+ const translateDrawing=(original:ManualChartDrawing,timeDelta:number,priceDelta:number)=>{mutateDrawing({kind:"translate",original,timeDelta,priceDelta});};
  const plotResult=evidence?.result??{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
  function startReplay(stamp:number){
    if(!evidence)return;
@@ -146,18 +154,18 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   <details className="vcp-extended-controls" data-vcp-research-drawings>
     <summary>{ru?"Рисунки":"Drawings"} · {drawings.length}</summary>
     {drawingStore.failed&&<p role="status">{ru?"Хранилище рисунков недоступно. Данные не перезаписаны.":"Drawing storage unavailable. Data was not overwritten."}</p>}
-    <label>{ru?"Инструмент":"Tool"} <select value={canAdd?drawingTool:"cursor"} disabled={!canAdd} onChange={e=>{const tool=e.target.value;if(tool==="cursor"||Object.hasOwn(DRAWING_TOOLS,tool)){setDrawingTool(tool as DrawingTool);if(modalSettings&&tool!=="cursor")closeSettings();}}}>
+    <label>{ru?"Инструмент":"Tool"} <select value={canAdd?drawingTool:"cursor"} disabled={!canAdd} onChange={e=>{const tool=e.target.value;if(tool==="cursor"||Object.hasOwn(DRAWING_TOOLS,tool)){selectDrawingTool(tool as DrawingTool);if(modalSettings&&tool!=="cursor")closeSettings();}}}>
       <option value="cursor">{ru?"Курсор":"Cursor"}</option>
       {Object.entries(DRAWING_TOOLS).map(([id,item])=><option key={id} value={id}>{item[ru?"ru":"en"]}</option>)}
     </select></label>
     <label><input type="checkbox" checked={magnet} onChange={e=>setMagnet(e.target.checked)}/>{ru?"Магнит":"Magnet"}</label>
-    <button type="button" disabled={!canEdit||!drawingStore.history.past.length} onClick={()=>{drawingStore.mutate(undoDrawingHistory);setSelectedDrawingId(null);}}>Undo</button>
-    <button type="button" disabled={!canEdit||!drawingStore.history.future.length} onClick={()=>{drawingStore.mutate(redoDrawingHistory);setSelectedDrawingId(null);}}>Redo</button>
+    <button type="button" disabled={!canEdit||!drawingStore.history.past.length} onClick={undoDrawing}>{ru?"Отменить":"Undo"}</button>
+    <button type="button" disabled={!canEdit||!drawingStore.history.future.length} onClick={redoDrawing}>{ru?"Повторить":"Redo"}</button>
     {drawings.map(d=><div key={d.id}>
       <button type="button" aria-pressed={selectedDrawingId===d.id} disabled={d.hidden} onClick={()=>selectDrawing(d.id)}>{DRAWING_TOOLS[d.kind][ru?"ru":"en"]} · {formatVetoPrice(d.points[0]!.price)}</button>
-      <button type="button" disabled={!canEdit} onClick={()=>drawingStore.mutate(old=>commitDrawingHistory(old,old.present.map(item=>item.id===d.id?{...item,locked:!item.locked}:item)))}>{d.locked?(ru?"Разблокировать":"Unlock"):(ru?"Блокировать":"Lock")}</button>
-      <button type="button" disabled={!canEdit} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.map(item=>item.id===d.id?{...item,hidden:!item.hidden}:item)));setSelectedDrawingId(null);}}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
-      <button type="button" disabled={!canEdit||d.locked} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.filter(item=>item.id!==d.id)));setSelectedDrawingId(null);}}>{ru?"Удалить":"Delete"}</button>
+      <button type="button" disabled={!canEdit} onClick={()=>mutateDrawing({kind:"flag",id:d.id,flag:"locked"})}>{d.locked?(ru?"Разблокировать":"Unlock"):(ru?"Блокировать":"Lock")}</button>
+      <button type="button" disabled={!canEdit} onClick={()=>{mutateDrawing({kind:"flag",id:d.id,flag:"hidden"});setSelectedDrawingId(null);}}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
+      <button type="button" disabled={!canEdit||d.locked} onClick={()=>{mutateDrawing({kind:"delete",id:d.id});setSelectedDrawingId(null);}}>{ru?"Удалить":"Delete"}</button>
     </div>)}
   </details>
   </div>);
@@ -187,14 +195,14 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={selectChartEvidence}
       studies={studies} ru={ru} drawings={drawings} selectedDrawingId={selectedDrawingId} scenario={null} replaying={!!replay}
       liveMidPrice={null} openCandle={null} ema={mode!=="clean"&&layers.includes("ema")} theme={theme} interactive={true}
-      canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={setDrawingTool}
+      canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={selectDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
   </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={selectChartEvidence} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
-    onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{if(modalSettings){const menu=settingsDialog.current?.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu)menu.open=true;onSettingsOpenChange?.(true);return;}const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
-    selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
+    onDrawingTool={selectDrawingTool} onUndoDrawing={undoDrawing} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{if(modalSettings){const menu=settingsDialog.current?.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu)menu.open=true;onSettingsOpenChange?.(true);return;}const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing} onTranslateDrawing={translateDrawing}
+    selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} onClearDrawing={()=>setSelectedDrawingId(null)} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
     onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}/> }
   {replay&&<div className="vcp-extended-controls" data-vcp-extended-replay>

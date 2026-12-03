@@ -252,3 +252,16 @@ test("QRE-042/050: AI original mark, localized links, scoped focus and motion",(
  assert.ok(styles.includes("prefers-reduced-motion:reduce"));
  assert.ok(styles.includes("max-height:480px) and (orientation:landscape)"));
 });
+
+
+test("QRE: extended drawing edits use original scoped atomic history and release stale selection",()=>{
+ const source=read("src/components/charts/veto-extended-timeframe-research.tsx");
+ assert.ok(source.includes('applyDrawingHistoryAction(old,market.coin,interval,observed,action,true)'));
+ assert.ok(source.includes('if(!canEdit)return;\n   drawingStore.mutate'));
+ assert.ok(source.includes('onTranslateDrawing={translateDrawing}'));
+ assert.ok(source.includes('onClearDrawing={()=>setSelectedDrawingId(null)}'));
+ assert.ok(source.includes('kind:"translate",original,timeDelta,priceDelta'));
+ assert.ok(source.includes('kind:"undo"'));
+ assert.ok(source.includes('kind:"redo"'));
+ assert.ok(!source.includes('commitDrawingHistory('));
+});
