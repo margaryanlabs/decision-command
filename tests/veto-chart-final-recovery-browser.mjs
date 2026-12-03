@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 /** Real Chromium interactions on the exact locally built review bundle.
  * Existing workstation harness provides controlled closed OHLCV and a
  * separate real-market transport; no account, trade, or production writes. */
-export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
+export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly=false}){
  const profiles=[["cover",320,700],["mobile360",360,800],["mobile375",375,812],["mobile390",390,844],["mobile393",393,852],["mobile414",414,896],["mobile430",430,932],["tablet600",600,960],["tablet700",700,1000],["foldOpen",820,700],["foldLandscape",844,390],["desktop1024",1024,768],["desktop1280",1280,800],["desktop1440",1440,900],["desktop1920",1920,1080],["desktop2560",2560,1440]];
  const query="?professional=1&lang=en";
  const rootSelector='[data-vcd-review="true"]';
@@ -176,6 +176,8 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
   }catch(error){await record("responsive startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
   finally{await opened?.context.close();}
  }
+ // Offline fixture mode never claims real-source acceptance.
+ if(fixtureOnly){console.log("FINAL_QA_REAL_SOURCE_NOT_RUN offline_fixture_only");return;}
  // Separate read-only real-source smoke; network failure is explicit.
  let real;
  try{

@@ -40,10 +40,12 @@ run_copilot(){
       printf 'CoPilot checkout has tracked changes:\n%s\n' "$tracked_changes" >&2
       exit 1
     fi
-    step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser
+    step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser || exit "$?"
+    # Reuse exact review bundle and installed Chromium. Only synthetic fixture receipts/captures.
+    step qre_chart_browser node scripts/veto-qre-chart-fixture-qa.mjs "$qa_home/qre-chart-evidence"
   )
 }
-# Receipt-only publication; never publish application bundles or private research artifacts.
+# Receipt-only publication (including allowlisted synthetic chart screenshots); never publish application bundles or private research artifacts.
 rm -rf .veto-ai-qa-public
 printf 'UNIFIED_GATE_START sha=%s mode=%s\n' "$actual" "$mode"
 if [[ "$mode" == node ]]; then
@@ -84,5 +86,9 @@ else
   step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v
 fi
 mkdir -p .veto-ai-qa-public
+if [[ "$mode" == node && -f "$qa_home/qre-chart-evidence/receipt.json" ]]; then
+  mkdir -p .veto-ai-qa-public/qre-chart-fixture
+  cp "$qa_home/qre-chart-evidence/"*.png "$qa_home/qre-chart-evidence/receipt.json" .veto-ai-qa-public/qre-chart-fixture/
+fi
 printf '%s\n' "Offline unified $mode gate completed for $actual. Not a product preview. Live auth, RLS, real source rights and physical device acceptance remain separate." > .veto-ai-qa-public/index.html
 printf 'UNIFIED_OFFLINE_GATE_PASS sha=%s mode=%s commercial_release=HOLD\n' "$actual" "$mode"
