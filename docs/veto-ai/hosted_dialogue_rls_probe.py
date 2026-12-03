@@ -63,6 +63,20 @@ def main():
         receipt["column_grants"] = inspect_grants(conn)
     receipt["sha"] = os.environ["RENDER_GIT_COMMIT"]
     print("GENESIS_DIALOGUE_RLS_METADATA " + json.dumps(receipt), flush=True)
+    if receipt["column_grants"]["result"] != "PASS" or not receipt["rls_forced"]:
+        print("GENESIS_DIALOGUE_RLS_BEHAVIOR " + json.dumps({"result":"HOLD","reason":"METADATA_BOUNDARY"}), flush=True)
+        return
+    from hosted_dialogue_behavior_probe import probe
+    conn = psycopg.connect(runtime_dsn(GENESIS, API))
+    try:
+        behavior = probe(conn, GENESIS, API[0])
+    except Exception as exc:
+        code = str(exc) if isinstance(exc, RuntimeError) and re.fullmatch("[A-Z_]+", str(exc)) else "BEHAVIOR_UNAVAILABLE"
+        behavior = {"result":"HOLD","reason":code}
+    finally:
+        conn.close()
+    behavior["sha"] = os.environ["RENDER_GIT_COMMIT"]
+    print("GENESIS_DIALOGUE_RLS_BEHAVIOR " + json.dumps(behavior), flush=True)
 
 
 if __name__ == "__main__":
