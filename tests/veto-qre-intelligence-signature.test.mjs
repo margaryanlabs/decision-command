@@ -32,3 +32,33 @@ test("signature stays presentation-only, reports actual coverage and respects re
  assert.ok(css.includes('160ms'));
  assert.ok(css.includes('focus-visible'));
 });
+
+test("CoPilot keeps native Ask accessible before advanced tools without remounting collapsed sessions",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx"),css=read("src/components/charts/veto-intelligence-signature.css");
+ const ask=panel.slice(panel.indexOf('        {space === "charts" && tab === "ask" && ('),panel.indexOf('<footer className="v10-panel-footer">'));
+ assert.ok(ask.indexOf('className="v10-composer"')<ask.indexOf('className="v10-transcript vsi-native-transcript"'));
+ assert.ok(ask.indexOf('className="v10-transcript vsi-native-transcript"')<ask.indexOf('className="vsi-tools"'));
+ for(const [group,components] of Object.entries({ai:["VetoCopilotModes"],evidence:["VetoCopilotEyeContext"],research:["VetoCopilotResearchSession","VetoCopilotScenarioComparison","VetoCopilotBlindSpots"],observer:["VetoCopilotObserver","VetoCopilotWatchIntent"]})){
+  const start=ask.indexOf('data-vsi-tool-group="'+group+'"'),end=ask.indexOf("</details>",start);
+  assert.ok(start>=0&&end>start);
+  const section=ask.slice(start,end);
+  assert.ok(section.includes("<summary>"));
+  for(const component of components){assert.ok(section.includes("<"+component+" "));assert.equal(ask.split("<"+component+" ").length,2);}
+ }
+ assert.ok(ask.includes("<VetoCopilotResearchSession key={copilotOwnerKey}"));
+ assert.ok(ask.includes("<VetoCopilotObserver key={copilotOwnerKey}"));
+ assert.ok(ask.includes("<VetoCopilotWatchIntent key={copilotOwnerKey}"));
+ assert.ok(ask.includes('key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce}'));
+ assert.ok(ask.includes('!context.replaying&&copilotProjection.status==="READY_LOCAL"'));
+ assert.ok(ask.includes('submitAndReveal(input,"scroll")'));
+ assert.ok(ask.includes('submitAndReveal(q,"focus")'));
+ assert.ok(ask.includes('Rule-based mode · LLM not connected'));
+ assert.ok(panel.includes('if(!reveal)return;'));
+ assert.ok(panel.includes('revealAskAnswer.current=null;'));
+ assert.ok(panel.includes('if(reveal==="focus")answer?.focus({preventScroll:true})'));
+ assert.ok(panel.includes('answer?.scrollIntoView({block:"nearest",behavior:"auto"})'));
+ assert.ok(css.includes('.v10-panel[data-v46-tab="ask"] .v10-composer{position:relative;bottom:auto'));
+ assert.ok(css.includes('details.vsi-tool-group[open]>summary::after'));
+ assert.ok(css.includes('prefers-reduced-motion:reduce'));
+});
