@@ -294,6 +294,14 @@ export function VetoChartsContextPanel({
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
   const volatility = ready ? context.result.volatility : null;
+  const volumeActivity = ready ? context.result.volumeActivity : null;
+  const volumeActivityLabel = volumeActivity ? ({
+    ELEVATED: ru ? "Повышенный объём" : "Elevated volume",
+    LOW: ru ? "Низкий объём" : "Low volume",
+    TYPICAL: ru ? "Обычный объём" : "Typical volume",
+    NO_ACTIVITY: ru ? "Нулевой объём" : "Zero volume",
+    FROM_ZERO: ru ? "Появление объёма" : "Activity from zero",
+  }[volumeActivity.activity]) : null;
   const volatilityLabel = volatility ? ({
     EXPANDING: ru ? "Расширение" : "Expansion",
     COMPRESSING: ru ? "Сжатие" : "Compression",
@@ -1188,6 +1196,15 @@ export function VetoChartsContextPanel({
                 <div><dt>{ru ? "Пред. 20 свечей" : "Previous 20 bars"}</dt><dd>{fmt(volatility.previousRealized20Pct)}%</dd></div>
               </dl>
               <p className="v10-note">{ru ? "Два непересекающихся окна закрытых доходностей. RV не годовая; расширение ≥1,5×, сжатие ≤2/3×. Описание, не прогноз." : "Two disjoint closed-return windows. RV is not annualized; expansion ≥1.5×, compression ≤2/3×. Descriptive, not predictive."}</p>
+            </details>}
+            {volumeActivity && <details data-vcd-volume-evidence="true">
+              <summary>{ru ? "Объём" : "Volume"} · {volumeActivityLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>RVOL 20</dt><dd>{volumeActivity.relativeVolume === null ? "—" : fmt(volumeActivity.relativeVolume)+"×"}</dd></div>
+                <div><dt>{ru ? "Объём свечи" : "Bar volume"}</dt><dd>{fmt(volumeActivity.lastBaseVolume)}</dd></div>
+                <div><dt>{ru ? "Среднее 20" : "Prior 20 mean"}</dt><dd>{fmt(volumeActivity.priorMeanBaseVolume)}</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Базовый объём закрытой свечи относительно предыдущих 20. Повышенный ≥2×, низкий ≤0,5×. Не глубина стакана и не торговый сигнал." : "Closed bar base volume versus prior 20 bars. Elevated ≥2×, low ≤0.5×. Not order-book depth or a trading signal."}</p>
             </details>}
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
