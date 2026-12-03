@@ -18,7 +18,7 @@ const companyKinds=new Set(["equity","depositary_receipt"]);
 const group=(kind)=>companyKinds.has(kind)?"equities":kind==="etf"||kind==="exchange_traded_product"?"funds":kind==="fx_pair"?"fx":kind==="cash_index"?"indices":"references";
 const groups=["all","equities","funds","fx","indices","references"];
 function PortfolioEditor({symbol,onOpen}){
- return <div className="mobile-original-scenario"><ScenarioEditor key={symbol??""} symbol={isPortfolioScenarioSymbol(symbol)?symbol:undefined} onOpenAsset={value=>onOpen("invest",value)}/></div>
+ return <div className="mobile-original-scenario"><ScenarioEditor key={symbol??""} symbol={isPortfolioScenarioSymbol(symbol)?symbol:undefined} onOpenAsset={value=>{const entry=catalog.find(x=>x.instrument.symbol===value);const destination=entry&&instrumentRoom(entry.instrument.kind);if(destination)onOpen(destination,value)}}/></div>
 }
 export function ResearchWorkspace({room,ru,onBack,onOpen,onAsset,onCharts,onAi,onResearch,active}){
  const t=(en,r)=>ru?r:en;
