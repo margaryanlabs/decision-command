@@ -1,3 +1,4 @@
+import {parseServerContextReviewRequest,buildServerContextReview,parseServerContextReview} from "../src/domain/veto-ai-chart-integration.ts";
 import {v3RightsAdmission} from "../src/domain/veto-ai-v3-data-rights.ts";
 import {resolveCurrentScope,resolveCurrentBatch} from "../src/domain/veto-financial-dispatch.ts";
 import {buildFinancialAnswer} from "../src/domain/veto-financial-answer.ts";
@@ -41,6 +42,7 @@ function gateway(transport,extra={},readResearch=()=>assert.fail("unexpected res
     "@/lib/veto-charts-auth.server":auth,
     "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope},
     "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
+    "@/domain/veto-ai-chart-integration":{parseServerContextReviewRequest,buildServerContextReview},
     "@/domain/veto-financial-dispatch":{resolveCurrentScope,resolveCurrentBatch},
     "@/domain/veto-financial-answer":{buildFinancialAnswer},
     "@/domain/veto-financial-composition":{composeFinancialResearch},
@@ -495,4 +497,34 @@ test("batch gate validates every scope and right before source access; no public
  const requested=[{task:"FX_RESEARCH",symbol:"EURUSD",instrumentId:"fx:otc:EUR-USD"},{task:"TREASURY_CURVE",symbol:null,instrumentId:null}];
  assert.deepEqual(decodeFinancialComposition(result,requested,Date.now()),result,"actual gateway response must satisfy Mobile decoder");
  assert.equal(decodeFinancialComposition({...result,synchronized:true},requested,Date.now()),null);
+});
+
+test("server context review fails closed and uses actor-scoped existing chart worker",async()=>{
+ const now=Date.now(),anchor=Math.floor(now/3600000)*3600000;
+ const scope={version:"chart-intelligence-v1",request_id:"12345678-1234-4123-8123-123456789abc",venue:"hyperliquid",market_type:"perp",instrument:"BTC",base:"BTC",quote:"USD",timeframe:"1h",anchor_close_ms:anchor,replay:false,intent:"REFERENCE"};
+ const payload={...scope,consent_to_reference:true},body={action:"chart_context_review",payload};
+ let calls=0;
+ const transport=(url,init)=>{
+  calls++;assert.equal(url.href,host+"/v1/chart-intelligence");assert.equal(init.headers["X-Veto-Actor"],owner);
+  assert.deepEqual(JSON.parse(init.body),scope);
+  const {request_id,version,replay,...requested_scope}=scope;
+  return Response.json({version,request_id,status:"REFERENCE_ONLY",as_of_ms:Date.now(),decision:"WAIT",grants_execution_authority:false,can_create_watch:false,can_overlay:false,requested_scope,
+   evidence:{scope:{instrument:"BTCUSDT",venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"},id:"a".repeat(64),artifact_id:"b".repeat(64),observed_ms:anchor,available_ms:anchor},
+   reference:{alignment:"ALIGNED",return_1h_pct:1,return_24h_pct:2},unrequested_private:"discard"});
+ };
+ const off=gateway(transport);
+ assert.equal((await off.POST({request:request("operator",body)})).status,404);
+ const on=gateway(transport,{VETO_AI_CHART_CONTEXT_REVIEW_ENABLED:"true",VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+ assert.equal((await on.POST({request:request(null,body)})).status,401);
+ assert.equal((await on.POST({request:request("visitor",body)})).status,403);
+ for(const change of [{consent_to_reference:false},{replay:true},{instrument:"ETH"},{anchor_close_ms:now+100000},{portfolio:[]},{actor:"forged"}]){
+  assert.equal((await on.POST({request:request("operator",{...body,payload:{...payload,...change}})})).status,400);
+ }
+ assert.equal(calls,0);
+ const result=await on.POST({request:request("operator",body)});
+ assert.equal(result.status,200);
+ const out=await result.json();
+ assert.equal(calls,1);assert.equal(out.server_review.status,"PARTIAL");assert.equal(out.server_review.officialEyeCount,null);
+ assert.equal(out.unrequested_private,undefined);assert.ok(parseServerContextReview(out.server_review));
+ assert.equal(out.server_review.authorizesTrade,false);
 });
