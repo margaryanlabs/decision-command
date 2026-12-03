@@ -4,7 +4,7 @@ import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 import type {ChartContext} from "@/domain/chart-intelligence";
 // The isolated static Charts review has no TanStack Start server runtime.
 const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
-import {projectEyeContext,prepareIntelligenceFusion,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
+import {projectEyeContext,prepareIntelligenceFusion,blindSpotLabel,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
 export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFusion}:{projection:CopilotProjection;context:ChartContext;ru:boolean;onReference:(raw:unknown)=>void;onAskFusion:()=>void}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
  const epoch=useRef(0),lock=useRef(false),timer=useRef<number|undefined>(undefined);
@@ -47,6 +47,11 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
     {fusion.marketActivity.volume&&<div><dt>RVOL 20</dt><dd>{fusion.marketActivity.volume.relativeVolume===null?"—":fusion.marketActivity.volume.relativeVolume.toPrecision(4)+"×"}</dd><small>{tr("Closed candle volume","Объём закрытой свечи")}</small></div>}
    </dl>}
    {fusion.marketActivity&&<small>{tr("Same chart candle source; not independent confirmation or order-book liquidity.","Тот же источник свечей; не независимое подтверждение и не ликвидность стакана.")}</small>}
+   {fusion.blindSpots.length>0&&<details data-fusion-blind-spots>
+    <summary>{tr("Blind spots & contradictions","Слепые зоны и противоречия")} · {fusion.blindSpots.length}</summary>
+    <ul>{fusion.blindSpots.map(issue=><li key={issue}>{blindSpotLabel(issue,ru)}</li>)}</ul>
+    <small>{tr("Diagnostic context, not a reversal forecast or trade authorization.","Диагностический контекст, не прогноз разворота и не допуск к сделке.")}</small>
+   </details>}
    <small>{tr("AC and AA share candle evidence, not independent votes. MA is not a causal explanation or trade signal.","AC и AA используют общие свечи, а не независимые подтверждения. MA не является причинным объяснением или торговым сигналом.")}</small>
   </div>:<p role="status">{tr("Combined evidence unavailable for this snapshot.","Объединённые доказательства для этого среза недоступны.")}</p>}
   <button className="vsi-primary" type="button" disabled={fusion.status!=="LOCAL_REFERENCE"} onClick={onAskFusion}>{tr("Ask VETO about combined evidence","Спросить VETO об объединённых доказательствах")}</button>
