@@ -26,8 +26,9 @@ export function EyeRelationshipMobile({base,ru}){
   <small>{base} × {peer} · Hyperliquid Perpetual · 1h</small>
   <label>{t("Compare with","Сравнить с")} <select value={peer} onChange={e=>{clear();setPeer(e.target.value)}}>{assets.filter(s=>s!==base).map(s=><option key={s}>{s}</option>)}</select></label>
   <p>{t("Correlation of aligned closed hourly log returns, not price levels or causality.","Корреляция совпадающих закрытых часовых лог-доходностей, не уровней цен и не причинности.")}</p>
-  <button type="button" className="eye-watch" disabled={state==="loading"} onClick={load}>{state==="loading"?t("Checking paired candles…","Проверяем парные свечи…"):t("Measure relationship","Измерить связь")}</button>
-  {state!=="idle"&&<button type="button" className="eye-watch" onClick={clear}>{t("Clear","Очистить")}</button>}
+  <div className="research-card-actions"><button type="button" className="eye-watch" data-research-primary disabled={state==="loading"} onClick={load}>{state==="loading"?t("Checking paired candles…","Проверяем парные свечи…"):t("Measure relationship","Измерить связь")}</button>
+  {state!=="idle"&&<button type="button" className="eye-watch" onClick={clear}>{t("Clear","Очистить")}</button>}</div>
+  {state==="loading"&&<small role="status">{t("Checking source…","Проверяем источник…")}</small>}
   {state==="unavailable"&&<p role="status">{t("Source or validation unavailable. No values substituted.","Источник или проверка недоступны. Значения не подставляются.")}</p>}
   {report&&report.base===base&&report.peer===peer&&<>
    <small>{report.status==="PARTIAL"?t("Partial sample","Частичная выборка"):t("Recorded sample","Записанная выборка")} · {new Date(report.lastAlignedCloseAt).toISOString()}</small>

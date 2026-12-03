@@ -23,8 +23,9 @@ export function EyeHistoricalMobile({symbol,ru}){
   <h3>{t("Historical market parallels","Исторические рыночные аналоги")}</h3>
   <small>{symbol} · Hyperliquid Perpetual · 1h</small>
   <p>{t("Compare past completed-candle patterns with recorded outcomes. Not historical macro events or forecasts.","Сравнение прошлых режимов закрытых свечей и наблюдаемых исходов. Не исторические макрособытия и не прогноз.")}</p>
-  <button className="eye-watch" type="button" disabled={state==="loading"} onClick={load}>{state==="loading"?t("Checking history…","Проверяем историю…"):t("Find historical parallels","Найти исторические аналоги")}</button>
-  {state!=="idle"&&<button className="eye-watch" type="button" onClick={clear}>{t("Clear","Очистить")}</button>}
+  <div className="research-card-actions"><button className="eye-watch" data-research-primary type="button" disabled={state==="loading"} onClick={load}>{state==="loading"?t("Checking history…","Проверяем историю…"):t("Find historical parallels","Найти исторические аналоги")}</button>
+  {state!=="idle"&&<button className="eye-watch" type="button" onClick={clear}>{t("Clear","Очистить")}</button>}</div>
+  {state==="loading"&&<small role="status">{t("Checking source…","Проверяем источник…")}</small>}
   {["unavailable","insufficient"].includes(state)&&<p role="status">{state==="insufficient"?t("Insufficient separated samples.","Недостаточно разнесённых исторических эпизодов."):t("Source or validation unavailable.","Источник или проверка недоступны.")}</p>}
   {result&&<><small>{t("Recorded at","Время исследования")}: {new Date(result.observedAt).toISOString()} · {result.sourceBars} {t("bars","свечей")}</small>
    <div className="vai-research-grid"><div><small>{t("Median after 4h","Медиана через 4ч")}</small><strong>{fmt(result.outcomes.median4hPct)}</strong></div><div><small>{t("Median after 24h","Медиана через 24ч")}</small><strong>{fmt(result.outcomes.median24hPct)}</strong></div><div><small>{t("Selected episodes","Отобранные эпизоды")}</small><strong>{result.matches.length}</strong></div></div>

@@ -721,3 +721,68 @@
 .app .mobile-fusion-metrics dt{font-size:11px;color:var(--muted)}
 .app .mobile-fusion-metrics dd{margin:4px 0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
 .app .mobile-fusion button{min-height:44px;border-radius:12px}
+
+/* R19 — native research surfaces. Scope to mobile research cards; no engine palette override. */
+.app .eye-workspace .vai-research-card {
+ display:grid;gap:var(--space-3);min-width:0;max-width:100%;padding:var(--space-3);
+ border:1px solid var(--line);border-radius:var(--radius-surface);
+ background:var(--surface);color:var(--fg);
+}
+.app .eye-workspace .vai-research-card h3 {margin:0;font-size:15px;line-height:1.4;font-weight:650}
+.app .eye-workspace .vai-research-card p {margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.app .eye-workspace .vai-research-grid {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:var(--space-2);
+}
+.app .eye-workspace .vai-research-grid>div {
+ display:grid;gap:var(--space-1);min-width:0;padding:10px;border:1px solid var(--line);
+ border-radius:var(--radius-control);background:var(--inset);overflow-wrap:anywhere;
+}
+.app .eye-workspace .vai-research-grid strong {font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) {
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) small {
+ display:block;color:var(--muted);font-size:var(--font-caption);line-height:1.5;overflow-wrap:anywhere;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) details {
+ min-width:0;max-width:100%;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) summary {
+ min-height:var(--touch-target);padding:8px 0;cursor:pointer;line-height:1.5;color:var(--fg);font-size:13px;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) code {
+ display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;color:var(--muted);font-size:11px;
+}
+.app :is([data-eye-relationship],[data-time-machine]) label {
+ display:grid;gap:var(--space-1);min-width:0;color:var(--muted);font-size:var(--font-caption);
+}
+.app :is([data-eye-relationship],[data-time-machine]) select {
+ width:100%;min-width:0;max-width:100%;min-height:var(--touch-target);
+ padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);
+ background:var(--inset);color:var(--fg);font-size:var(--font-input);
+}
+.app .research-card-actions {
+ display:flex;flex-wrap:wrap;gap:var(--space-2);min-width:0;
+}
+.app .research-card-actions .eye-watch {
+ flex:1 1 120px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+ line-height:1.35;font-size:13px;
+}
+.app .research-card-actions .eye-watch[data-research-primary] {
+ background:var(--brand);color:var(--on-brand);border-color:var(--brand-border);font-weight:650;
+}
+.app .research-card-actions .eye-watch:disabled {
+ background:var(--inset);color:var(--muted);border-color:var(--line);opacity:1;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) :is(button,select,summary):focus-visible {
+ outline:2px solid var(--focus);outline-offset:2px;
+}
+.app [data-time-machine] .research-archive-answer {
+ min-width:0;max-width:100%;padding:var(--space-3);border:1px solid var(--line);
+ border-radius:var(--radius-control);background:var(--inset);
+}
+.app .research-disclosure>small {display:block;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.app .research-disclosure>.eye-watch {margin-top:var(--space-2);max-width:100%;white-space:normal}
+@media(prefers-reduced-motion:reduce) {
+ .app .research-card-actions button {transition:none!important;transform:none!important}
+}

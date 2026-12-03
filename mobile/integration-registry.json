@@ -582,6 +582,13 @@
       "physical Fold/Android/iOS and owner acceptance"
     ],
     "releaseGate": "qa:eye:release; strict API gate when process VITE_MOBILE_EYE_ENABLED=true",
-    "deployment": "NOT_DEPLOYED"
+    "deployment": "NOT_DEPLOYED",
+    "visualSourceAudit": {
+      "state": "SOURCE_CHANGES_ONLY",
+      "scope": "R19 research cards, controls, evidence wrapping, focus and reduced motion",
+      "staticAssertions": 5,
+      "browser": "NOT_TESTED",
+      "physical": "NOT_TESTED"
+    }
   }
 }
