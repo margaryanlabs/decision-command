@@ -17,6 +17,23 @@ export function zoomPriceViewport(origin:PriceViewport,factor:number,anchorFract
  const next={low:anchor-span*(1-fraction),high:anchor+span*fraction};
  return validPriceViewport(next)?next:origin;
 }
+type PlotCandle={low:number;high:number;open:number;close:number;volume:number};
+/** Validate once per immutable visible closed slice, not per quote or resize. */
+export function validPlotCandle(row:PlotCandle):boolean{
+ return Number.isFinite(row.low)&&Number.isFinite(row.high)&&Number.isFinite(row.open)&&Number.isFinite(row.close)&&Number.isFinite(row.volume)&&row.low>0&&row.high>=row.low&&row.open>=row.low&&row.open<=row.high&&row.close>=row.low&&row.close<=row.high&&row.volume>=0;
+}
+export function closedPlotExtents(rows:readonly PlotCandle[]):{lo:number;hi:number;maxVolume:number}|null{
+ if(rows.length<2)return null;
+ let lo=Infinity,hi=-Infinity,maxVolume=0;
+ for(const row of rows){
+  if(!validPlotCandle(row))return null;
+  if(row.low<lo)lo=row.low;
+  if(row.high>hi)hi=row.high;
+  if(row.volume>maxVolume)maxVolume=row.volume;
+ }
+ return {lo,hi,maxVolume};
+}
+
 /** Fit positive observed prices without overflowing intermediate sums. */
 export function automaticPriceViewport(lo:number,hi:number,zoom:number):PriceViewport|null{
  if(![lo,hi,zoom].every(Number.isFinite)||lo<=0||hi<lo||zoom<=0)return null;
