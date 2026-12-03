@@ -12,7 +12,7 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | partial; global hold + dispatch SQL, text/SSE adapters, generation lookup and failover policy, no live wiring |
 | UHI-006 | history, streaming, stop/retry, evidence, voice/documents | partial; internal SSE, native persistence and opt-in authenticated consumer gateway |
 | UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | partial; gated read-only web wallet, Charts membership projection, indicative plans/packs and disabled model/depth preview; no AI checkout or hybrid execution |
-| UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | pending; pure contribution calculation only |
+| UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | partial; founder-only budget snapshot proposal/API and forecast panel; no live revenue/retention metrics |
 | UHI-009 | live 30-step commercial acceptance and rollback | pending |
 
 Payment reuse: consumer src/lib/veto-charts-billing.server.ts, vc_billing_orders and vc_billing_memberships; authenticated provider recheck and atomic RPC. Institutional $99 plan is not the consumer product. Consumer Research checkout is currently unavailable; manual renewals; never activate from payment redirect. Audit current production schema and entitlement bridge before grants. No change to merchant flags, prices, or daily quota in this tranche. Existing 30/day native quota must be replaced for paid customers only after wallet/admission enforcement is active, not removed prematurely.
@@ -45,3 +45,5 @@ See UHI_PHASE_6D_20261203.md for read-only wallet and QA blockers.
 See UHI_PHASE_7A_20261203.md for commercial preview and remaining acceptance.
 
 See UHI_PHASE_7B_20261203.md for confirmed Charts membership and indicative packs.
+
+See UHI_PHASE_8A_20261203.md for founder reporting, assumptions and QA gates.
