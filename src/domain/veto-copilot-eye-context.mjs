@@ -23,3 +23,37 @@ export function projectEyeContext(raw,projection,now){
  ];
  return Object.freeze({status:"INDEPENDENT_REFERENCE",readAt:cutoff,chartCutoff:anchor,sections:Object.freeze(sections),historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
 }
+
+
+// QRE: read-only co-location of AC, AA and MA. Shared candles are one source,
+// not independent confirmations. MA remains a separate current reference.
+export function projectIntelligenceFusion(context,projection,eye,now){
+ const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
+ if(projection?.status!=="READY_LOCAL"||!context||!Number.isSafeInteger(now))return unavailable("CONTEXT");
+ const scope=projection.scope,cutoff=scope.anchor_close_ms;
+ const symbol=scope.venue==="hyperliquid"?scope.instrument:
+   scope.venue==="binance"?"BINANCE:"+(scope.market_type==="spot"?"SPOT":"USDM")+":"+scope.instrument:null;
+ if(!symbol||context.symbol!==symbol||context.interval!==scope.timeframe||context.replaying!==scope.replay||
+   context.asOf!==cutoff||cutoff>now||context.result?.status!=="READY"||
+   context.result.lastCloseTime!==cutoff-1||context.result.rows?.at(-1)?.closeTime!==cutoff-1||
+   !Array.isArray(context.objects)||!Array.isArray(context.result.rows))return unavailable("SLICE");
+ const times=new Set(context.result.rows.map(row=>row.closeTime));
+ const ids=new Map();
+ for(const o of context.objects){if(o&&typeof o.id==="string")ids.set(o.id,(ids.get(o.id)??0)+1);}
+ const kinds=["support_zone","resistance_zone","trendline","swing","structure_event","fibonacci"];
+ const objects=context.objects.filter(o=>o&&ids.get(o.id)===1&&kinds.includes(o.kind)&&
+   o.symbol===symbol&&o.interval===scope.timeframe&&o.source===projection.source&&o.asOf===cutoff&&
+   ["ACTIVE","CONFIRMED","BROKEN","CANDIDATE"].includes(o.state)&&
+   Number.isFinite(o.price)&&o.price>0&&times.has(o.confirmedAt)&&o.confirmedAt<cutoff&&
+   Array.isArray(o.candleRefs)&&o.candleRefs.length>0&&o.candleRefs.every(t=>times.has(t)&&t<cutoff)&&
+   Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0));
+ const direction=["UP","DOWN","RANGE"].includes(context.result.direction)?context.result.direction:null;
+ const structure=context.structure?.status==="READY"?context.structure:null;
+ const ma=scope.replay?null:projectEyeContext(eye,projection,now);
+ return Object.freeze({status:"LOCAL_REFERENCE",cutoff,
+   ac:Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
+     objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:objects.filter(o=>o.kind===kind).length})))}),
+   aa:Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null}),
+   ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+   sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
+}
