@@ -132,7 +132,8 @@ test("horizontal chart swipes preserve automatic price scaling", async()=>{
  assert.deepEqual(panPriceViewport(origin,30,300),{low:110,high:210});
  const renderer=read("src/components/charts/veto-charts-canvas.tsx");
  assert.ok(renderer.includes("shouldPanPrice(dx,dy,manualPriceRef.current!==null)"));
- assert.ok(renderer.includes("next!==drag.priceRange||manualPriceRef.current!==null"));
+ assert.ok(renderer.includes("priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null)"));
+ assert.ok(renderer.includes("priceAxisDragViewport(drag.priceRange,dy,manualPriceRef.current!==null)"));
  assert.ok(!renderer.includes("if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange"));
 });
 

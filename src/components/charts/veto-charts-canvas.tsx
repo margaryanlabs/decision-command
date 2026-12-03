@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -1349,8 +1349,10 @@ export function VetoChartsCanvas({
     if (drag.moved && !drag.multiTouch && drag.axis && points.length === 1) {
       if (drag.axis === "price") {
         const scale = Math.max(.2, Math.min(4, drag.priceZoom * Math.exp(dy / 160)));
-        if(recoveryLayout)updatePriceRange(zoomPriceViewport(drag.priceRange,Math.exp(Math.max(-3,Math.min(3,dy/160)))));
-        else setPriceZoom(scale);
+        if(recoveryLayout){
+          const next=priceAxisDragViewport(drag.priceRange,dy,manualPriceRef.current!==null);
+          if(next)updatePriceRange(next);
+        }else setPriceZoom(scale);
       } else {
         gestureFrames.schedule(zoomChartViewportAt(result.rows, drag.view, Math.exp(dx / 180), .5));
       }
@@ -1379,7 +1381,8 @@ export function VetoChartsCanvas({
           const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
           const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
           // Invalid/no-op samples never switch off AutoScale.
-          if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next);
+          const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+          if(target)updatePriceRange(target);
         }
       }
     } else if (
@@ -1394,7 +1397,8 @@ export function VetoChartsCanvas({
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
       if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null)){
         const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
-        if(next!==drag.priceRange||manualPriceRef.current!==null)updatePriceRange(next);
+        const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+        if(target)updatePriceRange(target);
       }
       if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
@@ -2106,7 +2110,11 @@ export function VetoChartsCanvas({
               return;
             }
             if(recoveryLayout&&drawingTool==="cursor"&&(event.key==="ArrowUp"||event.key==="ArrowDown")){
-              event.preventDefault();updatePriceRange(panPriceViewport(manualPriceRef.current??{low:g.low,high:g.high},event.key==="ArrowUp"?-20:20,g.bottom-g.top));return;
+              event.preventDefault();
+              const origin=manualPriceRef.current??{low:g.low,high:g.high};
+              const next=priceGestureTarget(origin,panPriceViewport(origin,event.key==="ArrowUp"?-20:20,g.bottom-g.top),manualPriceRef.current!==null);
+              if(next)updatePriceRange(next);
+              return;
             }
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Home", "Escape"].includes(event.key))
               event.preventDefault();
