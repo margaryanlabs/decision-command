@@ -72,6 +72,8 @@ if [[ "$mode" == node ]]; then
     tests/veto-charts-v83-manual-drawing-touch.test.mjs \
     tests/veto-charts-v84-precision-gestures.test.mjs \
     tests/veto-copilot-eye-context.test.mjs \
+    tests/veto-copilot-research-session.test.mjs \
+    tests/veto-copilot-decision-report.test.mjs \
     tests/veto-copilot-modes-contract.test.mjs \
     tests/veto-eye-event-reaction.test.mjs \
     tests/veto-pcc-ai-handoff.test.mjs \
