@@ -152,3 +152,18 @@
 .veto-invest-history__table thead th{color:var(--muted-foreground);font-weight:500}
 .veto-invest-history__table a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.veto-invest-history__barrow{gap:5px;font-size:10px;grid-template-columns:74px minmax(0,1fr) 64px}}
+
+/* QRE: workspace-local control contrast and accessible focus. */
+.veto-invest-filings{--qre-control-line:#787780;--qre-control-focus:#f5f5f6}
+html[data-veto-appearance="light"] .veto-invest-filings{--qre-control-line:#827b83;--qre-control-focus:#681a2b}
+.veto-invest-filings :is(button,input,select,textarea):not(:disabled){border-color:var(--qre-control-line);transition:border-color 160ms ease,background-color 160ms ease}
+.veto-invest-filings :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--qre-control-focus);outline-offset:3px}
+@media(max-width:760px),(pointer:coarse){
+ .veto-invest-filings :is(button,input:not([type=checkbox]):not([type=radio]),select){min-height:44px}
+ .veto-invest-filings :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.veto-invest-filings :is(button,input,select,textarea):not(:disabled){transition:none!important}}
+.veto-invest-filings :is(nav a,.veto-invest-filings__matches>a)[aria-current="page"]{border-color:var(--qre-control-focus);box-shadow:inset 0 -2px var(--qre-control-focus)}
+.veto-invest-filings__statements dt{min-width:0;overflow-wrap:anywhere}
+@container(max-width:420px){.veto-invest-filings__statements dl div{flex-wrap:wrap}.veto-invest-filings__statements dd{flex-shrink:1;min-width:0;overflow-wrap:anywhere}}
+@media(max-width:760px),(pointer:coarse){.veto-invest-filings :is(nav a,.veto-invest-filings__matches>a){min-height:44px;display:flex;align-items:center}}
