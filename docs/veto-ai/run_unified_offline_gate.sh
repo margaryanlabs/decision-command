@@ -60,6 +60,8 @@ if [[ "$mode" == node ]]; then
   step qre_integrated_regressions node --experimental-strip-types --test \
     tests/auto-chart-analysis.test.mjs \
     tests/veto-ai-workspace.test.mjs \
+    tests/veto-synapse-gateway.test.mjs \
+    tests/veto-server-context-review.test.mjs \
     tests/veto-appearance.test.mjs \
     tests/veto-chart-comparison-polish.test.mjs \
     tests/veto-chart-decision-cockpit.test.mjs \
