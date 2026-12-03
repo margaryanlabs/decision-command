@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readHistoricalAnalog as read} from './eye-historical-mobile.mjs';
+const valid={symbol:'BTC',source:'Hyperliquid',instrumentType:'PERPETUAL',status:'OBSERVED'};
+const response=(value=valid,status=200)=>({status,text:async()=>JSON.stringify(value)});
+const decode=(v,s,t)=>v.symbol===s&&t===123?v:null;
+test('fixed public endpoint and no credential transmission',async()=>{let call;assert.deepEqual(await read(async(...args)=>{call=args;return response()},decode,'BTC',undefined,()=>123),valid);assert.equal(call[0],'https://vetointelligence.com/api/eye-historical-analogs?symbol=BTC');assert.equal(call[1].credentials,'omit');assert.equal(call[1].redirect,'error');assert.equal(call[1].method,'GET');assert.equal(call[1].cache,'no-store')});
+test('unknown symbol and pre-aborted signal cause no request',async()=>{let n=0;const f=async()=>{n++;return response()};const c=new AbortController();c.abort();assert.equal(await read(f,decode,'BTC?x=1'),null);assert.equal(await read(f,decode,'BTC',c.signal),null);assert.equal(n,0)});
+test('failure and malformed or oversized bodies rejected',async()=>{for(const r of [response(valid,429),{status:200,text:async()=>'{bad'},{status:200,text:async()=> 'x'.repeat(100001)}])assert.equal(await read(async()=>r,decode,'BTC',undefined,()=>123),null)});
+test('mismatched symbol and venue or validator refusal rejected',async()=>{for(const v of [{...valid,symbol:'ETH'},{...valid,source:'Binance'},{...valid,instrumentType:'SPOT'}])assert.equal(await read(async()=>response(v),decode,'BTC',undefined,()=>123),null);assert.equal(await read(async()=>response(),()=>null,'BTC'),null)});
+test('aborted late reply cannot be published',async()=>{const c=new AbortController();assert.equal(await read(async()=>({status:200,text:async()=>{c.abort();return JSON.stringify(valid)}}),decode,'BTC',c.signal,()=>123),null)});
