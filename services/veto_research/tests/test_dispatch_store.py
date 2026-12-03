@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import Mock
 from uuid import UUID
-from veto_research.dispatch_store import Binding, DispatchStore
+from veto_research.dispatch_store import Binding, DispatchStore, expire_ready_dispatches
 
 
 class StoreTests(unittest.TestCase):
@@ -70,5 +70,33 @@ class StoreTests(unittest.TestCase):
     def test_cancellation_after_claim_not_release(self):
         self.result('RECONCILIATION_REQUIRED')
         self.assertEqual(self.store.cancel_ready(),'RECONCILIATION_REQUIRED')
+
+    def test_expiry_sweep_returns_only_committed_count(self):
+        self.result(3)
+        self.assertEqual(expire_ready_dispatches(self.connect, 5), 3)
+        self.conn.execute.assert_called_once_with('select uhi_private.expire_ready_dispatches(%s)', (5,))
+        self.cm.__exit__.assert_called_once_with(None,None,None)
+
+    def test_expiry_sweep_invalid_limits(self):
+        for limit in (0, 101, True, None, 1.0):
+            with self.assertRaises(ValueError): expire_ready_dispatches(self.connect, limit)
+        self.connect.assert_not_called()
+
+    def test_expiry_sweep_rejects_invalid_db_result(self):
+        for row in (None, (True,), (-1,), (6,), ('3',), (1, 2)):
+            self.cursor.fetchone.return_value = row
+            with self.assertRaises(RuntimeError): expire_ready_dispatches(self.connect, 5)
+
+    def test_expiry_sweep_requires_transaction(self):
+        self.conn.autocommit = True
+        with self.assertRaises(RuntimeError): expire_ready_dispatches(self.connect)
+        self.conn.execute.assert_not_called()
+
+    def test_expiry_sweep_commit_failure_not_retried(self):
+        self.result(1)
+        self.cm.__exit__.side_effect = OSError('commit acknowledgement lost')
+        with self.assertRaises(OSError): expire_ready_dispatches(self.connect)
+        self.connect.assert_called_once()
+        self.conn.execute.assert_called_once()
 
 if __name__ == '__main__': unittest.main()
