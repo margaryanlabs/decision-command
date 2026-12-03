@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight} from './chart-recovery.ts';
+import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer} from './chart-recovery.ts';
 test('horizontal and near-horizontal swipes preserve AutoScale',()=>{assert.equal(shouldPanPrice(100,12,false),false);assert.equal(shouldPanPrice(20,20,false),false);assert.equal(shouldPanPrice(3,8,false),false)});
 test('deliberate vertical motion and manual panning remain available',()=>{assert.equal(shouldPanPrice(8,30,false),true);assert.equal(shouldPanPrice(100,12,true),true);assert.equal(shouldPanPrice(0,2,true),false);assert.equal(shouldPanPrice(NaN,30,false),false)});
 test('mismatched manual scale reports no visible candles without changing data',()=>{const rows=[{low:59500,high:60500},{low:60200,high:61200}];assert.equal(visibleClosedCandles(rows,38000,43000),0);assert.equal(visibleClosedCandles(rows,59000,62000),2);assert.equal(visibleClosedCandles(rows,60500,60800),2);assert.equal(visibleClosedCandles(rows,62000,59000),0)});
@@ -55,4 +55,17 @@ test('two-row grid uses stable shared height, measured chrome and gap',()=>{
  assert.equal(nativePlotHeight(500,4),null);
  assert.equal(nativePlotHeight(NaN,1),null);
  assert.equal(nativePlotHeight(500,2,-1),null);
+});
+
+test('close touch landing waits for a usable pinch axis without freezing',()=>{
+ for(const pair of [[0,0],[8,8],[11,11],[NaN,50],[50,Infinity]])assert.equal(pinchBaselineReady(...pair),false);
+ for(const pair of [[12,0],[0,12],[12,12],[-20,5]])assert.equal(pinchBaselineReady(...pair),true);
+});
+test('residual pinch finger cannot establish a replacement baseline',()=>{
+ assert.equal(admitChartPointer(0,false),true);
+ assert.equal(admitChartPointer(1,false),true);
+ assert.equal(admitChartPointer(1,true),false);
+ assert.equal(admitChartPointer(2,true),false);
+ assert.equal(admitChartPointer(0,true),true);
+ assert.equal(admitChartPointer(-1,false),false);
 });

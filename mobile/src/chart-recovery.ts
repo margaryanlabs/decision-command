@@ -33,3 +33,12 @@ export function nativePlotHeight(available:number,rows:number,chrome:number=0,ga
  if(![available,rows,chrome,gap].every(Number.isFinite)||available<=0||!Number.isInteger(rows)||rows<1||rows>2||chrome<0||gap<0)return null;
  return Math.max(180,Math.floor((available-gap*(rows-1))/rows-chrome));
 }
+
+// Match the original price-axis admission threshold (12 CSS px).
+// A close two-finger landing is provisional until an axis becomes usable.
+export function pinchBaselineReady(dx:number,dy:number):boolean {
+ return Number.isFinite(dx)&&Number.isFinite(dy)&&Math.max(Math.abs(dx),Math.abs(dy))>=12;
+}
+export function admitChartPointer(count:number,wasMultiTouch:boolean):boolean {
+ return Number.isInteger(count)&&count>=0&&count<2&&!(count===1&&wasMultiTouch);
+}
