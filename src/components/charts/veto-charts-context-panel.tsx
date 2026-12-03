@@ -1,3 +1,4 @@
+import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {createPortal} from "react-dom";
 import {
@@ -203,7 +204,10 @@ export function VetoChartsContextPanel({
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true; fusionOwner?: string }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; fusionOwner?: string }>>([]);
+  const nextTurnId=useRef(0);
+  const previousRevealTurns=useRef(turns);
+  const [revealId,setRevealId]=useState<number|null>(null);
   const archiveAuthUnsubscribe = useRef<(() => void) | null>(null);
   useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
@@ -282,6 +286,16 @@ export function VetoChartsContextPanel({
     answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
+  useLayoutEffect(()=>{
+    const id=nextEvidenceReveal(previousRevealTurns.current,turns,{contextKey:key,owner:copilotOwnerKey,visible:open&&space==="charts"&&tab==="ask",ready,replaying:context.replaying});
+    previousRevealTurns.current=turns;
+    setRevealId(id);
+  },[turns,key,copilotOwnerKey,open,space,tab,ready,context.replaying]);
+  useEffect(()=>{
+    if(revealId===null)return;
+    const timer=window.setTimeout(()=>setRevealId(null),200);
+    return()=>window.clearTimeout(timer);
+  },[revealId]);
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
     // A seeded historical question is valid for one exact candle prefix. Clear
@@ -487,11 +501,12 @@ export function VetoChartsContextPanel({
     historicalSeedApplied.current = false;
     setInput("");
     const baseline = askChartEvidence(q, context, ru);
+    const id=++nextTurnId.current;
     if(isFusionQuestion(q)){
       const ref=fusionReference.current;
       const eye=ref?.key===key&&ref.owner===copilotOwnerKey?ref.raw:null;
       const report=answerIntelligenceFusion(context,copilotProjection??{status:"UNVERIFIED_SLICE"},eye,Date.now(),ru);
-      setTurns(old=>[...old.slice(-7),{question:q,answer:{...baseline,...report,action:null,evidenceIds:[]},fusionOwner:copilotOwnerKey}]);
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:{...baseline,...report,action:null,evidenceIds:[]},fusionOwner:copilotOwnerKey}]);
       return;
     }
     // The server archive is queried as of *now*. During Replay its receipts
@@ -499,13 +514,13 @@ export function VetoChartsContextPanel({
     // Abstain before any network call, even if symbol/timeframe match.
     const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
     if (replayGuard) {
-      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
+      setTurns((old) => [...old.slice(-7), { id, phase:"LOCAL", question: q, answer: replayGuard }]);
       return;
     }
     // Live recorded-history questions may consult authenticated receipts;
     // ordinary evidence questions stay entirely within the active chart slice.
     if (!isRecordedChartHistoryQuestion(q)) {
-      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      setTurns((old) => [...old.slice(-7), { id, phase:"LOCAL", question: q, answer: baseline }]);
       return;
     }
     const pending: EvidenceReply = {
@@ -515,10 +530,11 @@ export function VetoChartsContextPanel({
       evidenceIds: [],
       action: null,
     };
-    setTurns((old) => [...old.slice(-7), { question: q, answer: pending, archive: true }]);
+    setTurns((old) => [...old.slice(-7), { id, phase:"PENDING", question: q, answer: pending, archive: true }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
     let timedOut = false;
+    let archiveReceived=false;
     // AbortSignal is not guaranteed to be honored by auth transports or a
     // stalled response.json(). Race each asynchronous step against the same
     // hard deadline so the composer never spins indefinitely.
@@ -612,6 +628,7 @@ export function VetoChartsContextPanel({
               .slice(0, 10);
             const observedOutcomes = historical.flatMap((r) =>
               Array.isArray(r.outcomes) ? r.outcomes : []);
+            archiveReceived=true;
             answer = {
               ...pending,
               conclusion: similarity
@@ -664,7 +681,7 @@ export function VetoChartsContextPanel({
             (controller.signal.aborted && !timedOut)
           ? old.filter((entry) => entry.answer !== pending)
           : old.map((entry) =>
-            entry.answer === pending ? { ...entry, answer } : entry));
+            entry.answer === pending ? { ...entry, answer, phase:archiveReceived&&!timedOut?"RECEIVED":"UNAVAILABLE" } : entry));
       }
     })();
   }
@@ -1652,10 +1669,12 @@ export function VetoChartsContextPanel({
                     : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
                 </p>
               )}
-              {visibleTurns.map((turn, i) => (
-                <article key={i} tabIndex={-1}>
+              {visibleTurns.map((turn) => (
+                <article key={turn.id} tabIndex={-1} data-vsi-turn-phase={turn.phase} data-vsi-reveal={revealId===turn.id?"true":undefined} aria-busy={turn.phase==="PENDING"}>
                   <div className="v10-question">{turn.question}</div>
+                  <div className="vsi-answer-state"><span aria-hidden="true"/>{turn.phase==="PENDING"?(ru?"Запрос архива":"Archive request"):turn.phase==="RECEIVED"?(ru?"Ответ архива получен":"Archive response received"):turn.phase==="UNAVAILABLE"?(ru?"Архив недоступен":"Archive unavailable"):(ru?"Локальный ответ":"Local answer")}</div>
                   <strong>{turn.answer.conclusion}</strong>
+                  {turn.phase!=="PENDING"&&<>
                   <h4>{ru ? "Доказательства" : "Evidence"}</h4>
                   {turn.answer.evidence.map((line, j) => (
                     <p key={j}>{line}</p>
@@ -1687,7 +1706,7 @@ export function VetoChartsContextPanel({
                         : "Previous slice; actions disabled."}
                     </small>
                   ) : (
-                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+i} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
+                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+turn.id} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
                       <button
                         type="button"
                         className="v10-action"
@@ -1698,6 +1717,7 @@ export function VetoChartsContextPanel({
                       </button>
                     ))
                   )}
+                  </>}
                   <small>
                     {turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval} ·{" "}
                     {date(turn.answer.snapshot.asOf, ru)} · {turn.answer.tool}
