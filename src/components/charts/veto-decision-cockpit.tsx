@@ -6,13 +6,13 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
 import "./veto-decision-cockpit.css";
 
-const intervalSet = ["5m", "15m", "1h", "4h", "1d"] as const;
+const intervalSet = COCKPIT_MTF_INTERVALS;
 const utc = (ms: number) => new Date(ms).toISOString().slice(5, 16).replace("T", " ") + " UTC";
 const directionLabel = { UP: ["Восходящий", "Uptrend"], DOWN: ["Нисходящий", "Downtrend"], RANGE: ["Диапазон", "Range"] };
 const eventLabel = {
@@ -82,8 +82,15 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const mtfScope=cockpitMtfScope(context.symbol,context.interval,sliceKey,spot,historyOwner);
   const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
   const currentFrames=tied?timeframes.frames.map(frame=>({...frame,view:frame.view&&cockpitTimeframeCurrent(frame.view.close,frame.interval,now)?frame.view:null})):[];
-  const aligned = currentFrames.flatMap(frame => frame.view?.direction ? [frame.view.direction] : []);
-  const mtfConflict = aligned.includes("UP") && aligned.includes("DOWN");
+  const mtfSummary = summarizeCockpitTimeframes(currentFrames);
+  const mtfLabels = {
+    CONFLICT: ["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."],
+    INCOMPLETE: ["Недостаточно данных для общего вывода.", "Incomplete evidence; no alignment claim."],
+    ALIGNED_UP: ["Все пять интервалов восходящие.", "All five intervals show upward direction."],
+    ALIGNED_DOWN: ["Все пять интервалов нисходящие.", "All five intervals show downward direction."],
+    RANGE: ["Все пять интервалов в диапазоне.", "All five intervals show range conditions."],
+    MIXED: ["Направление и диапазон смешаны.", "Directional and range conditions are mixed."],
+  } as const;
 
   async function loadTimeframes() {
     if (!available || context.replaying || loading) return;
@@ -111,9 +118,18 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
               ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
               : pick(["Нет свежих данных", "Fresh data unavailable"])}
-            {frame.view && <small>S {formatVetoPrice(frame.view.support)} · R {formatVetoPrice(frame.view.resistance)} · ATR {formatVetoPrice(frame.view.atr)}</small>}
+            {frame.view && <>
+              <small>S {formatVetoPrice(frame.view.support)} · R {formatVetoPrice(frame.view.resistance)} · ATR {formatVetoPrice(frame.view.atr)}</small>
+              <small>{pick(["Структура: ", "Structure: "])}{frame.view.swingState ?? "—"}</small>
+              {frame.view.latestEvent && <small>{frame.view.latestEvent.kind.replaceAll("_"," ")} · {utc(frame.view.latestEvent.time)}</small>}
+              {frame.view.latestFailure && <small>{pick(["Неудавшийся пробой", "Failed break"])} {frame.view.latestFailure.direction === "UP" ? "↑" : "↓"} · {utc(frame.view.latestFailure.time)}</small>}
+            </>}
           </li>)}</ul>}
-          {tied && mtfConflict && <p role="status">{pick(["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."])}</p>}
+          {tied && timeframes && <div data-mtf-summary={mtfSummary.state}>
+            <p role="status">{pick(mtfLabels[mtfSummary.state])} · {mtfSummary.covered}/{mtfSummary.total}</p>
+            <small>↑ {mtfSummary.counts.UP} · ↓ {mtfSummary.counts.DOWN} · ↔ {mtfSummary.counts.RANGE}</small>
+            <p>{pick(["Единое время проверки: ", "Shared evaluation time: "])}{utc(timeframes.observedAt)} · {pick(["Не торговый сигнал.", "Not a trade signal."])}</p>
+          </div>}
         </div>;
   const scenarioCards=(available||recoveryLayout) && <div className="vdc-cases" data-vcd-scenario-cards={recoveryLayout?"true":undefined}>
           {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => <article key={item.id} data-scenario-category={item.category}>
