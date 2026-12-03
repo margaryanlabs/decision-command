@@ -64,3 +64,15 @@ test("batched candle SVG uses ellipse arc to match old rect rx geometry",()=>{
   assert.match(code,/A\$\{r\} \$\{r\} 0 0 1/);
   assert.doesNotMatch(code,/Q\$\{right\}/);
 });
+
+
+test("diagnostic HUD cannot intercept chart settings or read-only gesture surfaces",()=>{
+ const css=read("src/components/charts/veto-charts-v79-perf-hud.css");
+ const app=read("src/components/charts/veto-charts-experience.tsx");
+ assert.match(css,/\.v79-perf\{[^}]*pointer-events:none/);
+ assert.ok(css.includes(".v79-perf button{pointer-events:auto}"));
+ assert.ok(css.includes('.v10-workspace:has([data-vcd-tools="true"].is-expanded) .v79-perf{visibility:hidden;pointer-events:none}'));
+ assert.ok(css.includes('.v10-workspace:has([data-vcd-tools="true"].is-expanded) .v79-perf button{pointer-events:none}'));
+ assert.ok(app.includes('data-vcd-tools={designActive?"true":undefined}'));
+ assert.ok(app.includes('toolsExpanded ? " is-expanded" : ""'));
+});
