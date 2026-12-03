@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {projectEyeContext,projectIntelligenceFusion,isFusionQuestion,answerIntelligenceFusion} from '../src/domain/veto-copilot-eye-context.mjs';
+import {projectEyeContext,projectIntelligenceFusion,prepareIntelligenceFusion,isFusionQuestion,answerIntelligenceFusion} from '../src/domain/veto-copilot-eye-context.mjs';
 function cases(check){
  const t=1800000000000,p={status:"READY_LOCAL",scope:{replay:false,anchor_close_ms:t-1000}};
  const raw={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-500,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
@@ -68,4 +68,30 @@ test("native fusion questions report gaps, temporal provenance and never imply a
  assert.equal(projectIntelligenceFusion({...c,result:{...c.result,rows:[{closeTime:cutoff},{closeTime:cutoff-1}]}},p,e,t).status,"UNAVAILABLE");
  assert.equal(projectIntelligenceFusion({...c,result:{...c.result,rows:[{closeTime:cutoff-1},{closeTime:cutoff-1}]}},p,e,t).status,"UNAVAILABLE");
  assert.ok(isFusionQuestion("Explain combined evidence"));assert.ok(isFusionQuestion("Объединённые доказательства"));assert.ok(isFusionQuestion("AC + AA + MA"));assert.equal(isFusionQuestion("Show BOS"),false);
+});
+
+test("prepared fusion reads closed rows once across MA clock updates, but explicit Ask revalidates",()=>{
+ const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ let reads=0;
+ const rows=Array.from({length:700},(_,i)=>({get closeTime(){reads++;return cutoff-700+i;}}));
+ const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows,direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
+ const e={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-900000,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
+ const project=prepareIntelligenceFusion(c,p);
+ const initialReads=reads,first=project(e,t);
+ assert.ok(initialReads>=700);
+ for(let i=1;i<=120;i++){const x=project(e,t+i*1000);assert.equal(x.ac,first.ac);assert.equal(x.aa,first.aa);}
+ assert.equal(reads,initialReads);
+ assert.equal(first.ma.sections[0].state,"OBSERVED");
+ assert.equal(project(e,t+1).ma.sections[0].state,"STALE");
+ assert.equal(project(e,t+120001).ma,null);
+ assert.equal(project(e,cutoff-1).status,"UNAVAILABLE");
+ assert.equal(project(e,NaN).status,"UNAVAILABLE");
+ assert.deepEqual(project(e,t),projectIntelligenceFusion(c,p,e,t));
+ assert.ok(reads>initialReads);
+ const next={...c,result:{...c.result,direction:"DOWN"}};
+ assert.equal(prepareIntelligenceFusion(next,p)(e,t).aa.direction,"DOWN");
+ assert.equal(first.aa.direction,"UP");
+ assert.equal(prepareIntelligenceFusion({...c,symbol:"ETH"},p)(e,t).status,"UNAVAILABLE");
+ assert.equal(prepareIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}})(e,t).ma,null);
 });
