@@ -4,6 +4,8 @@ export type EyeContextProjection=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"
 export function projectEyeContext(raw:unknown,projection:CopilotProjection,now:number):EyeContextProjection;
 
 import type {ChartContext,IntelligenceKind} from "./chart-intelligence.ts";
+export type BlindSpotCode="NO_CHART_OBJECTS"|"REJECTED_OBJECTS"|"DIRECTION_UNAVAILABLE"|"STRUCTURE_UNAVAILABLE"|"VOLATILITY_UNAVAILABLE"|"VOLUME_UNAVAILABLE"|"PRICE_VOLUME_UNAVAILABLE"|"PRICE_VOLUME_OPPOSITION"|"NO_TRADED_VOLUME"|"DIRECTION_STRUCTURE_CONFLICT";
+export function blindSpotLabel(code:BlindSpotCode,ru:boolean):string;
 export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"SLICE"}|{
  status:"LOCAL_REFERENCE";cutoff:number;
  ac:Readonly<{objectCount:number;rejectedCount:number;objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
@@ -12,6 +14,8 @@ export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"
   volatility:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartVolatility,"normalizedAtr14Pct"|"realized20Pct"|"previousRealized20Pct"|"regime">>|null;
   volume:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartVolumeActivity,"relativeVolume"|"activity">>|null;
   source:"SHARED_CLOSED_CANDLES";independentConfirmation:false;tradeAuthorized:false}>|null;
+ priceVolume:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartPriceVolume,"state"|"priceChangePct"|"signedVolumeShare">>|null;
+ blindSpots:readonly BlindSpotCode[];
  ma:Extract<EyeContextProjection,{status:"INDEPENDENT_REFERENCE"}>|null;
  sharedCandleSource:true;independentConfirmation:false;historicalJoin:false;causalAttribution:false;tradeAuthorized:false;decision:"WAIT";
 }>;
