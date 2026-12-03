@@ -31,6 +31,17 @@ export function VetoCopilotDecisionReport({session,ru}:{session:ResearchSession;
     <strong>{tr("User decisions","Решения пользователя")}</strong>
     <small>WAIT: {report.decisionCounts.WAIT} · CONTINUE_RESEARCH: {report.decisionCounts.CONTINUE_RESEARCH} · NO_TRADE: {report.decisionCounts.NO_TRADE}</small>
     <small>{tr("Last recorded user decision","Последнее записанное решение пользователя")}: {report.lastUserDecision}</small>
+    <strong>{tr("Belief revision timeline","История пересмотра гипотез")}</strong>
+    <small>{tr("Compare the prior assumption against the next captured close. Same-close changes are not new evidence. Directional consistency is not forecast validation.","Сравнение прежней гипотезы со следующим записанным закрытием. Изменения на той же свече — не новые доказательства. Совпадение направления — не проверка прогноза.")}</small>
+    {report.beliefRevisions.map(revision=><div key={revision.checkpointIndex} data-belief-revision={revision.comparison}>
+      <strong>#{revision.checkpointIndex+1} · {iso(revision.asOf)}</strong>
+      <small>{revision.basis==="BASELINE"?tr("Baseline","Исходная запись"):revision.basis==="SAME_CLOSE"?tr("Same close","То же закрытие"):tr("Later close","Последующее закрытие")}</small>
+      <small>{tr("Hypothesis","Гипотеза")}: {revision.priorAssumption??"—"} → {revision.currentAssumption}</small>
+      {revision.userRevisedAssumption&&<small>{tr("User revised assumption","Пользователь изменил гипотезу")}</small>}
+      <small>{tr("Prior hypothesis vs new evidence","Прежняя гипотеза и новые данные")}: {revision.basis==="LATER_CLOSE"?revision.comparison:tr("Not new evidence","Нет новых доказательств")}</small>
+      <small>{tr("Current directional relation","Текущее соответствие направления")}: {revision.currentRelation}</small>
+      {(revision.addedFindings.length>0||revision.removedFindings.length>0)&&<small>{tr("Finding changes","Изменения замечаний")}: + {revision.addedFindings.join(", ")||"—"} / − {revision.removedFindings.join(", ")||"—"}</small>}
+    </div>)}
     <strong>{tr("Recorded finding occurrences","Замечания в записях")}</strong>
     {Object.entries(report.findingCounts).map(([code,count])=><small key={code}>{code}: {count}</small>)}
     {!Object.keys(report.findingCounts).length&&<small>{tr("None recorded under limited checks.","Нет записанных замечаний в рамках ограниченных проверок.")}</small>}
