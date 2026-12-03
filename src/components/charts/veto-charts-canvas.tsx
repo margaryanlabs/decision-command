@@ -1,4 +1,4 @@
-import { workspaceBarAt } from "@/domain/chart-workspace";
+import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
@@ -724,7 +724,8 @@ export function VetoChartsCanvas({
     hover?.index ?? null,
     g?.start ?? 0,
   );
-  const linkedIndex = hover ? -1 : workspaceBarAt(result.rows, linkedTimeCursor);
+  const linkedBarLookup=useMemo(()=>prepareWorkspaceBarLookup(result.rows),[result.rows]);
+  const linkedIndex = hover ? -1 : linkedBarLookup(linkedTimeCursor);
   const hovered = inspection.candle;
   const pinnedIndex = pinnedCloseTime == null ? -1
     : candleIndex.get(pinnedCloseTime)??-1;
