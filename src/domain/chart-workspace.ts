@@ -86,6 +86,31 @@ export function workspaceBarAt(rows: readonly Candle[], observedAt: number | nul
   return rows.findIndex(bar => bar.openTime <= observedAt && observedAt <= bar.closeTime);
 }
 
+/** Prepare a view-local lookup for an immutable closed-candle array.
+ * Verify chronological, disjoint intervals once. Preserve the original
+ * first-match semantics for malformed or overlapping arrays; never snap gaps.
+ * No global cache, and no new provider request. */
+export function prepareWorkspaceBarLookup(rows:readonly Candle[]):(observedAt:number|null)=>number{
+ let previousClose=-Infinity;
+ for(const row of rows){
+  if(!Number.isSafeInteger(row.openTime)||!Number.isSafeInteger(row.closeTime)||
+    row.openTime>row.closeTime||row.openTime<=previousClose)
+   return observedAt=>workspaceBarAt(rows,observedAt);
+  previousClose=row.closeTime;
+ }
+ return observedAt=>{
+  if(observedAt===null||!Number.isSafeInteger(observedAt))return -1;
+  let lo=0,hi=rows.length-1;
+  while(lo<=hi){
+   const mid=lo+Math.floor((hi-lo)/2),row=rows[mid]!;
+   if(observedAt<row.openTime)hi=mid-1;
+   else if(observedAt>row.closeTime)lo=mid+1;
+   else return mid;
+  }
+  return -1;
+ };
+}
+
 /** A slower pane can only display its completed history as of a linked viewport. */
 export function workspaceWindow(rows: readonly Candle[], endTime: number | null, limit: number): readonly Candle[] {
   let end = rows.length;
