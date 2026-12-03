@@ -630,6 +630,7 @@ class UnifiedTurnRequest(BaseModel):
     intent: Literal["auto", "general", "financial"] = "auto"
     symbol: Annotated[str, Field(min_length=1, max_length=80)] | None = None
     locale: Literal["ru", "en"] = "en"
+    conversation_id: UUID | None = None
 
 
 @app.post("/v1/unified-turn")
@@ -641,12 +642,23 @@ def unified_turn(request: UnifiedTurnRequest, actor: Actor):
             or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question)):
         raise HTTPException(400, "SENSITIVE_INPUT")
     try:
+        intent = unified_dialogue.Intent(request.intent)
+        prior = None
+        if (request.conversation_id is not None and intent is not unified_dialogue.Intent.GENERAL
+                and unified_dialogue.is_followup(request.question)):
+            dialogue_enabled()
+            history = dialogue.read_conversation(actor, request.conversation_id)
+            prior = unified_dialogue.prior_from_history(history["turns"], locale=request.locale,
+                pilot_symbols=hypothesis_book.SYMBOLS, validate_native=dialogue.validate_reply)
+            if prior is not None and (contextual_agent.SENSITIVE.search(prior.question)
+                    or contextual_agent.PRIVATE_PLANNER_TEXT.search(prior.question)):
+                raise HTTPException(400, "SENSITIVE_INPUT")
         return unified_dialogue.dispatch_turn(
-            request.question, unified_dialogue.Intent(request.intent), request.symbol,
+            request.question, intent, request.symbol,
             pilot_symbols=hypothesis_book.SYMBOLS,
             native=lambda symbol, question: contextual_ask(ContextualQuestion(
                 symbol=symbol, locale=request.locale, question=question,
                 external_planner=False), actor),
-            validate_native=dialogue.validate_reply)
+            validate_native=dialogue.validate_reply, prior=prior, combine=dialogue.combine)
     except ValueError:
         raise HTTPException(400, "UNIFIED_TURN_INVALID") from None
