@@ -93,6 +93,13 @@ try{
  assert.equal(geometry.bodyScroll,'auto');
  await input.fill('');
  console.log('MOBILE_AI_GUEST PASS unified workspace, blocked transport UI, local draft continuity, bounded stream');
+ // Owner-facing sign-in entry must actually expose VETO ID, not just navigate to profile.
+ await page.setViewportSize({width:390,height:844});await nav.getByRole('button').nth(0).click();
+ await ai.getByRole('button',{name:'VETO ID',exact:true}).click();
+ const idDetail=page.locator('#mobile-identity-detail');
+ await page.waitForFunction(()=>document.getElementById('mobile-identity-detail')?.open===true);
+ assert.equal(await idDetail.getByRole('region',{name:'VETO ID',exact:true}).count(),1);
+ console.log('OWNER_ID_ENTRY PASS (guest navigation, not authenticated acceptance)');
  // Embedded Charts must expose one global navigation and preserve every original section.
  for(const width of [320,390,720]){
   await page.setViewportSize({width,height:844});
@@ -471,6 +478,15 @@ try{
  server=startServer();await ready(server);
  await page.locator('.network-status').waitFor({state:'hidden',timeout:25000});
  assert.deepEqual(errors,[]);
+ // Real-source geometry is a separate acceptance check. Missing real data never means PASS.
+ await page.setViewportSize({width:748,height:850});await nav.getByRole('button').nth(2).click();
+ const ownerPlot=page.locator('.pane-slot:not([hidden]) [data-native-chart-primary=true] svg[data-vcd-plot=true]').first();
+ if(await ownerPlot.count()){
+  const p=await ownerPlot.evaluate(e=>({low:Number(e.getAttribute('data-vcd-price-low')),high:Number(e.getAttribute('data-vcd-price-high')),candles:Number(e.getAttribute('data-veto-visible-candles')),budget:Number(e.getAttribute('data-mobile-plot-budget')),height:e.getBoundingClientRect().height}));
+  assert.ok(p.low>0&&p.high>p.low&&p.candles>0,'owner chart requires positive price and visible candles');
+  if(p.budget>0)assert.ok(Math.abs(p.height-p.budget)<=3,'plot must use measured native budget');
+  console.log('OWNER_FOLD_RENDER '+JSON.stringify(p));
+ }else console.log('OWNER_FOLD_RENDER NOT_TESTED_NO_REAL_PLOT');
  console.log('PWA Chromium QA PASS: '+checked+' viewport/theme/language/tab checks; split collapse; real origin-outage shell reload; recovery; '+cached.length+' cached static URLs; no page errors');
  await context.close();
 }finally{await browser?.close();server.kill()}

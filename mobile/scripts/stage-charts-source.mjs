@@ -740,3 +740,10 @@ const ownerEffect='  const observedPlotBounds=g?{';
 if(ownerCanvas.split(ownerEffect).length!==2)throw Error('OWNER_PRICE_EFFECT_DRIFT');
 ownerCanvas=ownerCanvas.replace(ownerEffect,'  useLayoutEffect(()=>{if(recoveryLayout&&manualPriceRange&&closedWindow.rows.length>=2&&!mobileManualRangeAllowed(manualPriceRange,closedWindow.rows)){abortPointerGesture();updatePriceRange(null);setPriceZoom(1);}},[recoveryLayout,manualPriceRange,closedWindow,abortPointerGesture,updatePriceRange]);\n'+ownerEffect);
 writeFileSync(recoveryCanvasPath,ownerCanvas);
+
+// Owner P0: use the measured CSS-pixel plot budget, not desktop SVG max-height rules.
+let ownerGeometryCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const ownerSvgStyle='style={workspacePane||nativeHeight!==null?{height}:undefined}';
+if(ownerGeometryCanvas.split(ownerSvgStyle).length!==2)throw Error('OWNER_PLOT_GEOMETRY_DRIFT');
+ownerGeometryCanvas=ownerGeometryCanvas.replace(ownerSvgStyle,'data-mobile-plot-budget={nativeHeight??undefined} style={nativeHeight!==null?{height:nativeHeight,maxHeight:"none",minHeight:0}:workspacePane?{height}:undefined}');
+writeFileSync(recoveryCanvasPath,ownerGeometryCanvas);

@@ -690,3 +690,25 @@
 .app .embedded-terminal [data-veto-decision-report] .vsi-metrics dt{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .app .embedded-terminal [data-veto-decision-report] .vsi-metrics dd{font-size:16px;font-variant-numeric:tabular-nums;margin:4px 0 0}
 .app .embedded-terminal [data-veto-decision-report] [data-belief-revision]{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+
+/* Owner acceptance: chart-first mobile presentation. No desktop chrome duplication. */
+.app .pane-slot[data-workspace=charts]:not([hidden])>.charts-workspace{padding:0;gap:4px;min-width:0}
+.app .charts-workspace>.copilot-strip{min-height:44px;padding:2px 4px;border-bottom:1px solid var(--line)}
+.app .charts-workspace>.copilot-strip small{font-size:11px}
+.app .charts-workspace>.copilot-strip .eye-watch{font-size:12px;border-radius:12px}
+.app .embedded-terminal [data-native-chart-primary=true] .v10-canvas{min-width:0;max-width:100%;overflow:visible}
+.app .embedded-terminal [data-native-chart-primary=true] svg[data-mobile-plot-budget]{display:block;width:100%;max-width:100%;max-height:none!important;min-height:0!important;aspect-ratio:auto;flex:none}
+.app .embedded-terminal [data-native-chart-command-surface=true] .mobile-multichart-controls{gap:4px;padding:0 4px}
+.app .embedded-terminal [data-native-chart-command-surface=true] .mobile-multichart-controls>button{border-radius:10px}
+.app .embedded-terminal .mobile-chart-tools>button{border-radius:10px 10px 0 0}
+.app .identity-panel{display:grid;gap:12px}
+.app .identity-panel form{display:grid;gap:12px;min-width:0}
+.app .identity-panel .identity-intro{font-size:14px;color:var(--muted);margin:0;line-height:1.5}
+.app .identity-panel input{font-size:16px;min-height:48px;border-radius:12px;min-width:0;width:100%}
+.app .identity-panel :is(button,a.identity-register){min-height:44px}
+.app .identity-panel .identity-register{display:flex;align-items:center;color:var(--accent);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.app .ai-admission-notice>.eye-watch{min-height:48px;padding-inline:20px;border-radius:14px}
+.app[data-platform=ios] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select){font-size:16px}
+.app[data-platform=ios]>nav{background:var(--bg);padding-bottom:max(6px,env(safe-area-inset-bottom))}
+@media(max-width:900px){.app>header{padding-block-start:calc(4px + env(safe-area-inset-top));padding-block-end:4px}.app>header .brand svg{width:32px;height:32px}.app>main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:6px}}
+@media(prefers-reduced-motion:reduce){.app .identity-panel button,.app .embedded-terminal .mobile-chart-tools>button{transition:none!important}}

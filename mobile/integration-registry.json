@@ -485,5 +485,21 @@
     "PWA install/cache update",
     "real screenshots",
     "owner sign-off"
-  ]
+  ],
+  "ownerAcceptance": {
+    "state": "BLOCKED_OWNER_SCREENSHOT",
+    "branch": "fix/mobile-owner-acceptance-20261203",
+    "releasePolicy": "No intermediate deployments. Owner sign-off and ordinary-account end-to-end acceptance required.",
+    "required": [
+      "positive price axis and visible candles after gestures",
+      "chart occupies available viewport without blank evidence panel",
+      "physical Fold cover and unfolded",
+      "iPhone Safari and installed PWA safe areas keyboard and orientation",
+      "VETO ID email OTP and registration",
+      "two ordinary accounts complete real AI question and receive verified answer",
+      "premium signature mark and motion, RU/EN dark/light",
+      "server unified intelligence and credits only when admitted"
+    ],
+    "notes": "Browser guest QA does not prove authenticated AI or physical device acceptance. Real market provider rate-limits remain a separate gate."
+  }
 }
