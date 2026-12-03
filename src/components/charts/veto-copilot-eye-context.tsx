@@ -1,3 +1,4 @@
+import {intelligenceDisplayLabel} from "@/domain/veto-intelligence-display.mjs";
 import {useLayoutEffect,useEffect,useMemo,useRef,useState} from "react";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 import type {ChartContext} from "@/domain/chart-intelligence";
@@ -34,25 +35,27 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
  const names:Record<EyeContextSection["kind"],[string,string]>={WORLD:["Retained event changes","Изменения сохранённых событий"],NARRATIVE:["Comparable editorial sources","Сопоставимые новостные источники"],DIVERGENCE:["Comparable source pairs","Сопоставимые пары источников"]};
  const labels:Record<EyeContextSection["state"],[string,string]>={OBSERVED:["Observed","Наблюдалось"],NO_CAPTURE:["No capture","Нет снимка"],STALE:["Stale","Устарело"],NO_COMPARABLE_SOURCE:["No comparable source","Нет сопоставимых источников"],NO_BASELINE:["No baseline","Нет базового снимка"],NO_COMPARABLE_PAIR:["No comparable pair","Нет сопоставимой пары"],UNAVAILABLE:["Unavailable","Недоступно"]};
  return <section className="vcp-action-preview" data-veto-eye-context>
-  <strong>VETO Intelligence · AC / AA / MA</strong>
-  <button type="button" disabled={fusion.status!=="LOCAL_REFERENCE"} onClick={onAskFusion}>{tr("Ask VETO about combined evidence","Спросить VETO об объединённых доказательствах")}</button>
-  {fusion.status==="LOCAL_REFERENCE"&&<div data-intelligence-fusion>
-   <small>AC · {tr("Local chart objects","Локальные объекты графика")}: {fusion.ac.objectCount}</small>
-   {fusion.ac.rejectedCount>0&&<small>{tr("Excluded objects","Исключённые объекты")}: {fusion.ac.rejectedCount}</small>}
-   <small>AA · {fusion.aa.direction??"—"} · {fusion.aa.swingState??"—"}</small>
-   <small>MA · {fusion.ma?tr("Independent EYE reference","Независимый контекст EYE"):tr("Reference unavailable","Контекст недоступен")}</small>
+  <header className="vsi-head"><img src="/veto-mark.svg" alt="" width={28} height={28}/><div><strong>VETO Intelligence</strong><small>{tr("Combined evidence","Объединённые доказательства")}</small></div></header>
+  {fusion.status==="LOCAL_REFERENCE"?<div data-intelligence-fusion className="vsi-fusion">
+   <dl className="vsi-metrics">
+    <div><dt>AC · AutoCharts</dt><dd>{fusion.ac.objectCount}</dd><small>{tr("Local chart objects","Локальные объекты")}</small>{fusion.ac.rejectedCount>0&&<small>{tr("Excluded","Исключено")}: {fusion.ac.rejectedCount}</small>}</div>
+    <div><dt>AA · AutoAnalysis</dt><dd>{intelligenceDisplayLabel(fusion.aa.direction,ru)}</dd><small>{fusion.aa.swingState??"—"}</small></div>
+    <div><dt>MA · Market Analysis</dt><dd>{fusion.ma?fusion.ma.sections.filter(s=>s.state==="OBSERVED").length+"/3":"—"}</dd><small>{fusion.ma?tr("EYE sections observed","Разделы EYE с данными"):tr("Reference unavailable","Контекст недоступен")}</small></div>
+   </dl>
    <small>{tr("AC and AA share candle evidence, not independent votes. MA is not a causal explanation or trade signal.","AC и AA используют общие свечи, а не независимые подтверждения. MA не является причинным объяснением или торговым сигналом.")}</small>
-  </div>}
-  <strong>VETO EYE · {tr("Global context","Глобальный контекст")}</strong>
+  </div>:<p role="status">{tr("Combined evidence unavailable for this snapshot.","Объединённые доказательства для этого среза недоступны.")}</p>}
+  <button className="vsi-primary" type="button" disabled={fusion.status!=="LOCAL_REFERENCE"} onClick={onAskFusion}>{tr("Ask VETO about combined evidence","Спросить VETO об объединённых доказательствах")}</button>
+  <div className="vsi-divider"><strong>VETO EYE · {tr("Global context","Глобальный контекст")}</strong></div>
   <small>{tr("Independent current reference from EYE retained process memory. No upstream refresh, automatic monitoring or chart-context transfer.","Независимый текущий обзор из сохранённой памяти процесса EYE. Без обновления внешних поставщиков, автоматического мониторинга или передачи контекста графика.")}</small>
-  <button type="button" disabled={staticReview||!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
+  <button className="vsi-secondary" type="button" disabled={staticReview||!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
+  {busy&&<p role="status" className="vsi-waiting"><span aria-hidden="true"/>{tr("Waiting for retained EYE reference","Ожидаем сохранённый контекст EYE")}</p>}
   {staticReview&&<small role="status">{tr("The static review has no EYE server runtime. Use the server-backed workspace to read retained context.","Статическая версия не имеет серверного EYE. Для чтения сохранённого контекста откройте серверное рабочее пространство.")}</small>}
   {!key&&<small>{tr("Unavailable for Replay or unverified chart scope.","Недоступно в Replay или при непроверенном контексте графика.")}</small>}
   {(failed||(key&&raw!==null&&result===null))&&<p role="status">{tr("Reference unavailable or stale; read again.","Контекст недоступен или устарел; повторите чтение.")}</p>}
   {result?.status==="INDEPENDENT_REFERENCE"&&<>
    <small>{tr("EYE read","Чтение EYE")}: {new Date(result.readAt).toISOString()}</small>
    <small>{tr("Chart cutoff","Срез графика")}: {new Date(result.chartCutoff).toISOString()}</small>
-   {result.sections.map(s=><div key={s.kind} data-eye-reference={s.kind}>
+   {result.sections.map(s=><div key={s.kind} data-eye-reference={s.kind} data-reference-state={s.state}>
     <strong>{names[s.kind][ru?1:0]}</strong><small>{labels[s.state][ru?1:0]} · {s.retainedCount??"—"}</small>
     {s.capturedAt!==null&&<small>{new Date(s.capturedAt).toISOString()} · {s.relation==="AFTER_CHART_CUTOFF"?tr("Captured after chart cutoff","Собрано после среза графика"):tr("Capture at/before chart cutoff; historical availability not proven","Сбор до/на момент среза; историческая доступность не доказана")}</small>}
    </div>)}
