@@ -95,3 +95,19 @@ class DispatchStore:
     def cancel_ready(self):
         return self._call("select uhi_private.cancel_ready_dispatch(%s,%s,%s)", (),
             ("cancelled_new", "replay_cancelled", "RECONCILIATION_REQUIRED"))
+
+
+def expire_ready_dispatches(connect, limit=100):
+    """Explicit maintenance only; no scheduler, provider call or automatic retry."""
+    if not callable(connect):
+        raise ValueError("INVALID_STORE")
+    amount(limit, 1, 100)
+    with connect() as conn:
+        if conn.autocommit is not False:
+            raise RuntimeError("TRANSACTION_REQUIRED")
+        row = conn.execute("select uhi_private.expire_ready_dispatches(%s)", (limit,)).fetchone()
+        if (not isinstance(row, tuple) or len(row) != 1 or type(row[0]) is not int
+                or not 0 <= row[0] <= limit):
+            raise RuntimeError("INVALID_DB_RESULT")
+        released = row[0]
+    return released
