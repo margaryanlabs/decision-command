@@ -3,7 +3,8 @@ export function createResearchSession(){
  let session=null;
  const snapshot=()=>session;
  const scopeOf=p=>p?.status==="READY_LOCAL"&&p.scope?.replay===false&&["hyperliquid","binance"].includes(p.scope.venue)&&["spot","perp"].includes(p.scope.market_type)&&typeof p.scope.instrument==="string"&&p.scope.instrument.length<=64&&typeof p.scope.timeframe==="string"&&typeof p.source==="string"?JSON.stringify([p.scope.venue,p.scope.market_type,p.scope.instrument,p.scope.timeframe,p.source]):null;
- const valid=(p,c,now)=>!!scopeOf(p)&&c?.result?.status==="READY"&&c.replaying===false&&Number.isSafeInteger(c.result.lastCloseTime)&&c.result.lastCloseTime>=1e12&&c.asOf===c.result.lastCloseTime+1&&p.scope.anchor_close_ms===c.asOf&&p.scope.timeframe===c.interval&&Number.isSafeInteger(now)&&now>=c.asOf&&now<=4102444800000&&typeof p.sliceKey==="string"&&p.sliceKey.length>0&&p.sliceKey.length<=2048&&["UP","DOWN","RANGE"].includes(c.result.direction)&&Number.isFinite(c.result.latestPrice)&&c.result.latestPrice>0;
+ const symbolOf=p=>p.scope.venue==="hyperliquid"?p.scope.instrument:"BINANCE:"+(p.scope.market_type==="spot"?"SPOT":"USDM")+":"+p.scope.instrument;
+ const valid=(p,c,now)=>!!scopeOf(p)&&c?.symbol===symbolOf(p)&&p.source===(p.scope.venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines")&&c?.result?.status==="READY"&&c.replaying===false&&Number.isSafeInteger(c.result.lastCloseTime)&&c.result.lastCloseTime>=1e12&&c.asOf===c.result.lastCloseTime+1&&p.scope.anchor_close_ms===c.asOf&&p.scope.timeframe===c.interval&&Number.isSafeInteger(now)&&now>=c.asOf&&now<=4102444800000&&typeof p.sliceKey==="string"&&p.sliceKey.length>0&&p.sliceKey.length<=2048&&["UP","DOWN","RANGE"].includes(c.result.direction)&&Number.isFinite(c.result.latestPrice)&&c.result.latestPrice>0;
  const end=reason=>{if(session?.state==="ACTIVE")session=Object.freeze({...session,state:reason});return session;};
  return Object.freeze({
   start(p,c,now,id){
