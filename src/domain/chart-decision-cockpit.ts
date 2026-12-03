@@ -135,6 +135,20 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
   return { state, events, confirmed, evidenceIssue: null };
 }
 
+/** Read-only lifecycle projection from re-evaluated events, not a stored outcome.
+ * A failed first break is a challenge, not terminal invalidation. */
+export function summarizeHypothesisLifecycle(track:TrackedChartSetup,evaluation:Evaluation){
+  const unavailable=evaluation.evidenceIssue!==null||evaluation.state==="DATA_UNAVAILABLE";
+  const failedBreaks=unavailable?null:evaluation.events.filter(e=>e.reason==="BREAK_FAILED").length;
+  const firstConfirmation=unavailable?null:evaluation.events.find(e=>e.reason==="TWO_CLOSES")?.at??null;
+  const lastEvent=unavailable?null:evaluation.events.at(-1)??null;
+  const state=unavailable?"INSUFFICIENT":evaluation.state==="INVALIDATED"?"INVALIDATED":
+    evaluation.state==="EXPIRED"?"EXPIRED":evaluation.state==="CONFIRMED"?"CONFIRMED":
+    evaluation.state==="CONFIRMING"?"ACTIVE":failedBreaks!==null&&failedBreaks>0?"CHALLENGED":"WAITING";
+  return {state,failedBreaks,firstConfirmation,lastEvent,origin:track.origin+1,
+    evidenceIssue:evaluation.evidenceIssue,authorizesTrade:false as const,historicalPerformanceVerified:false as const};
+}
+
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
   if (evaluation.state !== "CONFIRMED" || evaluation.evidenceIssue !== null || !evaluation.confirmed || track.scenario.invalidation == null) return null;
   if(track.scenario.direction!=="ABOVE"&&track.scenario.direction!=="BELOW")return null;
