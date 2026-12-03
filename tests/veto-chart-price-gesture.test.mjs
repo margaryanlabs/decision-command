@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
+import {automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
 
 const origin={low:100,high:200};
 test("price axis horizontal drift never detaches AutoScale",()=>{
@@ -32,4 +32,20 @@ test("genuine pan and pinch targets retain original calculations",()=>{
  assert.deepEqual(priceGestureTarget(origin,pan,false),{low:110,high:210});
  assert.deepEqual(priceGestureTarget(origin,pinch,false),{low:125,high:175});
  assert.deepEqual(origin,{low:100,high:200});
+});
+
+
+test("AutoScale fits ordinary and flat observed price ranges",()=>{
+ const range=automaticPriceViewport(100,200,1);
+ assert.deepEqual(range,{low:90,high:210});
+ const flat=automaticPriceViewport(100,100,1);
+ assert.ok(validPriceViewport(flat)&&flat.low<100&&flat.high>100);
+ const tiny=automaticPriceViewport(.00000001,.00000002,1);
+ assert.ok(validPriceViewport(tiny)&&tiny.low<.00000001&&tiny.high>.00000002);
+ assert.deepEqual(resolvePriceViewport(range,origin),origin);
+});
+test("AutoScale refuses invalid geometry and avoids midpoint overflow",()=>{
+ for(const args of [[NaN,200,1],[100,Infinity,1],[0,200,1],[200,100,1],[100,200,0],[100,200,Infinity],[1,Number.MAX_VALUE,4],[Number.MIN_VALUE,Number.MIN_VALUE,1]])assert.equal(automaticPriceViewport(...args),null);
+ const large=automaticPriceViewport(9e307,1e308,1);
+ assert.ok(validPriceViewport(large)&&large.low<9e307&&large.high>1e308);
 });

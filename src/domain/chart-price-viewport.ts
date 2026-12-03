@@ -17,6 +17,15 @@ export function zoomPriceViewport(origin:PriceViewport,factor:number,anchorFract
  const next={low:anchor-span*(1-fraction),high:anchor+span*fraction};
  return validPriceViewport(next)?next:origin;
 }
+/** Fit positive observed prices without overflowing intermediate sums. */
+export function automaticPriceViewport(lo:number,hi:number,zoom:number):PriceViewport|null{
+ if(![lo,hi,zoom].every(Number.isFinite)||lo<=0||hi<lo||zoom<=0)return null;
+ const span=Math.max((hi-lo)*1.2,hi*.003)*zoom;
+ const center=lo+(hi-lo)/2;
+ const next={low:center-span/2,high:center+span/2};
+ return validPriceViewport(next)?next:null;
+}
+
 export function resolvePriceViewport(auto:PriceViewport,manual:PriceViewport|null):PriceViewport{
  return validPriceViewport(manual)?manual:auto;
 }
