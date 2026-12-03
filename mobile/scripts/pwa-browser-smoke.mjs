@@ -349,6 +349,13 @@ try{
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // Opt-in actual browser measurements. Never infer a device SLA from headless Chromium.
+ if(process.env.VETO_MOBILE_CHART_PERF_QA==='true'){
+  const {runChartPerformanceBenchmark}=await import('./chart-performance-benchmark.mjs');
+  await runChartPerformanceBenchmark({page,context,browserVersion:browser.version(),out:process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-performance'});
+  await counts.getByRole('button',{name:'1',exact:true}).click();
+ }
+
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
