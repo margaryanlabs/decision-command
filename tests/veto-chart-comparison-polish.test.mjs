@@ -305,3 +305,36 @@ test("comparison pane projection omits absent optional bar preset under strict t
  assert.ok(workspace.includes("...(bars===undefined?{}:{bars})"));
  assert.ok(workspace.includes("[rows,pane.interval,paneEnd,viewCount,bars,endTime]"));
 });
+
+
+test("prepared linked cursor lookup preserves exact candle boundaries, gaps and first-match fallback",async()=>{
+ const {prepareWorkspaceBarLookup,workspaceBarAt}=await import("../src/domain/chart-workspace.ts");
+ const rows=Array.from({length:3000},(_,i)=>({openTime:i*60000,closeTime:i*60000+59999}));
+ const lookup=prepareWorkspaceBarLookup(rows);
+ for(const time of [null,NaN,Infinity,-1,0,59999,60000,900000,rows.at(-1).closeTime,rows.at(-1).closeTime+1,1.5])
+  assert.equal(lookup(time),workspaceBarAt(rows,time));
+ for(let i=0;i<rows.length;i+=37){assert.equal(lookup(rows[i].openTime),i);assert.equal(lookup(rows[i].closeTime),i);}
+ const gaps=[rows[0],rows[2]];assert.equal(prepareWorkspaceBarLookup(gaps)(60000),-1);
+ const overlap=[{openTime:10,closeTime:30},{openTime:20,closeTime:40}];
+ const unordered=[rows[2],rows[0]];
+ for(const array of [overlap,unordered,[{openTime:0,closeTime:NaN},rows[2]],[]])
+  for(const time of [null,0,25,40,120000,179999])assert.equal(prepareWorkspaceBarLookup(array)(time),workspaceBarAt(array,time));
+});
+
+test("three linked panes bound lookup work to logarithmic probes after one validation pass",async()=>{
+ const {prepareWorkspaceBarLookup}=await import("../src/domain/chart-workspace.ts");
+ let reads=0;
+ const rows=Array.from({length:3000},(_,i)=>({get openTime(){reads++;return i*60000;},get closeTime(){reads++;return i*60000+59999;}}));
+ const lookups=[0,1,2].map(()=>prepareWorkspaceBarLookup(rows));
+ reads=0;
+ for(let frame=0;frame<120;frame++){
+  const index=2000+frame;
+  for(const lookup of lookups)assert.equal(lookup(index*60000+1),index);
+ }
+ assert.ok(reads<=120*3*24,"at most two reads per binary probe, 12 probes per lookup");
+ assert.ok(workspace.includes("const miniCandleMarks=useMemo"));
+ assert.ok(workspace.includes("[miniPlotVisible,visible,x,y]"));
+ assert.ok(workspace.includes("prepareWorkspaceBarLookup(visible),[visible]"));
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(canvas.includes("prepareWorkspaceBarLookup(result.rows),[result.rows]"));
+});
