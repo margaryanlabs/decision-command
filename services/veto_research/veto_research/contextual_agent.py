@@ -213,14 +213,20 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
         from .challenge import evaluate
         result={**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
         if observation["fresh"]:
-            from .financial_reasoning import synthesize
+            from .financial_reasoning import close_return_evidence, synthesize
             # Only the replay-verified base and recomputed regime; stored optional contexts are not current.
             core={k:b[k] for k in ("version","mode","decision","context","evidence","facts","timeframe_alignment","hypothesis","market_regime") if k in b}
             try:
-                result["reasoning"]=synthesize(core,now_ms)
+                reasoning=synthesize(core,now_ms)
+                if observation.get("candles") is not None:
+                    reasoning["calculation_evidence"]=close_return_evidence(core,observation["candles"])
+                result["reasoning"]=reasoning
                 if cross_context is not None:
                     from .reasoning_context import admit_cross_market
-                    result["reasoning"]["supplemental_context"]=admit_cross_market(cross_context,result["reasoning"],observation["available_ms"])
+                    reasoning["supplemental_context"]=admit_cross_market(
+                        cross_context,reasoning,observation["available_ms"],
+                        anchor_return_pct=core["facts"]["return_24h_pct"],
+                    )
             except (ValueError,KeyError,TypeError,ArithmeticError):
                 pass
         return result

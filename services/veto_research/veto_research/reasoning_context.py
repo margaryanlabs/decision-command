@@ -39,7 +39,7 @@ def _finite(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def _cross_inventory(cross, result):
+def _cross_inventory(cross, result, *, anchor_return_pct=None):
     """Validate both synchronized windows; refuse conflicting batches as a unit."""
     now, observed, anchor = result["as_of_ms"], result["observed_ms"], result["scope"]["instrument"]
     symbols = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
@@ -95,6 +95,8 @@ def _cross_inventory(cross, result):
                 return []
             verified[hours] = w
         returns = tuple(verified[h]["left_return_pct"] for h in (24,48))
+        if anchor_return_pct is not None and returns[0] != anchor_return_pct:
+            return []
         if common_returns is not None and returns != common_returns:
             return []
         common_returns = returns
@@ -114,7 +116,7 @@ def _cross_inventory(cross, result):
     return rows
 
 
-def admit_cross_market(context, reasoning, anchor_available_ms):
+def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return_pct=None):
     """Admit only synchronized context bound to the exact verified anchor receipt."""
     if (not isinstance(context, dict) or context.get("as_of_ms") != reasoning["as_of_ms"]
             or context.get("anchor") != reasoning["scope"]["instrument"]
@@ -129,9 +131,7 @@ def admit_cross_market(context, reasoning, anchor_available_ms):
     if any(not isinstance(p,dict) or p.get("left_evidence_id") != reasoning["evidence_id"]
            or p.get("left_available_ms") != anchor_available_ms for p in pairs):
         return []
-    # Reuse the existing scope/time/window validation. Do not promote correlations
-    # or relative returns to independent votes on the anchor's direction.
-    rows = inventory({"cross_market_context":context}, reasoning)
+    rows = _cross_inventory(context, reasoning, anchor_return_pct=anchor_return_pct)
     return rows if len(rows) == len(pairs) else []
 
 

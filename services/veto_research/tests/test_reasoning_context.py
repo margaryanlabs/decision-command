@@ -64,6 +64,13 @@ class Core04AdmissionTests(unittest.TestCase):
         cross["as_of_ms"]=NOW-1
         self.assertEqual(admit_cross_market(cross,r,END+1),[])
 
+    def test_bound_context_checks_anchor_return_magnitude(self):
+        from veto_research.reasoning_context import admit_cross_market
+        cross, reasoning = self.fixture()
+        reasoning["facts"] = {"direction_24h": "UP"}
+        self.assertEqual(len(admit_cross_market(cross, reasoning, END+1, anchor_return_pct=3)), 1)
+        self.assertEqual(admit_cross_market(cross, reasoning, END+1, anchor_return_pct=2), [])
+
     def test_undefined_correlation_is_not_zero(self):
         from veto_research.reasoning_context import admit_cross_market,render_cross_market
         cross,r=self.fixture()

@@ -12,7 +12,7 @@ from time import time, monotonic
 
 import httpx
 
-from .market import canonical, digest, normalize_klines
+from .market import canonical, close_return_pct, digest, normalize_klines
 from .objects import configured_objects
 
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
@@ -98,8 +98,6 @@ def analyze(symbol, raw, requested_ms, captured_ms, *, include_regime=False):
         raise ValueError("stale or incomplete closed candles")
     closes = [b[5] for b in bars]
     returns = [math.log(b)-math.log(a) for a, b in zip(closes, closes[1:])]
-    def change(n):
-        return 100 * (closes[-1] / closes[-n-1] - 1)
     def direction(value):
         return "UP" if value > 0 else "DOWN" if value < 0 else "FLAT"
     # 4h context uses complete, UTC-aligned groups of four hourly bars.
@@ -107,11 +105,11 @@ def analyze(symbol, raw, requested_ms, captured_ms, *, include_regime=False):
               if bars[i][0] % (4*STEP) == 0]
     if len(groups) < 2:
         raise ValueError("insufficient 4h context")
-    move4 = 100 * (groups[-1][-1][5] / groups[-2][-1][5] - 1)
-    move24 = change(24)
+    move4 = close_return_pct(groups[-2][-1][5], groups[-1][-1][5])
+    move24 = close_return_pct(closes[-25], closes[-1])
     recent = bars[-24:]
     low, high = min(b[4] for b in recent), max(b[3] for b in recent)
-    state = {"close": closes[-1], "return_1h_pct": change(1), "return_24h_pct": move24,
+    state = {"close": closes[-1], "return_1h_pct": close_return_pct(closes[-2], closes[-1]), "return_24h_pct": move24,
              "last_complete_4h_return_pct": move4, "last_complete_4h_end_ms": groups[-1][-1][1],
              "realized_hourly_log_volatility_24h_pct": 100 * stdev(returns[-24:]),
              "range_low_24h": low, "range_high_24h": high,

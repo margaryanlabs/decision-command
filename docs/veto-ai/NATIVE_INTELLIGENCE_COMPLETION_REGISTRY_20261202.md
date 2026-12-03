@@ -62,6 +62,49 @@ Recovery change introduces an explicit offline Charts build lane in the existing
 
 Targeted local verification on 46 Git-blob-matched files, Node v24.22.3: 93 tests passed. Scope includes V2 dialogue/history/evidence, CoPilot context and approvals, request admission, Mobile CORS, scoped rights, Financial Router and Context, Claim Verification, Belief Revision and MCP protocol. This is focused verification on the pinned source set, not a full local checkout. Previous chat handoff is available in excerpts, and a complete historical transcript was not recovered.
 
+## Development reconciliation on 2026-12-03
+
+The integration source baseline is `1ea382c57a163847e753d213e43e9aa6c2538ca1` on `integration/veto-unified-production-20261201`. The deployment evidence above remains dated 2026-12-02.
+
+| PR | Source state | Evidence and outstanding acceptance |
+| --- | --- | --- |
+| [#923](https://github.com/margaryanlabs/decision-command/pull/923) | Open model development draft | Governed GENESIS candidate evaluation and model lab source. Dataset rights, independent results, and release of a trained VETO model require evidence. |
+| [#987](https://github.com/margaryanlabs/decision-command/pull/987), [#993](https://github.com/margaryanlabs/decision-command/pull/993) | V3 development open. Final sync merged into unified. | Financial context, knowledge, world, belief revision and verification projections. Broad client and live acceptance remain pending. |
+| [#996](https://github.com/margaryanlabs/decision-command/pull/996), [#999](https://github.com/margaryanlabs/decision-command/pull/999) | Merged into unified | Recovery registry and offline gate, plus active-turn binding for cross-market retrieval. |
+| [#1010](https://github.com/margaryanlabs/decision-command/pull/1010), [#1012](https://github.com/margaryanlabs/decision-command/pull/1012) | Merged into unified | Synthetic dialogue session-continuity checks and a hosted A/B acceptance runner. The Mobile preflight recorded in #1012 returned 403. Ordinary-user execution is pending. |
+| [#1013](https://github.com/margaryanlabs/decision-command/pull/1013), [#1014](https://github.com/margaryanlabs/decision-command/pull/1014) | Open benchmark candidates | Visible 50-case evidence replay and separately sealed evaluator gold protocol. Independent evaluator inputs and equal-condition competitor runs are pending. |
+| [#1015](https://github.com/margaryanlabs/decision-command/pull/1015), [#1017](https://github.com/margaryanlabs/decision-command/pull/1017) | Open historical replay stack | #1015 records 50 visible cases and 329 matching numeric labels from checksummed historical ZIPs. #1017 records 18/18 state/action checks and 84 numeric checks at measured local capture boundaries. First source publication and production availability are separate clocks. |
+| [#1016](https://github.com/margaryanlabs/decision-command/pull/1016), [#1018](https://github.com/margaryanlabs/decision-command/pull/1018) | Mobile reconciliation merged into unified. Private intake remains open. | Shared operator batch and Mobile readout source. Shared document scope, retention and hosted acceptance are tracked by Mobile. |
+| [#1019](https://github.com/margaryanlabs/decision-command/pull/1019), [#1020](https://github.com/margaryanlabs/decision-command/pull/1020), [#1021](https://github.com/margaryanlabs/decision-command/pull/1021), [#1022](https://github.com/margaryanlabs/decision-command/pull/1022) | Open specialist candidates | CORE source availability and price-path coverage, SEC earnings reconciliation, and NYSE session risk. Reuse their admitted outputs when integrated. |
+| [#1038](https://github.com/margaryanlabs/decision-command/pull/1038), [#1039](https://github.com/margaryanlabs/decision-command/pull/1039)–[#1043](https://github.com/margaryanlabs/decision-command/pull/1043) | Open QRE and chart hypothesis candidates | Global integration and the chart journal own closed-candle hypothesis checks and device experience. |
+| [#1044](https://github.com/margaryanlabs/decision-command/pull/1044) | Open UHI candidate on this source baseline | Shared mode/depth policy, scoped intent and a gated Native turn adapter. UHI owns provider orchestration, credits, general dialogue and streaming. |
+
+### AI Work candidate
+
+Native Dialogue returns `payload.reasoning.calculation_evidence` in the `challenge` evidence item. The existing Model Gateway exposes the same receipt at `native.calculation_evidence` for the Native path. The additive `close-to-close-return-v1` receipt identifies the observation evidence, raw source digest, price unit, formula, and the two closed prices and UTC boundaries used for each of the 1h, 4h and 24h returns. The 4h calculation uses the last completed UTC four-hour window. The same calculation method is used in Market Brief and in receipt verification.
+
+The receipt is built from the already admitted replay projection for BTC/ETH/SOL on Binance.US Spot. Access uses the enclosing route's existing authorization and scope. Assembly uses three calculations over at most 64 candle rows already read for the request. The external explanation payload schema and hash inputs are preserved. A stale or inconsistent observation withholds the receipt. The existing supplemental cross-market check also verifies the anchor's 24h return against the admitted observation before exposing correlations.
+
+Local verification on Git-blob-matched source files passed 137 Native Python tests, 28 Python tests from #1044, and 24 Node dialogue contract tests. The #1013/#1014 replay and sealing suites passed 16 tests against the candidate. The private #1044 HTTP handler was exercised locally with a fixture index, file-backed archive, simulated quota and the Web reply decoder in EN and RU. Hosted integration, ordinary-user sessions, parallel deployment alignment and new UI rendering remain pending.
+
+For AI-NATIVE-071, LABS supplies the permitted immutable archive and training-source inventory. DOT and an independent evaluator can use the #1014 protocol to hold labels separately, pin Native and Hybrid submissions, and score provider outputs against the same inputs, tools, time cutoff and scoring rules. The existing development receipts cover visible fixtures. Independent labels and equivalent provider sessions are pending.
+
+### Work ownership across the completion registry
+
+| Items | Current responsibility |
+| --- | --- |
+| 001–005 | AI Work maintains Native source and evidence lineage. Global owns integrated runtime acceptance and Security owns live actor isolation. |
+| 006–011 | AI Work owns financial task understanding, decomposition, method selection and orchestration. UHI owns conversational intent and the general shared runtime. |
+| 012–029 | AI Work owns verified financial knowledge, world relations, calculation evidence, financial reasoning and claim verification. Use admitted sources and methods from CORE, Invest, Portfolio, EYE and Charts. |
+| 030–040 | AI Work owns research memory, belief revision and method independence. CoPilot, Charts and CORE own watch/journal execution and supply verified results. |
+| 041–050 | CoPilot and Mobile own the interaction, voice and multimodal paths. AI Work consumes scoped context and validated evidence. |
+| 051–052 | AI Work owns financial source fitness and the structured Native result. UHI owns generic discovery and conversation composition. |
+| 053–059 | Web, Mobile, CoPilot and UHI own experience, modes and evidence rendering. AI Work supplies typed facts, limitations and receipts. |
+| 060–064 | AI Work owns research passports. UHI and client teams own conversation management, device, motion and accessibility acceptance. |
+| 065–067 | UHI owns gateway and Hybrid execution. AI Work owns the Native capability contracts and evidence supplied to those gateways and existing MCP surfaces. |
+| 068–071 | AI Work and LABS own dataset/method governance and evaluation. Independent holdout scoring and fair provider comparisons require an independent evaluator and equivalent access. |
+| 072–080 | AI Work owns Native performance and evidence acceptance. Rights, Security, Commercial and Global own their release gates, with UHI owning Hybrid activation. |
+
 ## AI-NATIVE-001 through AI-NATIVE-080
 
 | ID | Work item | Status | Evidence and remaining work |
@@ -69,18 +112,18 @@ Targeted local verification on 46 Git-blob-matched files, Node v24.22.3: 93 test
 | AI-NATIVE-001 | Previous development recovery | PARTIAL | PR, Render and source inventory below. Full prior-chat transcript and exact user acceptance are missing. |
 | AI-NATIVE-002 | V2 and V3 remaining tasks | PARTIAL | V2 and V3 code lineage verified. Public route, research coverage and rights gaps remain. |
 | AI-NATIVE-003 | Runtime reconciliation | PARTIAL | Contextual agent and dialogue blobs match deployed API. Worker publication and model gateway differ. |
-| AI-NATIVE-004 | Security baseline | PARTIAL | Public admission, origin, roles and historical QA database receipts. Real A/B VETO ID sessions pending. |
+| AI-NATIVE-004 | Security baseline | PARTIAL | Public admission, origin, role checks and historical QA database receipts. #1012 adds the hosted A/B runner. Real VETO ID sessions remain pending. |
 | AI-NATIVE-005 | Native Completion Registry | IMPLEMENTED | This source and runtime inventory. Update from new exact-SHA receipts. |
 | AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded current-turn recognition and tests. Held-out RU/EN intent, clarification and entity tests pending. |
 | AI-NATIVE-007 | Entity intelligence | PARTIAL | Global Instrument Registry and existing research mappings. Cross-class ambiguity and venue coverage pending. |
 | AI-NATIVE-008 | Universal context | PARTIAL | Financial-context and chart-reference projections. End-to-end context, availability and replay pending. |
-| AI-NATIVE-009 | Intelligence Router | PARTIAL | Financial task planning and budget prototypes. Public dialogue execution of composed routes pending. |
+| AI-NATIVE-009 | Intelligence Router | PARTIAL | Existing Financial Router and bounded operator execution source. UHI #1044 owns shared turn planning. Financial task decomposition and broad public execution remain pending. |
 | AI-NATIVE-010 | Financial Tool Registry | PARTIAL | Public MCP catalogue and research adapters. Shared execution contracts, permissions and complete passports pending. |
 | AI-NATIVE-011 | Research Orchestrator | PARTIAL | Bounded contextual research and jobs. Shared dependencies, checkpoint, cancellation and real progress pending. |
 | AI-NATIVE-012 | Financial knowledge | PARTIAL | Versioned knowledge projection and LABS sources. Full methodology and provenance coverage pending. |
 | AI-NATIVE-013 | Knowledge retrieval | PARTIAL | Existing memory and knowledge projections. Query and permissions acceptance pending. |
 | AI-NATIVE-014 | Financial World Model | PARTIAL | Point-in-time public projections. Verified relationships and runtime access limited. |
-| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Existing risk, portfolio and valuation calculators. Independent oracle tests and complete calculation receipts pending. |
+| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Existing risk, portfolio and valuation calculators. This candidate verifies 1h, 4h and 24h inputs against closed bars and checks returns with an independent Decimal test calculation. Other method receipts remain pending. |
 | AI-NATIVE-016 | Crypto Intelligence | PARTIAL | Authenticated BTC/ETH/SOL pilot source contract, Binance.US Spot 1h receipts. Live user and larger coverage pending. |
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
@@ -90,13 +133,13 @@ Targeted local verification on 46 Git-blob-matched files, Node v24.22.3: 93 test
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | EYE and gated official publication projection. Runtime approval and real-user integration pending. |
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Existing bounded research and V3 relationship projection. Aligned multi-asset user execution pending. |
-| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. Broader exact-claim evaluation pending. |
+| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
-| AI-NATIVE-027 | Claim verification | PARTIAL | Deterministic numeric verification at source. End-to-end lineage and output quality pending. |
+| AI-NATIVE-027 | Claim verification | PARTIAL | Deterministic numeric verification at source. Supplemental cross-market evidence must match the anchor's verified 24h return magnitude. Broader claim lineage and output quality remain pending. |
 | AI-NATIVE-028 | Self-critique | PARTIAL | Known evidence and claim filters. Unified evaluation before conclusion pending. |
 | AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |
-| AI-NATIVE-031 | Multi-turn intelligence | PARTIAL | Previous and current turn envelope. Topic/entity corrections and real persistence pending. |
+| AI-NATIVE-031 | Multi-turn intelligence | PARTIAL | Current-topic cross-market routing and session-continuity fixes merged via #999/#1010. UHI scoped history work is open in #1044. Real persistence acceptance remains pending. |
 | AI-NATIVE-032 | Living Analysis | PARTIAL | Hypothesis and observation history source. Versioned, consent-bound research revision acceptance pending. |
 | AI-NATIVE-033 | Belief revision | PARTIAL | Fixed-proposition comparison tested. Research-level revision and actual version history pending. |
 | AI-NATIVE-034 | Blind Spot | PARTIAL | CoPilot implementation. Hosted integration verification pending. |
@@ -109,40 +152,40 @@ Targeted local verification on 46 Git-blob-matched files, Node v24.22.3: 93 test
 | AI-NATIVE-041 | CoPilot | PARTIAL | PR #984 source is already in runtime lineage. COP-007 acceptance pending. |
 | AI-NATIVE-042 | Point & Ask | PARTIAL | Chart context and action approval source. Exact object, context mode and gesture acceptance pending. |
 | AI-NATIVE-043 | Typed AI actions | PARTIAL | Proposal and approval contracts. Authorized rendering and action application pending. |
-| AI-NATIVE-044 | Voice input | NOT RUN | Permission, RU/EN, transcript editing and processing location require implementation review and device acceptance. |
+| AI-NATIVE-044 | Voice input | PARTIAL | Existing Mobile device-voice source included in #1016. Permission, RU/EN, transcript editing and processing location require device acceptance. |
 | AI-NATIVE-045 | Text-to-speech | NOT RUN | Supported platform behavior and fallback unverified. |
 | AI-NATIVE-046 | Voice dialogue | NOT RUN | Continuity, interruption, and platform acceptance outstanding. |
 | AI-NATIVE-047 | Voice commands | NOT RUN | Typed voice intent and action authorization outstanding. |
 | AI-NATIVE-048 | Voice privacy | NOT RUN | Audio handling and provider isolation unverified. |
-| AI-NATIVE-049 | Financial documents | NOT RUN | Required file parsing, limits, owner scope and retention unverified. |
+| AI-NATIVE-049 | Financial documents | PARTIAL | #1016 has source for Mobile attachment handling and document intake. #1018 owns private document work. Hosted file limits, owner scope and retention remain pending. |
 | AI-NATIVE-050 | Screenshot intelligence | RESEARCH ONLY | No accepted system to parse chart screenshots into verified evidence. |
 | AI-NATIVE-051 | Source intelligence | PARTIAL | Official sources, origin and data-rights handling in scoped paths. User URL acquisition unverified. |
 | AI-NATIVE-052 | Native response composer | PARTIAL | Structured contextual answers and localized presentation. Unified result contract outstanding. |
 | AI-NATIVE-053 | Premium AI workspace | PARTIAL | Existing V2 dialogue CSS and composition. Final UX and accessibility acceptance pending. |
 | AI-NATIVE-054 | AI Home | PARTIAL | Existing dedicated public dialogue and original identity. Final accepted home across clients pending. |
-| AI-NATIVE-055 | Intelligence modes | PARTIAL | Existing research modes. Final compact menu and actual feature admission pending. |
+| AI-NATIVE-055 | Intelligence modes | PARTIAL | Existing research modes. UHI #1044 proposes the four-mode shared policy; end-to-end feature admission remains pending. |
 | AI-NATIVE-056 | Composer | PARTIAL | Text input and context scope. Voice, attachments and keyboard device acceptance pending. |
 | AI-NATIVE-057 | Signature Intelligence Core | PARTIAL | Existing signature components on Mobile. Verified execution events and voice states pending. |
 | AI-NATIVE-058 | Interactive response renderer | PARTIAL | Existing finance visuals and candle inspector. Full typed set and data sufficiency tests pending. |
-| AI-NATIVE-059 | Evidence Reveal | PARTIAL | Nested links and source projection. Full claim-to-receipt click path and app parity pending. |
+| AI-NATIVE-059 | Evidence Reveal | PARTIAL | Nested links and source projection. The Native server candidate exposes calculation inputs. Client rendering and full claim-to-receipt click path remain pending. |
 | AI-NATIVE-060 | Research Passport | PARTIAL | Existing Genesis evidence and CoPilot research contracts. Full user report and version replay pending. |
 | AI-NATIVE-061 | Conversation management | PARTIAL | List, read, ask and delete with bounded limits. Archive, rename, search and temporary acceptance pending. |
 | AI-NATIVE-062 | Universal device experience | PARTIAL | Public web and PWA deployed separately. Tablet, Fold and keyboard state pending. |
 | AI-NATIVE-063 | Motion | PARTIAL | Existing Workspace transitions. Event-driven and reduced-motion acceptance pending. |
 | AI-NATIVE-064 | Accessibility and localization | PARTIAL | RU/EN fixtures and theme source. Physical devices and WCAG 2.2 AA acceptance pending. |
 | AI-NATIVE-065 | Secure Model Gateway | PARTIAL | Source-only plans for Native and external targets. Deployment absence and no provider call in synthetic benchmark. |
-| AI-NATIVE-066 | Hybrid contract | PARTIAL | Gateway explanation-only and export constraints in source. Future adapter, budget and output verification gates pending. |
+| AI-NATIVE-066 | Hybrid contract | PARTIAL | Gateway explanation-only and export constraints in source. UHI #1044 adds a gated native turn adapter on its own branch. Provider, budget and output verification gates remain pending. |
 | AI-NATIVE-067 | MCP recovery | PARTIAL | 12 tools in existing catalogue. Native protocol tests locally; endpoint and commercial evidence access pending. |
 | AI-NATIVE-068 | LABS handoff | PARTIAL | Existing source-only pinned registry links. Archive, rights and governance pending. |
 | AI-NATIVE-069 | Proprietary model foundation | RESEARCH ONLY | GENESIS diagnostics and model registry. Data rights, dataset lineage and held-out baseline pending. |
 | AI-NATIVE-070 | Controlled learning | RESEARCH ONLY | Existing research archive and correction concepts. Governed promotion and failure autopsy pending. |
-| AI-NATIVE-071 | Native benchmark | PARTIAL | 81 visible synthetic tasks. Independent 50-task initial gate remains NOT RUN. |
+| AI-NATIVE-071 | Native benchmark | PARTIAL | Source includes the 81-case development suite. #1013–#1017 add visible archive replay, evaluator sealing, and historical and capture-clock receipts. Independent 50-task gate and ChatGPT, Claude and Gemini comparisons remain NOT RUN. |
 | AI-NATIVE-072 | Performance | PARTIAL | Development receipt. Production latency, concurrency and voice measurements NOT RUN. |
 | AI-NATIVE-073 | Data rights | BLOCKED | Scoped approval required before new official EYE/SEC commercial use. Other source rights need review. |
 | AI-NATIVE-074 | Security | BLOCKED | Two live ordinary users, session expiry, RLS and cross-client admission acceptance missing. |
 | AI-NATIVE-075 | Commercial entitlements | PARTIAL | Existing tiers and scoped capability check. No accepted paid AI access or lifecycle receipt. |
 | AI-NATIVE-076 | Browser and device acceptance | NOT RUN | Current Node candidate stopped before CoPilot and Mobile matrices. Physical devices need receipts. |
-| AI-NATIVE-077 | Unified integration | PARTIAL | Public web and Python QA at the same SHA; live API, worker and Mobile differ. |
+| AI-NATIVE-077 | Unified integration | PARTIAL | Current source baseline and parallel candidates recorded above. Integrated release with aligned Web, API, worker and Mobile remains pending. |
 | AI-NATIVE-078 | Native production release | BLOCKED | Existing deployment verified, final Native release gates not yet passed. |
 | AI-NATIVE-079 | Post-deployment verification | NOT RUN | Run on an accepted final rollout and retain per-service rollback SHA. |
 | AI-NATIVE-080 | Hybrid readiness report | BLOCKED | Mandatory Native, rights and security conditions remain open. |
