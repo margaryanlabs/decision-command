@@ -20,3 +20,9 @@ export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:
  if(Math.max(Math.abs(dx),Math.abs(dy))<10)return null;
  return shouldPanPrice(dx,dy,false);
 }
+
+// Highlight only observed on-screen geometry, not the object's reference price.
+// Co-located zones share one visual priority slot; selected zone wins upstream.
+export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>,zones:ReadonlyMap<number,string>):boolean {
+ return visible.has(object.id)&&roles.has(object.id)&&roles.get(object.id)!=="hidden"&&(!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
+}

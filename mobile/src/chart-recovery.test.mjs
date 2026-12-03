@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent} from './chart-recovery.ts';
+import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible} from './chart-recovery.ts';
 test('horizontal and near-horizontal swipes preserve AutoScale',()=>{assert.equal(shouldPanPrice(100,12,false),false);assert.equal(shouldPanPrice(20,20,false),false);assert.equal(shouldPanPrice(3,8,false),false)});
 test('deliberate vertical motion and manual panning remain available',()=>{assert.equal(shouldPanPrice(8,30,false),true);assert.equal(shouldPanPrice(100,12,true),true);assert.equal(shouldPanPrice(0,2,true),false);assert.equal(shouldPanPrice(NaN,30,false),false)});
 test('mismatched manual scale reports no visible candles without changing data',()=>{const rows=[{low:59500,high:60500},{low:60200,high:61200}];assert.equal(visibleClosedCandles(rows,38000,43000),0);assert.equal(visibleClosedCandles(rows,59000,62000),2);assert.equal(visibleClosedCandles(rows,60500,60800),2);assert.equal(visibleClosedCandles(rows,62000,59000),0)});
@@ -24,4 +24,21 @@ test('intent waits for decisive motion and resets with a new gesture',()=>{
  assert.equal(pricePanIntent(null,10,10,false),false);
  assert.equal(pricePanIntent(null,0,20,false),true);
  assert.equal(pricePanIntent(null,20,1,true),true);
+});
+
+test('highlight follows visible geometry rather than reference price',()=>{
+ const visible=new Set(['line','zone']);
+ const roles=new Map([['line','primary'],['zone','secondary'],['off','primary']]);
+ const zones=new Map([[105,'zone']]);
+ assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles,zones),true);
+ assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles,zones),true);
+ assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles,zones),false);
+});
+test('hidden geometry and duplicate zones do not consume highlight slots',()=>{
+ const visible=new Set(['first','duplicate','hidden','unknown']);
+ const roles=new Map([['first','primary'],['duplicate','context'],['hidden','hidden']]);
+ const zones=new Map([[100,'first']]);
+ const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles,zones);
+ assert.equal(eligible('first'),true);
+ for(const id of ['duplicate','hidden','unknown'])assert.equal(eligible(id),false);
 });

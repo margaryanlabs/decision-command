@@ -502,3 +502,15 @@ const drawingCancelTo='    setDraft(null);\n    if(recoveryLayout&&(touches.curr
 if(drawingCanvas.split(drawingCancelFrom).length!==2)throw Error('MOBILE_DRAWING_CANCEL_DRIFT');
 writeFileSync(recoveryCanvasPath,drawingCanvas.replace(drawingCancelFrom,drawingCancelTo));
 console.log('MOBILE_DRAWING_RECOVERY: explicit hide and inactive workspace clear transient edits; committed drawings retained');
+
+
+// MOBILE-HIGHLIGHT: reuse the original geometry visibility and zone priority.
+// A reference price outside the viewport does not imply the line is invisible.
+let mobileHighlightCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const mobileHighlightReplace=(from,to)=>{if(mobileHighlightCanvas.split(from).length!==2)throw Error('MOBILE_HIGHLIGHT_DRIFT: '+from.slice(0,100));mobileHighlightCanvas=mobileHighlightCanvas.replace(from,to)};
+mobileHighlightReplace('import {pricePanIntent,visibleClosedCandles,embeddedPlotAvailable} from "@/domain/mobile-chart-recovery";','import {pricePanIntent,visibleClosedCandles,embeddedPlotAvailable,mobileHighlightEligible} from "@/domain/mobile-chart-recovery";');
+mobileHighlightReplace('    return chartVisualPriority(plottedObjects.map(object=>{','    const candidates=plottedObjects.map(object=>{');
+mobileHighlightReplace('    }),selectedId,evidenceDensity);','    });\n    return {...chartVisualPriority(candidates,selectedId,evidenceDensity),visibleIds:new Set(candidates.filter(candidate=>candidate.inView).map(candidate=>candidate.id))};');
+mobileHighlightReplace('plottedObjects.filter(o=>g&&recoveryEvidencePriority.roles.get(o.id)!=="hidden"&&o.price>=g.low&&o.price<=g.high)','plottedObjects.filter(o=>g&&mobileHighlightEligible(o,recoveryEvidencePriority.visibleIds,recoveryEvidencePriority.roles,recoveryEvidencePriority.zones))');
+writeFileSync(recoveryCanvasPath,mobileHighlightCanvas);
+console.log('MOBILE_HIGHLIGHT: visible geometry and canonical zones determine highlight admission');
