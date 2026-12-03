@@ -280,3 +280,32 @@ test("Wilder ATR, RSI and directional index remain finite without crossing candl
  assert.ok(reset.slice(16,30).every(x=>x===null));
  assert.ok(Math.abs(reset.at(-1)/1e308-1)<1e-12);
 });
+
+test("Volatility evidence uses two disjoint settled return windows and explicit regime policy",async()=>{
+ const {measureAutoChartVolatility}=await import("../src/domain/auto-chart-analysis.ts");
+ function fixture(a,b){
+  let close=100;
+  return series(61).map((bar,i)=>{
+   if(i)close*=Math.exp((i<=40?a:b)*(i%2?1:-1));
+   return {...bar,open:close,close,high:close,low:close};
+  });
+ }
+ for(const [a,b,regime] of [[.01,.02,"EXPANDING"],[.02,.01,"COMPRESSING"],[.01,.01,"STABLE"],[0,0,"FLAT"],[0,.01,"FROM_FLAT"]]){
+  const rows=fixture(a,b),cutoff=rows.at(-1).closeTime+1;
+  const result=analyzeAutoChart(rows,"1h",cutoff);
+  assert.equal(result.status,"READY");
+  const v=result.volatility;
+  assert.equal(v.regime,regime);
+  assert.equal(v.windowBars,20);
+  assert.equal(v.intervalMs,SPAN);
+  assert.equal(v.lastCloseTime,cutoff-1);
+  assert.ok(Math.abs(v.realized20Pct-100*Math.sqrt(20)*b)<1e-10);
+  assert.ok(Math.abs(v.previousRealized20Pct-100*Math.sqrt(20)*a)<1e-10);
+  assert.ok(Math.abs(v.normalizedAtr14Pct-100*result.atr14/result.latestPrice)<1e-10);
+  assert.equal(v.ratio===null,a===0);
+  assert.equal(analyzeAutoChart(rows,"1h",cutoff+3*SPAN).volatility,null);
+  assert.equal(measureAutoChartVolatility(rows,SPAN,cutoff-1,2),null);
+  assert.equal(measureAutoChartVolatility(rows.slice(-40),SPAN,cutoff,2),null);
+  assert.equal(measureAutoChartVolatility(rows.filter((_,i)=>i!==40),SPAN,cutoff,2),null);
+ }
+});
