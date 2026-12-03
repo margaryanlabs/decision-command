@@ -628,7 +628,6 @@ export function VetoChartsContextPanel({
               .slice(0, 10);
             const observedOutcomes = historical.flatMap((r) =>
               Array.isArray(r.outcomes) ? r.outcomes : []);
-            archiveReceived=true;
             answer = {
               ...pending,
               conclusion: similarity
@@ -658,6 +657,7 @@ export function VetoChartsContextPanel({
                 ? "Показаны только последние 20 серверных записей, а не полный архив. Сопоставление режимов, торговая доходность и калибровка не валидированы. Исходы означают выполнение условий, не прибыль. LLM не подключена."
                 : "Only the 20 latest server records were searched, not the full archive. Regime similarity, returns and calibration are unvalidated. Outcomes are rule conditions, not profits. LLM is not connected.",
             };
+            archiveReceived=true;
           }
         }
       } catch {
