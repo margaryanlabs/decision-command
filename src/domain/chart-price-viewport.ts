@@ -77,3 +77,15 @@ export function priceAxisDragViewport(origin:PriceViewport,dy:number,manual:bool
  if(!Number.isFinite(dy)||(!manual&&Math.abs(dy)<3))return null;
  return priceGestureTarget(origin,zoomPriceViewport(origin,Math.exp(Math.max(-3,Math.min(3,dy/160)))),manual);
 }
+
+/** Preserve the last usable chart layout during likely IME occlusion.
+ * The caller retains the previous accepted measurement across subscriptions.
+ * This is a heuristic, not physical keyboard detection. Real width changes
+ * are accepted unless the new viewport is still visibly occluded. */
+export type ChartViewportSize={width:number;height:number};
+export function stableChartViewport(previous:ChartViewportSize|null,width:number,layoutHeight:number,visualHeight:number,editing:boolean):ChartViewportSize|null{
+ if(![width,layoutHeight,visualHeight].every(Number.isFinite)||width<=0||layoutHeight<=0||visualHeight<=0)return null;
+ if(editing&&(layoutHeight-visualHeight>100||(previous?.width===width&&previous.height-visualHeight>100)))return null;
+ if(previous?.width===width&&previous.height===visualHeight)return previous;
+ return {width,height:visualHeight};
+}

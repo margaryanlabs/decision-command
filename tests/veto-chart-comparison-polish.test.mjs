@@ -161,7 +161,10 @@ test("QRE-006: bounded plot allocation is scroll invariant and releases dock spa
  assert.equal(availableChartHeight(660,56,NaN,0,48,36,12),null);
  const renderer=read("src/components/charts/veto-charts-canvas.tsx");
  assert.ok(renderer.includes("if(bounded)observer.observe(bounded)"));
- assert.ok(renderer.includes("if(keyboardLikely)return;"));
+ assert.ok(renderer.includes("const normalViewportRef=useRef<ChartViewportSize|null>(null)"));
+ assert.ok(renderer.includes("stableChartViewport(normalViewportRef.current"));
+ assert.equal((renderer.match(/const sample=readStableViewport\(\);/g)||[]).length,2);
+ assert.ok(renderer.includes("if(!sample)return;"));
 });
 
 test("QRE-007/008: extended intervals keep verified research and only one closable panel",()=>{
