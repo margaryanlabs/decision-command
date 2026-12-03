@@ -34,9 +34,9 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import {
-  chartHypothesisQuestion, chartHypothesisReply, isChartHypothesisQuestion,
+  chartHypothesisChangeQuestion, chartHypothesisQuestion, chartHypothesisReply,
+  isChartHypothesisChangeQuestion, isChartHypothesisQuestion, type ChartHypothesisAskReview,
 } from "@/domain/chart-hypothesis-ask";
-import type { ChartSetupReview } from "@/domain/chart-decision-cockpit";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
@@ -146,7 +146,7 @@ export function VetoChartsContextPanel({
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
-  hypothesisReview?: ChartSetupReview | null;
+  hypothesisReview?: ChartHypothesisAskReview | null;
   tab: ContextTab;
   space: ChartSpace;
   setTab: (tab: ContextTab) => void;
@@ -213,10 +213,10 @@ export function VetoChartsContextPanel({
   useEffect(() => setPinnedLevel(null), [context.symbol, context.interval, context.replaying]);
   const levelToPin = open && space === "charts" && tab === "ask" && selected?.id !== pinnedLevel?.watch.id
     ? pinChartLevel(context) : null;
-  const [hypothesisPrompt, setHypothesisPrompt] = useState("");
+  const [hypothesisPrompt, setHypothesisPrompt] = useState<{question: string; compare: boolean} | null>(null);
   const showHypothesis = hypothesisReview !== null && open && space === "charts" && tab === "ask";
   useEffect(() => {
-    if (!showHypothesis) setHypothesisPrompt("");
+    if (!showHypothesis) setHypothesisPrompt(null);
   }, [showHypothesis]);
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
@@ -282,9 +282,10 @@ export function VetoChartsContextPanel({
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
-  const hypothesisTurn = showHypothesis ? {
-    question: hypothesisPrompt || chartHypothesisQuestion(ru),
-    answer: chartHypothesisReply(context, hypothesisReview, ru),
+  const hypothesisTurn = showHypothesis && hypothesisReview ? {
+    question: hypothesisPrompt?.question ?? chartHypothesisQuestion(ru),
+    answer: chartHypothesisReply(context, hypothesisReview.review, ru,
+      hypothesisPrompt?.compare ? { after: hypothesisReview.comparedAfter } : undefined),
   } : null;
   if (hypothesisTurn) visibleTurns.push(hypothesisTurn);
   useEffect(() => {
@@ -493,8 +494,9 @@ export function VetoChartsContextPanel({
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
-    if (isChartHypothesisQuestion(q)) {
-      if (showHypothesis) setHypothesisPrompt(q);
+    const compare = isChartHypothesisChangeQuestion(q, showHypothesis);
+    if (compare || isChartHypothesisQuestion(q)) {
+      if (showHypothesis) setHypothesisPrompt({ question: q, compare });
       else setTurns(old => [...old.slice(-7), { question: q, answer: chartHypothesisReply(context, null, ru) }]);
       return;
     }
@@ -1608,6 +1610,11 @@ export function VetoChartsContextPanel({
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
             </p>
             <div className="v10-prompts">
+              {showHypothesis && <button type="button" data-hypothesis-compare
+                onClick={() => submit(hypothesisPrompt?.compare ? chartHypothesisQuestion(ru) : chartHypothesisChangeQuestion(ru))}>
+                {hypothesisPrompt?.compare ? (ru ? "Текущий статус гипотезы" : "Current hypothesis status") :
+                  (ru ? "Что изменилось в гипотезе?" : "What changed in the hypothesis?")}
+              </button>}
               {levelToPin && <button type="button" onClick={() => {
                   setPinnedLevel(levelToPin);
                   submit(selectedLevelQuestion(ru), levelToPin);

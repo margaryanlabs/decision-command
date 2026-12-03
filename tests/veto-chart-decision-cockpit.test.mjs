@@ -4,7 +4,8 @@ import { advanceChartSetup, evaluateChartSetup, chartSetupPlan, chartSetupExcurs
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 import {
-  chartHypothesisQuestion, chartHypothesisReply, isChartHypothesisQuestion,
+  chartHypothesisChangeQuestion, chartHypothesisQuestion, chartHypothesisReply,
+  isChartHypothesisChangeQuestion, isChartHypothesisQuestion,
 } from "../src/domain/chart-hypothesis-ask.ts";
 
 const span = 900_000;
@@ -311,4 +312,62 @@ test("a shared observation advances through new closes and retains its verified 
     }
     observation = review.track;
   }
+});
+
+test("Ask VETO compares the previous and current checked closes with only the changes in that interval", () => {
+  const first = bar(1, 104);
+  const second = bar(2, 105);
+  const end = bar(3, 95);
+  const prior = context([origin, first, second]);
+  const earlier = advanceChartSetup(tracked, prior, true);
+  const current = context([origin, first, second, end]);
+  const review = advanceChartSetup(earlier.track, current, true);
+  const reply = chartHypothesisReply(current, review, true, { after: second.closeTime });
+
+  assert.match(reply.conclusion, /Гипотеза отменена/);
+  assert.equal(reply.evidence[0], "Сравнение закрытий · " +
+    new Date(second.closeTime + 1).toISOString() + " → " + new Date(end.closeTime + 1).toISOString());
+  assert.equal(reply.evidence[1], "Статус · подтверждена → отменена");
+  assert.ok(reply.evidence.includes("Закрытие отмены · " + new Date(end.closeTime + 1).toISOString() + " · 95"));
+  assert.ok(!reply.evidence.some(line => line.startsWith("Закрытия подтверждения")));
+  assert.equal(reply.action, null);
+});
+
+test("Ask VETO reports unchanged status separately from an interim breakout that failed", () => {
+  const data = context([origin, bar(1, 104), bar(2, 100)]);
+  const review = advanceChartSetup(tracked, data, true);
+  const returned = chartHypothesisReply(data, review, false, { after: origin.closeTime });
+  assert.match(returned.conclusion, /returned to its previous value/);
+  assert.ok(returned.evidence.some(line => line.startsWith("First qualifying close")));
+  assert.ok(returned.evidence.some(line => line.startsWith("Close back through the threshold")));
+
+  const data2 = context([origin, bar(1, 104), bar(2, 100), bar(3, 99)]);
+  const review2 = advanceChartSetup(review.track, data2, true);
+  const unchanged = chartHypothesisReply(data2, review2, true, { after: bar(2).closeTime });
+  assert.match(unchanged.conclusion, /статус сохранился/);
+  assert.equal(unchanged.evidence[1], "Статус · под наблюдением");
+  assert.ok(!unchanged.evidence.some(line => line.startsWith("Возврат за порог")));
+});
+
+test("Ask VETO waits for a new verified close before comparing and holds comparisons after revisions", () => {
+  const first = bar(1, 104);
+  const good = context([origin, first]);
+  const before = advanceChartSetup(tracked, good, true);
+  for (const after of [null, origin.closeTime + 1, first.closeTime]) {
+    assert.match(chartHypothesisReply(good, before, true, { after }).conclusion, /после следующего/);
+  }
+  const revised = context([origin, bar(1, 100)]);
+  const refused = chartHypothesisReply(revised, advanceChartSetup(before.track, revised, true), true, { after: origin.closeTime });
+  assert.match(refused.conclusion, /приостановлен/);
+  assert.ok(refused.evidence.every(line => !line.startsWith("Статус")));
+});
+
+test("general chart change questions only select hypothesis comparison when a tracked answer is open", () => {
+  assert.equal(isChartHypothesisChangeQuestion("Что изменилось?", false), false);
+  assert.equal(isChartHypothesisChangeQuestion("What changed?", false), false);
+  assert.equal(isChartHypothesisChangeQuestion("Что изменилось?", true), true);
+  assert.equal(isChartHypothesisChangeQuestion("Что изменилось с прошлой проверки?", true), true);
+  assert.equal(isChartHypothesisChangeQuestion("What changed in RSI?", true), false);
+  assert.equal(isChartHypothesisChangeQuestion(chartHypothesisChangeQuestion(false), false), true);
+  assert.equal(isChartHypothesisChangeQuestion(chartHypothesisChangeQuestion(true), false), true);
 });
