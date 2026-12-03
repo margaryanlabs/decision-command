@@ -221,7 +221,7 @@ export function VetoChartsContextPanel({
   const panelRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const askTranscriptRef=useRef<HTMLDivElement>(null);
-  const revealFusionAnswer=useRef(false);
+  const revealAskAnswer=useRef<"focus"|"scroll"|null>(null);
   // Parent callbacks may be recreated when live market data refreshes. A
   // stable ref prevents dialog focus/scroll from resetting on each render.
   const onCloseRef = useRef(onClose);
@@ -269,14 +269,16 @@ export function VetoChartsContextPanel({
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));
-  // Explicit fusion action from a collapsed tool section brings the new
-  // answer into view. No automatic focus or scroll on background updates.
+  // An explicit Ask action brings the new answer into view. Keep keyboard
+  // focus for composer submissions; tool/prompt actions focus the answer.
+  // No automatic focus or scroll on background updates.
   useLayoutEffect(()=>{
-    if(!revealFusionAnswer.current)return;
-    revealFusionAnswer.current=false;
+    const reveal=revealAskAnswer.current;
+    if(!reveal)return;
+    revealAskAnswer.current=null;
     if(!open||space!=="charts"||tab!=="ask")return;
     const answer=askTranscriptRef.current?.querySelector<HTMLElement>("article:last-child");
-    answer?.focus({preventScroll:true});
+    if(reveal==="focus")answer?.focus({preventScroll:true});
     answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
@@ -472,8 +474,9 @@ export function VetoChartsContextPanel({
       setStorage("failed");
     }
   }
-  function submitFromFusion(question:string){
-    revealFusionAnswer.current=true;
+  function submitAndReveal(question:string,reveal:"focus"|"scroll"){
+    if(!question.trim())return;
+    revealAskAnswer.current=reveal;
     submit(question);
   }
   function submit(question: string) {
@@ -1616,7 +1619,7 @@ export function VetoChartsContextPanel({
                     "What did VETO record before?",
                   ]
               ).map((q) => (
-                <button type="button" key={q} onClick={() => submit(q)}>
+                <button type="button" key={q} onClick={() => submitAndReveal(q,"focus")}>
                   {q}
                 </button>
               ))}
@@ -1626,7 +1629,7 @@ export function VetoChartsContextPanel({
               className="v10-composer"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
-                submit(input);
+                submitAndReveal(input,"scroll");
               }}
             >
               <input
@@ -1708,7 +1711,7 @@ export function VetoChartsContextPanel({
             <details className="vsi-tool-group" data-vsi-tool-group="evidence">
               <summary><span>{ru?"Объединённые доказательства":"Combined evidence"}</span><small>{ru?"AC · AA · MA / EYE":"AC · AA · MA / EYE"}</small></summary>
               <div className="vsi-tool-content">
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submitFromFusion(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA")}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submitAndReveal(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA","focus")}/></Suspense>}
               </div>
             </details>
             <details className="vsi-tool-group" data-vsi-tool-group="research">
