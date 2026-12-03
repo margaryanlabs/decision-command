@@ -59,8 +59,11 @@ export async function runOrdinaryDialogueGate({mode, tokenA, tokenB, fetcher = f
       const cache = (response.headers.get("cache-control") ?? "").toLowerCase().split(",").map(item => item.trim());
       require(cache.includes("private") && cache.includes("no-store"), label + "_CACHE");
       if (crossOrigin) {
+        const vary = (response.headers.get("vary") ?? "").toLowerCase().split(",").map(item => item.trim());
         require(response.headers.get("access-control-allow-origin") === mobileOrigin &&
-          !response.headers.has("access-control-allow-credentials"), label + "_CORS");
+          !response.headers.has("access-control-allow-credentials") &&
+          !response.headers.has("set-cookie") &&
+          ["origin", "authorization", "access-control-request-method", "access-control-request-headers"].every(item => vary.includes(item)), label + "_CORS");
       }
       return await response.json();
     } finally {

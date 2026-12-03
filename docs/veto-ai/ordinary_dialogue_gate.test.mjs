@@ -16,7 +16,7 @@ const evidence = {tool: "market", payload: {
 const reply = {version: "contextual-agent-v1", mode: "RULE_BASED", llm_calls_attempted: 0, decision: "WAIT",
   grants_execution_authority: false, quality_claim: "NOT_ESTABLISHED", answer: "Fixture", evidence: [evidence]};
 
-function fixture({mobileBlocked = false, leak = false} = {}) {
+function fixture({mobileBlocked = false, leak = false, mobileResponseHeaders = {}} = {}) {
   const calls = [], rows = new Map();
   const version = "ai-dialogue-v1";
   async function fetcher(url, options) {
@@ -41,7 +41,7 @@ function fixture({mobileBlocked = false, leak = false} = {}) {
         "Access-Control-Max-Age": "0",
       }});
     }
-    const send = body => Response.json(body, {headers: responseHeaders});
+    const send = body => Response.json(body, {headers: {...responseHeaders, ...(mobile ? mobileResponseHeaders : {})}});
     if (method === "GET") return send({code: "AUTHORIZED", scope: "dialogue"});
     const own = who + "/" + payload.conversation_id;
     if (action === "dialogue_ask") {
@@ -90,4 +90,18 @@ test("reports a cross-account history leak and still removes the test data", asy
   const f = fixture({leak: true});
   await assert.rejects(runOrdinaryDialogueGate({mode: "web", tokenA, tokenB, fetcher: f.fetcher}), /NON_OWNER_HISTORY_VISIBLE/);
   assert.equal(f.rows.size, 0);
+});
+
+test("rejects unsafe actual Mobile response headers before any conversation write", async () => {
+  for (const mobileResponseHeaders of [
+    {"Set-Cookie":"fixture=not-a-real-token"},
+    {"Access-Control-Allow-Credentials":"true"},
+    {"Access-Control-Allow-Origin":"*"},
+    {vary:"Origin"},
+  ]) {
+    const f = fixture({mobileResponseHeaders});
+    await assert.rejects(runOrdinaryDialogueGate({mode:"web-mobile",tokenA,tokenB,fetcher:f.fetcher}), /MOBILE_ACCESS_CORS/);
+    assert.equal(f.calls.some(x => x.method === "POST"), false);
+    assert.equal(f.rows.size, 0);
+  }
 });
