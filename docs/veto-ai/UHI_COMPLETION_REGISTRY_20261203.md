@@ -61,3 +61,5 @@ See UHI_PHASE_9D_20261204.md for internal orchestrator, isolated regression resu
 See UHI_PHASE_9E_20261204.md for the trusted-projection candidate issuer and its remaining entitlement, consent and persistence dependencies.
 
 See UHI_PHASE_9F_20261204.md for proposed atomic response recovery, separate storage permission and native memory boundary.
+
+See UHI_PHASE_9G_20261204.md for the internal response-settlement callback integration and remaining API/runtime release gates.

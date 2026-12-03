@@ -77,7 +77,10 @@ class OrchestratorTests(unittest.TestCase):
     def run_attempt(self,**kw):
         args=dict(env=self.env,client=Mock(),connect=Mock(),approval=self.a,text='hello',clock_ms=lambda:1000,
             revalidate=self.check,cancelled=lambda:False,emit=Mock());args.update(kw)
-        return self.m.run(**args)
+        module=ModuleType('uhi_orch_fixture.hybrid_response_store')
+        module.HybridResponseStore=Mock(return_value=getattr(self,'response',None))
+        with patch.dict(sys.modules,{module.__name__:module}):
+            return self.m.run(**args)
     def test_disabled(self):
         self.assertEqual(self.run_attempt(env={}).state,'DISABLED');self.store.authorize.assert_not_called()
     def test_replay_no_execution(self):
@@ -111,5 +114,41 @@ class OrchestratorTests(unittest.TestCase):
         self.assertNotEqual(self.a.fingerprint(),self.m.Approval(self.d,'Vendor',True,True,1900).fingerprint())
     def test_invalid_export_no_reservation(self):
         self.assertEqual(self.run_attempt(text='changed').state,'EXPORT_NOT_APPROVED');self.store.authorize.assert_not_called()
+
+    def storage_args(self):
+        self.response=Mock();self.response.record.return_value='settled_new'
+        self.env['VETO_UHI_RESPONSE_STORAGE_ENABLED']='true'
+        self.permission=self.m.StoragePermission(self.d.actor,self.d.request_id,UUID(int=3),'ru','a'*64)
+        return dict(storage=self.permission,revalidate_storage=Mock(return_value=True))
+    def completed(self,**kw):
+        self.assertTrue(kw['claim'](self.d,self.d.export_sha256))
+        fields=dict(generation_id='gen-one',model_id=self.d.model_id,provider='Vendor',inference_microusd=1000,allocated_microusd=1000,charged_credits=1)
+        kw['record_response'](self.d,Receipt(**fields,sha256=digest(fields)),'hello')
+        return Result('GENERAL_RESPONSE','hello')
+    def test_atomic_response_path(self):
+        args=self.storage_args();self.m.execute.side_effect=self.completed
+        self.assertEqual(self.run_attempt(**args).answer,'hello')
+        self.response.record.assert_called_once();self.store.record.assert_not_called()
+        self.assertEqual(self.response.record.call_args.kwargs['conversation'],self.permission.conversation)
+    def test_stream_response_path(self):
+        args=self.storage_args();self.env['VETO_OPENROUTER_STREAM_ENABLED']='true'
+        self.a=self.m.Approval(self.d,'Vendor',True,True,1900)
+        self.m.execute_stream.side_effect=self.completed
+        self.assertEqual(self.run_attempt(**args).answer,'hello');self.response.record.assert_called_once();self.m.execute.assert_not_called()
+    def test_storage_revoked_after_claim(self):
+        args=self.storage_args();args['revalidate_storage'].side_effect=[True,True,False]
+        self.m.execute.side_effect=self.completed
+        r=self.run_attempt(**args);self.assertEqual(r.state,'RESPONSE_STORAGE_UNAVAILABLE');self.assertIsNone(r.answer)
+        self.store.record.assert_called_once();self.response.record.assert_not_called()
+    def test_storage_wrong_actor(self):
+        args=self.storage_args();args['storage']=self.m.StoragePermission(UUID(int=8),self.d.request_id,UUID(int=3),'ru','a'*64)
+        self.assertEqual(self.run_attempt(**args).state,'EXPORT_NOT_APPROVED');self.store.authorize.assert_not_called()
+    def test_storage_disabled(self):
+        args=self.storage_args();del self.env['VETO_UHI_RESPONSE_STORAGE_ENABLED']
+        self.assertEqual(self.run_attempt(**args).state,'STORAGE_NOT_APPROVED');self.store.authorize.assert_not_called()
+    def test_storage_commit_failure(self):
+        args=self.storage_args();self.response.record.side_effect=OSError();self.m.execute.side_effect=self.completed
+        r=self.run_attempt(**args);self.assertEqual(r.state,'RECONCILIATION_REQUIRED');self.assertIsNone(r.answer)
+        self.store.record.assert_not_called();self.store.uncertain.assert_called_once()
 
 if __name__=='__main__':unittest.main()

@@ -55,7 +55,7 @@ def sse_events(chunks):
 
 def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
                    record,uncertain,emit,cancelled,expected_provider_name,
-                   monotonic=time.monotonic):
+                   monotonic=time.monotonic, record_response=None):
     """emit accepts server-defined events, not upstream reasoning or raw errors.
     Deltas are provisional until a durable settlement. Delivery errors after
     claim retain funds; final delivery must not trigger a second inference.
@@ -163,14 +163,15 @@ def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
         receipt=receipt_for({"id":gid,"model":dispatch.model_id,
                              "provider":provider,"usage":usage},dispatch)
         emit({"type":"stage","stage":"settling"})
-        settled=record(dispatch,receipt)
+        answer="".join(fragments)
+        settled=(record_response(dispatch,receipt,answer) if record_response is not None and finish=="stop" and answer.strip()
+                 else record(dispatch,receipt))
     except Exception:
         uncertain(dispatch,gid)
         return Result("RECONCILIATION_REQUIRED",generation_id=gid)
     if (settled!="settled_new" or receipt.allocated_microusd>dispatch.cap_microusd
             or receipt.charged_credits>dispatch.reserved_credits):
         return Result("RECONCILIATION_REQUIRED",receipt=receipt,generation_id=gid)
-    answer="".join(fragments)
     if finish!="stop" or not answer.strip():
         return Result("INCOMPLETE_RESPONSE",receipt=receipt,generation_id=gid)
     return Result("GENERAL_RESPONSE",answer,receipt,gid)

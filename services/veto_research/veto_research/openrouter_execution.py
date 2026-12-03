@@ -144,7 +144,7 @@ def answer_for(payload):
     value=message.get("content")
     return value if isinstance(value,str) and value.strip() and len(value)<=100000 else None
 
-def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain, expected_provider_name=None):
+def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain, expected_provider_name=None, record_response=None):
     """claim(d, body_hash) must atomically validate exact payload, consent,
     mode/provider admission, actor entitlements, fresh cost cap and both holds;
     consume the dispatch lease exactly once. record(d, receipt) must durably
@@ -189,14 +189,15 @@ def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain, ex
         # No raw upstream errors, prompts, keys or response body returned.
         uncertain(dispatch,gid)
         return Result("RECONCILIATION_REQUIRED",generation_id=gid)
+    answer=answer_for(payload)
     try:
-        settled=record(dispatch,receipt)
+        settled=(record_response(dispatch,receipt,answer) if record_response is not None and answer is not None
+                 else record(dispatch,receipt))
     except Exception:
         uncertain(dispatch,gid)
         return Result("RECONCILIATION_REQUIRED",generation_id=gid)
     if (settled!="settled_new" or receipt.allocated_microusd>dispatch.cap_microusd
             or receipt.charged_credits>dispatch.reserved_credits):
         return Result("RECONCILIATION_REQUIRED",receipt=receipt,generation_id=gid)
-    answer=answer_for(payload)
     return Result("GENERAL_RESPONSE" if answer else "INCOMPLETE_RESPONSE",
                   answer,receipt,gid)
