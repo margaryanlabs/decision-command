@@ -477,3 +477,9 @@
 .app .live-dialogue .live-composer{max-height:65%;overflow-y:auto;overscroll-behavior:contain}
 .app[data-keyboard=true] .live-dialogue .live-composer{max-height:85%}
 @media(max-height:540px){.app .live-dialogue .dialogue-toolbar{min-height:40px}.app .live-dialogue .live-composer{padding:6px}.app .live-dialogue .dialogue-body{padding:2px 0}}
+
+/* Native instrument presentation: avoid extra desktop market containers. */
+.app .embedded-terminal [data-native-instrument-header=true]{margin:0;min-width:0;max-width:100%;border-radius:0}
+.app .embedded-terminal [data-native-instrument-header=true] :is(.v18-market-hero,.v18-market-meta){min-width:0;gap:6px}
+.app .embedded-terminal[data-pane-compact=true] [data-native-instrument-header=true] .v18-market-hero{padding-block:4px}
+.app .embedded-terminal[data-pane-compact=true] [data-native-instrument-header=true] .v18-market-meta{padding-block:2px}
