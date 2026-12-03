@@ -59,6 +59,8 @@ def main():
     require(re.fullmatch("[a-f0-9]{40}", os.getenv("RENDER_GIT_COMMIT", "")), "REVISION")
     with psycopg.connect(runtime_dsn(GENESIS, API)) as conn:
         receipt = inspect(conn, GENESIS, API[0], API[1])
+        from hosted_dialogue_grants_probe import inspect_grants
+        receipt["column_grants"] = inspect_grants(conn)
     receipt["sha"] = os.environ["RENDER_GIT_COMMIT"]
     print("GENESIS_DIALOGUE_RLS_METADATA " + json.dumps(receipt), flush=True)
 
