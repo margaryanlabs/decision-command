@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock
 
 import httpx
 
@@ -13,9 +14,11 @@ from veto_intelligence.decision_object import (
     build_structured_decision,
 )
 from veto_intelligence.decision_repository import persist_structured_decision
+from veto_intelligence.outcome_core import DEFAULT_HORIZONS, EXECUTION_PATH_CALCULATION_VERSION, PricePoint
 from veto_intelligence.outcome_worker import (
     ClickHousePricePathProvider,
     horizon_duration,
+    process_outcome_job,
 )
 
 
@@ -42,6 +45,9 @@ class RecordingConnection:
     async def executemany(self, sql: str, args):
         self.many.append((sql, list(args)))
 
+    async def fetchval(self, sql: str, *args):
+        return None
+
 
 class OutcomeWorkerTests(unittest.IsolatedAsyncioTestCase):
     async def test_clickhouse_path_uses_derived_price_history(self) -> None:
@@ -54,6 +60,7 @@ class OutcomeWorkerTests(unittest.IsolatedAsyncioTestCase):
 
         def handler(request: httpx.Request) -> httpx.Response:
             self.assertIn("feature_snapshots", request.url.params["query"])
+            self.assertIn("horizon = '1s'", request.url.params["query"])
             self.assertEqual(request.url.params["param_symbol"], "BTC")
             return httpx.Response(200, text=body)
 
@@ -116,11 +123,42 @@ class OutcomeWorkerTests(unittest.IsolatedAsyncioTestCase):
         )
         job_calls = [rows for sql, rows in connection.many if "background_jobs" in sql]
         self.assertEqual(len(job_calls), 1)
-        self.assertEqual(len(job_calls[0]), 5)
+        self.assertEqual(len(job_calls[0]), len(DEFAULT_HORIZONS))
         self.assertEqual(
             {json.loads(row[1])["horizon"] for row in job_calls[0]},
-            {"5m", "15m", "1h", "4h", "24h"},
+            set(DEFAULT_HORIZONS),
         )
+
+    async def test_sparse_execution_path_persists_unknown_touches_and_terminal_return(self) -> None:
+        at = datetime(2026, 8, 14, 12, 0, tzinfo=timezone.utc)
+        row = {
+            "created_at": at, "instrument_id": "BTC-USDT:perpetual", "decision_kind": "EXECUTION_PATH",
+            "direction": "LONG", "decision": "ENTER", "entry": 100, "target": 110, "stop": 95,
+            "position_size": 1000, "account_size": None, "horizon": "5m", "strategy_tag": None,
+            "data_quality": {"status": "GOOD"}, "execution_analysis": {}, "expected_value": {},
+            "execution_slippage_bps": None, "human_override": False, "confidence": 70,
+        }
+        connection = RecordingConnection()
+        connection.fetchrow = AsyncMock(return_value=row)
+        connection.fetchval = AsyncMock(return_value="outcome-id")
+        provider = AsyncMock()
+        provider.path.return_value = ([PricePoint(at, 100), PricePoint(at + timedelta(minutes=5), 101)], "path")
+
+        await process_outcome_job(connection, provider, {
+            "id": "job-id", "payload": {"decision_id": "decision-id", "horizon": "5m"},
+        })
+
+        sql, *values = connection.fetchval.call_args.args
+        self.assertIn("target_stop_applicable,path_coverage", sql)
+        self.assertEqual(values[4], 100)
+        self.assertEqual(values[7:11], [None, None, None, None])
+        self.assertEqual(values[14], EXECUTION_PATH_CALCULATION_VERSION)
+        self.assertEqual(json.loads(values[23]), {
+            "observations": 2, "largest_gap_seconds": 300, "maximum_gap_seconds": 5, "complete": False,
+        })
+        counterfactual = [args for statement, args in connection.executed if "counterfactual_outcomes" in statement]
+        self.assertEqual(counterfactual[0][2], "INDETERMINATE")
+        self.assertFalse(any("decision_corrections" in statement for statement, _ in connection.executed))
 
     def test_unknown_horizon_is_rejected(self) -> None:
         with self.assertRaises(ValueError):

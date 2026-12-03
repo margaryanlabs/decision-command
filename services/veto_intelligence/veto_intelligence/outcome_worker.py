@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
@@ -13,7 +13,7 @@ from .db import _transaction_pool_dsn
 from .decision_object import DecisionState, Direction, TradeProposal
 from .outcome_core import (
     DEFAULT_HORIZONS,
-    OUTCOME_CALCULATION_VERSION,
+    EXECUTION_PATH_CALCULATION_VERSION,
     PricePoint,
     classify_counterfactual,
     classify_failure,
@@ -27,6 +27,8 @@ OUTCOME_WORKER_STARTUP_DELAY_SECONDS = 45
 OUTCOME_SCHEDULE_INTERVAL_SECONDS = 3600
 OUTCOME_SCHEDULE_LOOKBACK_HOURS = 72
 OUTCOME_CLAIM_BATCH_SIZE = 6
+# Allow up to five seconds between points in the 1s feature-snapshot series.
+FEATURE_SNAPSHOT_MAXIMUM_GAP = timedelta(seconds=5)
 
 
 class PricePathProvider(Protocol):
@@ -64,6 +66,7 @@ class ClickHousePricePathProvider:
           select event_ts, mid_price
           from feature_snapshots
           where symbol = {symbol:String}
+            and horizon = '1s'
             and event_ts >= parseDateTime64BestEffort({start:String}, 3, 'UTC')
             and event_ts <= parseDateTime64BestEffort({end:String}, 3, 'UTC')
             and mid_price > 0
@@ -136,7 +139,7 @@ async def schedule_missing_outcomes(
                 from veto.decision_outcomes o
                where o.decision_id=d.decision_id
                  and o.horizon=h.label
-                 and o.calculation_version=d.calculation_version
+                 and o.calculation_version in (d.calculation_version,$2)
             )
             and not exists (
               select 1
@@ -154,6 +157,7 @@ async def schedule_missing_outcomes(
         from due
         on conflict(queue,idempotency_key) do nothing""",
         lookback_hours,
+        EXECUTION_PATH_CALCULATION_VERSION,
     )
     return int(result.rsplit(" ", 1)[-1]) if result.rsplit(" ", 1)[-1].isdigit() else 0
 
@@ -250,6 +254,7 @@ async def process_outcome_job(
             decision_at=created_at,
             horizon=horizon,
             duration=duration,
+            maximum_gap=FEATURE_SNAPSHOT_MAXIMUM_GAP,
         )
     if measured is None:
         await mark_outcome_unavailable(
@@ -323,6 +328,11 @@ async def process_outcome_job(
         selected_mfe_bps = None if neutral_selected_action else measured.maximum_favorable_excursion_bps
         selected_mae_bps = None if neutral_selected_action else measured.maximum_adverse_excursion_bps
         selected_r = None if neutral_selected_action else measured.risk_adjusted_r
+        coverage = measured.path_coverage
+        coverage_json = None if coverage is None else json.dumps({
+            **asdict(coverage),
+            "complete": coverage.complete,
+        })
         outcome_id = await connection.fetchval(
             """insert into veto.decision_outcomes(
               decision_id,horizon,observed_at,future_price,signed_return_bps,
@@ -332,10 +342,10 @@ async def process_outcome_job(
               calculation_version,entry_reference_price,absolute_move_bps,
               transaction_cost_adjusted_outcome_bps,benchmark_outcome_bps,
               market_regime_at_decision,market_regime_at_outcome,outcome_kind,
-              target_stop_applicable
+              target_stop_applicable,path_coverage
             ) values(
               $1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-              $16,$17,$18,$19,$20,$21,$22,$23
+              $16,$17,$18,$19,$20,$21,$22,$23,$24::jsonb
             )
             on conflict(decision_id,horizon,calculation_version) do nothing
             returning outcome_id""",
@@ -362,6 +372,7 @@ async def process_outcome_job(
             market_regime_at_outcome,
             "MARKET_DIRECTIONAL" if is_market_directional else "EXECUTION_PATH",
             not is_market_directional,
+            coverage_json,
         )
         if outcome_id is None:
             outcome_id = await connection.fetchval(

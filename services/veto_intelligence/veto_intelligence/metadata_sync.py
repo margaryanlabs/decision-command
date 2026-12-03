@@ -8,7 +8,7 @@ from .asset_modules import ASSET_MODULE_REGISTRY_VERSION
 from .capital_regime import CAPITAL_REGIME_VERSION
 from .feature_store import FeatureRegistry
 from .gold_engine import GOLD_MODEL_VERSION
-from .outcome_core import OUTCOME_CALCULATION_VERSION
+from .outcome_core import EXECUTION_PATH_CALCULATION_VERSION, OUTCOME_CALCULATION_VERSION
 from .pretrade_engine import PRETRADE_ENGINE_VERSION
 from .provider_registry import ProviderRegistry
 from .regime import REGIME_MODEL_VERSION
@@ -103,6 +103,7 @@ async def sync_metadata(connection: asyncpg.Connection) -> None:
         ("pretrade", PRETRADE_ENGINE_VERSION, "services/veto_intelligence/veto_intelligence/pretrade_engine.py"),
         ("gold", GOLD_MODEL_VERSION, "services/veto_intelligence/veto_intelligence/gold_engine.py"),
         ("outcome", OUTCOME_CALCULATION_VERSION, "services/veto_intelligence/veto_intelligence/outcome_core.py"),
+        ("outcome", EXECUTION_PATH_CALCULATION_VERSION, "services/veto_intelligence/veto_intelligence/outcome_core.py"),
         ("asset_modules", ASSET_MODULE_REGISTRY_VERSION, "services/veto_intelligence/veto_intelligence/asset_modules.py"),
     )
     await connection.executemany(

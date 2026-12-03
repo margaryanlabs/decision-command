@@ -14,7 +14,7 @@ from .decision_memory import (
     build_decision_memory_snapshot,
     resolve_memory_outcome_horizon,
 )
-from .outcome_core import OUTCOME_CALCULATION_VERSION
+from .outcome_core import EXECUTION_PATH_CALCULATION_VERSION, OUTCOME_CALCULATION_VERSION
 from .similarity import HistoricalState, find_similar_states
 
 
@@ -186,7 +186,15 @@ async def build_memory_snapshot_from_db(
                   o.maximum_favorable_excursion_bps,o.maximum_adverse_excursion_bps,
                   o.horizon as outcome_horizon,o.calculation_version,o.source_price_reference
              from veto.decision_records d
-             join veto.decision_outcomes o on o.decision_id=d.decision_id
+             join lateral (
+               select resolved_at,signed_return_bps,maximum_favorable_excursion_bps,
+                      maximum_adverse_excursion_bps,horizon,calculation_version,source_price_reference
+                 from veto.decision_outcomes
+                where decision_id=d.decision_id and horizon=$5 and calculation_version=any($6::text[])
+                  and resolved_at <= $4
+                order by array_position($6::text[],calculation_version)
+                limit 1
+             ) o on true
             where d.instrument_id=$1
               and d.direction=$2
               and d.horizon=$3
@@ -194,11 +202,8 @@ async def build_memory_snapshot_from_db(
               and d.user_id is null
               and d.privacy_scope in ('PUBLIC_MARKET','VETO_DERIVED')
               and d.created_at < $4
-              and o.horizon=$5
-              and o.calculation_version=$6
               and d.model_version=$7
               and d.calculation_version=$8
-              and o.resolved_at <= $4
             order by d.created_at desc
             limit $9""",
         str(current["instrument_id"]),
@@ -206,7 +211,7 @@ async def build_memory_snapshot_from_db(
         trade_horizon,
         _utc(created_at),
         outcome_horizon,
-        OUTCOME_CALCULATION_VERSION,
+        [EXECUTION_PATH_CALCULATION_VERSION, OUTCOME_CALCULATION_VERSION],
         decision_model_version,
         decision_calculation_version,
         candidate_limit,
