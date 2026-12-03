@@ -606,3 +606,22 @@
 .app[data-keyboard=true] .live-dialogue .live-composer{max-height:85%}
 .app[data-keyboard=true] .live-dialogue .live-composer[data-expanded=true] textarea{min-height:44px;max-height:72px}
 @media(max-height:540px){.app .live-dialogue .live-composer{min-height:min(102px,100%)}.app .live-dialogue .live-composer[data-expanded=true] textarea{min-height:44px;max-height:72px}}
+
+/* MOBILE-P0.19 — signature motion responds to real operations, not simulated progress. */
+.app .live-dialogue [data-veto-welcome=true]{gap:10px;padding-block:12px 18px}
+.app .live-dialogue [data-veto-welcome=true] .signature-core{width:84px;height:84px}
+.app .live-dialogue [data-veto-welcome=true] .signature-core [data-veto-mark]{width:56px;height:56px}
+.app .live-dialogue [data-veto-welcome=true] .research-suggestions{gap:6px;margin-top:12px}
+.app .live-dialogue .research-suggestions>button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px}
+.app .live-dialogue .research-suggestions>button>span{min-width:0;overflow-wrap:anywhere}
+.app .live-dialogue .research-suggestions>button>svg{flex:none;color:var(--muted)}
+.app .live-dialogue .signature-core:is([data-state=waiting],[data-state=planning])::after{animation:none;border-color:var(--line)}
+.app .live-dialogue .signature-core:is([data-state=waiting],[data-state=planning])::before{border-color:var(--brand-mark)}
+.app .live-dialogue .dialogue-jump-latest:not(.primary){align-self:center;flex:0 0 auto;display:flex;align-items:center;gap:6px;border-radius:var(--radius-control);min-height:44px;padding:4px 12px;color:var(--fg);background:var(--surface)}
+@keyframes veto-received-answer{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .app[data-visible=true] .pane-slot:not([hidden]) .dialogue-turn[data-answer-enter=true]>.signature-answer{animation:veto-received-answer 220ms var(--ease) both}
+}
+.app[data-visible=false] .dialogue-turn>.signature-answer,.app .pane-slot[hidden] .dialogue-turn>.signature-answer{animation:none!important}
+@media(prefers-reduced-motion:reduce){.app .dialogue-turn>.signature-answer{animation:none!important}}
+@media(max-height:540px){.app .live-dialogue [data-veto-welcome=true]{gap:6px;padding-block:4px}.app .live-dialogue [data-veto-welcome=true] .signature-core{width:52px;height:52px}.app .live-dialogue [data-veto-welcome=true] .signature-core [data-veto-mark]{width:36px;height:36px}}
