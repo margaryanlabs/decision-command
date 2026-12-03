@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from copy import deepcopy
 from decimal import Decimal
 import json
@@ -5,7 +6,8 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from uuid import UUID
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from veto_research import contextual_agent as a,market_brief as mb
 from veto_research.market import canonical,digest
@@ -16,6 +18,109 @@ NOW=BASE+80*STEP+1000
 SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 
 class AgentTests(unittest.TestCase):
+    def test_dialogue_compares_only_the_previous_verified_close(self):
+        from fastapi.testclient import TestClient
+        from veto_research import api, observatory
+
+        end = NOW - 1000
+        actor = UUID("11111111-1111-4111-8111-111111111111")
+        token = "x" * 48
+        headers = {"Authorization": "Bearer " + token, "X-Veto-Actor": str(actor)}
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+
+            def record(rows, observed_ms):
+                raw = json.dumps(rows).encode()
+                brief = mb.analyze(SCOPE["symbol"], raw, observed_ms, observed_ms + 100)
+                return {
+                    "artifact_id": store.put(canonical(brief)), "raw_sha256": store.put(raw),
+                    "evidence_id": brief["evidence"]["id"], "observed_ms": observed_ms,
+                    "available_ms": observed_ms + 200,
+                }
+
+            current = record(fixture(), end)
+            previous = record(fixture(79), end - STEP)
+            changed = fixture(79)
+            changed[-1][4] = "178.5"
+            revision = record(changed, end - STEP)
+            baseline = previous
+            request_cutoff = NOW
+            conn = Mock()
+
+            def query(sql, params):
+                self.assertEqual(params[0], SCOPE["symbol"])
+                if len(params) == 2:
+                    self.assertEqual(params[1], request_cutoff)
+                    return Mock(**{"fetchone.return_value": current})
+                self.assertIn("and observed_ms=%s", sql)
+                self.assertEqual(params[1:], (end - 1, end - STEP))
+                row = baseline if baseline and baseline["available_ms"] <= params[1] else None
+                return Mock(**{"fetchone.return_value": row})
+
+            conn.execute.side_effect = query
+
+            @contextmanager
+            def session(session_actor):
+                self.assertEqual(session_actor, actor)
+                yield conn
+
+            with patch.dict("os.environ", {"VETO_RESEARCH_GATEWAY_TOKEN": token,
+                                           "VETO_CONTEXTUAL_AGENT_ENABLED": "true"}), \
+                 patch.object(api.db, "session", session), patch.object(api.db, "quota", return_value=True), \
+                 patch.object(mb, "now_ms", side_effect=lambda: request_cutoff), patch.object(a, "configured_objects", return_value=store), \
+                 patch.object(observatory, "capture_agent", side_effect=lambda _, reply: reply), TestClient(api.app) as client:
+                def ask(question, locale="en", state="OBSERVED"):
+                    conn.execute.reset_mock()
+                    resp = client.post("/v1/contextual-agent", headers=headers,
+                                       json={"symbol": SCOPE["symbol"], "locale": locale, "question": question})
+                    self.assertEqual(resp.status_code, 200)
+                    reply = resp.json()
+                    [evidence] = reply["evidence"]
+                    self.assertEqual(evidence["tool"], "market")
+                    self.assertEqual(evidence["payload"]["state"], state)
+                    self.assertEqual(reply["llm_calls_attempted"], 0)
+                    self.assertFalse(reply["grants_execution_authority"])
+                    return reply["answer"], evidence["payload"]
+
+                _, market = ask("Market price")
+                self.assertNotIn("observation_comparison", market)
+                self.assertEqual(conn.execute.call_count, 1)
+
+                for question, locale in (("What changed since the previous close?", "en"),
+                                         ("Что изменилось с прошлого закрытия?", "ru")):
+                    with self.subTest(locale=locale):
+                        answer, market = ask(question, locale)
+                        comparison = market["observation_comparison"]
+                        self.assertEqual(comparison["state"], "COMPARED")
+                        self.assertEqual(comparison["previous"]["artifact_id"], previous["artifact_id"])
+                        self.assertEqual(comparison["previous"]["available_ms"], previous["available_ms"])
+                        self.assertAlmostEqual(comparison["close_change_pct"], float((Decimal(180) / Decimal(179) - 1) * 100), places=12)
+                        self.assertIn("[" + previous["evidence_id"] + "]", answer)
+                        self.assertIn("[" + current["evidence_id"] + "]", answer)
+                        self.assertEqual(conn.execute.call_count, 2)
+
+                baseline = revision
+                answer, market = ask("Compare with the previous verified observation")
+                comparison = market["observation_comparison"]
+                self.assertEqual(comparison["state"], "BASELINE_CONFLICT")
+                self.assertIsNone(comparison["close_change_pct"])
+                self.assertIn("The archives disagree", answer)
+                self.assertNotIn("1h +0.56%", answer)
+
+                for row, reason in ((None, "MISSING_BASELINE"),
+                                    ({**previous, "available_ms": end}, "MISSING_BASELINE"),
+                                    ({**previous, "raw_sha256": "0" * 64}, "UNVERIFIED_BASELINE")):
+                    with self.subTest(reason=reason, row=row):
+                        baseline = row
+                        _, market = ask("What changed since the last close?")
+                        self.assertEqual(market["observation_comparison"]["state"], "UNAVAILABLE")
+                        self.assertEqual(market["observation_comparison"]["reason"], reason)
+
+                request_cutoff = end + 2 * STEP
+                _, market = ask("What changed since the previous close?", state="HISTORICAL_STALE")
+                self.assertEqual(market["observation_comparison"]["reason"], "HISTORICAL_CURRENT")
+                self.assertEqual(conn.execute.call_count, 1)
+
     def test_native_return_evidence_replays_inputs_on_both_server_paths(self):
         from veto_research.model_gateway import plan
 

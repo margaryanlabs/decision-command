@@ -16,6 +16,13 @@ export function evidenceReceiptIds(e:Evidence):string[]{
  if(p["state"]!=="OBSERVED"&&p["state"]!=="HISTORICAL_STALE")return [];
  const ids:unknown[]=[];
  if(e.tool==="market"||e.tool==="challenge"||e.tool==="memory")ids.push(p["evidence_id"]);
+ if(e.tool==="market"&&p["state"]==="OBSERVED"){
+  const c=record(p["observation_comparison"]),old=record(c?.["previous"]),end=p["observed_ms"],known=old?.["available_ms"];
+  if(c?.["version"]==="market-observation-comparison-v1"&&(c["state"]==="COMPARED"||c["state"]==="BASELINE_CONFLICT")&&
+   finite(end)&&Number.isSafeInteger(end)&&old?.["observed_ms"]===end-3600000&&
+   finite(known)&&Number.isSafeInteger(known)&&known>=end-3600000&&known<end&&receipt(old["artifact_id"]))
+   ids.push(old["evidence_id"]);
+ }
  if(e.tool==="macro"){
   const facts=record(p["facts"]);
   for(const key of ["bls_cpi","ecb_fx","treasury_yields","sec_edgar"])ids.push(record(facts?.[key])?.["evidence_id"]);
