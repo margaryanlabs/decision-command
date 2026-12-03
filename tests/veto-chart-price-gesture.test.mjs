@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
+import {closedPlotExtents,validPlotCandle,automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
 
 const origin={low:100,high:200};
 test("price axis horizontal drift never detaches AutoScale",()=>{
@@ -48,4 +48,17 @@ test("AutoScale refuses invalid geometry and avoids midpoint overflow",()=>{
  for(const args of [[NaN,200,1],[100,Infinity,1],[0,200,1],[200,100,1],[100,200,0],[100,200,Infinity],[1,Number.MAX_VALUE,4],[Number.MIN_VALUE,Number.MIN_VALUE,1]])assert.equal(automaticPriceViewport(...args),null);
  const large=automaticPriceViewport(9e307,1e308,1);
  assert.ok(validPriceViewport(large)&&large.low<9e307&&large.high>1e308);
+});
+
+
+test("Closed plot extents retain exact range and volume across immutable source slices",()=>{
+ const rows=Object.freeze([Object.freeze({low:90,high:110,open:100,close:105,volume:0}),Object.freeze({low:95,high:120,open:105,close:100,volume:.5})]);
+ assert.deepEqual(closedPlotExtents(rows),{lo:90,hi:120,maxVolume:.5});
+ assert.deepEqual(closedPlotExtents(rows.map(r=>({...r,volume:0}))),{lo:90,hi:120,maxVolume:0});
+ assert.equal(closedPlotExtents(rows.slice(0,1)),null);
+ for(const bad of [{low:0},{high:NaN},{open:121},{close:89},{volume:-1},{volume:Infinity}]){
+  assert.equal(validPlotCandle({...rows[0],...bad}),false);
+  assert.equal(closedPlotExtents([rows[0],{...rows[0],...bad}]),null);
+ }
+ assert.equal(validPlotCandle(rows[0]),true);
 });
