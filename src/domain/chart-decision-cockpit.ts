@@ -3,6 +3,7 @@ import { AUTO_CHART_INTERVALS, analyzeAutoChart, type AutoChartInterval } from "
 import { type ChartContext, type ChartCandleSource } from "./chart-intelligence.ts";
 import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import { type ChartScenario } from "./chart-scenarios.ts";
+import { analyzeChartStructure } from "./veto-charts-structure.ts";
 
 export type SetupState = "WATCHING" | "CONFIRMING" | "CONFIRMED" | "INVALIDATED" | "EXPIRED" | "DATA_UNAVAILABLE";
 type SetupEvent = { at: number; state: SetupState; reason: "ORIGIN" | "FIRST_CLOSE" | "BREAK_FAILED" | "TWO_CLOSES" | "OPPOSITE_LEVEL" | "HORIZON" };
@@ -151,11 +152,42 @@ export function cockpitMtfScope(symbol:string,interval:AutoChartInterval,sliceKe
 }
 export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number) {
   const result = analyzeAutoChart(rows, interval, asOf);
-  return result.status === "READY" && result.lastCloseTime != null &&
-    cockpitTimeframeCurrent(result.lastCloseTime+1,interval,asOf)
-    ? { direction: result.direction, close: result.lastCloseTime + 1, support: result.supports[0]?.price ?? null,
-        resistance: result.resistances[0]?.price ?? null, atr: result.atr14, rsi: result.rsi14 }
-    : null;
+  if (result.status !== "READY" || result.lastCloseTime == null ||
+      !cockpitTimeframeCurrent(result.lastCloseTime+1,interval,asOf)) return null;
+  const structure = analyzeChartStructure(result);
+  const latestEvent = structure.events.at(-1);
+  const latestFailure = structure.failedBreaks?.at(-1);
+  return { direction: result.direction, close: result.lastCloseTime + 1,
+    support: result.supports[0]?.price ?? null, resistance: result.resistances[0]?.price ?? null,
+    atr: result.atr14, rsi: result.rsi14,
+    swingState: structure.latestSwingState === "UNAVAILABLE" ? null : structure.latestSwingState,
+    latestEvent: latestEvent ? { kind: latestEvent.kind, time: latestEvent.time } : null,
+    latestFailure: latestFailure ? { direction: latestFailure.direction, time: latestFailure.time } : null,
+  };
+}
+
+export const COCKPIT_MTF_INTERVALS = ["5m", "15m", "1h", "4h", "1d"] as const;
+type MtfDirection = "UP" | "DOWN" | "RANGE";
+export function summarizeCockpitTimeframes(frames: readonly {
+  interval: AutoChartInterval;
+  view: { direction: MtfDirection | null } | null;
+}[]) {
+  const counts = { UP: 0, DOWN: 0, RANGE: 0 };
+  for (const interval of COCKPIT_MTF_INTERVALS) {
+    const matches = frames.filter(frame => frame.interval === interval);
+    // Duplicate receipts are ambiguous, not additional votes.
+    const direction = matches.length === 1 ? matches[0]?.view?.direction : null;
+    if (direction === "UP" || direction === "DOWN" || direction === "RANGE") counts[direction]++;
+  }
+  const total = COCKPIT_MTF_INTERVALS.length;
+  const covered = counts.UP + counts.DOWN + counts.RANGE;
+  const state = counts.UP && counts.DOWN ? "CONFLICT"
+    : covered !== total ? "INCOMPLETE"
+    : counts.UP === total ? "ALIGNED_UP"
+    : counts.DOWN === total ? "ALIGNED_DOWN"
+    : counts.RANGE === total ? "RANGE"
+    : "MIXED";
+  return { state, covered, total, counts };
 }
 
 /** Observed price excursion from the confirmation close, on subsequent settled bars. */
