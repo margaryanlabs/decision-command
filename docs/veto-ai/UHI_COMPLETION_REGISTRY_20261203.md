@@ -1,0 +1,26 @@
+# UHI completion registry — commercial addendum 2026-12-03
+
+Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Native AI Work (#1045) and Global/Mobile separate branches. Status is source-level, not deployment certification.
+
+| ID | Scope (original + addendum) | State |
+|---|---|---|
+| UHI-001 | mode/depth native-first policy | code; not active |
+| UHI-002 | general/financial/auto, history, knowledge gaps | partial; narrow intent, no general generator |
+| UHI-003A | server provisional plan economy, fee allocation, catalog discovery and cost candidate filtering | code; no live catalog receipt |
+| UHI-003B | exact model allowlist, endpoint streaming/tool/structured capability, benchmarks, live server entitlement read | pending |
+| UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | pending |
+| UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | pending |
+| UHI-006 | history, streaming, stop/retry, evidence, voice/documents | pending/other teams |
+| UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | pending/other teams |
+| UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | pending; pure contribution calculation only |
+| UHI-009 | live 30-step commercial acceptance and rollback | pending |
+
+Payment reuse: consumer src/lib/veto-charts-billing.server.ts, vc_billing_orders and vc_billing_memberships; authenticated provider recheck and atomic RPC. Institutional $99 plan is not the consumer product. Consumer Research checkout is currently unavailable; manual renewals; never activate from payment redirect. Audit current production schema and entitlement bridge before grants. No change to merchant flags, prices, or daily quota in this tranche. Existing 30/day native quota must be replaced for paid customers only after wallet/admission enforcement is active, not removed prematurely.
+
+CEO values provisional: FREE/PLUS/PRO/RESEARCH 50/3000/9000/35000 credits, $0/$19/$49/$199; $0.05/$3/$9/$35 external target inclusive of allocated funding fee. Welcome 7 days, 100 credits/$0.10. Packages 1000/$3.99, 5000/$15, 10000/$29, 25000/$69. No hard-coded message limits. Existing customer terms not retroactively modified. Mode restrictions are policy labels, not enforced limits until entitlement/wallet integration. 1 credit = $0.001 target cost, no monetary redemption. Funding fee default 550 bps, $0.80 minimum, configurable; distinguish credited balance from total cash charged. $15/$20/$15 allocation assumes $50 credited before fee; actual owner charge or balance must be reconciled. Alerts $25/$15/$5. No paid requests or auto-refill.
+
+Commercial acceptance 1–30: registration/email/welcome/free (pending); OpenRouter/native-hybrid/modes/depth/streaming (pending); reservation/settlement/concurrency/cancel/failure/exhaustion (pending); upgrade/payment/activation/renewal/refund/packs (pending); cross-device/two-account/dashboard/global budget/mobile/evidence/low-balance/security/rollback (pending). Do not infer acceptance from existing tests. No real metrics fabricated.
+
+OpenRouter docs: https://openrouter.ai/docs/api/api-reference/models/get-models ; https://openrouter.ai/blog/tutorials/any-coding-agent/ . Model catalog parser uses live API schema, but no network probe or actual selected model approved. Model IDs live in server allowlist, no client hardcoding. Actual usage receipt must include all billed components; text estimate is not guaranteed cost. Full cost calibration within owner-approved test budget, up to 1000 requests; no automatic spending.
+
+Config: VETO_UHI_ECONOMY_JSON optional server override; VETO_OPENROUTER_CATALOG_ENABLED default off; OPENROUTER_API_KEY secret only. No secrets committed. No DB change, payment activation, deployment or new resources. Tests added, execution pending.
