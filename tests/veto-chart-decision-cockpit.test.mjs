@@ -213,3 +213,35 @@ test("MTF structure evidence uses only the admitted closed prefix",()=>{
  assert.equal(view.latestFailure,null);
  assert.deepEqual(cockpitTimeframe([...rows,bar(70,500)],"15m",asOf),view);
 });
+
+test("MTF uses strict native candle geometry without admitting future rows",()=>{
+ const rows=Array.from({length:70},(_,i)=>bar(i,100+i*.2));
+ const asOf=rows.at(-1).closeTime+1;
+ for(const venue of ["hyperliquid","binance-spot","binance-usdm"]){
+  const view=cockpitTimeframe(rows,"15m",asOf,venue);
+  assert.ok(view);assert.equal(view.close,asOf);
+  assert.deepEqual(cockpitTimeframe([...rows,{...bar(70),volume:-1}],"15m",asOf,venue),view);
+  for(const patch of [{openTime:rows[0].openTime+1},{closeTime:rows[0].closeTime+1},{trades:-1},{trades:0.5},{closeTime:NaN},{volume:-1}]){
+   assert.equal(cockpitTimeframe([{...rows[0],...patch},...rows.slice(1)],"15m",asOf,venue),null);
+  }
+  assert.equal(cockpitTimeframe([...rows,{...rows[0],volume:999}],"15m",asOf,venue),null);
+  assert.equal(cockpitTimeframe(rows.filter((_,i)=>i!==20),"15m",asOf,venue),null);
+ }
+ assert.equal(cockpitTimeframe(rows,"15m",asOf+0.5),null);
+ assert.equal(cockpitTimeframe(rows,"15m",asOf,"unknown"),null);
+});
+test("MTF requests retire on exact scope and race the transport against a shared deadline",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const s=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.ok(s.includes("[mtfScope,context.asOf,context.replaying,available]"));
+ assert.ok(s.includes("mtfRequest.current=null;retired?.abort()"));
+ assert.ok(s.includes("setLoading(false);setTimeframes(null)"));
+ assert.ok(s.includes("if (!available || context.replaying || mtfRequest.current) return"));
+ assert.ok(s.includes("Promise.race([fetchCandles(context.symbol, interval, 96, controller.signal),cancelled])"));
+ assert.ok(s.includes("window.setTimeout(()=>controller.abort(),7_000)"));
+ assert.ok(s.includes("if(mtfRequest.current!==controller)return"));
+ assert.ok(s.includes("if(mtfRequest.current===controller){mtfRequest.current=null;setLoading(false);}"));
+ assert.ok(s.includes("window.clearTimeout(deadline)"));
+ assert.ok(s.includes('source==="BINANCE_SPOT"?"binance-spot":source==="BINANCE_USDM"?"binance-usdm":"hyperliquid"'));
+ assert.ok(s.includes("cockpitTimeframe(rows, interval, asOf,venue)"));
+});
