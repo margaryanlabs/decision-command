@@ -76,3 +76,30 @@ test("Finite positive close ratios outside floating point division range remain 
  }
  assert.deepEqual(verify(result),result);
 });
+
+test("Order book depth is measured from validated top levels, never a fallback candle",async()=>{
+ const {measureOrderBookDepth,computeMicrostructure}=await import("../src/data/market/market-intelligence.ts");
+ const time=Date.now(),level=(price,size=1,orders=1)=>({price,size,orders});
+ const book={symbol:"BTC",time,bids:[level(99,2),level(98)],asks:[level(101),level(102)]};
+ const d=measureOrderBookDepth("BTC",book,time);
+ assert.equal(d.mid,100);
+ assert.equal(d.spreadBps,200);
+ assert.equal(d.bidDepth,296);
+ assert.equal(d.askDepth,203);
+ assert.equal(d.totalDepth,499);
+ assert.ok(Math.abs(d.orderBookImbalance-93/499)<1e-12);
+ assert.equal(d.authorizesTrade,false);
+ for(const patch of [{symbol:"ETH"},{time:time+1},{time:time-30001},{bids:[]},{asks:[]},
+  {bids:[level(101)]},{bids:[level(99),level(99)]},{bids:[level(98),level(99)]},
+  {asks:[level(102),level(101)]},{bids:[level(99,0)]},{bids:[level(99,-1)]},
+  {asks:[level(101,1,0)]},{asks:[level(101,NaN)]},{asks:[level(101,1e308)]}]){
+  assert.equal(measureOrderBookDepth("BTC",{...book,...patch},time),null);
+ }
+ const deep={...book,bids:Array.from({length:12},(_,i)=>level(99-i)),asks:Array.from({length:12},(_,i)=>level(101+i))};
+ const top=measureOrderBookDepth("BTC",deep,time);
+ assert.equal(top.bidLevels,10);
+ assert.equal(top.askLevels,10);
+ assert.equal(top.bidDepth,945);
+ assert.equal(top.askDepth,1055);
+ assert.throws(()=>computeMicrostructure("BTC",[],{...book,bids:[]},0),/INVALID_ORDER_BOOK_EVIDENCE/);
+});
