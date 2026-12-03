@@ -57,6 +57,8 @@ if [[ "$mode" == node ]]; then
   copilot_status=0
   run_copilot || copilot_status=$?
   step ai_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" node
+  [[ -f docs/veto-ai/ordinary_dialogue_gate.test.mjs ]] || { echo 'HOLD: ordinary dialogue fixture suite missing' >&2; exit 1; }
+  step ordinary_dialogue_fixture node --experimental-strip-types --test docs/veto-ai/ordinary_dialogue_gate.test.mjs
   step strict_dependency_audit npm run audit:charts:gate
   step charts_offline_build_gate npm run qa:charts-v134-candidate:offline
   printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=v132_live_auth_preflight reason=offline_qa\n' "$actual"
@@ -77,6 +79,8 @@ else
   step ai_python_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" python
   [[ -f services/veto_research/tests/test_document_intake.py ]] || { echo 'HOLD: document intake suite missing' >&2; exit 1; }
   step document_intake python -m unittest discover -s services/veto_research/tests -p test_document_intake.py -v
+  [[ -f services/veto_research/tests/test_document_gateway.py ]] || { echo 'HOLD: document gateway suite missing' >&2; exit 1; }
+  step document_gateway python -m unittest discover -s services/veto_research/tests -p test_document_gateway.py -v
   step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v
 fi
 mkdir -p .veto-ai-qa-public
