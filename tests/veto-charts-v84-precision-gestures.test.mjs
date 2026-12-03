@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {v84PrecisionPinchTarget,v84NextVisibleDrawingId}
+import {v84PrecisionPinchTarget,v84NextVisibleDrawingId,canJoinChartGesture,chartTimePanTarget}
   from "../src/domain/veto-charts-v84-gesture-drawings.ts";
 import {sameChartViewport} from "../src/domain/chart-viewport.ts";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -61,4 +61,29 @@ test("V84 chart and editor use shared safe gesture and drawing contracts",()=>{
   assert.match(app,/v84NextVisibleDrawingId\(/);
   assert.match(app,/displayableDrawingIds/);
   assert.match(app,/setEditPrices\(next\.points\.map\(p=>String\(p\.price\)\)\)/);
+});
+
+
+test("a replacement contact cannot restart a partly released pinch",()=>{
+ for(const [tracked,multi,duplicate,expected] of [[0,false,false,true],[1,false,false,true],[2,true,false,false],[1,true,false,false],[1,false,true,false],[0,true,false,true],[-1,false,false,false],[NaN,false,false,false]])assert.equal(canJoinChartGesture(tracked,multi,duplicate),expected);
+});
+test("time pan returns exactly to the original viewport after crossing the dead zone",()=>{
+ const origin={count:40,endTime:rows[100].closeTime,futureBars:0};
+ assert.equal(chartTimePanTarget(rows,origin,2,400,false),null);
+ const moved=chartTimePanTarget(rows,origin,80,400,false);
+ assert.ok(moved&&moved.endTime<origin.endTime);
+ for(const dx of [0,1,-1,2.99,-2.99])assert.equal(chartTimePanTarget(rows,origin,dx,400,true),origin);
+ const latest={count:40,endTime:null,futureBars:12};
+ assert.equal(chartTimePanTarget(rows,latest,0,400,true),latest);
+ assert.equal(chartTimePanTarget(rows,origin,NaN,400,true),null);
+ assert.equal(chartTimePanTarget(rows,origin,80,0,true),null);
+});
+test("gesture wiring prevents partial pinch restart and stale pointer streams",()=>{
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(canvas.includes("canJoinChartGesture(touches.current.size,gesture.current?.multiTouch??false,touches.current.has(event.pointerId))"));
+ assert.ok(canvas.includes("chartTimePanTarget(result.rows,drag.view,dx,drag.plotCssWidth,!!drag.timePanned)"));
+ assert.ok(canvas.includes("drag.pricePanned||shouldPanPrice"));
+ assert.ok(canvas.includes("if(target){drag.pricePanned=true;updatePriceRange(target);}"));
+ assert.ok(canvas.includes("!event.currentTarget.hasPointerCapture(event.pointerId))abortPointerGesture()"));
+ assert.ok(canvas.includes("!Number.isFinite(event.deltaY) || event.deltaY===0"));
 });

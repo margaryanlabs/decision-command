@@ -42,7 +42,7 @@ import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-char
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved} from "@/domain/veto-charts-v83-touch-target";
-import {v84PrecisionPinchTarget} from "@/domain/veto-charts-v84-gesture-drawings";
+import {v84PrecisionPinchTarget,canJoinChartGesture,chartTimePanTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
   chartWindow,
@@ -334,6 +334,8 @@ export function VetoChartsCanvas({
     pointerId: number;
     inspecting: boolean;
     drawingHeld?:boolean;
+    timePanned?:boolean;
+    pricePanned?:boolean;
     axis: "price" | "time" | null;
     priceZoom: number;
     priceRange:PriceViewport;
@@ -1194,10 +1196,10 @@ export function VetoChartsCanvas({
     }
     // Ignore a third simultaneous pointer. Replacing the captured two-finger
     // baseline mid-pinch freezes zoom on Android until all fingers leave.
-    if (touches.current.size >= 2) {
+    if (!canJoinChartGesture(touches.current.size,gesture.current?.multiTouch??false,touches.current.has(event.pointerId))) {
       suppressClick.current = true;
       return;
-    } // Extra touch cannot pan during an A/B drag.
+    } // No new contact may replace a finger from an unfinished pinch.
     // Selected manual anchors own their pointer stream and MUST NOT start
     // the chart's pinch/pan or begin a new drawing while being repositioned.
     if ((event.target as Element).closest("[data-manual-anchor]")) {
@@ -1400,18 +1402,17 @@ export function VetoChartsCanvas({
       drag.moved &&
       event.pointerId === drag.pointerId &&
       (drawingTool === "cursor" || recoveryLayout) &&
-      (Math.abs(dx) >= 3 || recoveryLayout && Math.abs(dy)>=3)
+      (Math.abs(dx) >= 3 || recoveryLayout && Math.abs(dy)>=3 || drag.timePanned || drag.pricePanned)
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null)){
+      if(recoveryLayout&&(drag.pricePanned||shouldPanPrice(dx,dy,manualPriceRef.current!==null))){
         const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
         const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
-        if(target)updatePriceRange(target);
+        if(target){drag.pricePanned=true;updatePriceRange(target);}
       }
-      if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
-        panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
-      );
+      const timeTarget=chartTimePanTarget(result.rows,drag.view,dx,drag.plotCssWidth,!!drag.timePanned);
+      if(timeTarget){drag.timePanned=true;gestureFrames.schedule(timeTarget);}
     }
   }
   function previewBodyTranslation(drag:NonNullable<typeof gesture.current>,event:{clientX:number;clientY:number}){
@@ -1502,7 +1503,7 @@ export function VetoChartsCanvas({
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.altKey) return;
       event.preventDefault();
-      if (!g || g.right <= g.left) return;
+      if (!g || g.right <= g.left || !Number.isFinite(event.deltaY) || event.deltaY===0) return;
       const mouse = position(event);
       const fraction = mouse
         ? Math.max(0, Math.min(1, (mouse.x - g.left) / (g.right - g.left)))
@@ -2090,8 +2091,9 @@ export function VetoChartsCanvas({
             // browser dispatches its automatic lost-capture notification.
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
-          onPointerLeave={() => {
-            if (!gesture.current) resetHover();
+          onPointerLeave={(event) => {
+            if(touches.current.has(event.pointerId)&&!event.currentTarget.hasPointerCapture(event.pointerId))abortPointerGesture();
+            else if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
             if (event.currentTarget === event.target)
