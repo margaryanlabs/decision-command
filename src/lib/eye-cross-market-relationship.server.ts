@@ -5,6 +5,8 @@ import {
   type EyeCrossMarketRelationship
 } from "@/domain/eye-cross-market-relationship";
 
+import {eyeVenueCandleIdentity} from "@/domain/eye-venue-candle-identity.mjs";
+
 const API="https://api.hyperliquid.xyz/info";
 const HOURS=3600000;
 const TIMEOUT=6500;
@@ -22,22 +24,24 @@ async function load(base:string,peer:string):Promise<EyeCrossMarketRelationship>
       report.observedAt<=0||timestamp-report.observedAt>180000||
       !report.markets.some(m=>m.symbol===base)||
       !report.markets.some(m=>m.symbol===peer))return missing(base,peer);
+    const cutoff=Date.now();
     const query=async(symbol:string):Promise<unknown>=>{
-      const now=Date.now();
       const response=await fetch(API,{
         method:"POST",cache:"no-store",signal:AbortSignal.timeout(TIMEOUT),
         headers:{"content-type":"application/json","accept":"application/json"},
         body:JSON.stringify({type:"candleSnapshot",req:{
-          coin:symbol,interval:"1h",startTime:now-179*HOURS,endTime:now
+          coin:symbol,interval:"1h",startTime:cutoff-179*HOURS,endTime:cutoff
         }})
       });
       if(!response.ok)throw Error("RELATION_UPSTREAM_HTTP_"+response.status);
       const body=await response.text();
       if(body.length>420000)throw Error("RELATION_UPSTREAM_TOO_LARGE");
-      return JSON.parse(body) as unknown;
+      const raw:unknown=JSON.parse(body);
+      if(!eyeVenueCandleIdentity(raw,symbol,"1h"))throw Error("RELATION_SOURCE_IDENTITY_MISMATCH");
+      return raw;
     };
     const [left,right]=await Promise.all([query(base),query(peer)]);
-    return buildEyeCrossMarketRelationship(left,right,base,peer,Date.now());
+    return buildEyeCrossMarketRelationship(left,right,base,peer,cutoff);
   }catch{return missing(base,peer);}
 }
 export async function readEyeCrossMarketRelationship(
