@@ -254,3 +254,29 @@ test("AutoAnalysis ATR and RSI equal the displayed Wilder studies on the admitte
  assert.ok(Math.abs(actual.atr14-truth(suffix).atr)<1e-10);
  assert.ok(Math.abs(actual.rsi14-truth(suffix).rsi)<1e-10);
 });
+
+test("Wilder ATR, RSI and directional index remain finite without crossing candle gaps",async()=>{
+ const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+ const huge=series(32).map(bar=>({...bar,open:9e307,close:9e307,high:1.4e308,low:4e307}));
+ const atr=calculateChartStudy(huge,SPAN,{id:"atr",period:14})[0];
+ assert.ok(atr.slice(0,14).every(x=>x===null));
+ assert.ok(atr.slice(14).every(x=>Number.isFinite(x)&&Math.abs(x/1e308-1)<1e-12));
+ const trend=series(32).map((bar,i)=>{
+  const c=5e307+i*3e306;
+  return {...bar,open:c,close:c,high:c+5e306,low:c-5e306};
+ });
+ const [adx,plus,minus]=calculateChartStudy(trend,SPAN,{id:"adx",period:14});
+ assert.ok(Math.abs(plus.at(-1)-30)<1e-10);
+ assert.equal(minus.at(-1),0);
+ assert.ok(Math.abs(adx.at(-1)-100)<1e-10);
+ const alternating=series(32).map((bar,i)=>{
+  const c=i%2?1.1e308:1e307;
+  return {...bar,open:c,close:c,high:c,low:c};
+ });
+ const rsi=calculateChartStudy(alternating,SPAN,{id:"rsi",period:14})[0];
+ assert.ok(rsi.slice(14).every(x=>Number.isFinite(x)&&x>=0&&x<=100));
+ const gap=[...huge.slice(0,16),...huge.slice(17)];
+ const reset=calculateChartStudy(gap,SPAN,{id:"atr",period:14})[0];
+ assert.ok(reset.slice(16,30).every(x=>x===null));
+ assert.ok(Math.abs(reset.at(-1)/1e308-1)<1e-12);
+});
