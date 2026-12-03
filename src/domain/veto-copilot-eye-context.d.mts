@@ -8,6 +8,10 @@ export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"
  status:"LOCAL_REFERENCE";cutoff:number;
  ac:Readonly<{objectCount:number;rejectedCount:number;objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
  aa:Readonly<{direction:"UP"|"DOWN"|"RANGE"|null;swingState:string|null}>;
+ marketActivity:Readonly<{intervalMs:number;cutoff:number;
+  volatility:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartVolatility,"normalizedAtr14Pct"|"realized20Pct"|"previousRealized20Pct"|"regime">>|null;
+  volume:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartVolumeActivity,"relativeVolume"|"activity">>|null;
+  source:"SHARED_CLOSED_CANDLES";independentConfirmation:false;tradeAuthorized:false}>|null;
  ma:Extract<EyeContextProjection,{status:"INDEPENDENT_REFERENCE"}>|null;
  sharedCandleSource:true;independentConfirmation:false;historicalJoin:false;causalAttribution:false;tradeAuthorized:false;decision:"WAIT";
 }>;
