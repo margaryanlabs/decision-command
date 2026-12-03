@@ -1,4 +1,5 @@
 """Private response recovery adapter; never invokes an inference provider."""
+from datetime import datetime, timezone
 from uuid import UUID
 from .dispatch_store import Binding, amount, generation, HASH
 
@@ -18,6 +19,23 @@ class HybridResponseStore:
                 raise RuntimeError('INVALID_DB_RESULT')
             result = row[0]
         return result
+
+    def grant(self, *, conversation, locale, revision, write_until, retain_until, verified_storage_consent):
+        """Trusted server only; retention is an explicit policy input, not a default."""
+        if (verified_storage_consent is not True or not isinstance(conversation, UUID)
+                or locale not in ('ru', 'en') or not isinstance(revision, str)
+                or not HASH.fullmatch(revision)):
+            raise ValueError('STORAGE_NOT_APPROVED')
+        for expiry in (write_until, retain_until):
+            if not isinstance(expiry, datetime) or expiry.tzinfo is None or expiry.utcoffset() is None:
+                raise ValueError('INVALID_STORAGE_EXPIRY')
+        if retain_until < write_until:
+            raise ValueError('INVALID_STORAGE_EXPIRY')
+        b = self.binding
+        return self._call('select uhi_private.grant_storage_permission(%s,%s,%s,%s,%s,%s,%s,%s)',
+            (b.actor,b.request,b.authorization,conversation,locale,revision,
+             write_until.astimezone(timezone.utc),retain_until.astimezone(timezone.utc)),
+            lambda v:type(v) is bool)
 
     def record(self, *, conversation, locale, answer, gid, credits, cost, receipt, storage_approved):
         if storage_approved is not True or not isinstance(conversation, UUID) or locale not in ('ru', 'en'):
