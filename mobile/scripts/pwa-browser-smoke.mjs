@@ -200,6 +200,24 @@ try{
    await page.screenshot({path:join(out,'chart-'+width+'-after-rail.png')});
    console.log('MOBILE_CHART_GEOMETRY '+JSON.stringify({width,height,before,after}));
    if(width===390){
+    // Selecting a drawing tool may compact the rail, but explicit hide cancels it.
+    const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+    const railToggle=terminal.locator('.vcd-rail-toggle').first();
+    const reopen=terminal.getByRole('button',{name:'Show drawing tools',exact:true});
+    if(await reopen.isVisible())await reopen.click();
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    const trend=terminal.locator('[data-mobile-drawing-tool="trendline"]');
+    await trend.click();
+    assert.equal(await trend.getAttribute('aria-pressed'),'true');
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    await terminal.getByRole('button',{name:'Hide drawing tools',exact:true}).click();
+    await reopen.waitFor();
+    assert.equal(await terminal.locator('[data-draft-anchor=true]').count(),0);
+    assert.equal(await terminal.locator('[data-draft-preview=true]').count(),0);
+    await reopen.click();
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    assert.equal(await terminal.locator('[data-mobile-drawing-tool="cursor"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await trend.getAttribute('aria-pressed'),'false');
     // Use a real registry object through the original accessible SVG action.
     const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
     await object.waitFor({timeout:45000});
