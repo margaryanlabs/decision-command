@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "7dc268e7c58158ffaa329138d061c41ddcf5baec",
+    "mobile": "19b847c0e5dbd02aa6a1bda4b968ceb8795a4585",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -285,7 +285,7 @@
       "id": "global-native-analysis",
       "department": "VETO Global",
       "revision": "bad15a9c8f24f1bfcc8a601eee1bf40156030e94",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/auto-chart-analysis.ts",
@@ -301,14 +301,43 @@
         }
       ],
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "live candles",
         "visual evidence audit",
         "physical device"
       ],
-      "notes": "Canonical analytical core and renderer evidence projection only; failed-break output not yet surfaced in Mobile UI."
+      "notes": "Canonical analytical core and renderer evidence projection only; failed-break output not yet surfaced in Mobile UI.",
+      "verification": {
+        "deployment": "dep-dc8pj8d9fdbs738jh21g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "UNAVAILABLE",
+          "hlPerp": "rate-limited",
+          "hlSpot": "rate-limited",
+          "hip3": "rate-limited"
+        }
+      }
+    },
+    {
+      "id": "global-drawing-draft",
+      "department": "VETO Global",
+      "revision": "77978eb503b38040e7be01239ac19e260993f3d8",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-drawings.ts",
+          "sha": "e93987c005bb4a5baea6865264e0252b11120f33"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "physical drawing gestures",
+        "replay",
+        "authorized point ask"
+      ],
+      "notes": "Draft scoped to original tool and permissions; point reference local only; no exact-object server query."
     }
   ],
   "acceptance": [
