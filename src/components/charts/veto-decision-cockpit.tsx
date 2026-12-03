@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {createPortal} from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
@@ -6,7 +6,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { advanceChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -20,7 +20,7 @@ const eventLabel = {
   FIRST_CLOSE: ["Первое закрытие за уровнем", "First close beyond the level"],
   BREAK_FAILED: ["Закрытие вернулось за уровень", "Price closed back through the level"],
   TWO_CLOSES: ["Два последовательных закрытия", "Two consecutive closes"],
-  OPPOSITE_LEVEL: ["Закрытие пересекло уровень отмены", "Close crossed the invalidation level"],
+  OPPOSITE_LEVEL: ["Закрытие достигло уровня отмены", "Close reached the invalidation level"],
   HORIZON: ["Истёк горизонт наблюдения", "Observation window ended"],
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
@@ -48,7 +48,15 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const [loading, setLoading] = useState(false);
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
-  const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
+  const review = useMemo(() => currentTrack && advanceChartSetup(currentTrack, context, available),
+    [currentTrack, context, available]);
+  const reviewedTrack = review?.track;
+  const evaluation = review?.evaluation;
+  useEffect(() => {
+    if (reviewedTrack && reviewedTrack !== currentTrack) {
+      setTracked(previous => previous === currentTrack ? reviewedTrack : previous);
+    }
+  }, [currentTrack, reviewedTrack]);
   const plan = available && currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
@@ -74,7 +82,12 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               "SETUP confirms the chart condition only. It is not an order: risk and execution approval remain separate."])
       : null;
   const explanation = !available ? pick(["Ожидаем проверенные закрытые свечи выбранного рынка.", "Waiting for verified closed bars for this market."])
-    : evaluation?.evidenceIssue ? pick(["Исходные свечи изменились или выпали из окна. Требуется новая проверка.", "Original bars changed or left the window. Start a fresh observation."])
+    : evaluation?.evidenceIssue === "REVISED"
+      ? pick(["Источник изменил ранее проверенную свечу. Вывод приостановлен.", "The source revised a previously checked candle. The verdict is withheld."])
+    : evaluation?.evidenceIssue === "GAP"
+      ? pick(["Для проверки не хватает закрытой свечи.", "A closed candle required for this check is unavailable."])
+    : evaluation?.evidenceIssue === "SOURCE"
+      ? pick(["Текущий рыночный срез не подтверждён для этого наблюдения.", "The current market snapshot is unavailable for this observation."])
       : evaluation && evaluation.events.length > 1
         ? pick(eventLabel[evaluation.events.at(-1)!.reason] as [string, string])
         : waiting ? pick(["Для подтверждения нужны два последовательных закрытия за уровнем.", "Confirmation needs two consecutive closes beyond the level."])
@@ -180,14 +193,35 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         </div>
         {scenarioCards}
         {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
-          market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
+          market={context.symbol} timeframe={context.interval} track={reviewedTrack ?? currentTrack} ru={ru} onRestore={setTracked} />}
         {evaluation && currentTrack && <div className="vdc-track">
           <div className="vdc-row"><b>{pick(["Изменения сценария", "Decision evolution"])}</b>
             <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
           <small>{pick(["Сессия этой вкладки", "This tab’s session"])} · {currentTrack.scenario.algorithmVersion}</small>
           <p>{formatVetoPrice(currentTrack.scenario.trigger)} · {currentTrack.source} · {currentTrack.scenario.horizonBars} {pick(["свечей", "bars"])}</p>
-          <ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
-            {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>
+          {evaluation.lastChecked && <p data-cockpit-checked-close>
+            {pick(["Проверено по закрытию", "Checked through close"])} · {utc(evaluation.lastChecked.closeTime + 1)}
+            {" · "}{formatVetoPrice(evaluation.lastChecked.close)}
+          </p>}
+          {evaluation.issueAt !== null && <small data-cockpit-evidence-issue={evaluation.evidenceIssue}>
+            {pick(["Свеча для перепроверки", "Candle requiring recheck"])} · {utc(evaluation.issueAt + 1)}
+          </small>}
+          <ol>{evaluation.events.map(event => {
+            const level = event.level;
+            const evidenceId = level?.evidenceId;
+            const link = evidenceId && context.objects.some(item => item.id === evidenceId && item.price === level?.price);
+            return <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
+              {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}
+              {event.closes && <small data-cockpit-event-closes>
+                {event.closes.map(candle => utc(candle.closeTime + 1) + " · " + formatVetoPrice(candle.close)).join(" / ")}
+              </small>}
+              {level && <small>{pick(["Уровень", "Level"])} · {formatVetoPrice(level.price)}
+                {evidenceId && link && <button type="button" onClick={() => onEvidence(evidenceId)}>
+                  {pick(["На графике", "On chart"])}
+                </button>}
+              </small>}
+            </li>;
+          })}</ol>
           {excursion && <p data-cockpit-excursion>
             {pick(["Диапазон после подтверждения", "Range after confirmation"])} · {excursion.bars} {pick(["закр. свечей", "closed bars"])} ·
             {" "}MFE +{excursion.favorable.toFixed(2)}% / MAE −{excursion.adverse.toFixed(2)}% ·

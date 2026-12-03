@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { advanceChartSetup, evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -61,6 +61,52 @@ test("cross-market, replay, missing, revised and future data cannot confirm a se
   assert.equal(trackChartSetup(context([origin]), candidate, "changed"), null);
 });
 
+test("an observed close cannot be revised into a different setup verdict", () => {
+  const first = bar(1, 104);
+  const second = bar(2, 105);
+  const confirming = advanceChartSetup(tracked, context([origin, first]), true);
+  assert.equal(confirming.evaluation.state, "CONFIRMING");
+  assert.equal(confirming.track.checked.length, 1);
+  const confirmed = advanceChartSetup(confirming.track, context([origin, first, second]), true);
+  assert.equal(confirmed.evaluation.state, "CONFIRMED");
+  assert.deepEqual(confirmed.evaluation.events.at(-1).closes, [
+    { closeTime: first.closeTime, close: 104 }, { closeTime: second.closeTime, close: 105 },
+  ]);
+  assert.deepEqual(confirmed.evaluation.events.at(-1).level, { price: 101, evidenceId: "r" });
+
+  const corrected = advanceChartSetup(confirmed.track, context([origin, bar(1, 100), second]), true);
+  assert.equal(corrected.evaluation.state, "DATA_UNAVAILABLE");
+  assert.equal(corrected.evaluation.evidenceIssue, "REVISED");
+  assert.equal(corrected.evaluation.issueAt, first.closeTime);
+  assert.equal(corrected.evaluation.lastChecked, null);
+  assert.equal(chartSetupPlan(corrected.track, corrected.evaluation), null);
+  assert.equal(corrected.track, confirmed.track);
+
+  const invalidation = bar(3, 95);
+  const resumed = advanceChartSetup(corrected.track, context([origin, first, second, invalidation]), true);
+  assert.equal(resumed.evaluation.state, "INVALIDATED");
+  assert.deepEqual(resumed.evaluation.lastChecked, { closeTime: invalidation.closeTime, close: 95 });
+  assert.deepEqual(resumed.evaluation.events.at(-1).level, { price: 95, evidenceId: "s" });
+  assert.equal(resumed.track.checked.length, 3);
+});
+
+test("a missing or incomplete provider bar cannot be substituted for a checked close", () => {
+  const first = bar(1, 104);
+  const review = advanceChartSetup(tracked, context([origin, first]), true);
+  for (const rows of [
+    [origin, bar(2, 105)],
+    [origin, { ...first, openTime: first.openTime + 1 }, bar(2, 105)],
+    [origin, { ...first, close: Infinity }, bar(2, 105)],
+  ]) {
+    const verdict = advanceChartSetup(review.track, context(rows), true);
+    assert.equal(verdict.evaluation.state, "DATA_UNAVAILABLE");
+    assert.equal(verdict.evaluation.issueAt, first.closeTime);
+    assert.equal(verdict.track, review.track);
+  }
+  const broken = evaluateChartSetup(tracked, context([origin, { ...first, openTime: first.openTime + 1 }]), true);
+  assert.equal(broken.evidenceIssue, "GAP");
+});
+
 test("a watched setup expires and stale or incomplete MTF data remains unavailable", () => {
   const rows = Array.from({ length: 70 }, (_, i) => bar(i));
   assert.equal(evaluateChartSetup(tracked, context(rows.slice(0, 13)), true).state, "EXPIRED");
@@ -80,6 +126,20 @@ test("the journal restores a versioned snapshot for the exact market without tru
   assert.equal(restoreCockpitObservation({...saved, frozen: [...saved.frozen, ...saved.frozen]}, "BTC", "15m"), null);
   const restored = restoreCockpitObservation({...saved, outcome: "CONFIRMED"}, "BTC", "15m");
   assert.equal(evaluateChartSetup(restored, context([origin]), true).state, "WATCHING");
+});
+
+test("saving and reopening a checked setup retains its exact candle prefix", () => {
+  const rows = [origin, bar(1, 104), bar(2, 105)];
+  const review = advanceChartSetup(tracked, context(rows), true);
+  const saved = serializeCockpitObservation(review.track);
+  assert.ok(saved);
+  const restored = restoreCockpitObservation(JSON.parse(JSON.stringify(saved)), "BTC", "15m");
+  assert.deepEqual(restored.checked, review.track.checked);
+  assert.equal(evaluateChartSetup(restored, context(rows), true).state, "CONFIRMED");
+  assert.equal(evaluateChartSetup(restored, context([origin, rows[1], bar(2, 101)]), true).evidenceIssue, "REVISED");
+  for (const checked of [saved.checked.slice(1), [saved.checked[0], saved.checked[0]], saved.checked.toReversed()]) {
+    assert.equal(restoreCockpitObservation({ ...saved, checked }, "BTC", "15m"), null);
+  }
 });
 
 test("excursion starts after confirmation and stops on the invalidation close", () => {
