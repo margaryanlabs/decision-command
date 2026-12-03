@@ -60,6 +60,8 @@ def plan(row, symbol, cutoff, objects, *, locale='en', provider='NATIVE', model_
         sha = hb.digest(payload)
         result = {**base, 'state': 'NATIVE_READY', 'native': {'payload': payload, 'payload_hash': sha,
                   'reason_codes': checked['reason_codes'], 'explanation': fr.explain_uncertainty(reasoning, ru=locale=='ru')}}
+        if record.get('candles') is not None:
+            result['native']['calculation_evidence'] = fr.close_return_evidence(brief, record['candles'])
         if provider == 'NATIVE':
             return result
         blocked = {**result, 'state': 'NATIVE_ONLY_EXTERNAL_BLOCKED'}

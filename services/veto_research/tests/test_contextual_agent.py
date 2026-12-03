@@ -1,3 +1,5 @@
+from copy import deepcopy
+from decimal import Decimal
 import json
 from pathlib import Path
 import sys
@@ -14,6 +16,91 @@ NOW=BASE+80*STEP+1000
 SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 
 class AgentTests(unittest.TestCase):
+    def test_native_return_evidence_replays_inputs_on_both_server_paths(self):
+        from veto_research.model_gateway import plan
+
+        # The 4h window ends three hours before the latest closed candle.
+        observed_ms = BASE + 79 * STEP
+        cutoff = observed_ms + 1000
+        rows = fixture()
+        raw = json.dumps(rows).encode()
+        brief = mb.analyze(SCOPE["symbol"], raw, observed_ms, observed_ms + 100)
+        closes = {row[6] + 1: Decimal(row[4]) for row in rows if row[6] < observed_ms}
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            index = {
+                "artifact_id": store.put(canonical(brief)), "raw_sha256": store.put(raw),
+                "evidence_id": brief["evidence"]["id"], "observed_ms": observed_ms,
+                "available_ms": cutoff,
+            }
+            observation = a.verify_observation(index, SCOPE["symbol"], cutoff, store)
+            native = plan(index, SCOPE["symbol"], cutoff, store, provider="OPENAI")
+            self.assertEqual(native["state"], "NATIVE_ONLY_EXTERNAL_BLOCKED")
+            self.assertEqual(native["llm_calls_attempted"], 0)
+            legacy = plan(
+                index, SCOPE["symbol"], cutoff, store,
+                verify=lambda *_: {key: value for key, value in observation.items() if key != "candles"},
+            )
+            self.assertEqual(native["native"]["payload_hash"], legacy["native"]["payload_hash"])
+
+            for question, locale in (("Explain the reasoning", "en"), ("Объясни рассуждение", "ru")):
+                with self.subTest(locale=locale):
+                    reply = a.answer(
+                        question, {**SCOPE, "locale": locale},
+                        lambda tool: a.project(tool, observation, cutoff, store), as_of_ms=cutoff,
+                    )
+                    challenge = next(e["payload"] for e in reply["evidence"] if e["tool"] == "challenge")
+                    proof = challenge["reasoning"]["calculation_evidence"]
+                    self.assertEqual(proof, native["native"]["calculation_evidence"])
+                    self.assertEqual(proof["version"], "close-to-close-return-v1")
+                    self.assertEqual(proof["evidence_id"], index["evidence_id"])
+                    self.assertEqual(proof["raw_sha256"], index["raw_sha256"])
+                    self.assertEqual(proof["price_unit"], "USDT")
+                    expected = (
+                        ("return_1h_pct", 1, observed_ms),
+                        ("last_complete_4h_return_pct", 4, BASE + 76 * STEP),
+                        ("return_24h_pct", 24, observed_ms),
+                    )
+                    for window, (metric, hours, end_ms) in zip(proof["windows"], expected, strict=True):
+                        start_ms = end_ms - hours * STEP
+                        start, end = closes[start_ms], closes[end_ms]
+                        self.assertEqual((window["metric"], window["hours"]), (metric, hours))
+                        self.assertEqual((window["start_ms"], window["end_ms"]), (start_ms, end_ms))
+                        self.assertEqual((window["start_close"], window["end_close"]), (float(start), float(end)))
+                        self.assertAlmostEqual(window["return_pct"], float((end / start - 1) * 100), places=12)
+                    self.assertEqual(challenge["reasoning"]["independent_directional_sources"], 1)
+                    self.assertIsNone(challenge["reasoning"]["expected_value"])
+                    self.assertFalse(reply["grants_execution_authority"])
+
+    def test_native_return_evidence_withholds_conflicts_and_stale_inputs(self):
+        raw = json.dumps(fixture()).encode()
+        brief = mb.analyze(SCOPE["symbol"], raw, NOW - 1000, NOW - 100)
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            index = {
+                "artifact_id": store.put(canonical(brief)), "raw_sha256": store.put(raw),
+                "evidence_id": brief["evidence"]["id"], "observed_ms": NOW - 1000,
+                "available_ms": NOW,
+            }
+            verified = a.verify_observation(index, SCOPE["symbol"], NOW, store)
+            for field, bad_value in (("return_1h_pct", 10), ("last_complete_4h_end_ms", NOW - STEP - 1000)):
+                with self.subTest(field=field):
+                    inconsistent = deepcopy(verified)
+                    inconsistent["brief"]["facts"][field] = bad_value
+                    result = a.project("challenge", inconsistent, NOW, store)
+                    self.assertNotIn("reasoning", result)
+            wrong_receipt = deepcopy(verified)
+            wrong_receipt["candles"]["evidence_id"] = "a" * 64
+            self.assertNotIn("reasoning", a.project("challenge", wrong_receipt, NOW, store))
+            too_few = deepcopy(verified)
+            too_few["candles"]["bars"] = too_few["candles"]["bars"][-24:]
+            self.assertNotIn("reasoning", a.project("challenge", too_few, NOW, store))
+            stale_cutoff = index["observed_ms"] + 2 * STEP
+            stale = a.verify_observation(index, SCOPE["symbol"], stale_cutoff, store)
+            result = a.project("challenge", stale, stale_cutoff, store)
+            self.assertEqual(result["state"], "HISTORICAL_STALE")
+            self.assertNotIn("reasoning", result)
+
     def test_core05_deep_research_bounded_public_plan(self):
         for question,locale in (("Deep research on SOL","en"),("Глубокое исследование SOL","ru"),
                                 ("Углублённый анализ SOL","ru")):
