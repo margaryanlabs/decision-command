@@ -112,7 +112,7 @@ export type ServerContextReview={version:"server-context-review-v1";mode:"RULE_B
  * server EYE projection. Deliberately no historical or causal join. */
 export function buildServerContextReview(value:unknown,request:ChartIntelligenceRequest,eye:unknown,now:number){
  const r=parseChartIntelligence(value,request,now);
- if(!r||r.status!=="REFERENCE_ONLY"||!r.evidence||r.as_of_ms>now||!projectChartFinancialReference(r,request,now))return null;
+ if(!ts(now)||!r||r.status!=="REFERENCE_ONLY"||!r.evidence||r.as_of_ms>now||now-r.evidence.observed_ms>=7200000||!projectChartFinancialReference(r,request,now))return null;
  const e=obj(eye),w=obj(e?.["world"]);
  const publications=w?.["publications"];
  const observed=e?.["version"]==="eye-world-context-v1"&&e["scope"]==="OFFICIAL_PUBLICATION_METADATA_ONLY"&&
