@@ -57,3 +57,5 @@ See UHI_PHASE_9B_20261203.md for provider identity regression and generation bin
 See UHI_PHASE_9C_20261203.md for SQL source repair and isolated dispatch adapter tests. Live database and runtime integration remain HOLD.
 
 See UHI_PHASE_9D_20261204.md for internal orchestrator, isolated regression results and remaining release gates.
+
+See UHI_PHASE_9E_20261204.md for the trusted-projection candidate issuer and its remaining entitlement, consent and persistence dependencies.
