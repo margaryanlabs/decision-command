@@ -77,6 +77,7 @@ def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
         return Result("DISPATCH_DENIED")
     gid=None
     provider=None
+    model_verified=False
     usage=None
     finish=None
     fragments=[]
@@ -112,13 +113,15 @@ def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
                     if gid and gid!=new_id:
                         raise ValueError("GENERATION_CONFLICT")
                     if gid is None:
+                        gid=new_id  # retain observed ID for reconciliation even if binding fails
                         if bind_generation(dispatch,new_id) is not True:
                             raise ValueError("GENERATION_BINDING_FAILED")
-                        gid=new_id
                 if payload.get("error") is not None:
                     raise ValueError("PROVIDER_STREAM_ERROR")
                 if payload.get("model") not in (None,dispatch.model_id):
                     raise ValueError("MODEL_CONFLICT")
+                if payload.get("model")==dispatch.model_id:
+                    model_verified=True
                 if payload.get("provider") is not None:
                     if payload["provider"]!=expected_provider_name:
                         raise ValueError("PROVIDER_CONFLICT")
@@ -142,6 +145,8 @@ def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
                 if content is not None:
                     if not isinstance(content,str) or finish is not None or not gid:
                         raise ValueError("INVALID_DELTA")
+                    if content and (not model_verified or provider is None):
+                        raise ValueError("STREAM_IDENTITY_UNVERIFIED")
                     length+=len(content)
                     if length>MAX_TEXT:
                         raise ValueError("TEXT_TOO_LARGE")
@@ -153,7 +158,7 @@ def execute_stream(*,env,client,dispatch,text,now_ms,claim,bind_generation,
                     if finish is not None and finish!=reason:
                         raise ValueError("FINISH_CONFLICT")
                     finish=reason
-        if not done or not gid or provider is None or usage is None or finish is None:
+        if not done or not gid or not model_verified or provider is None or usage is None or finish is None:
             raise ValueError("INCOMPLETE_STREAM")
         receipt=receipt_for({"id":gid,"model":dispatch.model_id,
                              "provider":provider,"usage":usage},dispatch)

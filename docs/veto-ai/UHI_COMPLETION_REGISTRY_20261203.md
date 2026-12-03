@@ -13,7 +13,7 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | UHI-006 | history, streaming, stop/retry, evidence, voice/documents | partial; internal SSE, native persistence and opt-in authenticated consumer gateway |
 | UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | partial; gated read-only web wallet, Charts membership projection, indicative plans/packs and disabled model/depth preview; no AI checkout or hybrid execution |
 | UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | partial; founder budget proposal/API, forecast panel, offline cohort and cost calibration engine; no live revenue/retention metrics |
-| UHI-009 | live 30-step commercial acceptance and rollback | pending |
+| UHI-009 | live 30-step commercial acceptance and rollback | partial; source audit and isolated regression, live gates HOLD |
 
 Payment reuse: consumer src/lib/veto-charts-billing.server.ts, vc_billing_orders and vc_billing_memberships; authenticated provider recheck and atomic RPC. Institutional $99 plan is not the consumer product. Consumer Research checkout is currently unavailable; manual renewals; never activate from payment redirect. Audit current production schema and entitlement bridge before grants. No change to merchant flags, prices, or daily quota in this tranche. Existing 30/day native quota must be replaced for paid customers only after wallet/admission enforcement is active, not removed prematurely.
 
@@ -49,3 +49,5 @@ See UHI_PHASE_7B_20261203.md for confirmed Charts membership and indicative pack
 See UHI_PHASE_8A_20261203.md for founder reporting, assumptions and QA gates.
 
 See UHI_PHASE_8B_20261203.md for event provenance, cohort methodology and offline calibration.
+
+See UHI_PHASE_9A_20261203.md for acceptance gates, verified regression and release blockers.
