@@ -125,3 +125,25 @@ test("Event verifier rejects incorrect window anchors and endpoints after observ
   const lateReceipt=result.windows[1].afterCloseAt-1;
   assert.equal(verifyEyeEventStudy({...result,observedAt:lateReceipt},"BTC",result.eventId,lateReceipt+MIN),null);
 });
+
+
+test("Event receipt rejects impossible returns, invalid clocks and observations preceding the source",()=>{
+ const result=study(),verify=(x,clock=now)=>verifyEyeEventStudy(x,"BTC",result.eventId,clock);
+ for(const key of ["beforePct","afterPct"]){
+  const windows=result.windows.map((w,i)=>i===0?{...w,[key]:-100.01}:w);
+  assert.equal(verify({...result,windows}),null);
+ }
+ assert.equal(verify(result,NaN),null);
+ assert.equal(verify(result,0),null);
+ const before=study(full().filter(x=>x.T<=eventAt));
+ assert.equal(before.status,"PARTIAL");
+ assert.equal(verify({...before,observedAt:eventAt-1},eventAt),null);
+ assert.equal(verify({...result,observedAt:eventAt+49*3600000},eventAt+49*3600000),null);
+ assert.deepEqual(verify(result),result);
+});
+test("Minute bars must be aligned to UTC minute boundaries, including ignored open bars",()=>{
+ const bars=full(),offset=bars[0].t+1000;
+ assert.equal(study([...bars,makeBar(offset,0)]).status,"NOT_MEASURED");
+ assert.equal(study([...bars,makeBar(now-1000,0)]).status,"NOT_MEASURED");
+ assert.equal(study([...bars,makeBar(now,0)]).status,"OBSERVED");
+});
