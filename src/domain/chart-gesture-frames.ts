@@ -89,3 +89,27 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
     },
   };
 }
+
+
+/** Coalesce resize/visual viewport/observer bursts into one latest layout
+ * read per frame. Disposed observers cannot publish a late measurement.
+ * Separate from gesture commits; this does not change viewport math. */
+export function createChartLayoutFrameScheduler(port:{request:(callback:()=>void)=>number;cancel:(id:number)=>void;measure:()=>void}){
+ let frame:number|null=null;
+ let disposed=false;
+ return {
+  schedule(){
+   if(disposed||frame!==null)return;
+   frame=port.request(()=>{
+    if(disposed)return;
+    frame=null;
+    port.measure();
+   });
+  },
+  dispose(){
+   disposed=true;
+   if(frame!==null)port.cancel(frame);
+   frame=null;
+  },
+ };
+}
