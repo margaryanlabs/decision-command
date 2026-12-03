@@ -128,6 +128,33 @@ begin
  return true;
 end $$;
 
+-- Explicit bounded maintenance; no cron or external calls. Expired responses
+-- are inaccessible even before physical deletion. Financial ledger is retained.
+create index uhi_storage_retention_idx on uhi_private.storage_permissions(retain_until,actor,request_id)
+ where revoked_at is null and granted_at is not null;
+
+create function uhi_private.purge_expired_hybrid_responses(p_limit integer)
+ returns integer language plpgsql security definer set search_path='' as $
+declare c uhi_private.storage_permissions%rowtype; cutoff timestamptz; removed integer:=0;
+begin
+ if p_limit is null or p_limit not between 1 and 100 then raise exception 'INVALID_PURGE_LIMIT'; end if;
+ perform 1 from uhi_private.company_budget where singleton for update;
+ if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
+ cutoff:=clock_timestamp();
+ for c in select p.* from uhi_private.storage_permissions p
+ join uhi_private.hybrid_responses r on r.actor=p.actor and r.request_id=p.request_id
+ where p.granted_at is not null and p.revoked_at is null and p.retain_until<=cutoff
+ order by p.retain_until,p.actor,p.request_id limit p_limit
+ loop
+  if not uhi_private.delete_hybrid_response(c.actor,c.request_id,c.authorization_sha256,c.conversation_id)
+  then raise exception 'RETENTION_PURGE_INTEGRITY'; end if;
+  removed:=removed+1;
+ end loop;
+ return removed;
+end $;
+revoke all on function uhi_private.purge_expired_hybrid_responses(integer) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.purge_expired_hybrid_responses(integer) to service_role;
+
 revoke all on function uhi_private.grant_storage_permission(uuid,uuid,text,uuid,text,text,timestamptz,timestamptz),
  uhi_private.record_hybrid_response(uuid,uuid,text,text,bigint,bigint,text,uuid,text,text),
  uhi_private.read_hybrid_response(uuid,uuid,text,uuid),uhi_private.delete_hybrid_response(uuid,uuid,text,uuid),
