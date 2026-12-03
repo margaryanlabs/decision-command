@@ -159,7 +159,7 @@ cpSync(join(root,'mobile/src/chart-recovery.ts'),join(dir,'src/domain/mobile-cha
 const recoveryCanvasEdits=[
   [
     "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";",
-    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";\nimport {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable} from \"@/domain/mobile-chart-recovery\";"
+    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";\nimport {pricePanIntent,visibleClosedCandles,embeddedPlotAvailable} from \"@/domain/mobile-chart-recovery\";"
   ],
   [
     "    const root=host.current.closest(\".v10-workspace\");",
@@ -178,8 +178,12 @@ const recoveryCanvasEdits=[
     "    observer.observe(host.current);\n    if(appMain)observer.observe(appMain);\n    if(appNav)observer.observe(appNav);\n    root?.querySelectorAll("
   ],
   [
+    "    drawingHeld?:boolean;",
+    "    drawingHeld?:boolean;\n    pricePanIntent?:boolean|null;"
+  ],
+  [
     "      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));",
-    "      // A near-horizontal swipe must not accidentally detach automatic pricing.\n      // Explicit price-axis drag, vertical pinch and deliberate vertical pan remain available.\n      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));"
+    "      // Lock intent for this pointer stream; a diagonal drift cannot detach AutoScale.\n      if(recoveryLayout){\n        drag.pricePanIntent=pricePanIntent(drag.pricePanIntent??null,dx,dy,manualPriceRef.current!==null);\n        if(drag.pricePanIntent===true){\n          const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);\n          if(manualPriceRef.current!==null||next.low!==drag.priceRange.low||next.high!==drag.priceRange.high)updatePriceRange(next);\n        }\n      }"
   ],
   [
     "      {!g ? (",

@@ -10,3 +10,13 @@ export function visibleClosedCandles(rows:readonly {low:number;high:number}[],lo
 export function embeddedPlotAvailable(mainHeight:number,mainTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number {
  return Math.floor(mainHeight-(plotTop-mainTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
 }
+
+// Lock automatic-price intent once per pointer stream, not on every sample.
+// Existing manual scale remains freely pannable; axis drag and pinch are separate.
+export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:boolean):boolean|null {
+ if(previous!==null)return previous;
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+ if(manual)return true;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<10)return null;
+ return shouldPanPrice(dx,dy,false);
+}
