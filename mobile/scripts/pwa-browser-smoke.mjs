@@ -16,7 +16,8 @@ try{
  const page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
- const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
+ const nav=page.getByRole('navigation',{name:'VETO',exact:true});await nav.waitFor();
+ assert.equal(await nav.count(),1,'one uniquely named global app navigation');
  assert.equal(await page.locator('.product-markets').count(),0,'market workspace must not mount on cold AI startup');
  assert.equal(await page.locator('.embedded-terminal').count(),0,'terminal must not mount on cold AI startup');
  const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||/\\.js(?:\\?|$)/.test(e.name));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
