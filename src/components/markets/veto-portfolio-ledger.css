@@ -62,3 +62,8 @@
   .veto-portfolio-ledger__history li { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .veto-portfolio-ledger__history strong { overflow-wrap: anywhere; }
 }
+
+/* A position's research link is distinct from the instrument name. */
+.veto-portfolio-ledger__positions li>div>a{display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.veto-portfolio-ledger__positions li>div>a+a,.veto-portfolio-ledger__positions li>div>small+a{font-size:.8rem;margin-top:6px;color:var(--foreground)}
+@media(max-width:760px),(pointer:coarse){.veto-portfolio-ledger__positions li>div>a{display:flex;align-items:center;min-height:44px}}
