@@ -125,6 +125,15 @@ const navStart=scenario.indexOf('      <nav aria-label='),navEnd=scenario.indexO
 if(navStart<0||navEnd<navStart)throw Error('PORTFOLIO_NAV_DRIFT');
 scenario=scenario.slice(0,navStart)+scenario.slice(navEnd+6);
 scenarioReplace('<Link to="/asset/$symbol" params={{ symbol: row.symbol }}>{row.symbol}</Link>','<button type="button" onClick={()=>onOpenAsset?.(row.symbol)}>{row.symbol}</button>');
+// Mobile-only controlled form inputs: retain raw assumptions, never financial outputs.
+scenarioReplace("export function ScenarioEditor({ symbol, onOpenAsset }: { symbol: string | undefined; onOpenAsset?: (symbol:string)=>void }) {","type MobilePortfolioDraft = {rows?:Row[];feeBps?:string};\nexport function ScenarioEditor({ symbol, onOpenAsset, draft, onDraftChange }: { symbol: string | undefined; onOpenAsset?: (symbol:string)=>void; draft?:MobilePortfolioDraft|null; onDraftChange?:(patch:MobilePortfolioDraft)=>void }) {");
+scenarioReplace("  const [rows, setRows] = useState<Row[]>(symbol && lookup.has(symbol) ? [empty(symbol)] : []);\n  const [feeBps,setFeeBps]=useState(\"0\");","  const [localRows, setLocalRows] = useState<Row[]>(symbol && lookup.has(symbol) ? [empty(symbol)] : []);\n  const [localFee,setLocalFee]=useState(\"0\");\n  const rows=draft?.rows??localRows;\n  const feeBps=draft?.feeBps??localFee;\n  const setRows=(value:Row[])=>onDraftChange?onDraftChange({rows:value}):setLocalRows(value);\n  const setFeeBps=(value:string)=>onDraftChange?onDraftChange({feeBps:value}):setLocalFee(value);");
+const valuationPath=join(dir,'src/components/markets/veto-invest-valuation.tsx');
+let valuationSource=readFileSync(valuationPath,'utf8');
+function valuationReplace(from,to){if(valuationSource.split(from).length!==2)throw Error('VALUATION_ADAPTER_SOURCE_DRIFT: '+from.slice(0,90));valuationSource=valuationSource.replace(from,to)}
+valuationReplace("export function VetoInvestValuation() {","type MobileValuationDraft = { form?: Form; sensitivityStep?: number };\nexport function VetoInvestValuation({draft,onDraftChange}: {draft?: MobileValuationDraft|null; onDraftChange?: (patch:MobileValuationDraft)=>void} = {}) {");
+valuationReplace("  const [form, setForm] = useState(initial);\n  const [sensitivityStep, setSensitivityStep] = useState(1);","  const [localForm, setLocalForm] = useState(initial);\n  const [localStep, setLocalStep] = useState(1);\n  const form = draft?.form ?? localForm;\n  const sensitivityStep = draft?.sensitivityStep ?? localStep;\n  const setForm = (value:Form) => onDraftChange ? onDraftChange({form:value}) : setLocalForm(value);\n  const setSensitivityStep = (value:number) => onDraftChange ? onDraftChange({sensitivityStep:value}) : setLocalStep(value);");
+writeFileSync(valuationPath,valuationSource);
 writeFileSync(join(dir,'src/routes/mobile-portfolio-editor.tsx'),scenario);
 console.log('MOBILE_PORTFOLIO_EDITOR: original component with app-local navigation');
 
