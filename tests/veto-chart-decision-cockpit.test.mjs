@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -183,6 +183,33 @@ test("MTF UI uses exact scope and revalidates each interval before conflict disp
  assert.ok(s.includes("timeframes.scope===mtfScope"));
  assert.ok(s.includes("setTimeframes({ scope:mtfScope, asOf: context.asOf"));
  assert.ok(s.includes("cockpitTimeframeCurrent(frame.view.close,frame.interval,now)"));
- assert.ok(s.includes("const aligned = currentFrames.flatMap"));
+ assert.ok(s.includes("summarizeCockpitTimeframes(currentFrames)"));
  assert.ok(s.includes("currentFrames.map(frame => <li"));
+});
+
+test("MTF coverage never claims agreement on missing or duplicate intervals",()=>{
+ const frames=COCKPIT_MTF_INTERVALS.map(interval=>({interval,view:{direction:"UP"}}));
+ assert.deepEqual(summarizeCockpitTimeframes(frames),{state:"ALIGNED_UP",covered:5,total:5,counts:{UP:5,DOWN:0,RANGE:0}});
+ assert.equal(summarizeCockpitTimeframes(frames.slice(1)).state,"INCOMPLETE");
+ assert.equal(summarizeCockpitTimeframes([...frames,frames[0]]).covered,4);
+ assert.equal(summarizeCockpitTimeframes(frames.map(f=>({...f,view:null}))).covered,0);
+ assert.equal(summarizeCockpitTimeframes([...frames.slice(1),{interval:"bad",view:{direction:"UP"}}]).state,"INCOMPLETE");
+});
+test("MTF conflict takes precedence over missing evidence; range is not direction",()=>{
+ const frames=COCKPIT_MTF_INTERVALS.map(interval=>({interval,view:{direction:"DOWN"}}));
+ assert.equal(summarizeCockpitTimeframes(frames).state,"ALIGNED_DOWN");
+ const range=frames.map(f=>({...f,view:{direction:"RANGE"}}));
+ assert.equal(summarizeCockpitTimeframes(range).state,"RANGE");
+ assert.equal(summarizeCockpitTimeframes([range[0],...frames.slice(1)]).state,"MIXED");
+ assert.equal(summarizeCockpitTimeframes([frames[0],{interval:"1h",view:{direction:"UP"}}]).state,"CONFLICT");
+});
+test("MTF structure evidence uses only the admitted closed prefix",()=>{
+ const rows=Array.from({length:70},(_,i)=>bar(i,100));
+ const asOf=rows.at(-1).closeTime+1;
+ const view=cockpitTimeframe(rows,"15m",asOf);
+ assert.ok(view);
+ assert.equal(view.swingState,null);
+ assert.equal(view.latestEvent,null);
+ assert.equal(view.latestFailure,null);
+ assert.deepEqual(cockpitTimeframe([...rows,bar(70,500)],"15m",asOf),view);
 });
