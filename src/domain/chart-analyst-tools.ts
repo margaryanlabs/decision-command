@@ -1,6 +1,6 @@
 import { answerChartQuestion, classifyChartQuestion } from "./veto-charts-assistant.ts";
 import { computeDecisionDelta } from "./veto-charts-decision-delta.ts";
-import { buildChartScenarios } from "./chart-scenarios.ts";
+import { buildChartScenarios, challengeChartScenario, scenarioChallengeLabel } from "./chart-scenarios.ts";
 import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 import {
   chartContextKey,
@@ -378,10 +378,12 @@ export function askChartEvidence(
         : ru
           ? "Подтверждённых границ недостаточно."
           : "Confirmed boundaries are unavailable.",
-      evidence: relevant.map((s) => {
+      evidence: relevant.flatMap((s) => {
         const side = s.direction === "ABOVE" ? ">" : "<";
         const opposite = s.direction === "ABOVE" ? "<" : ">";
-        return `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
+        const condition = `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
+        const challenge=challengeChartScenario(context,s);
+        return [condition,...challenge.issues.map(issue=>(ru?"Проверка гипотезы: ":"Scenario challenge: ")+scenarioChallengeLabel(issue,ru))];
       }),
       evidenceIds: [
         ...new Set(
