@@ -244,7 +244,8 @@ async function gateway(request: Request, readOnly: boolean) {
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
-      if (!isOperator) {
+      if (action==="unified_turn"&&process.env["VETO_UHI_NATIVE_GATEWAY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+      if (!isOperator||action==="unified_turn") {
         const admission=publicDialogueAdmission(envelope);
         if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
       }

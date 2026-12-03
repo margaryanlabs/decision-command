@@ -496,3 +496,26 @@ test("batch gate validates every scope and right before source access; no public
  assert.deepEqual(decodeFinancialComposition(result,requested,Date.now()),result,"actual gateway response must satisfy Mobile decoder");
  assert.equal(decodeFinancialComposition({...result,synchronized:true},requested,Date.now()),null);
 });
+
+test("UHI native gateway is opt-in and rejects client authority fields for both roles",async()=>{
+ const payload={question:"analyze BTCUSDT",intent:"auto",symbol:"BTCUSDT",locale:"en",conversation_id:run,request_id:owner,consent_to_store:true};
+ const input={action:"unified_turn",payload};
+ const disabled=gateway(()=>assert.fail("disabled upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+ assert.equal((await disabled.POST({request:request("visitor",input)})).status,404);
+ let calls=0;
+ const enabled=gateway((url,init)=>{
+  assert.equal(url.href,host+"/v1/unified-turn");
+  assert.equal(init.headers["X-Veto-Actor"],run);
+  assert.deepEqual(JSON.parse(init.body),payload);
+  calls++;
+  return Response.json({version:"unified-turn-v1",state:"NATIVE_RESPONSE"});
+ },{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_UHI_NATIVE_GATEWAY_ENABLED:"true"});
+ assert.equal((await enabled.POST({request:request(null,input)})).status,401);
+ for(const who of ["visitor","operator"]){
+  for(const invalid of [{...payload,actor:owner},{...payload,provider:"vendor"},{...payload,consent_to_store:false}]){
+   assert.equal((await enabled.POST({request:request(who,{action:"unified_turn",payload:invalid})})).status,400);
+  }
+ }
+ assert.equal((await enabled.POST({request:request("visitor",input)})).status,200);
+ assert.equal(calls,1);
+});
