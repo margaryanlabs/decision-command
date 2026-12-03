@@ -666,3 +666,7 @@
 .app .live-dialogue .research-suggestions{max-width:440px}
 .app .live-dialogue .research-suggestions>button{background:var(--surface);font-weight:500}
 @media(max-height:540px){.app .live-dialogue .dialogue-welcome .signature-status[data-signature-home=true]{margin-bottom:4px}.app .live-dialogue .dialogue-welcome h1{font-size:22px}.app .live-dialogue .research-suggestions{margin-top:4px}}
+
+.app .wallet-readout{display:grid;gap:8px;min-width:0}
+.app .wallet-readout .membership-credits>strong{font-variant-numeric:tabular-nums}
+.app .wallet-readout .wallet-refresh{min-height:44px;justify-self:start}

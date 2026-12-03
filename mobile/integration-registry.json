@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "19b847c0e5dbd02aa6a1bda4b968ceb8795a4585",
+    "mobile": "6866a583350d1801d2138145f7ef6933cc41b71d",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -78,7 +78,7 @@
     {
       "id": "hybrid",
       "department": "VETO Hybrid",
-      "revision": "7d7fb44c9a850d64d6067d9e0d677bc6ed84e7fe",
+      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
       "pr": 1044,
       "state": "SERVER_CANDIDATE",
       "gates": [
@@ -92,7 +92,7 @@
     {
       "id": "credits",
       "department": "VETO Hybrid",
-      "revision": "7d7fb44c9a850d64d6067d9e0d677bc6ed84e7fe",
+      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
       "pr": 1044,
       "state": "BLOCKED_SERVER",
       "gates": [
@@ -322,7 +322,7 @@
       "id": "global-drawing-draft",
       "department": "VETO Global",
       "revision": "77978eb503b38040e7be01239ac19e260993f3d8",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-drawings.ts",
@@ -330,14 +330,40 @@
         }
       ],
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "physical drawing gestures",
         "replay",
         "authorized point ask"
       ],
-      "notes": "Draft scoped to original tool and permissions; point reference local only; no exact-object server query."
+      "notes": "Draft scoped to original tool and permissions; point reference local only; no exact-object server query.",
+      "verification": {
+        "deployment": "dep-dc8q5bu1egvs73d7jqp0",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "RECEIVED",
+          "count": 1,
+          "coverageComplete": false,
+          "hlPerp": "rate-limited",
+          "hlSpot": "rate-limited",
+          "hip3": "partial"
+        }
+      }
+    },
+    {
+      "id": "uhi-wallet-mobile-read",
+      "department": "VETO Hybrid",
+      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
+      "pr": 1044,
+      "state": "CANDIDATE_DISABLED",
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "server wallet SQL/RLS",
+        "authenticated two-account read",
+        "server and mobile flags approved"
+      ],
+      "notes": "Canonical uhi_wallet action, read-only exact versioned envelope. No client balance, grant, payments or spend. Feature flag VITE_MOBILE_UHI_WALLET_READ_ENABLED defaults off."
     }
   ],
   "acceptance": [

@@ -35,3 +35,11 @@ test('pre-abort and abort during response decoding cannot deliver a receipt',asy
 test('invalid or forbidden request never contacts CORE',async()=>{
  let calls=0;assert.deepEqual(await postMobileAi(async()=>{calls++},'token','financial_answer',{}),{state:'rejected'});assert.equal(calls,0);
 });
+
+test('wallet is a read-only empty payload on canonical consumer gateway',async()=>{
+ assert.deepEqual(mobileEnvelope('uhi_wallet',{}),{action:'uhi_wallet',payload:{}});
+ for(const payload of [{actor:'foreign'},{amount:100},null,[]])assert.equal(mobileEnvelope('uhi_wallet',payload),null);
+ assert.equal(mobileEnvelope('uhi_credit_grant',{}),null);
+ const result=await postMobileAi(async(url,opts)=>{assert.equal(url,'https://vetointelligence.com/api/veto-synapse');assert.deepEqual(JSON.parse(opts.body),{action:'uhi_wallet',payload:{}});return response(200,{version:'uhi-wallet-v1',state:'READY',available:12,held:0,executionEnabled:false})},'token','uhi_wallet',{});
+ assert.equal(result.state,'received');
+});

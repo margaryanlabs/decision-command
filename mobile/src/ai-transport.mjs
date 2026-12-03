@@ -6,7 +6,7 @@ const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.k
 const question=v=>typeof v==="string"&&v.trim().length>=3&&v.length<=1600;
 export function mobileEnvelope(action,payload){
  if(action==="financial_plan"&&exact(payload,["task","symbols"])){const plan=planPayload(payload.task,payload.symbols);return plan?{action,payload:plan}:null;}
- if(action==="dialogue_list"&&exact(payload,[]))return {action,payload:{}};
+ if(["dialogue_list","uhi_wallet"].includes(action)&&exact(payload,[]))return {action,payload:{}};
  if(["dialogue_read","dialogue_delete"].includes(action)&&exact(payload,["conversation_id"])&&uuid(payload.conversation_id))return {action,payload:{conversation_id:payload.conversation_id}};
  if(!["contextual_ask","dialogue_ask"].includes(action))return null;
  const saved=action==="dialogue_ask";
