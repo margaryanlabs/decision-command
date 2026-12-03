@@ -16,3 +16,17 @@ test("pilot scope accepts SOL without silently becoming BTC",()=>{
  for(const s of ["ETH","ETHUSDT"])assert.equal(pilotSymbol(s),"ETHUSDT");
  for(const s of ["BTC","BTCUSDT",undefined])assert.equal(pilotSymbol(s),"BTCUSDT");
 });
+
+
+test("restricted workspace follows active dialogue asset and refuses archive substitution",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const dialogue=read("src/components/ai/veto-ai-dialogue.tsx"),route=read("src/routes/veto-ai.tsx"),synapse=read("src/components/ai/veto-synapse.tsx");
+ assert.ok(dialogue.includes('typeof restrictedWorkspace==="function"?restrictedWorkspace(asset):restrictedWorkspace'));
+ assert.ok(route.includes("pilotAsset={currentAsset}"));
+ assert.ok(route.includes('key={currentAsset+":"+interval+":"+mode}'));
+ assert.ok(route.includes('currentAsset==="ETHUSDT"?"ETH":"BTC"'));
+ assert.ok(synapse.includes("const archiveAskAvailable=asset===context.symbol;"));
+ assert.ok(synapse.includes("if (!archiveAskAvailable || busy || question.trim().length < 3) return;"));
+ assert.ok(synapse.includes("{archiveAskAvailable?<><p"));
+ assert.ok(synapse.includes("Archive questions are unavailable for the selected asset."));
+});
