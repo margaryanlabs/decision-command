@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {reviewGuardian} from '../src/domain/veto-copilot-risk-guardian.mjs';
 function cases(check){
  const r={state:"MODEL_REVIEW_ONLY",reasons:[],tradeAuthorized:false,firewallAdmission:"NOT_REQUESTED"};
- const p={authorizesTrade:false,isLive:false,execution:"DISABLED",dataSource:"USER_PROVIDED_VALUES_ONLY",inputs:{target:120},warnings:[],netRiskRewardRatio:1.5};
+ const p={authorizesTrade:false,isLive:false,execution:"DISABLED",dataSource:"USER_PROVIDED_VALUES_ONLY",inputs:{target:120},warnings:[],netRiskRewardRatio:1.5,netRiskRewardRatioUnrounded:1.5};
  check(reviewGuardian(r,p,null).state==="MODEL_REVIEW_ONLY","no invented floor");
  check(reviewGuardian(r,p,2).findings.includes("NET_RR_BELOW_POLICY"),"user floor");
  check(reviewGuardian(r,p,1.5).state==="MODEL_REVIEW_ONLY","equality");
- check(reviewGuardian(r,{...p,netRiskRewardRatio:null},2).findings.includes("NET_RR_UNAVAILABLE"),"no gross substitution");
+ check(reviewGuardian(r,{...p,netRiskRewardRatio:null,netRiskRewardRatioUnrounded:null},2).findings.includes("NET_RR_UNAVAILABLE"),"no gross substitution");
  check(reviewGuardian(r,p,NaN).findings.includes("INVALID_RR_POLICY"),"invalid floor");
  check(reviewGuardian(r,{...p,inputs:{target:null}},null).findings.includes("TARGET_MISSING"),"missing target");
  check(reviewGuardian(r,{...p,warnings:["HIGH_LEVERAGE_REQUIRES_ADDITIONAL_REVIEW"]},null).findings.includes("HIGH_LEVERAGE_REVIEW"),"canonical leverage warning");
