@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {
   v83IsObservedCandlePointer,v83ObservedDrawingPoint,
 } from "../src/domain/veto-charts-v83-touch-target.ts";
-import {moveManualDrawingAnchor} from "../src/domain/chart-drawings.ts";
+import {moveManualDrawingAnchor,currentDrawingDraft} from "../src/domain/chart-drawings.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const bounds={
@@ -60,11 +60,28 @@ test("V83 updates final anchor coordinate before one-commit Undo, but rejects fu
   const canvas=read("src/components/charts/veto-charts-canvas.tsx");
   assert.match(canvas,/v83IsObservedCandlePointer\(p,observedPlotBounds!\)/);
   assert.match(canvas,/const point\s*=\s*v83ObservedDrawingPoint\(p,\s*observedPlotBounds!/);
-  assert.match(canvas,/if\(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying\)/);
+  assert.match(canvas,/if\(commit&&moved&&g&&observedPlotBounds&&canEditDrawings&&!replaying\)/);
   assert.match(canvas,/result\.rows\[g\.index\(bounded\.x\)\]\?\.closeTime/);
   assert.match(canvas,/moveManualDrawingAnchor\(original,active\.anchorIndex,next,loadedCloseTimes\)/);
   assert.match(canvas,/onMoveDrawingAnchor\(active\.drawingId, active\.anchorIndex, active\.current\)/);
   assert.match(canvas,/onCreateDrawing\(drawingTool, \[point\]\)/);
   assert.match(canvas,/onCreateDrawing\(drawingTool, \[draft, point\]\)/);
   assert.doesNotMatch(canvas,/fabricatedCandle|syntheticPrice|fakeOHLCV/);
+});
+
+
+test("draft belongs only to the active two-anchor tool and editable observed slice",()=>{
+ const point={time:1000,price:123},record={tool:"trendline",point},observed=new Set([1000]);
+ assert.equal(currentDrawingDraft(record,"trendline",true,true,false,observed),point);
+ for(const args of [[record,"cursor",true,true,false,observed],[record,"rectangle",true,true,false,observed],[record,"trendline",false,true,false,observed],[record,"trendline",true,false,false,observed],[record,"trendline",true,true,true,observed],[record,"trendline",true,true,false,new Set()],[{tool:"horizontal",point},"horizontal",true,true,false,observed],[{...record,point:{...point,price:NaN}},"trendline",true,true,false,observed],[null,"trendline",true,true,false,observed]])assert.equal(currentDrawingDraft(...args),null);
+ assert.deepEqual(record,{tool:"trendline",point:{time:1000,price:123}});
+});
+test("drawing lifecycle retires stale gesture before release and does not paint invalid drafts",()=>{
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(canvas.includes("if(touches.current.size||gesture.current||activeAnchor.current)abortPointerGesture();"));
+ assert.ok(canvas.includes("[drawingTool, replaying, canEditDrawings, canAddDrawing, abortPointerGesture, resetHover]"));
+ assert.ok(canvas.includes("if(activeAnchor.current||gesture.current?.body)abortPointerGesture();"));
+ assert.ok(canvas.includes("const draft=currentDrawingDraft(draftRecord,drawingTool,canEditDrawings,canAddDrawing,replaying,loadedCloseTimes);"));
+ assert.ok(canvas.includes("if (!bar || !canAddDrawing || !canEditDrawings || replaying) return;"));
+ assert.ok(canvas.includes("setDraftRecord({tool:drawingTool,point})"));
 });
