@@ -6,7 +6,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -44,7 +44,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
 }) {
   const pick = (pair: readonly [string, string]) => pair[ru ? 0 : 1];
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
-  const [timeframes, setTimeframes] = useState<{ asOf: number; observedAt: number; frames: Frame[] } | null>(null);
+  const [timeframes, setTimeframes] = useState<{ scope:string; asOf: number; observedAt: number; frames: Frame[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
@@ -79,9 +79,11 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         ? pick(eventLabel[evaluation.events.at(-1)!.reason] as [string, string])
         : waiting ? pick(["Для подтверждения нужны два последовательных закрытия за уровнем.", "Confirmation needs two consecutive closes beyond the level."])
           : pick(["Проверенного направленного сценария пока нет.", "No verified directional case is available."]);
-  const aligned = timeframes?.frames.flatMap(frame => frame.view?.direction ? [frame.view.direction] : []) ?? [];
+  const mtfScope=cockpitMtfScope(context.symbol,context.interval,sliceKey,spot,historyOwner);
+  const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
+  const currentFrames=tied?timeframes.frames.map(frame=>({...frame,view:frame.view&&cockpitTimeframeCurrent(frame.view.close,frame.interval,now)?frame.view:null})):[];
+  const aligned = currentFrames.flatMap(frame => frame.view?.direction ? [frame.view.direction] : []);
   const mtfConflict = aligned.includes("UP") && aligned.includes("DOWN");
-  const tied = timeframes?.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
 
   async function loadTimeframes() {
     if (!available || context.replaying || loading) return;
@@ -96,7 +98,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         return { interval, view: null };
       }
     }));
-    setTimeframes({ asOf: context.asOf, observedAt: asOf, frames });
+    setTimeframes({ scope:mtfScope, asOf: context.asOf, observedAt: asOf, frames });
     setLoading(false);
   }
 
@@ -105,7 +107,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             <button type="button" disabled={loading} onClick={() => void loadTimeframes()}>
               {loading ? pick(["Загрузка…", "Loading…"]) : pick(["Проверить 5 интервалов", "Check 5 intervals"])}</button></div>
           {timeframes && !tied && <p>{pick(["Срез от предыдущего закрытия. Обновите интервалы.", "Previous snapshot. Refresh intervals."])}</p>}
-          {timeframes && tied && <ul>{timeframes.frames.map(frame => <li key={frame.interval}>
+          {timeframes && tied && <ul>{currentFrames.map(frame => <li key={frame.interval}>
             <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
               ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
               : pick(["Нет свежих данных", "Fresh data unavailable"])}
