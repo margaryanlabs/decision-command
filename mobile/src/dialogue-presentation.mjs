@@ -26,5 +26,5 @@ export function signatureState({operation,completed,error,online}){
  return completed?"completed":"idle";
 }
 export function dialogueFailure(state){
- return ["signed-out","restricted","limited","busy","superseded","unavailable","invalid-receipt","uncertain-archive","cancelled"].includes(state)?state:"unavailable";
+ return ["signed-out","restricted","limited","busy","superseded","unavailable","invalid-receipt","uncertain-archive","cancelled","invalid-request","dialogue-conflict","rejected"].includes(state)?state:"unavailable";
 }

@@ -20,14 +20,19 @@ export function mobileEnvelope(action,payload){
 export async function postMobileAi(fetcher,token,action,payload,signal){
  const envelope=mobileEnvelope(action,payload);
  if(!envelope||typeof token!=="string"||!token.trim())return {state:"rejected"};
+ if(signal?.aborted)return {state:"cancelled"};
  try{
  const response=await fetcher("https://vetointelligence.com/api/veto-synapse",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(envelope),credentials:"omit",redirect:"error",cache:"no-store",signal});
+ if(signal?.aborted)return {state:"cancelled"};
+ if(response.status===400)return {state:"invalid-request"};
  if(response.status===401)return {state:"signed-out"};
  if(response.status===403)return {state:"restricted"};
+ if(response.status===409&&action.startsWith("dialogue_"))return {state:"dialogue-conflict"};
  if(response.status===429)return {state:"limited"};
  if(response.status!==200)return {state:"unavailable"};
  const data=await response.json();
+ if(signal?.aborted)return {state:"cancelled"};
  if(!data||typeof data!=="object"||Array.isArray(data))return {state:"unavailable"};
  return {state:"received",data};
- }catch{return {state:"unavailable"}}
+ }catch{return {state:signal?.aborted?"cancelled":"unavailable"}}
 }

@@ -107,6 +107,9 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
   superseded:t("Request is no longer current.","Запрос больше не актуален."),
   cancelled:t("Stopped waiting. The server may still finish the request.","Ожидание остановлено. Сервер может продолжить обработку."),
   unavailable:t("Server unavailable or request failed.","Сервер недоступен или запрос не выполнен."),
+  "invalid-request":t("The server rejected this research request. Check its scope or content.","Сервер отклонил запрос. Проверьте контекст и содержание."),
+  "dialogue-conflict":t("The saved dialogue changed or reached a limit. Reopen history or start a new dialogue.","Сохранённый диалог изменился или достиг лимита. Откройте историю либо начните новый диалог."),
+  rejected:t("This request is outside the admitted mobile contract.","Запрос выходит за пределы разрешённого мобильного контракта."),
   "invalid-receipt":t("The response receipt could not be validated.","Не удалось проверить запись ответа.")
  };
  async function work(name,fn){if(!authorized||lock.current||!online)return;lock.current=true;setOperation(name);setError("");setCompleted(false);try{await fn();if(mounted.current&&name==="ask")setCompleted(true)}catch(e){if(mounted.current)setError(dialogueFailure(e?.message))}finally{lock.current=false;if(mounted.current){setOperation(null);setPending(null)}}}
