@@ -10,6 +10,7 @@ import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation"
 import { VetoInvestFinancialHistory } from "@/components/markets/veto-invest-financial-history";
 import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
 import { researchInstrument } from "@/domain/veto-global-instrument-registry";
+import { isPortfolioScenarioSymbol } from "@/domain/veto-portfolio-what-if";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-invest-filings.css";
 
@@ -159,7 +160,7 @@ function Invest() {
         {ASSETS[symbol]&&<Link to="/asset/$symbol" params={{symbol}}>
           {title("Open market profile","Профиль инструмента")}
         </Link>}
-        {["AAPL","MSFT","NVDA","SPY","IWM","TLT","GLD"].includes(symbol)&&
+        {isPortfolioScenarioSymbol(symbol)&&
           <Link to="/portfolio-scenarios" search={{symbol}}>
             {title("Portfolio scenario","Сценарий портфеля")}
           </Link>}
