@@ -48,7 +48,9 @@ export type AutoChartResult = {
   /** @deprecated Legacy twenty-bar return. Do not label as one candle. */
   lastChangePct: number | null;
   direction: AutoChartDirection | null;
+  /** Wilder ATR(14), on the admitted closed prefix; same study as the chart. */
   atr14: number | null;
+  /** Wilder RSI(14), on the same admitted closed prefix. */
   rsi14: number | null;
   ema20: Array<number | null>;
   ema50: Array<number | null>;
@@ -159,35 +161,6 @@ function closedChartCandlesBySpan(rows:readonly Candle[],span:number,now:number)
   return sorted.slice(Math.max(0, start)).slice(-240);
 }
 
-function averageTrueRange(rows: readonly Candle[], period = 14): number | null {
-  if (rows.length < period + 1) return null;
-  let total = 0;
-  for (let i = rows.length - period; i < rows.length; i++) {
-    const c = rows[i]!,
-      prev = rows[i - 1]!;
-    total += Math.max(c.high - c.low, Math.abs(c.high - prev.close), Math.abs(c.low - prev.close));
-  }
-  return total / period;
-}
-function rsiWilder(rows: readonly Candle[], period = 14): number | null {
-  if (rows.length < period + 1) return null;
-  let gains = 0,
-    losses = 0;
-  for (let i = 1; i <= period; i++) {
-    const change = rows[i]!.close - rows[i - 1]!.close;
-    gains += Math.max(change, 0);
-    losses += Math.max(-change, 0);
-  }
-  gains /= period;
-  losses /= period;
-  for (let i = period + 1; i < rows.length; i++) {
-    const change = rows[i]!.close - rows[i - 1]!.close;
-    gains = (gains * (period - 1) + Math.max(change, 0)) / period;
-    losses = (losses * (period - 1) + Math.max(-change, 0)) / period;
-  }
-  if (losses === 0) return gains === 0 ? 50 : 100;
-  return 100 - 100 / (1 + gains / losses);
-}
 function confirmedPivots(
   rows: readonly Candle[],
   kind: "high" | "low",
@@ -298,8 +271,10 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
   const ema20 = calculateChartStudy(rows, span, { id: "ema", period: 20 })[0]!,
     ema50 = calculateChartStudy(rows, span, { id: "ema", period: 50 })[0]!;
-  const atr14 = averageTrueRange(rows);
-  const rsi14 = rsiWilder(rows);
+  // Match the displayed Wilder studies on this exact admitted closed slice.
+  // Historical structure thresholds retain their separate prefix-local rule.
+  const atr14 = calculateChartStudy(rows, span, {id:"atr",period:14})[0]?.at(-1) ?? null;
+  const rsi14 = calculateChartStudy(rows, span, {id:"rsi",period:14})[0]?.at(-1) ?? null;
   const ref = rows[rows.length - 21]!.close;
   const previousClose = rows[rows.length - 2]!.close;
   // These THREE returns describe different intervals. The regime engine uses
