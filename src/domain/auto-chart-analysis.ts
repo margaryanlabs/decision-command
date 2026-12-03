@@ -55,6 +55,7 @@ export type AutoChartResult = {
   /** Optional on legacy snapshots; absent evidence must not become a regime. */
   volatility?: AutoChartVolatility | null;
   volumeActivity?: AutoChartVolumeActivity | null;
+  priceVolume?: AutoChartPriceVolume | null;
   ema20: Array<number | null>;
   ema50: Array<number | null>;
   supports: AutoChartLevel[];
@@ -160,6 +161,47 @@ export function measureAutoChartVolumeActivity(
     : rawRatio! >= 2 ? "ELEVATED" : rawRatio! <= 0.5 ? "LOW" : "TYPICAL";
   return {baselineBars:20,intervalMs:span,lastCloseTime:last.closeTime,
     lastBaseVolume:last.volume,priorMeanBaseVolume:mean,relativeVolume,activity};
+}
+
+/** Price versus close-direction-signed base volume on the same 20 settled returns.
+ * This is an OBV-style proxy, NOT aggressor flow, CVD, liquidity or prediction. */
+export type AutoChartPriceVolume = {
+  windowBars:20;
+  intervalMs:number;
+  lastCloseTime:number;
+  priceChangePct:number;
+  signedVolumeShare:number|null;
+  state:"ALIGNED"|"OPPOSED"|"NEUTRAL"|"NO_VOLUME";
+};
+export function measureAutoChartPriceVolume(
+  rows:readonly Candle[],span:number,now:number
+):AutoChartPriceVolume|null {
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(now)||now<=0||rows.length<21)return null;
+  const tail=rows.slice(-21),last=tail.at(-1)!;
+  if(!last||now-last.closeTime>span*2+90_000)return null;
+  for(let i=0;i<tail.length;i++){
+    const bar=tail[i]!,prev=tail[i-1];
+    if(!bar||!Number.isSafeInteger(bar.openTime)||!Number.isSafeInteger(bar.closeTime)||
+      bar.openTime<0||bar.closeTime<bar.openTime+span-1||bar.closeTime>bar.openTime+span||
+      bar.closeTime>=now||!validPrice(bar.close)||!Number.isFinite(bar.volume)||bar.volume<0||
+      (prev&&bar.openTime-prev.openTime!==span))return null;
+  }
+  const first=tail[0]!.close;
+  const priceChangePct=((last.close-first)/first)*100;
+  if(!Number.isFinite(priceChangePct))return null;
+  const maxVolume=Math.max(...tail.slice(1).map(bar=>bar.volume));
+  let signed=0,total=0;
+  if(maxVolume>0)for(let i=1;i<tail.length;i++){
+    const bar=tail[i]!,weight=bar.volume/maxVolume;
+    total+=weight;
+    signed+=Math.sign(bar.close-tail[i-1]!.close)*weight;
+  }
+  const signedVolumeShare=total>0?Math.max(-1,Math.min(1,signed/total)):null;
+  // Explicit research-only deadbands: 0.2% net price move and 10% signed share.
+  const state:AutoChartPriceVolume["state"]=signedVolumeShare===null?"NO_VOLUME":
+    Math.abs(priceChangePct)<0.2||Math.abs(signedVolumeShare)<0.1?"NEUTRAL":
+    Math.sign(priceChangePct)===Math.sign(signedVolumeShare)?"ALIGNED":"OPPOSED";
+  return {windowBars:20,intervalMs:span,lastCloseTime:last.closeTime,priceChangePct,signedVolumeShare,state};
 }
 
 /** No fabricated, future, duplicate or malformed exchange bars. */
@@ -354,6 +396,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     rsi14: null,
     volatility: null,
     volumeActivity: null,
+    priceVolume: null,
     ema20: [],
     ema50: [],
     supports: [],
@@ -449,6 +492,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     rsi14,
     volatility: measureAutoChartVolatility(rows,span,now,atr14),
     volumeActivity: measureAutoChartVolumeActivity(rows,span,now),
+    priceVolume: measureAutoChartPriceVolume(rows,span,now),
     ema20,
     ema50,
     supports,
