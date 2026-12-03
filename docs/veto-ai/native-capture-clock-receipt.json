@@ -1,0 +1,80 @@
+{
+  "availability_basis": "LOCAL_OBJECTS_READY",
+  "byte_identical_replay": true,
+  "capture_clocks": [
+    {
+      "archive_ready_ms": 1796283180769,
+      "artifact_id": "ca01eb9eef64d29ca7c5deb4d643da904e4265f103abed938315f52b2e79fea9",
+      "evidence_id": "0532adbeef848b9f31a18ae61e9c0a8f9ad857a2c4fb9c06630ac43b10791956",
+      "freshness_expires_ms": 1796288400000,
+      "http_age": null,
+      "http_date": "Thu, 03 Dec 2026 07:30:39 GMT",
+      "http_date_consistent": true,
+      "observed_ms": 1796281200000,
+      "raw_sha256": "9889d77c3b969ca151e80c9459885f9681ba2e2ba81d54fa0a36ded08d0699e5",
+      "received_ms": 1796283040344,
+      "requested_ms": 1796283033649,
+      "source_url": "https://api.binance.us/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=100",
+      "symbol": "BTCUSDT"
+    },
+    {
+      "archive_ready_ms": 1796283180775,
+      "artifact_id": "f3e8e9cc6a6fe8a1d25d2b2f361865a2748e0939d7eb01f3e74ef6fcdcdae1b7",
+      "evidence_id": "69e08700902c1bc0811cd47197e681c7ba76937e7234473e8e45496245a45005",
+      "freshness_expires_ms": 1796288400000,
+      "http_age": null,
+      "http_date": "Thu, 03 Dec 2026 07:31:58 GMT",
+      "http_date_consistent": true,
+      "observed_ms": 1796281200000,
+      "raw_sha256": "1f24200b5815bf0ce8126ba833a3e43d5bc1d1752845f8197cfc1721cfff17a9",
+      "received_ms": 1796283118923,
+      "requested_ms": 1796283114996,
+      "source_url": "https://api.binance.us/api/v3/klines?symbol=ETHUSDT&interval=1h&limit=100",
+      "symbol": "ETHUSDT"
+    },
+    {
+      "archive_ready_ms": 1796283180779,
+      "artifact_id": "04c3b99feee51eb6a466e941fe2d3bc99ddc5508522c1f009b840f5ea205e4bf",
+      "evidence_id": "162e0e6a53cd0e2054d539161c69423823936697f0e94367927b373bf725afbc",
+      "freshness_expires_ms": 1796288400000,
+      "http_age": null,
+      "http_date": "Thu, 03 Dec 2026 07:32:02 GMT",
+      "http_date_consistent": true,
+      "observed_ms": 1796281200000,
+      "raw_sha256": "42e81a29b5f90a5d07d105da675313f30760c3c8d18db0947dfe7b30c9016af5",
+      "received_ms": 1796283122429,
+      "requested_ms": 1796283118924,
+      "source_url": "https://api.binance.us/api/v3/klines?symbol=SOLUSDT&interval=1h&limit=100",
+      "symbol": "SOLUSDT"
+    }
+  ],
+  "cases": 18,
+  "classification": "LOCAL_CAPTURE_CLOCK_REPLAY",
+  "grounded_claim_precision": 1.0,
+  "hashes": {
+    "challenges": "b6f086beded515fdb3213edb9e9718c63c050c094a888151aa11b447c9890d86",
+    "gold": "f3528461b217bbaf2b7beb37ea28673d69c5ab5ba64ddf58eada2d476ff066a7",
+    "manifest": "c31b524233781a3178d9fb5be2bb580b091b9fa9885318490e929c5d3bce3f14",
+    "score": "da7ce94fa79804c6acacd067abce0d4a2fffc4c3b103c31e9e87e504fd287099",
+    "submission": "c9a8ddae98d4fb4c7f1089db24abb0c546fe2e2fa662389941beaafde7475ddb"
+  },
+  "independent_holdout_verified": false,
+  "malformed_capture_controls_passed": 5,
+  "market_state_counts": {
+    "HISTORICAL_STALE": 6,
+    "OBSERVED": 6,
+    "UNAVAILABLE": 6
+  },
+  "market_state_matches": 18,
+  "numeric_fact_recall": 1.0,
+  "numeric_facts": 84,
+  "production_data_availability_verified": false,
+  "provider_first_publication_verified": false,
+  "python_runtime": "3.12.16",
+  "related_python_tests_passed": 33,
+  "research_action_matches": 18,
+  "runtime_revision": "d1154623c7ad42fa95602917f0d399a0bf1dea3d",
+  "training_source_overlap_gate": "NOT_DECLARED",
+  "unsupported_claims": 0,
+  "version": "native-measured-capture-clock-receipt-v1"
+}
