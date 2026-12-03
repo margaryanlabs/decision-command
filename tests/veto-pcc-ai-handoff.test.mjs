@@ -5,7 +5,11 @@ import {parsePccAiContextRequest,projectPccAiDecisionContext} from "../src/domai
 import {decisionAiAssetHref,decisionAiNavigationAvailable} from "../src/domain/veto-pcc-ai-handoff.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("only exact public assets survive the account-to-AI handoff",()=>{
- for(const s of ["BTC","ETH","SOL"])assert.equal(decisionAiAssetHref(s),"/veto-ai?symbol="+s);
+ for(const s of ["BTC","ETH","SOL"]){
+  assert.equal(decisionAiAssetHref(s),"/veto-ai?symbol="+s);
+  assert.equal(decisionAiAssetHref(s,"ru"),"/veto-ai?symbol="+s+"&lang=ru");
+ }
+ for(const locale of [null,"hy","ru&owner=private",{}])assert.equal(decisionAiAssetHref("BTC",locale),null);
  for(const s of [null,undefined,42,{},["BTC"],"btc","BTCUSDT","BTC&receipt_id=abc","BTC?owner=abc","//evil.example","SOL%26secret=x"," BTC","ETH\n"])assert.equal(decisionAiAssetHref(s),null);
 });
 test("no private context or authority crosses the navigation boundary",()=>{
@@ -16,7 +20,8 @@ test("no private context or authority crosses the navigation boundary",()=>{
  assert.match(ui,/Personal AI context remains closed/);
  assert.match(ui,/href=\{href\}/);
  assert.doesNotMatch(ui,/fetch\(|\.rpc\(|localStorage|sessionStorage|receiptId|ownerId|access_token/);
- assert.match(memory,/readOnly && ownerId && <VetoDecisionAiHandoff symbol=\{r.symbol\}/);
+ assert.ok(memory.includes('((readOnly && ownerId) || (!readOnly && context && !context.replaying)) && <VetoDecisionAiHandoff symbol={r.symbol}'));
+ assert.match(ui,/decisionAiAssetHref\(symbol, ru \? "ru" : "en"\)/);
  assert.match(memory,/latest && ownerId && <VetoDecisionAiHandoff symbol=\{latest.symbol\}/);
 });
 
