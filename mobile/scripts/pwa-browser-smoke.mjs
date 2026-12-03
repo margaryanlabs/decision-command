@@ -100,6 +100,7 @@ try{
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
   assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
+  assert.equal(await terminal.locator('[data-native-context-panel=true]').count(),4,'all four original contextual groups use native shell');
   assert.equal(await terminal.locator('[data-native-chart-grid=true]').count(),1,'native grid owns chart layout');
   assert.equal(await terminal.locator('[data-native-chart-primary=true]').count(),1,'native primary hosts original renderer');
   assert.equal(await terminal.locator('[data-native-drawing-rail=true]').count(),1,'native drawing rail');
@@ -126,7 +127,9 @@ try{
    }
    await panel.getByRole('button',{name:'Return to chart',exact:true}).click();
    await panel.waitFor({state:'hidden'});
-   await tools.getByRole('button',{name:'Chart',exact:true}).waitFor({state:'visible'});
+   const chartCommand=tools.getByRole('button',{name:'Chart',exact:true});
+   await chartCommand.waitFor({state:'visible'});
+   if(name!=='Intelligence')await page.waitForFunction(()=>document.activeElement?.getAttribute('data-native-chart-command')==='chart');
   }
   console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
  }

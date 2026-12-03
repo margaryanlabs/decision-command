@@ -489,3 +489,10 @@
 .app .embedded-terminal [data-native-drawing-rail=true] .vcd-rail-toggle{min-width:40px;min-height:40px}
 .app .embedded-terminal [data-native-drawing-rail=true][hidden]{display:none!important}
 .app .embedded-terminal [data-native-drawing-rail=true] .vcd-rail-tools[hidden]{display:none!important}
+
+/* Native contextual panel chrome: bounded content and consistent touch controls. */
+.app .embedded-terminal [data-native-context-panel=true]{min-width:0;box-sizing:border-box}
+.app .embedded-terminal [data-native-panel-header=true]{flex:0 0 auto;min-width:0}
+.app .embedded-terminal [data-native-context-panel=true]>.vcd-group-body{min-width:0;overscroll-behavior:contain}
+.app .embedded-terminal[data-pane-compact=true] [data-native-panel-header=true] .vcd-sheet-heading>button:not(.mobile-sheet-handle){min-width:40px;min-height:40px}
+.app .embedded-terminal[data-pane-compact=true] [data-native-panel-header=true] .vcd-sheet-heading>div>button{min-height:40px}
