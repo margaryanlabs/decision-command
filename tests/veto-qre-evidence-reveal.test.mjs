@@ -45,6 +45,6 @@ test("transcript binds stable IDs and real receipt admission, with reduced-motio
  assert.ok(panel.includes("window.setTimeout(()=>setRevealId(null),200)"));
  assert.ok(panel.includes("return()=>window.clearTimeout(timer)"));
  assert.ok(css.includes('article[data-vsi-reveal="true"]>strong'));
- assert.ok(css.includes('animation:vsi-answer-reveal 160ms'));
+ assert.ok(css.includes('animation:vsi-answer-reveal var(--veto-ds-research-motion,160ms)'));
  assert.ok(css.includes('prefers-reduced-motion:reduce'));
 });
