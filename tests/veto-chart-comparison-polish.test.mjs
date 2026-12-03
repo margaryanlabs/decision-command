@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readChartWorkspace } from "../src/domain/chart-workspace.ts";
+import { readChartWorkspace, reuseWorkspaceCandles } from "../src/domain/chart-workspace.ts";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const workspace = read("src/components/charts/veto-chart-workspace.tsx");
@@ -32,7 +32,7 @@ test("compact comparison controls work independently of buried advanced layout c
 
 test("comparison values are from real closed candles, source status, and the displayed window", () => {
   assert.match(workspace, /canReadWorkspaceCandle\(bar, interval, requestedAt\)/);
-  assert.match(workspace, /status: isChartCloseCurrent/);
+  assert.match(workspace, /const status = isChartCloseCurrent/);
   assert.match(workspace, /data-comparison-price-axis="true"/);
   assert.match(workspace, /formatVetoPrice\(high\)/);
   assert.match(workspace, /formatVetoPrice\(low\)/);
@@ -56,7 +56,7 @@ test("comparison candle receipts are scoped and lose current status when the sou
  assert.match(workspace,/const scope=JSON.stringify\(\[symbol,interval,limit\]\)/);
  assert.match(workspace,/setSnapshot\(\{\.\.\.loading,scope\}\)/);
  assert.match(workspace,/previous\.scope===scope/);
- assert.match(workspace,/setSnapshot\(\{ rows, fetchedAt, scope, status:/);
+ assert.match(workspace,/setSnapshot\(previous=>\(\{rows:reuseWorkspaceCandles\(previous.rows,rows,previous.scope===scope\),fetchedAt,scope,status\}\)\)/);
  assert.match(workspace,/enabled&&symbol&&snapshot\.scope===scope\?snapshot:loading/);
  assert.match(workspace,/rawStatus==="current"&&\(!isChartSourceFetchRecent\(fetchedAt\?\?0,observedAt\)/);
  assert.match(workspace,/isChartCloseCurrent\(rows\.at\(-1\)\?\.closeTime\?\?null,pane\.interval,observedAt\)/);
@@ -277,4 +277,25 @@ test("QRE performance: hidden mini-chart does not recalculate studies or paths a
  assert.ok(pane.includes('analyzeNativeFixedChart(venue?fullRows:[]'));
  assert.ok(pane.includes('const fullStudies=useMemo<ChartStudy[]>'));
  assert.ok(read("src/components/charts/veto-charts-canvas.tsx").includes('const visibleCandles=useMemo(()=>g?visibleClosedCandles'));
+});
+
+
+test("identical admitted comparison data reuses the exact array without losing corrections",()=>{
+ const row={openTime:0,closeTime:59999,open:100,high:110,low:90,close:105,volume:20,trades:10};
+ const previous=[row],same=[{...row}];
+ assert.equal(reuseWorkspaceCandles(previous,same,true),previous);
+ assert.equal(reuseWorkspaceCandles(previous,same,false),same);
+ for(const key of Object.keys(row)){
+  const corrected=[{...row,[key]:row[key]+1}];
+  assert.equal(reuseWorkspaceCandles(previous,corrected,true),corrected,key);
+ }
+ const longer=[...same,{...row,openTime:60000,closeTime:119999}];
+ assert.equal(reuseWorkspaceCandles(previous,longer,true),longer);
+ assert.deepEqual(previous,[row]);
+});
+test("comparison analysis only recomputes on source, time slice or venue changes",()=>{
+ assert.ok(workspace.includes("[rows,pane.interval,paneEnd,viewCount,bars,endTime]"));
+ assert.ok(workspace.includes("},[fullRows,venue,pane.interval]);"));
+ assert.ok(workspace.includes("status===\"current\"?fullAnalysis:{...fullAnalysis,status:fullAnalysis.rows.length?\"STALE\""));
+ assert.ok(workspace.includes("fetchedAt,scope,status}"));
 });

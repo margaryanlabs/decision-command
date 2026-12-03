@@ -68,6 +68,18 @@ export function readChartWorkspace(value: unknown): ChartWorkspace {
   };
 }
 
+/** Reuse an admitted immutable candle slice only on exact equality.
+ * Never discard provider corrections just because the last close time matches.
+ * Scope includes the instrument, interval and requested history limit. */
+export function reuseWorkspaceCandles(previous: Candle[], incoming: Candle[], sameScope:boolean): Candle[]{
+ if(!sameScope||previous.length!==incoming.length)return incoming;
+ for(let i=0;i<incoming.length;i++){
+  const a=previous[i]!,b=incoming[i]!;
+  if(a.openTime!==b.openTime||a.closeTime!==b.closeTime||a.open!==b.open||a.high!==b.high||a.low!==b.low||a.close!==b.close||a.volume!==b.volume||a.trades!==b.trades)return incoming;
+ }
+ return previous;
+}
+
 /** Only link to a bar that contains the source time. Missing or future bars stay unselected. */
 export function workspaceBarAt(rows: readonly Candle[], observedAt: number | null): number {
   if (observedAt === null || !Number.isSafeInteger(observedAt)) return -1;
