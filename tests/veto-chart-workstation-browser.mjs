@@ -25,9 +25,9 @@ const headers = {
   "access-control-allow-headers": "*",
 };
 
-function fixtureCandles(coin, interval, observation = false) {
+function fixtureCandles(coin, interval, observation = false, now = Date.now()) {
   const step = span[interval],
-    boundary = Math.floor(Date.now() / step) * step;
+    boundary = Math.floor(now / step) * step;
   const center = coin === "HYPE" ? 38 : 60_000,
     drift = center * 0.03;
   return Array.from({ length: 211 }, (_, index) => {
@@ -77,9 +77,16 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
         JSON.stringify({ symbol: fixtureSymbol, interval: "4h" }),
       );
   }, {fixture,fixtureSymbol});
+  // The synthetic CoPilot matrix must not cross a candle close mid-scenario.
+  // Keep real timers running and align fixture data with the browser Date clock.
+  // Other browser suites and live relay continue to use the real clock.
+  const fixtureClock = fixture && process.env.VETO_COPILOT_BROWSER_ONLY === "1"
+    ? Math.floor(Date.now() / span["4h"]) * span["4h"] + span["4h"] / 2
+    : null;
+  const now = () => fixtureClock ?? Date.now();
   const owner = { id: "22000000-0000-4000-8000-000000000022", email: "qa@example.invalid",
     aud: "authenticated", role: "authenticated", user_metadata: {}, app_metadata: {} };
-  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const exp = Math.floor(now() / 1000) + 3600;
   const token = "eyJhbGciOiJIUzI1NiJ9." + Buffer.from(JSON.stringify({ sub: owner.id, exp })).toString("base64url") + ".fixture";
   if (journal) await context.addInitScript(({owner, exp, token}) => {
     localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token", JSON.stringify({
@@ -164,13 +171,13 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
       const { coin, interval, startTime, endTime } = body.req;
       const step = span[interval];
       const start = Math.floor(startTime / step) * step;
-      value = fixtureCandles(coin, interval, journal !== null).filter(({ t }) => t >= start && t <= endTime);
+      value = fixtureCandles(coin, interval, journal !== null, now()).filter(({ t }) => t >= start && t <= endTime);
     }
     if (type === "allMids") value = { BTC: "60001", HYPE: "38" };
     if (type === "l2Book")
       value = {
         coin: body.coin,
-        time: Date.now(),
+        time: now(),
         levels: [
           [{ px: "37.9", sz: "4", n: 1 }],
           [{ px: "38.1", sz: "4", n: 1 }],
@@ -185,6 +192,7 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
   });
   await context.routeWebSocket(/.*/, (ws) => ws.close());
   const page = await context.newPage();
+  if (fixtureClock !== null) await page.clock.setFixedTime(new Date(fixtureClock));
   const errors = [];
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
