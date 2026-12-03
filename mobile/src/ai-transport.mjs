@@ -29,6 +29,7 @@ export async function postMobileAi(fetcher,token,action,payload,signal){
  if(response.status===403)return {state:"restricted"};
  if(response.status===409&&action.startsWith("dialogue_"))return {state:"dialogue-conflict"};
  if(response.status===429)return {state:"limited"};
+ if(response.status===404&&action==="uhi_wallet")return {state:"wallet-closed"};
  if(response.status!==200)return {state:"unavailable"};
  const data=await response.json();
  if(signal?.aborted)return {state:"cancelled"};

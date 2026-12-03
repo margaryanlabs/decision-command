@@ -43,3 +43,5 @@ test('wallet is a read-only empty payload on canonical consumer gateway',async()
  const result=await postMobileAi(async(url,opts)=>{assert.equal(url,'https://vetointelligence.com/api/veto-synapse');assert.deepEqual(JSON.parse(opts.body),{action:'uhi_wallet',payload:{}});return response(200,{version:'uhi-wallet-v1',state:'READY',available:12,held:0,executionEnabled:false})},'token','uhi_wallet',{});
  assert.equal(result.state,'received');
 });
+
+test('closed wallet is distinct from research outage and never reads failure body',async()=>{const fetcher=async()=>({status:404,json:async()=>{throw Error('must not read')}});assert.deepEqual(await postMobileAi(fetcher,'token','uhi_wallet',{}),{state:'wallet-closed'});assert.deepEqual(await postMobileAi(fetcher,'token','contextual_ask',ask),{state:'unavailable'});});
