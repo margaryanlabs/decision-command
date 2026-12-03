@@ -34,11 +34,24 @@ export type StructureEvent = {
   availableBars: number;
   breakTolerance?: number;
 };
+/** A later observation, not a revision of the original BOS/Shift event. */
+export type FailedStructureBreak = {
+  direction: "UP" | "DOWN";
+  breakIndex: number;
+  breakTime: number;
+  index: number;
+  time: number;
+  close: number;
+  pivotPrice: number;
+  availableBars: number;
+};
 export type ChartStructure = {
   status: AutoChartResult["status"];
   swings: StructureSwing[];
   trendlines: EvidenceTrendline[];
   events: StructureEvent[];
+  /** Optional for older serialized snapshots; current analysis always supplies it. */
+  failedBreaks?: FailedStructureBreak[];
   latestSwingState: string;
 };
 
@@ -53,6 +66,7 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
     swings: [],
     trendlines: [],
     events: [],
+    failedBreaks: [],
     latestSwingState: "UNAVAILABLE",
   };
   if (result.status !== "READY" || result.rows.length < 65 || result.latestPrice == null)
@@ -219,11 +233,34 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
       lastBreak = direction;
     }
   }
+  // A failed break is only observable after a subsequent closed candle
+  // returns strictly through the original pivot within three bars. Never
+  // relabel the original event using future observations, or infer a trade.
+  const failedBreaks: FailedStructureBreak[] = [];
+  for (const event of events) {
+    const direction = event.kind.endsWith("UP") ? "UP" : "DOWN";
+    for (let i = event.index + 1; i <= Math.min(event.index + 3, rows.length - 1); i++) {
+      const row = rows[i]!;
+      if (!finite(row.close) || row.close <= 0) continue;
+      const returned = direction === "UP"
+        ? row.close < event.brokenPivot.price
+        : row.close > event.brokenPivot.price;
+      if (!returned) continue;
+      failedBreaks.push({
+        direction, breakIndex: event.index, breakTime: event.time,
+        index: i, time: row.closeTime, close: row.close,
+        pivotPrice: event.brokenPivot.price, availableBars: i + 1,
+      });
+      break;
+    }
+  }
+  failedBreaks.sort((a, b) => a.index - b.index || a.breakIndex - b.breakIndex);
   return {
     status: result.status,
     swings: swings.slice(-28),
     trendlines: lines,
     events: events.slice(-12),
+    failedBreaks: failedBreaks.slice(-12),
     latestSwingState,
   };
 }
