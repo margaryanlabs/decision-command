@@ -164,7 +164,8 @@
 .app .observer-event>div{min-width:0;overflow-wrap:anywhere}
 .app .observer-pulse{width:24px;height:24px;flex:none;display:grid;place-items:center;position:relative;color:var(--muted)}
 .app .observer-pulse[data-observer-state=CHART_READY]{color:var(--fg)}
-.app .observer-pulse[data-observer-state=CHART_READY]::after{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;animation:veto-observer-pulse 2.2s ease-out infinite}
+.app .observer-pulse[data-observer-state=CHART_READY]::after{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;animation:none}
+.app[data-visible=true] .pane-slot:not([hidden]) .observer-pulse[data-pulse-active=true]::after{animation:veto-observer-pulse 2.2s ease-out infinite}
 @keyframes veto-observer-pulse{0%{transform:scale(.75);opacity:.65}80%,100%{transform:scale(1.35);opacity:0}}
 .app .signature-status{min-width:0;gap:10px}
 .app .signature-status-copy{display:grid;gap:4px;min-width:0}
@@ -172,9 +173,9 @@
 .app .signature-status-copy small{font-size:11px;line-height:1.4;color:var(--muted)}
 .app .signature-core[data-state=waiting]::before{animation:veto-core-breathe 2s ease-in-out infinite}
 @keyframes veto-core-breathe{0%,100%{transform:scale(.94);opacity:.35}50%{transform:scale(1.04);opacity:.8}}
-.app .pane-slot[data-workspace]:not([hidden])>.workspace{animation:veto-workspace-enter 160ms var(--ease) both}
+.app .pane-slot[data-workspace]:not([hidden])>.workspace{animation:veto-workspace-enter var(--motion-tab) var(--ease) both}
 @keyframes veto-workspace-enter{from{opacity:.85;transform:translateY(3px)}to{opacity:1;transform:none}}
-.app .evidence-list:not([hidden]){animation:veto-evidence-enter 160ms var(--ease) both}
+.app .evidence-list:not([hidden]){animation:veto-evidence-enter var(--motion-tab) var(--ease) both}
 @keyframes veto-evidence-enter{from{opacity:.7;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .app .evidence-receipt[data-highlighted=true]{outline:1px solid var(--fg);outline-offset:-1px}
 .app .evidence-receipt:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
@@ -568,3 +569,9 @@
 .app .signature-status-copy{overflow-wrap:anywhere}
 .app[data-visible=false] .signature-core [data-mark-part],.app .pane-slot[hidden] .signature-core [data-mark-part]{animation:none!important}
 @media(prefers-reduced-motion:reduce){.app .signature-core [data-mark-part],.app .signature-core::before,.app .signature-core::after{animation:none!important}}
+
+/* P0.4 evidence reveal: stable receipt focus, no animation on hidden surfaces. */
+.app .evidence-receipt[data-highlighted=true]{border-color:var(--fg);box-shadow:inset 2px 0 var(--brand);scroll-margin-block:var(--space-3)}
+.app .evidence-receipt:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app[data-visible=false] .evidence-list,.app .pane-slot[hidden] .evidence-list{animation:none!important}
+@media(prefers-reduced-motion:reduce){.app .observer-pulse::after,.app .evidence-list,.app .pane-slot>.workspace{animation:none!important}}

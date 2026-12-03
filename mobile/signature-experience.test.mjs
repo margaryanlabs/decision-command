@@ -42,3 +42,12 @@ test("compact signature binds planning and completion to actual operations",()=>
  assert.ok(css.includes('.app .signature-core[data-state=planning]::after'));
  assert.ok(css.includes('.app[data-visible=false] .signature-core [data-mark-part]'));
 });
+
+test("evidence focus is cancellable and observer pulse requires foreground admission",()=>{
+ const dialogue=src("live-dialogue.jsx"),css=src("signature-theme.css"),activity=src("activity-workspace.jsx");
+ assert.ok(dialogue.includes("cancelAnimationFrame(focusFrame.current)"));
+ assert.ok(dialogue.includes("closeEvidence(true)"));
+ assert.ok(dialogue.includes("targetIndex===i"));
+ assert.ok(activity.includes("observerPulseActive(observer,active)"));
+ assert.ok(css.includes('.observer-pulse[data-pulse-active=true]::after'));
+});

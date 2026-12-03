@@ -19,6 +19,7 @@ import {FinancialReceipt} from "./financial-receipt.jsx";
 import {VerifiedCandleChart} from "./verified-candle-chart.tsx";
 import {SignatureCore,VetoMark} from "./signature-core.jsx";
 import {evidenceRows,signatureState,dialogueFailure} from "./dialogue-presentation.mjs";
+import {evidenceTargetIndex} from "./signature-motion.mjs";
 const assets=["BTCUSDT","ETHUSDT","SOLUSDT"];
 const labels={
  en:{market:"Market",challenge:"Challenge",macro:"Macro",memory:"Memory",sentinel:"Observer",microstructure:"Microstructure",observed:"Recorded observation",historical:"Historical / stale",unavailable:"Unavailable",unknown:"Unrecognized status"},
@@ -27,10 +28,14 @@ const labels={
 function Answer({turn,ru,onFollowup,voice,voiceEnabled,voiceBusy}){
  const reply=turn.reply,t=(en,r)=>ru?r:en,d=labels[ru?"ru":"en"],id=useId();
  const [expanded,setExpanded]=useState(false),[focus,setFocus]=useState(null),[copyState,setCopyState]=useState("idle");
- const evidenceRef=useRef(null),rows=evidenceRows(reply),range=marketRange(reply);
+ const evidenceRef=useRef(null),evidenceToggle=useRef(null),focusFrame=useRef(null),rows=evidenceRows(reply),range=marketRange(reply);
+ const targetIndex=evidenceTargetIndex(rows,focus);
+ useEffect(()=>()=>{if(focusFrame.current!==null)cancelAnimationFrame(focusFrame.current)},[]);
  const market=reply.evidence.find(e=>e.tool==="market")?.payload;
  const chart=market?.context?.instrument===turn.asset&&market?.context?.venue==="binance_us"&&market?.context?.market_type==="spot"&&market?.context?.timeframe==="1h"&&market?.context?.quote==="USDT"&&verifiedCandles(reply);
- function reveal(n){setExpanded(true);setFocus(n);requestAnimationFrame(()=>{const target=evidenceRef.current?.querySelector(`[data-evidence-number="${n}"]`);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest",behavior:"auto"})}})}
+ function cancelEvidenceFocus(){if(focusFrame.current!==null){cancelAnimationFrame(focusFrame.current);focusFrame.current=null}}
+ function reveal(n){const index=evidenceTargetIndex(rows,n);if(index<0)return;cancelEvidenceFocus();setExpanded(true);setFocus(n);focusFrame.current=requestAnimationFrame(()=>{focusFrame.current=null;const target=evidenceRef.current?.querySelector(`[data-evidence-index="${index}"]`);if(target&&!evidenceRef.current.hidden){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest",behavior:"auto"})}})}
+ function closeEvidence(restoreFocus=false){cancelEvidenceFocus();setExpanded(false);setFocus(null);if(restoreFocus)evidenceToggle.current?.focus({preventScroll:true})}
  return <div className="ai-answer signature-answer">
  <div className="answer-heading"><span className="answer-mark"><VetoMark/></span><div><strong>VETO AI</strong><small>{reply.mode==="LLM_ROUTED"?t("Model-assisted","С участием модели"):reply.mode==="RULE_BASED_FALLBACK"?t("Rule-based fallback","Резервный алгоритм"):t("Rule-based","Алгоритмический ответ")}</small></div></div>
  <AnswerBody reply={reply} ru={ru} onEvidence={reveal}/>
@@ -38,8 +43,8 @@ function Answer({turn,ru,onFollowup,voice,voiceEnabled,voiceBusy}){
  <ResearchVisuals reply={reply} asset={turn.asset} ru={ru} archived={!!turn.archived}/>
  {!turn.archived&&<FinancialReceipt reference={turn.financialReference} asset={turn.asset} reply={reply} ru={ru}/>}
  {reply.research&&<div className="research-coverage"><strong>{t("Research coverage","Охват исследования")}</strong><small>{reply.research.observed}/4 {t("observed sections","раздела с наблюдениями")} · {reply.research.historical} {t("historical","исторических")} · {reply.research.unavailable} {t("unavailable","недоступных")}</small></div>}
- <button type="button" className="evidence-reveal" aria-expanded={expanded} aria-controls={id} onClick={()=>{setExpanded(v=>!v);setFocus(null)}}><ShieldCheck size={18}/><span>{t("Evidence","Доказательства")} · {rows.length}</span><ChevronDown size={17}/></button>
- <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list">{rows.map(e=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")} data-highlighted={focus!==null&&focus===e.number} data-evidence-number={e.number??undefined} tabIndex={-1}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
+ <button ref={evidenceToggle} type="button" className="evidence-reveal" aria-expanded={expanded} aria-controls={id} onClick={()=>{if(expanded)closeEvidence();else{setFocus(null);setExpanded(true)}}}><ShieldCheck size={18}/><span>{t("Evidence","Доказательства")} · {rows.length}</span><ChevronDown size={17}/></button>
+ <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list" onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeEvidence(true)}}}>{rows.map((e,i)=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")+":"+i} data-highlighted={targetIndex===i} data-evidence-index={i} data-evidence-number={e.number??undefined} tabIndex={-1}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
  {onFollowup&&<div className="ai-followups">{followupSuggestions(reply,ru?"ru":"en").map(q=><button type="button" className="eye-watch" key={q} onClick={()=>onFollowup(q,turn.asset)}>{q}</button>)}</div>}
  <div className="answer-actions">{voiceEnabled&&<button type="button" disabled={voiceBusy} onClick={()=>voice.status.id===turn.id?voice.stop():voice.speak(turn.id,reply.answer,turn.locale??(ru?"ru":"en"))}><Volume2 size={14}/>{voice.status.id===turn.id?t("Stop audio","Остановить звук"):t("Read aloud","Озвучить")}</button>}<button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(reply.answer);setCopyState("copied")}catch{setCopyState("failed")}}}>{copyState==="copied"?t("Copied","Скопировано"):t("Copy answer","Копировать ответ")}</button>{copyState==="failed"&&<small role="status">{t("Copy unavailable","Копирование недоступно")}</small>}</div><small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
