@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {readWalletView,UHI_MODE_PREVIEW,UHI_DEPTH_PREVIEW} from "@/domain/veto-uhi-wallet-view";
 import type {WalletView} from "@/domain/veto-uhi-wallet";
+import {VetoUhiMembership,VetoUhiPackPreview} from "./veto-uhi-membership";
 
 type WalletState={status:"idle"|"loading"|"closed"|"unavailable"}|{status:"received";view:WalletView};
 const proposedPlans=[["FREE",0,50],["PLUS",19,3000],["PRO",49,9000],["RESEARCH",199,35000]] as const;
@@ -51,6 +52,7 @@ export function VetoUhiCommercialPanel({ru,accessToken}:{ru:boolean;accessToken:
     view?.state==="READY"?<div className="vai-uhi-balances"><div><small>{tr("Available","Доступно")}</small><strong>{number(view.available)}</strong></div><div><small>{tr("Reserved","Зарезервировано")}</small><strong>{number(view.held)}</strong></div></div>:null}
    </div>
    <small>{tr("Read-only. Paid AI execution is not enabled.","Только чтение. Платные вычисления AI не активированы.")}</small>
+   <VetoUhiMembership ru={ru} accessToken={accessToken} revision={revision}/>
    <fieldset disabled className="vai-uhi-modes"><legend>{tr("Intelligence family — not activated","Семейство интеллекта — не активировано")}</legend>
     <label>{tr("Model","Модель")}<select defaultValue="" aria-label={tr("Planned model","Планируемая модель")}><option value="">{tr("Not available","Недоступно")}</option>{UHI_MODE_PREVIEW.map(m=><option key={m}>{m}</option>)}</select></label>
     <label>{tr("Reasoning","Рассуждение")}<select defaultValue="" aria-label={tr("Planned reasoning depth","Планируемая глубина")}><option value="">{tr("Not available","Недоступно")}</option>{UHI_DEPTH_PREVIEW.map(m=><option key={m}>{m}</option>)}</select></label>
@@ -59,6 +61,7 @@ export function VetoUhiCommercialPanel({ru,accessToken}:{ru:boolean;accessToken:
     <small>{tr("Indicative launch terms only. Not your current subscription or a checkout offer.","Предварительные условия запуска. Не ваша текущая подписка и не предложение об оплате.")}</small>
     <div className="vai-uhi-plan-grid">{proposedPlans.map(([name,price,credits])=><div key={name}><strong>{name}</strong><span>${price}<small>/{tr("mo","мес")}</small></span><small>{number(credits)} {tr("credits / month","кредитов / мес")}</small></div>)}</div>
    </details>
+   <VetoUhiPackPreview ru={ru}/>
   </div>}
  </section>;
 }

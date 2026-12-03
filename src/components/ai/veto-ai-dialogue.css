@@ -236,3 +236,8 @@
 .vai .vai-uhi-plan-grid{margin-top:8px}
 @media(max-width:760px){.vai .vai-uhi-panel{padding:6px 12px}}
 @media(max-width:360px){.vai .vai-uhi-modes{grid-template-columns:minmax(0,1fr)}}
+
+/* UHI-007B — distinct current Charts membership, never an AI grant. */
+.vai .vai-uhi-membership{display:grid;gap:6px;padding:10px 0;border-block:1px solid var(--vai-border);font-size:12px;overflow-wrap:anywhere}
+.vai .vai-uhi-member-term{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.vai .vai-uhi-membership a{color:var(--vai-text);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;justify-self:start}
