@@ -23,3 +23,21 @@ Tested revision: a1e0c7d2a71137652abdbe8bbc036e3d0ea04771. Reconstructed the six
 Executed python -m unittest discover -s tests -v in isolated local runtime: Python 3.13.5, FastAPI 0.128.2, Starlette 0.50.0, HTTPX 0.28.1. Result: 20/20 passed (9 gateway, 6 intake, 5 scanline), 0 failures/errors. Gateway tests use a synthetic actor, test app and injected session/quota; no live DB, real user data, production endpoint, OCR or semantic analysis. PNG receipt remains UNVERIFIED_CONTENT, NOT_PERSISTED, no facts or trading authorization. No source changes required by this test subset.
 
 GitHub Actions push run 47069518228 reported startup_failure; this local test result does not repair CI or establish full runtime compatibility. Full repository suite, production-pinned dependencies, authentic user/device flow, API authorization integration, Render and public release remain unverified. Next: reconcile client receipt contract and full private API acceptance before any activation. No deploy, flag changes, additional dependencies or paid resources. RELEASE HOLD.
+
+
+## MOBILE-CHART — Consolidated acceptance checkpoint (2026-12-03)
+
+Candidate: d190ef9d8f60d0a282b0d9b180af72e66125ace7. Actual local re-execution under Node v22.16.0 (npm 10.9.2), using the exact six previously reconstructed files, verified against GitHub blob hashes for this candidate:
+
+- chart-recovery.ts d345cc198104a6d2f6a28db52eaa098143ab8531
+- chart-recovery.test.mjs 5f381e25a601d2a30162ddc8a707e173b00e49da
+- workspace-bounds.mjs 29f2af1887e69720aeb1afb2ed79484a1c4a2ec1
+- workspace-bounds.test.mjs bf5a70a1349ef74cc5559090dd8005a983ee5f58
+- document-receipt.mjs adc59c2cc39e76b3845f9e3f9d62a71b28e7a9c2
+- document-receipt.test.mjs 13309c6f5812f79b2a9013d4ded30245d1a157d6
+
+Executed node --experimental-strip-types --test chart-recovery.test.mjs (9/9), node --test workspace-bounds.test.mjs (8/8), node --test document-receipt.test.mjs (6/6): **23/23 passed**, zero failures/skips. Synthetic helper tests only, not full renderer, original engine integration, real exchange data, live authentication or device QA. The CSS mutation regression confirms no additional writes in 100 equal synthetic measurements, not a measured FPS improvement.
+
+Full release build remains blocked: local Node v22.16.0 is below package minimum >=22.21.1; mobile directory listing has no package-lock.json; local getent hosts registry.npmjs.org did not resolve within 5 seconds. GitHub Actions push run 47075713266 for the exact candidate completed with startup_failure, zero jobs. Root cause not established; not a test failure or successful CI run.
+
+The seven chart recovery commits remain on the development branch. Original pinned Charts source remains intact; mobile adaptation staging, Multi-Chart, drawing cancellation, fullscreen, Smart Highlight and layout performance must pass a combined compile and real browser execution. Browser cases were added, not executed. Required next gates: supported Node and network-enabled authorized runner, reviewed lockfile, npm ci, full npm test, qa:compile, HTTP/PWA checks, browser smoke at 320/390/720/1280/1920 including live candle and geometry gate, physical Fold/iPhone/Android and measured gesture frame time/memory. Do not infer commercial acceptance or activate production from isolated test results. No new resources, deployment or flag changes. RELEASE HOLD.
