@@ -169,6 +169,13 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
+      // Wallet read stays in the consumer billing boundary, not the research DB.
+      if(input?.["action"]==="uhi_wallet"){
+        if(process.env["VETO_UHI_WALLET_READ_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {readUhiWallet}=await import("@/lib/veto-uhi-wallet.server");
+        return readUhiWallet(request,user.id,input["payload"]);
+      }
       // A local, consent-scoped read, not an action forwarded to the research worker.
       // This branch is after the existing operator check and remains disabled by default.
       if(input?.["action"]==="pcc_decision_context"){
