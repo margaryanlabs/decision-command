@@ -26,3 +26,10 @@ export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:
 export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>,zones:ReadonlyMap<number,string>):boolean {
  return visible.has(object.id)&&roles.has(object.id)&&roles.get(object.id)!=="hidden"&&(!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
 }
+
+// Measure actual CSS-pixel allocation; never use window width to infer grid rows.
+// For a two-row grid use a stable grid origin, not the moving second-row top.
+export function nativePlotHeight(available:number,rows:number,chrome:number=0,gap:number=0):number|null {
+ if(![available,rows,chrome,gap].every(Number.isFinite)||available<=0||!Number.isInteger(rows)||rows<1||rows>2||chrome<0||gap<0)return null;
+ return Math.max(180,Math.floor((available-gap*(rows-1))/rows-chrome));
+}

@@ -230,6 +230,7 @@ try{
    const measure=()=>plot.evaluate(el=>{const rect=el.getBoundingClientRect(),main=el.closest('.app>main').getBoundingClientRect(),nav=el.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {plotWidth:rect.width,plotHeight:rect.height,plotTop:rect.top,plotBottom:rect.bottom,mainTop:main.top,mainBottom:main.bottom,navTop:nav.top,visibleCandles:Number(el.dataset.vetoVisibleCandles),priceLow:Number(el.dataset.vcdPriceLow),priceHigh:Number(el.dataset.vcdPriceHigh),scale:el.dataset.vcdPriceScale}});
    const before=await measure();
    assert.ok(before.plotWidth>100&&before.plotHeight>100,'usable chart geometry '+width);
+   if(before.navTop-before.plotTop>=280){assert.ok(before.plotHeight>=Math.min(180,before.navTop-before.plotTop),'native plot minimum');assert.ok(before.navTop-before.plotBottom<=150,'unused vertical chart space '+JSON.stringify(before));}
    assert.ok(before.visibleCandles>0&&before.priceHigh>before.priceLow,'real visible closed candles '+width);
    await page.screenshot({path:join(out,'chart-'+width+'-before.png')});
    const rail=page.locator('.pane-slot:not([hidden]) .embedded-terminal .vcd-rail-toggle').first();

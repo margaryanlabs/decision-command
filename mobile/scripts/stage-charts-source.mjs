@@ -572,3 +572,20 @@ if(mobilePanelSource.split(groupClose).length!==5)throw Error('MOBILE_CONTEXT_GR
 mobilePanelSource=mobilePanelSource.split(groupClose).join('\n              </div></MobileChartPanel>\n');
 writeFileSync(path,mobilePanelSource);
 console.log('MOBILE_CONTEXT_PANEL: original analytical children retained, native shell and scoped gesture ownership');
+
+
+// MOBILE-P0.2: allocate native plot height from the visible workspace, not device width.
+// Existing minimum size is retained for very short viewports (scroll rather than clip).
+let fullHeightCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const fullHeightReplace=(from,to)=>{if(fullHeightCanvas.split(from).length!==2)throw Error('MOBILE_FULL_HEIGHT_DRIFT: '+from.slice(0,100));fullHeightCanvas=fullHeightCanvas.replace(from,to)};
+fullHeightReplace('import {pricePanIntent,visibleClosedCandles,embeddedPlotAvailable,mobileHighlightEligible} from "@/domain/mobile-chart-recovery";','import {pricePanIntent,visibleClosedCandles,embeddedPlotAvailable,mobileHighlightEligible,nativePlotHeight} from "@/domain/mobile-chart-recovery";');
+fullHeightReplace('  const height = workspacePane','  const [nativeHeight,setNativeHeight]=useState<number|null>(null);\n  const height = nativeHeight??(workspacePane');
+fullHeightReplace(' : terminalHeight;\n  // Allocate screen space',' : terminalHeight);\n  // Allocate screen space');
+fullHeightReplace('    if(!recoveryLayout||focused||workspacePane||!host.current)return;','    if(!recoveryLayout||!host.current)return;');
+fullHeightReplace('    const root=host.current.closest(".v10-workspace");','    const root=host.current.closest(".v10-workspace");\n    const nativeHost=host.current.closest<HTMLElement>(".embedded-terminal");\n    if(!nativeHost&&(focused||workspacePane))return;');
+fullHeightReplace('        if(!node||node.getBoundingClientRect().width<=0)return;','        if(!node||node.getBoundingClientRect().width<=0)return;');
+fullHeightReplace('        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&window.innerWidth>=600?Math.floor(available/2)-20:available));','        if(nativeHost&&scrollHost&&mainRect){\n          const grid=node.closest<HTMLElement>("[data-native-chart-grid=true]");\n          const cell=node.closest<HTMLElement>("[data-vcd-pane-index]");\n          const quad=grid?.getAttribute("data-vcd-workspace-grid")==="4"&&!grid.hasAttribute("data-vcd-expanded-pane")&&nativeHost.dataset.chartGridCompact==="false";\n          const rows=quad?2:1;\n          const origin=quad&&grid?grid.getBoundingClientRect().top:plotTop;\n          const budget=embeddedPlotAvailable(scrollHost.clientHeight,mainRect.top,origin,scrollHost.scrollTop,0,0,mainPadding);\n          const chrome=quad&&cell?Math.max(0,plotTop-cell.getBoundingClientRect().top)+footer:footer;\n          const gap=quad&&grid?parseFloat(getComputedStyle(grid).rowGap)||0:0;\n          const measured=nativePlotHeight(budget,rows,chrome,gap);\n          if(measured!==null)setNativeHeight(previous=>previous===measured?previous:measured);\n          return;\n        }\n        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&window.innerWidth>=600?Math.floor(available/2)-20:available));');
+fullHeightReplace('    observer.observe(host.current);\n    if(appMain)observer.observe(appMain);','    observer.observe(host.current);\n    if(nativeHost){observer.observe(nativeHost);const grid=host.current.closest("[data-native-chart-grid=true]");if(grid)observer.observe(grid);root?.querySelectorAll("[data-native-chart-command-surface],.vcd-workspace-pane-head,.vc-chart-comparison-head").forEach(el=>observer.observe(el));}\n    if(appMain)observer.observe(appMain);');
+fullHeightReplace('          style={workspacePane?{height}:undefined}','          style={workspacePane||nativeHeight!==null?{height}:undefined}');
+writeFileSync(recoveryCanvasPath,fullHeightCanvas);
+console.log('MOBILE_FULL_HEIGHT: real pane geometry for standard, focused and comparison plots');
