@@ -41,6 +41,26 @@ MARKET_CHANGE_QUESTION=re.compile(
     r"(?i)\b(?:what changed since|compare (?:with|to)) (?:the )?(?:previous|last) (?:verified )?(?:close|observation)\b"
     r"|\b(?:что изменилось с|сравни с) (?:предыдущ|прошл|последн)\w* (?:проверенн\w* )?(?:закрыти|наблюдени|свеч)\w*"
 )
+MACRO_SNAPSHOT_TOPICS={
+    "bls_cpi":r"(?:u\.?s\.? )?(?:cpi(?:-u)?|cpi inflation|ипц(?: сша)?|инфляци[яю] в сша)",
+    "ecb_fx":r"(?:eur/?usd (?:ecb )?reference rate|(?:справочный курс|курс ецб) eur/?usd)",
+    "treasury_yields":r"(?:u\.?s\.? )?(?:treasury yield curve|treasury 2s10s spread|2s10s treasury spread|"
+                    r"крив(?:ая|ую) доходности сша|спред 2[лy][ /-]10[лy] сша)",
+}
+MACRO_SOURCE_LABELS={
+    "bls_cpi":("ИПЦ США","US CPI-U"),
+    "ecb_fx":("Справочный курс EUR/USD ЕЦБ","ECB EUR/USD reference rate"),
+    "treasury_yields":("Кривая доходности США 2–10 лет","US Treasury 2–10-year yields"),
+    "sec_edgar":("Годовая отчётность SEC","SEC annual filing"),
+}
+
+
+def macro_snapshot_source(question):
+    """Match an explicit latest official snapshot, including localised queries."""
+    text=re.sub(r"[.!?]+$","",question.strip().casefold()).strip()
+    text=re.sub(r"^(?:show(?: me)?|give me|what is|what's|покажи(?:те)?|какой|какая) +","",text)
+    text=re.sub(r"^(?:the )?(?:(?:latest|current|последн\w*|текущ\w*|сейчас) )?","",text)
+    return next((source for source,pattern in MACRO_SNAPSHOT_TOPICS.items() if re.fullmatch(pattern,text)),None)
 
 
 def split_dialogue_question(question):
@@ -55,6 +75,8 @@ def split_dialogue_question(question):
 
 
 def matched_sections(text):
+    if macro_snapshot_source(text):
+        return ["macro"]
     text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
             (name=="challenge" and CROSS_MARKET_QUESTION.search(text)) or
@@ -92,6 +114,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
+            and not macro_snapshot_source(dialogue_topic(question)[0])
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
@@ -205,6 +228,20 @@ class RequestObservation:
         return self.value
 
 
+def _macro_payload(current, basis):
+    facts={source:{key:value for key,value in row.items() if key not in ("capture_age_ms","observation_age_days")}
+           for source,row in current["facts"].items()}
+    if not facts:
+        return {"state":"NOT_CONFIGURED" if current.get("status")=="NOT_CONFIGURED" else "NO_CURRENT_MACRO_CONTEXT"}
+    return {"state":"OBSERVED","facts":facts,"missing":current["missing"],"artifact_id":current["artifact_id"],
+            "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
+            "as_of_ms":current["as_of_ms"],"context_basis":basis,"causal_attribution":False}
+
+
+def project_macro_snapshot(source, cutoff):
+    return _macro_payload(gc.configured_context(cutoff,sources=(source,)),"REQUEST_SNAPSHOT")
+
+
 def project(section,observation,now_ms,objects, *, cross_context=None):
     if not observation:
         return {"state":"NO_VERIFIED_OBSERVATION"}
@@ -263,12 +300,7 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
             return {"state":"NOT_CONFIGURED"}
         current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"],
                         include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true")
-        facts={source:{key:value for key,value in row.items() if key not in ("capture_age_ms","observation_age_days")}
-               for source,row in current["facts"].items()}
-        return {"state":"OBSERVED" if facts else "NO_CURRENT_MACRO_CONTEXT",
-                "facts":facts,"missing":current["missing"],"artifact_id":artifact,
-                "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
-                "as_of_ms":current["as_of_ms"],"causal_attribution":False}
+        return _macro_payload(current,"MARKET_OBSERVATION")
     raise ValueError("unknown tool")
 
 
@@ -286,14 +318,15 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru):
+def render(sections,evidence,ru, *, macro_source=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
         tool,data=item["tool"],item["payload"]
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
-            out.append(f"{tool}: "+("подтверждённые данные недоступны." if ru else "verified evidence unavailable."))
+            label=MACRO_SOURCE_LABELS[macro_source][0 if ru else 1] if tool=="macro" and macro_source else tool
+            out.append(f"{label}: "+("подтверждённые данные недоступны." if ru else "verified evidence unavailable."))
             continue
         prefix=("Исторический срез, не текущий рынок. " if ru else "Historical snapshot, not current market. ") if state=="HISTORICAL_STALE" else ""
         cite=" ["+data["evidence_id"]+"]" if "evidence_id" in data else ""
@@ -377,11 +410,20 @@ def render(sections,evidence,ru):
                     out.extend(prefix+line+cite for line in explain_adaptive_review(
                         data["adaptive_review"],checkpoint,data["resolved_now"],data["missing_hours"],ru))
         elif tool=="macro":
+            language=0 if ru else 1
             for source,r in data["facts"].items():
                 values=r["values"]
                 key={"bls_cpi":"yoy_pct","ecb_fx":"usd_per_eur","treasury_yields":"spread_bps","sec_edgar":"annual_change_pct"}[source]
                 unit={"bls_cpi":"%","ecb_fx":" USD/EUR","treasury_yields":" bps","sec_edgar":"%"}[source]
-                out.append(f"{source} · {r['observation_period']}: {values[key]}{unit} [{r['evidence_id']}]")
+                value=values[key]+unit
+                if source=="bls_cpi":
+                    value=f"{values['index']}, {value} г/г" if ru else f"{values['index']}, {value} year over year"
+                elif source=="ecb_fx":
+                    value=f"1 EUR = {values[key]} USD"
+                elif source=="treasury_yields":
+                    value=(f"2 г. {values['two_year_pct']}%, 10 л. {values['ten_year_pct']}%, спред {value}" if ru else
+                           f"2Y {values['two_year_pct']}%, 10Y {values['ten_year_pct']}%, spread {value}")
+                out.append(f"{MACRO_SOURCE_LABELS[source][language]} · {r['observation_period']}: {value} [{r['evidence_id']}]")
             if data.get("missing"):
                 gaps={
                     "UNAVAILABLE":("снимок отсутствует","snapshot missing"),
@@ -390,7 +432,7 @@ def render(sections,evidence,ru):
                     "NOT_AVAILABLE_AT_CUTOFF":("снимок ещё не был доступен","unavailable at cutoff"),
                     "STALE":("снимок устарел","snapshot stale"),
                 }
-                missing=", ".join(f"{source} ({gaps[reason][0 if ru else 1]})"
+                missing=", ".join(f"{MACRO_SOURCE_LABELS[source][language]} ({gaps[reason][language]})"
                                   for source,reason in data["missing"].items())
                 out.append(("Пропущены источники — " if ru else "Sources omitted — ")+missing+".")
             out.append("Причинная связь не установлена." if ru else "No causal attribution established.")
@@ -438,7 +480,10 @@ def checked_result(name,result,scope):
         receipt(result["artifact_id"])
         created,original,cutoff=(result[k] for k in ("snapshot_created_ms","original_cutoff_ms","as_of_ms"))
         missing=result["missing"]
+        basis=result["context_basis"]
         if (any(type(t) is not int for t in (created,original,cutoff)) or not created<=original<=cutoff
+                or basis not in ("REQUEST_SNAPSHOT","MARKET_OBSERVATION")
+                or (basis=="REQUEST_SNAPSHOT" and original!=cutoff)
                 or not isinstance(missing,dict) or not set(missing)<=set(gc.METRICS)
                 or missing.keys() & result["facts"].keys() or result["causal_attribution"] is not False):
             raise ValueError("invalid macro snapshot")
@@ -571,7 +616,7 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
-    text=render(sections,evidence,scope["locale"]=="ru")
+    text=render(sections,evidence,scope["locale"]=="ru",macro_source=macro_snapshot_source(dialogue_topic(question)[0]))
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text

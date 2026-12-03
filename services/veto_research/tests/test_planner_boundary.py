@@ -14,7 +14,8 @@ SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
-       'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
+       'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source',
+       'DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
        'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
@@ -31,7 +32,7 @@ def load():
         digest=lambda raw:hashlib.sha256(raw).hexdigest(),
         copilot=SimpleNamespace(PROVIDER='https://fixture.invalid/responses',configured_model=lambda:'fixture'),
         mb=SimpleNamespace(now_ms=lambda:NOW),checked_result=lambda n,r,s:r,
-        render=lambda sections,evidence,ru:'WAIT')
+        render=lambda sections,evidence,ru,**kwargs:'WAIT')
     exec(compile(ast.Module(body=selected,type_ignores=[]),str(SOURCE),'exec'),env)
     return env
 
@@ -104,6 +105,18 @@ class PlannerBoundaryTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assertEqual(self.env["local_plan"](question), sections)
                 self.assertFalse(self.env["planner_allowed"](question, SCOPE))
+
+    def test_standalone_macro_snapshot_is_explicit_and_local(self):
+        for question, source in (("Show the latest U.S. CPI","bls_cpi"),
+                                 ("ИПЦ США","bls_cpi"),("Курс ЕЦБ EUR/USD","ecb_fx"),
+                                 ("Treasury yield curve","treasury_yields")):
+            with self.subTest(question=question):
+                self.assertEqual(self.env["macro_snapshot_source"](question),source)
+                self.assertEqual(self.env["local_plan"](question),["macro"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for question in ("Treasury curve yesterday","Market price and Treasury yield curve",
+                         "EUR/GBP reference rate","How does US CPI affect BTC?"):
+            self.assertIsNone(self.env["macro_snapshot_source"](question))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

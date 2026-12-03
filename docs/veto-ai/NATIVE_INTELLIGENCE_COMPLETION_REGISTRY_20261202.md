@@ -119,6 +119,12 @@ A Native answer with partial coverage shows the omitted sources and their reason
 
 Local verification passed 227 Python tests and 25 Web dialogue tests. A failure case on #1048 shows a broken CPI receipt suppressing valid Treasury evidence. The new candidate retains the Treasury receipt when CPI verification fails and the ECB raw archive is missing. The private #1044 stateless HTTP route carries the partial response through the Web decoder in EN and RU on fixture storage and mock quota. Hosted macro source coverage and rights acceptance remain pending.
 
+### AI-NATIVE-020/023 direct macro snapshots
+
+The follow-up to #1049 routes explicit English and Russian US CPI-U, Treasury 2Y/10Y and ECB EUR/USD reference requests to the pinned official archive at the request cutoff. It reads the requested source only, under the existing authentication, quota and source approval. Treasury replies show both rates and their spread. Missing requested evidence yields a source-specific unavailable answer. Native market and macro questions in the same turn retain the original market observation cutoff.
+
+The receipt distinguishes request-level snapshots from market-observation context. Both paths reuse the official source replay. Local verification passed 229 Python tests and 25 Web dialogue tests. The #1044 stateless UHI route carried the four positive requests, missing-source states and a mixed cutoff control through the Web decoder using fixture archives. The shared UHI request still uses the existing selected pilot instrument field. Hosted data and broader macro instrument coverage remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -158,10 +164,10 @@ Local verification passed 227 Python tests and 25 Web dialogue tests. A failure 
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
 | AI-NATIVE-019 | ETF and index intelligence | PARTIAL | V3 holdings and instrument projections. Rights and public research routes pending. |
-| AI-NATIVE-020 | Forex and fixed income | PARTIAL | ECB reference and Treasury spread receipts survive independent macro source failures in Native dialogue. Wider instrument coverage and hosted acceptance remain pending. |
+| AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source without a crypto observation lookup. Wider coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
-| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Source-by-source archived replay and skip reasons in the Native answer. Runtime sources, vintage availability and real-user acceptance remain pending. |
+| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Cross-asset-class and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
