@@ -333,3 +333,31 @@ test("Closed volume activity uses prior 20 bars, never its own baseline or a for
   assert.equal(measureAutoChartVolumeActivity(rows.map((r,i)=>i===50?{...r,volume:-1}:r),SPAN,cutoff),null);
  }
 });
+
+test("Price versus signed volume uses the same twenty settled returns and never claims aggressor flow",async()=>{
+ const {measureAutoChartPriceVolume}=await import("../src/domain/auto-chart-analysis.ts");
+ function fixture(mode,vol){
+  let close=100;
+  return series(61).map((bar,i)=>{
+   if(i)close+=mode==="flat"?0:mode==="down"?-1:i%2?2:-1;
+   return {...bar,open:close,high:close,low:close,close,volume:mode==="opposed"?(i%2?vol:vol*8):vol};
+  });
+ }
+ for(const [mode,vol,state] of [["up",1,"NEUTRAL"],["down",1,"ALIGNED"],["opposed",1,"OPPOSED"],["flat",1,"NEUTRAL"],["up",0,"NO_VOLUME"],["opposed",1e307,"OPPOSED"]]){
+  const rows=fixture(mode,vol),cutoff=rows.at(-1).closeTime+1;
+  const result=analyzeAutoChart(rows,"1h",cutoff),v=result.priceVolume;
+  assert.equal(result.status,"READY");
+  assert.equal(v.state,state);
+  assert.equal(v.windowBars,20);
+  assert.equal(v.intervalMs,SPAN);
+  assert.equal(v.lastCloseTime,cutoff-1);
+  assert.ok(v.signedVolumeShare===null||Math.abs(v.signedVolumeShare)<=1);
+  assert.ok(Math.abs(v.priceChangePct-(rows.at(-1).close-rows.at(-21).close)/rows.at(-21).close*100)<1e-10);
+  assert.deepEqual(v,measureAutoChartPriceVolume(rows,SPAN,cutoff));
+  assert.equal(analyzeAutoChart(rows,"1h",cutoff+3*SPAN).priceVolume,null);
+  assert.equal(measureAutoChartPriceVolume(rows,SPAN,cutoff-1),null);
+  assert.equal(measureAutoChartPriceVolume(rows.slice(-20),SPAN,cutoff),null);
+  assert.equal(measureAutoChartPriceVolume(rows.filter((_,i)=>i!==50),SPAN,cutoff),null);
+  assert.equal(measureAutoChartPriceVolume(rows.map((r,i)=>i===50?{...r,volume:-1}:r),SPAN,cutoff),null);
+ }
+});
