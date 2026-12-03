@@ -34,6 +34,6 @@ export function ResearchVisuals({reply,asset,ru,archived}:{reply:Reply;asset:Ass
    {s.invalidation&&<div className="vai-level-row"><span>{tr("Invalidation","Отмена")}</span><strong>{s.invalidation.operator} {fmt(s.invalidation.price)} USDT</strong></div>}
    {s.alternatives.map(a=><div className="vai-level-row" key={a.direction}><span>{tr("Alternative","Альтернатива")}: {direction(a.direction)}</span><strong>{a.level.operator} {fmt(a.level.price)} USDT</strong></div>)}
    <small>{tr("Hourly close conditions · expires","Условия закрытия часовой свечи · истекает")} {new Date(s.expiresMs).toISOString()}</small><p>{tr("No probability, expected return or risk admission established.","Вероятность, ожидаемая доходность и допуск по риску не установлены.")}</p></section>}
-  {s&&!archived&&<HypothesisDraftReview key={asset+":"+String(challenge?.["evidence_id"])+":"+String(challenge?.["artifact_id"])} market={market} challenge={challenge} scenario={s} asset={asset} ru={ru} archived={archived}/>}
+  {s&&<HypothesisDraftReview key={asset+":"+String(challenge?.["evidence_id"])+":"+String(challenge?.["artifact_id"])+":"+String(archived)} market={market} challenge={challenge} scenario={s} asset={asset} ru={ru} archived={archived}/>}
  </section>;
 }
