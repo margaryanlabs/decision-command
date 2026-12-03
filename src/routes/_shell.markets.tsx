@@ -96,6 +96,9 @@ function MarketsPage() {
   const radar = useDecisionRadar();
   const observations = useAssetObservations();
   const events = useDecisionPulse(radar.snapshots);
+  // Only the existing public AI pilot supports these exact instruments. Never silently fall back to BTC.
+  const aiPilotAsset = selected === "BTC" || selected === "ETH" || selected === "SOL" ? selected : null;
+  const aiResearchHref = aiPilotAsset ? `/veto-ai?symbol=${encodeURIComponent(aiPilotAsset)}${locale === "en" ? "" : `&lang=${encodeURIComponent(locale)}`}` : null;
   const candidateSnapshot = radar.bySymbol[selected];
   const selectedSnapshot = candidateSnapshot?.symbol===selected?candidateSnapshot:null;
   const liveCount = radar.snapshots.filter((snapshot) => snapshot.isLive).length;
@@ -220,6 +223,7 @@ function MarketsPage() {
           >
             {chartsProductSite ? <>
               <a href={commercialHref("/veto-charts")} className="group"><span className="markets-next-actions__icon"><Terminal className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Открыть терминал" : "Open trading terminal"}</strong><small>{ru ? "Графики и рыночные сценарии" : "Charts and market scenarios"}</small></span><ArrowUpRight /></a>
+              {aiResearchHref && <a href={aiResearchHref} className="group is-agent"><span className="markets-next-actions__icon"><Bot className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Спросить VETO AI" : "Ask VETO AI"}</strong><small>{aiPilotAsset} · {ru ? "Исследование закрытых свечей (1ч)" : "Closed-candle research (1h)"}</small></span><ArrowUpRight /></a>}
               <a href={commercialHref("/portfolio")} className="group"><span className="markets-next-actions__icon"><ShieldAlert className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Портфель и риски" : "Portfolio & risk"}</strong><small>{ru ? "Капитал и сценарии" : "Capital and scenarios"}</small></span><ArrowUpRight /></a>
               <a href={commercialHref("/charts-bots")} className="group is-agent"><span className="markets-next-actions__icon"><Bot className="size-4" /></span><span className="min-w-0 flex-1"><strong>VETO Bots</strong><small>{ru ? "Стратегии и тестирование" : "Strategies and testing"}</small></span><ArrowUpRight /></a>
             </> : <><Link
