@@ -66,7 +66,7 @@ type Evaluation = {
   state: SetupState;
   events: SetupEvent[];
   confirmed: Candle | null;
-  evidenceIssue: "REVISED" | "GAP" | "SOURCE" | null;
+  evidenceIssue: "REVISED" | "GAP" | "SOURCE" | "INVALID_BAR" | null;
 };
 
 /** Evaluate against the original hypothesis and a closed prefix for the exact market. */
@@ -77,9 +77,22 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
   if (!ready || context.replaying || context.symbol !== track.symbol || context.interval !== track.interval ||
       context.result.status !== "READY" || chartCandleSourceForSymbol(context.symbol) !== track.source)
     return unavailable("SOURCE");
+  const span = AUTO_CHART_INTERVALS[track.interval];
+  const last = context.result.lastCloseTime;
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(track.origin)||
+    !Number.isSafeInteger(context.asOf)||last===null||!Number.isSafeInteger(last)||
+    context.asOf!==last+1||last<track.origin||(last-track.origin)%span!==0||
+    (track.origin+1)%span!==0)return unavailable("SOURCE");
+  const validBar=(b:Candle)=>Number.isSafeInteger(b.openTime)&&b.openTime>0&&
+    Number.isSafeInteger(b.closeTime)&&b.closeTime===b.openTime+span-1&&b.openTime%span===0&&
+    [b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&
+    b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&
+    Number.isFinite(b.volume)&&b.volume>=0&&Number.isSafeInteger(b.trades)&&b.trades>=0;
   const candles = new Map<number, Candle>();
   for (const bar of context.result.rows) {
+    if(!bar||!Number.isSafeInteger(bar.closeTime))return unavailable("INVALID_BAR");
     if (bar.closeTime >= context.asOf) continue;
+    if(!validBar(bar))return unavailable("INVALID_BAR");
     const prior = candles.get(bar.closeTime);
     if (prior && barKey(prior) !== barKey(bar)) return unavailable("REVISED");
     candles.set(bar.closeTime, bar);
@@ -89,13 +102,12 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
     if (!bar) return unavailable("GAP");
     if (barKey(bar) !== original) return unavailable("REVISED");
   }
-  const span = AUTO_CHART_INTERVALS[track.interval];
+  if(!candles.has(last))return unavailable("GAP");
   const long = track.scenario.direction === "ABOVE";
   const trigger = track.scenario.trigger!;
   const invalidation = track.scenario.invalidation;
   let state: SetupState = "WATCHING";
   let confirmed: Candle | null = null;
-  const last = context.result.lastCloseTime!;
   const transition = (bar: Candle, next: SetupState, reason: SetupEvent["reason"]) => {
     events.push({ at: bar.closeTime + 1, state: next, reason });
     return next;
