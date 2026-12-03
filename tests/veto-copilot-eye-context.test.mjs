@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {projectEyeContext} from '../src/domain/veto-copilot-eye-context.mjs';
+import {projectEyeContext,projectIntelligenceFusion} from '../src/domain/veto-copilot-eye-context.mjs';
 function cases(check){
  const t=1800000000000,p={status:"READY_LOCAL",scope:{replay:false,anchor_close_ms:t-1000}};
  const raw={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-500,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
@@ -31,3 +31,25 @@ function cases(check){
  check(Object.isFrozen(run().sections[0]),"immutable");
 }
 test('COP-021A current reference clock and coverage',()=>cases((ok,l)=>assert.ok(ok,l)));
+
+test("AC/AA/MA fusion preserves evidence scope and never authorizes a trade",()=>{
+ const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
+ const projection={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const object={id:"a",kind:"support_zone",symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",price:100,confirmedAt:cutoff-1,candleRefs:[cutoff-1],anchors:[{time:cutoff-1,confirmedAt:cutoff-1,price:100}]};
+ const context={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows:[{closeTime:cutoff-1}],direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
+ const eye={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:null,narrative:null,divergence:null};
+ const run=(c=context,p=projection,e=eye,n=t)=>projectIntelligenceFusion(c,p,e,n);
+ const x=run();
+ assert.equal(x.ac.objectCount,1);assert.equal(x.aa.direction,"UP");assert.equal(x.ma.status,"INDEPENDENT_REFERENCE");
+ assert.equal(x.independentConfirmation,false);assert.equal(x.causalAttribution,false);assert.equal(x.tradeAuthorized,false);
+ assert.equal(x.ma.sections.every(s=>s.state==="UNAVAILABLE"),true);
+ assert.equal(run({...context,symbol:"ETH"}).status,"UNAVAILABLE");
+ assert.equal(run({...context,asOf:cutoff+1}).status,"UNAVAILABLE");
+ assert.equal(run({...context,objects:[object,object]}).ac.objectCount,0);
+ assert.equal(run({...context,objects:[{...object,source:"Binance/klines"}]}).ac.rejectedCount,1);
+ assert.equal(run({...context,objects:[{...object,candleRefs:[cutoff]}]}).ac.objectCount,0);
+ assert.equal(run(context,projection,eye,t+120001).ma,null);
+ assert.equal(run({...context,replaying:true},{...projection,scope:{...projection.scope,replay:true}}).ma,null);
+ assert.equal(run(context,projection,null).ma,null);
+ assert.ok(Object.isFrozen(x.ac.objectKinds));
+});
