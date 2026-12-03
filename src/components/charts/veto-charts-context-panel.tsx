@@ -293,6 +293,14 @@ export function VetoChartsContextPanel({
     answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
+  const volatility = ready ? context.result.volatility : null;
+  const volatilityLabel = volatility ? ({
+    EXPANDING: ru ? "Расширение" : "Expansion",
+    COMPRESSING: ru ? "Сжатие" : "Compression",
+    STABLE: ru ? "Стабильная" : "Stable",
+    FLAT: ru ? "Без изменений" : "Flat",
+    FROM_FLAT: ru ? "Выход из нулевой волатильности" : "From flat",
+  }[volatility.regime]) : null;
   useLayoutEffect(()=>{
     const id=nextEvidenceReveal(previousRevealTurns.current,turns,{contextKey:key,owner:copilotOwnerKey,visible:open&&space==="charts"&&tab==="ask",ready,replaying:context.replaying});
     previousRevealTurns.current=turns;
@@ -1172,6 +1180,15 @@ export function VetoChartsContextPanel({
                 <dd>{context.result.rows.length}</dd>
               </div>
             </dl>
+            {volatility && <details data-vcd-volatility-evidence="true">
+              <summary>{ru ? "Волатильность" : "Volatility"} · {volatilityLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>NATR 14</dt><dd>{fmt(volatility.normalizedAtr14Pct)}%</dd></div>
+                <div><dt>{ru ? "RV 20 свечей" : "RV 20 bars"}</dt><dd>{fmt(volatility.realized20Pct)}%</dd></div>
+                <div><dt>{ru ? "Пред. 20 свечей" : "Previous 20 bars"}</dt><dd>{fmt(volatility.previousRealized20Pct)}%</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Два непересекающихся окна закрытых доходностей. RV не годовая; расширение ≥1,5×, сжатие ≤2/3×. Описание, не прогноз." : "Two disjoint closed-return windows. RV is not annualized; expansion ≥1.5×, compression ≤2/3×. Descriptive, not predictive."}</p>
+            </details>}
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
             </div>
