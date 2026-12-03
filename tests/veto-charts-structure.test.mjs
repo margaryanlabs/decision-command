@@ -98,3 +98,30 @@ test("structure panel never calls raw ACTIVE a live revalidated signal",()=>{
  assert.doesNotMatch(section,/#(?:ef9d8e|ffbcad|f78b78|eea090|e59b85)/i);
  assert.match(section,/#681A2B/);
 });
+
+
+test("structure is independent of pivot ordering and identical duplicate receipts",()=>{
+ const base=result();
+ const canonical=analyzeChartStructure(base);
+ const altered={...base,confirmedHighs:[...base.confirmedHighs.toReversed(),{...base.confirmedHighs[0]}],
+  confirmedLows:[...base.confirmedLows.toReversed(),{...base.confirmedLows[1]}]};
+ assert.deepEqual(analyzeChartStructure(altered),canonical);
+ assert.deepEqual(altered.confirmedHighs[0],base.confirmedHighs.at(-1));
+});
+test("invalid pivot indexes, foreign timestamps and conflicting versions do not produce structure",()=>{
+ const base=result(),p=base.confirmedHighs[0];
+ const clean=analyzeChartStructure(base);
+ const invalid=[{...p,index:14.5},{...p,time:p.time+1},{...p,price:0},{...p,index:Infinity}];
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[...base.confirmedHighs,...invalid]}),clean);
+ const expected=analyzeChartStructure({...base,confirmedHighs:base.confirmedHighs.slice(1)});
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[...base.confirmedHighs,{...p,price:p.price+1}]}),expected);
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[{...p,price:p.price+1},...base.confirmedHighs]}),expected);
+});
+test("descending support must never project a nonpositive financial price",()=>{
+ const base=result();
+ const rows=base.rows.map((c,i)=>({...bar(i,50),high:200,low:1}));
+ const lows=[{index:14,price:100,time:rows[14].closeTime},{index:40,price:20,time:rows[40].closeTime}];
+ const x=analyzeChartStructure({...base,rows,latestPrice:50,confirmedLows:lows,confirmedHighs:[]});
+ assert.equal(x.trendlines.length,0);
+ assert.ok(x.events.every(e=>Number.isFinite(e.breakTolerance)));
+});
