@@ -18,5 +18,5 @@ function Workspace(){
  const {locale}=useI18n(),ru=locale==="ru";
  const {symbol,interval,mode}=Route.useSearch();
  const asset=pilotSymbol(symbol);
- return <VetoAiDialogue key={asset} ru={ru} initialAsset={asset} restrictedWorkspace={synapseUiEnabled?<SynapsePanel context={synapseContext(ru,symbol==="SOL"?"BTC":symbol,interval,mode)} pilotAsset={asset} workspace/>:undefined}/>;
+ return <VetoAiDialogue key={asset} ru={ru} initialAsset={asset} restrictedWorkspace={synapseUiEnabled?(currentAsset)=><SynapsePanel key={currentAsset+":"+interval+":"+mode} context={synapseContext(ru,currentAsset==="ETHUSDT"?"ETH":"BTC",interval,mode)} pilotAsset={currentAsset} workspace/>:undefined}/>;
 }
