@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "6866a583350d1801d2138145f7ef6933cc41b71d",
+    "mobile": "e9752702bed4a88d15e23020d078abc92b47da94",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -78,7 +78,7 @@
     {
       "id": "hybrid",
       "department": "VETO Hybrid",
-      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
+      "revision": "49cf261fc7ac6b8ab8eda988d79d47acf64720dc",
       "pr": 1044,
       "state": "SERVER_CANDIDATE",
       "gates": [
@@ -354,16 +354,47 @@
       "department": "VETO Hybrid",
       "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
       "pr": 1044,
-      "state": "CANDIDATE_DISABLED",
+      "state": "PREVIEW_INTEGRATED_DISABLED",
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "server wallet SQL/RLS",
         "authenticated two-account read",
         "server and mobile flags approved"
       ],
-      "notes": "Canonical uhi_wallet action, read-only exact versioned envelope. No client balance, grant, payments or spend. Feature flag VITE_MOBILE_UHI_WALLET_READ_ENABLED defaults off."
+      "notes": "Canonical uhi_wallet action, read-only exact versioned envelope. No client balance, grant, payments or spend. Feature flag VITE_MOBILE_UHI_WALLET_READ_ENABLED defaults off.",
+      "verification": {
+        "deployment": "dep-dc8qlf3m8hqs73c75h0g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "uhi-mode-depth-preview",
+      "department": "VETO Hybrid",
+      "revision": "49cf261fc7ac6b8ab8eda988d79d47acf64720dc",
+      "pr": 1044,
+      "state": "CANDIDATE_DISABLED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-uhi-wallet-view.ts",
+          "sha": "dd1fea1d108b971624876f3f9eecd06a56a68888"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-uhi-wallet.ts",
+          "sha": "75b55666f9446edfd0b6b31e20fc6220a77a3a64"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "authenticated server capabilities",
+        "general dialogue",
+        "streaming",
+        "execution admission"
+      ],
+      "notes": "Use exact Hybrid model/depth labels; controls disabled and no selection transmitted. Default-off feature flag VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED."
     }
   ],
   "acceptance": [
