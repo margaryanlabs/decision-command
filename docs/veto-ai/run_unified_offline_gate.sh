@@ -58,6 +58,7 @@ if [[ "$mode" == node ]]; then
   # Explicit integrated regression suite for all QRE candidate changes.
   # Never treat targeted source checks as a full Node acceptance result.
   step qre_integrated_regressions node --experimental-strip-types --test \
+    tests/auto-chart-analysis.test.mjs \
     tests/veto-ai-workspace.test.mjs \
     tests/veto-appearance.test.mjs \
     tests/veto-chart-comparison-polish.test.mjs \
