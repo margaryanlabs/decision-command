@@ -95,3 +95,39 @@ test("prepared fusion reads closed rows once across MA clock updates, but explic
  assert.equal(prepareIntelligenceFusion({...c,symbol:"ETH"},p)(e,t).status,"UNAVAILABLE");
  assert.equal(prepareIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}})(e,t).ma,null);
 });
+
+test("Fusion projects scoped local activity without claiming independent evidence or liquidity",()=>{
+ const cutoff=1800000000000,H=3600000;
+ const p={status:"READY_LOCAL",source:"Hyperliquid/candleSnapshot",scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const rows=Array.from({length:41},(_,i)=>({openTime:cutoff-(41-i)*H,closeTime:cutoff-(40-i)*H-1,close:100,volume:i===40?200:100}));
+ // Synthetic projection-contract values: arithmetic derivation is covered in AutoAnalysis tests.
+ const v={intervalMs:H,lastCloseTime:cutoff-1,windowBars:20,normalizedAtr14Pct:2,realized20Pct:4,previousRealized20Pct:2,ratio:2,regime:"EXPANDING"};
+ const a={intervalMs:H,lastCloseTime:cutoff-1,baselineBars:20,lastBaseVolume:200,priorMeanBaseVolume:100,relativeVolume:2,activity:"ELEVATED"};
+ const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows,atr14:2,volatility:v,volumeActivity:a,direction:"UP"}};
+ const run=(patch={})=>projectIntelligenceFusion({...c,result:{...c.result,...patch}},p,null,cutoff);
+ const x=run();
+ assert.equal(x.marketActivity.volatility.regime,"EXPANDING");
+ assert.equal(x.marketActivity.volume.activity,"ELEVATED");
+ assert.equal(x.marketActivity.source,"SHARED_CLOSED_CANDLES");
+ assert.equal(x.marketActivity.independentConfirmation,false);
+ assert.equal(x.marketActivity.tradeAuthorized,false);
+ assert.equal(x.tradeAuthorized,false);
+ assert.equal(x.ma,null);
+ assert.equal(run({volatility:{...v,intervalMs:H*4}}).marketActivity.volatility,null);
+ assert.equal(run({volumeActivity:{...a,lastCloseTime:cutoff}}).marketActivity.volume,null);
+ assert.equal(run({volumeActivity:{...a,relativeVolume:3}}).marketActivity.volume,null);
+ assert.equal(run({volatility:{...v,regime:"STABLE"}}).marketActivity.volatility,null);
+ assert.equal(run({atr14:null}).marketActivity.volatility,null);
+ assert.equal(run({rows:rows.filter((_,i)=>i!==30)}).marketActivity,null);
+ assert.equal(run({volatility:undefined,volumeActivity:undefined}).marketActivity,null);
+ assert.ok(Object.isFrozen(x.marketActivity.volatility));
+ assert.ok(Object.isFrozen(x.marketActivity.volume));
+ const en=answerIntelligenceFusion(c,p,null,cutoff,false);
+ assert.ok(en.evidence.some(s=>s.includes("RVOL 20")));
+ assert.ok(en.evidence.some(s=>s.includes("not order-book liquidity")));
+ const ru=answerIntelligenceFusion(c,p,null,cutoff,true);
+ assert.ok(ru.evidence.some(s=>s.includes("Негодовая RV 20")));
+ const replay=projectIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}},null,cutoff+H);
+ assert.equal(replay.ma,null);
+ assert.deepEqual(replay.marketActivity,x.marketActivity);
+});
