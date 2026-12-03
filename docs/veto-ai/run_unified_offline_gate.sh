@@ -80,6 +80,8 @@ else
   [[ -f services/veto_research/tests/test_document_intake.py ]] || { echo 'HOLD: document intake suite missing' >&2; exit 1; }
   step document_intake python -m unittest discover -s services/veto_research/tests -p test_document_intake.py -v
   [[ -f services/veto_research/tests/test_document_gateway.py ]] || { echo 'HOLD: document gateway suite missing' >&2; exit 1; }
+  [[ -f services/veto_research/tests/test_png_stream.py ]] || { echo 'HOLD: PNG stream suite missing' >&2; exit 1; }
+  step png_stream python -m unittest discover -s services/veto_research/tests -p test_png_stream.py -v
   step document_gateway python -m unittest discover -s services/veto_research/tests -p test_document_gateway.py -v
   step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v
 fi

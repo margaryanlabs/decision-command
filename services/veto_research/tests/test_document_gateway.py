@@ -1,4 +1,6 @@
 import asyncio
+import struct
+import zlib
 from contextlib import contextmanager
 from types import SimpleNamespace
 import unittest
@@ -9,6 +11,8 @@ from fastapi.testclient import TestClient
 from starlette.datastructures import Headers
 
 from veto_research.document_gateway import receive_document, _SLOTS
+from veto_research.document_intake import PNG_SIGNATURE
+from test_document_intake import chunk
 
 ACTOR = UUID('11111111-1111-4111-8111-111111111111')
 CSV = b'metric,value,unit,period_end\nREVENUE,12.50,USD,2025-12-31\n'
@@ -52,6 +56,25 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(r.json()['facts'][0]['value_decimal'], '12.50')
         self.assertEqual(r.json()['verification'], 'UNVERIFIED_CONTENT')
         self.assertEqual(self.calls, [('session', ACTOR), ('quota', ACTOR, 'research', 8)])
+
+    def test_png_gateway_validates_stream_without_claiming_image_analysis(self):
+        header = chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
+        def png(data):
+            return PNG_SIGNATURE + header + chunk(b'IDAT', data) + chunk(b'IEND', b'')
+        headers = {**HEADERS, 'Content-Type': 'image/png'}
+        for invalid in (b'not-zlib', zlib.compress(bytes(5)), zlib.compress(b'\x05\0\0\0')):
+            self.assertEqual(self.post(png(invalid), headers=headers).status_code, 422)
+        r = self.post(png(zlib.compress(bytes(4))), headers=headers)
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body['state'], 'SCANLINES_VALIDATED')
+        self.assertEqual(body['verification'], 'UNVERIFIED_CONTENT')
+        self.assertEqual(body['facts'], [])
+        self.assertFalse(body['pixels_decoded'])
+        self.assertFalse(body['content_analyzed'])
+        self.assertFalse(body['authorizes_trade'])
+        self.assertEqual(r.headers['cache-control'], 'no-store')
+        self.assertEqual(self.calls.count(('quota', ACTOR, 'research', 8)), 4)
 
     def test_disabled_and_wrong_actor_before_quota(self):
         self.env['VETO_RESEARCH_DOCUMENT_INTAKE_ENABLED'] = 'false'
