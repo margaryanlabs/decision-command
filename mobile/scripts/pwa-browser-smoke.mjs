@@ -68,6 +68,8 @@ try{
  assert.notEqual(await ai.getAttribute('data-ai-admission'),'authorized','guest must not receive live AI');
  assert.equal(await ai.locator('.live-composer').count(),0);
  assert.equal(await ai.locator('.signature-answer').count(),0);
+ assert.equal(await ai.locator('[data-signature-state=waiting],[data-signature-state=planning],[data-signature-state=completed]').count(),0,'guest never shows request motion or completion');
+ assert.ok(['restricted','offline'].includes(await ai.locator('[data-signature-state]').getAttribute('data-signature-state')));
  assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');

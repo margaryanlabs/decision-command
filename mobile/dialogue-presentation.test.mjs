@@ -12,3 +12,10 @@ test("nested evidence numbers follow the upstream AI V2 citation contract",()=>{
  const reply={evidence:[{tool:"market",payload:{state:"OBSERVED",evidence_id:id,observed_ms:1700000000000}},{tool:"macro",payload:{state:"OBSERVED",facts:{bls_cpi:{evidence_id:macro},unknown:{evidence_id:ignored}}}},{tool:"microstructure",payload:{state:"OBSERVED",context:{facts:{depth:{evidence_id:depth}}}}}]};
  assert.deepEqual(evidenceRows(reply).map(r=>[r.id,r.number]),[[id,1],[macro,2],[depth,3]]);
 });
+
+test("financial planning is distinct from history and stopped requests are not completed",()=>{
+ assert.equal(signatureState({operation:"plan",online:true}),"planning");
+ assert.equal(signatureState({operation:"read",online:true}),"working");
+ assert.equal(signatureState({error:"cancelled",completed:false,online:true}),"stopped");
+ assert.equal(signatureState({operation:"ask",online:true,completed:true}),"waiting");
+});

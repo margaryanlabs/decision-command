@@ -32,3 +32,13 @@ test("shared product heading is used by Markets, Activity, Personal and research
  assert.ok(src("mobile-product-heading.jsx").includes('data-mobile-product-heading="true"'));
  assert.ok(src("mobile-product-heading.jsx").includes("<h1>{title}</h1>"));
 });
+
+test("compact signature binds planning and completion to actual operations",()=>{
+ const core=src("signature-core.jsx"),dialogue=src("live-dialogue.jsx"),plan=src("financial-plan-panel.jsx"),css=src("signature-theme.css");
+ assert.ok(core.includes('data-signature-compact={compact?"true":undefined}'));
+ assert.ok(core.includes('aria-atomic="true"'));
+ assert.ok(dialogue.includes('<SignatureCore state={state} ru={ru} compact/>'));
+ assert.ok(plan.includes('planning&&<SignatureCore state="planning" ru={ru} compact/>'));
+ assert.ok(css.includes('.app .signature-core[data-state=planning]::after'));
+ assert.ok(css.includes('.app[data-visible=false] .signature-core [data-mark-part]'));
+});

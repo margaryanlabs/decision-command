@@ -406,7 +406,7 @@
 .app .live-dialogue .signature-core [data-mark-part=left],.app .live-dialogue .signature-core [data-mark-part=right]{transform-box:fill-box;transform-origin:center}
 @keyframes mobile-signature-v-left{0%,100%{opacity:.75;transform:translateX(-.7px)}50%{opacity:1;transform:translateX(0)}}
 @keyframes mobile-signature-v-right{0%,100%{opacity:.75;transform:translateX(.7px)}50%{opacity:1;transform:translateX(0)}}
-@media(prefers-reduced-motion:no-preference){.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=left]{animation:mobile-signature-v-left 1.8s ease-in-out infinite}.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=right]{animation:mobile-signature-v-right 1.8s ease-in-out infinite}}
+@media(prefers-reduced-motion:no-preference){.app[data-visible=true] .pane-slot:not([hidden]) .signature-core:is([data-state=waiting],[data-state=planning]) [data-mark-part=left]{animation:mobile-signature-v-left 1.8s ease-in-out infinite}.app[data-visible=true] .pane-slot:not([hidden]) .signature-core:is([data-state=waiting],[data-state=planning]) [data-mark-part=right]{animation:mobile-signature-v-right 1.8s ease-in-out infinite}}
 
 /* Mobile CoPilot shares the existing mounted AI workspace, not a new dialogue. */
 .app .embedded-terminal .mobile-chart-command-surface{display:contents}
@@ -555,3 +555,16 @@
  .app .market-research-entry>button{min-height:52px;padding:var(--space-2) 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
  .app .profile-hero-v2 button{grid-column:1/-1}
 }
+
+/* P0.4: request-bound signature motion, no synthetic progress stages. */
+.app .signature-status[data-signature-compact=true]{flex-direction:row;align-items:center;gap:var(--space-2);min-width:0;text-align:start}
+.app .signature-status[data-signature-compact=true] .signature-core{width:44px;height:44px}
+.app .signature-status[data-signature-compact=true] .signature-core [data-veto-mark]{width:32px;height:32px}
+.app .signature-status[data-signature-compact=true] .signature-core::before,.app .signature-status[data-signature-compact=true] .signature-core::after{border-radius:10px}
+.app .signature-core[data-state=planning]::before{animation:veto-core-breathe 2s ease-in-out infinite}
+.app .signature-core[data-state=planning]::after{border-color:var(--fg) transparent transparent transparent;animation:veto-orbit 1.6s linear infinite}
+.app .signature-core[data-state=stopped]::after{border-style:dashed;border-color:var(--muted);animation:none}
+.app .signature-core[data-state=restricted]::after,.app .signature-core[data-state=offline]::after{animation:none}
+.app .signature-status-copy{overflow-wrap:anywhere}
+.app[data-visible=false] .signature-core [data-mark-part],.app .pane-slot[hidden] .signature-core [data-mark-part]{animation:none!important}
+@media(prefers-reduced-motion:reduce){.app .signature-core [data-mark-part],.app .signature-core::before,.app .signature-core::after{animation:none!important}}

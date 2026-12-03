@@ -18,6 +18,7 @@ export function evidenceRows(reply){
 }
 export function signatureState({operation,completed,error,online}){
  if(operation==="ask")return "waiting";
+ if(operation==="plan")return "planning";
  if(operation)return "working";
  if(!online)return "offline";
  if(error==="cancelled")return "stopped";
