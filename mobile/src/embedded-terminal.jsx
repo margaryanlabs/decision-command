@@ -2,12 +2,12 @@ import React,{useEffect,useMemo,useRef} from "react";
 import {workspaceBounds,applyWorkspaceMeasurement,clearWorkspaceMeasurement} from "./workspace-bounds.mjs";
 import {createRootRoute,createRoute,createRouter,createMemoryHistory,RouterProvider} from "@tanstack/react-router";
 import {I18nProvider} from "@/lib/i18n";
-import {VetoChartsExperience} from "@/components/charts/veto-charts-experience";
+import {NativeChartController} from "./native-chart-controller.tsx";
 import "@/components/charts/veto-charts-obsidian-glass.css";
 import "@/components/charts/veto-charts-balanced-theme.css";
 import {createContext,useContext} from "react";
 const Settings=createContext({ru:false,market:null,light:false,active:false,ownerEpoch:0,onContext:undefined,onWatchEvents:undefined,onObserverEvents:undefined,onNavigate:undefined});
-function Terminal(){const {ru,market,light,active,ownerEpoch,onContext,onWatchEvents,onObserverEvents,onNavigate}=useContext(Settings);return <I18nProvider urlLocale={ru?"ru":"en"}><VetoChartsExperience mobileEmbedded mobileActive={active} mobileOwnerEpoch={ownerEpoch} mobileOnMemory={()=>onNavigate?.('/decision-memory')} mobileMarket={market} mobileTheme={light?"light":"dark"} mobileContext={onContext} mobileWatchEvents={onWatchEvents} mobileObserverEvents={onObserverEvents}/></I18nProvider>}
+function Terminal(){const {ru,market,light,active,ownerEpoch,onContext,onWatchEvents,onObserverEvents,onNavigate}=useContext(Settings);return <I18nProvider urlLocale={ru?"ru":"en"}><NativeChartController mobileActive={active} mobileOwnerEpoch={ownerEpoch} mobileOnMemory={()=>onNavigate?.('/decision-memory')} mobileMarket={market} mobileTheme={light?"light":"dark"} mobileContext={onContext} mobileWatchEvents={onWatchEvents} mobileObserverEvents={onObserverEvents}/></I18nProvider>}
 function RestrictedRoute(){const {ru}=useContext(Settings);return <div role="status" className="embedded-restricted">{ru?"Этот раздел пока не подключён внутри терминала.":"This section is not yet connected inside the terminal."}</div>}
 export default function EmbeddedTerminal({ru,market,light,active,ownerEpoch,onContext,onWatchEvents,onObserverEvents,onNavigate}){
  const hostRef=useRef(null);

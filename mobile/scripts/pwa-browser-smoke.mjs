@@ -100,6 +100,8 @@ try{
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
   assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
+  assert.equal(await terminal.locator('[data-native-chart-workspace=true]').count(),1,'native controller workspace frame');
+  assert.equal(await terminal.locator('[data-native-chart-work-area=true]').count(),1,'native work area frame');
   assert.equal(await terminal.locator('[data-native-context-panel=true]').count(),4,'all four original contextual groups use native shell');
   assert.equal(await terminal.locator('[data-native-chart-grid=true]').count(),1,'native grid owns chart layout');
   assert.equal(await terminal.locator('[data-native-chart-primary=true]').count(),1,'native primary hosts original renderer');
