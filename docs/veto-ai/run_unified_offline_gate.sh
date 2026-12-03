@@ -55,6 +55,21 @@ if [[ "$mode" == node ]]; then
   run node mobile/scripts/api-preflight.mjs --strict --compare-render || live_status=$?
   printf 'UNIFIED_LIVE_DIAGNOSTIC sha=%s exit=%s commercial_release=HOLD\n' "$actual" "$live_status"
   step npm_ci npm ci --no-audit --no-fund
+  # Explicit integrated regression suite for all QRE candidate changes.
+  # Never treat targeted source checks as a full Node acceptance result.
+  step qre_integrated_regressions node --experimental-strip-types --test \
+    tests/veto-ai-workspace.test.mjs \
+    tests/veto-appearance.test.mjs \
+    tests/veto-chart-comparison-polish.test.mjs \
+    tests/veto-chart-price-gesture.test.mjs \
+    tests/veto-charts-v81-renderer-comparison.test.mjs \
+    tests/veto-charts-v83-manual-drawing-touch.test.mjs \
+    tests/veto-charts-v84-precision-gestures.test.mjs \
+    tests/veto-copilot-eye-context.test.mjs \
+    tests/veto-copilot-modes-contract.test.mjs \
+    tests/veto-eye-event-reaction.test.mjs \
+    tests/veto-pcc-ai-handoff.test.mjs \
+    tests/veto-portfolio-what-if.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
   run_copilot || copilot_status=$?
