@@ -9,19 +9,30 @@ export function workspaceBounds(main, pane, visual, layout) {
 }
 
 const geometryKeys=['left','right','bottom','height'];
+function setData(host,key,value){
+ if(host.dataset[key]===value)return;
+ if(value===undefined)delete host.dataset[key];
+ else host.dataset[key]=value;
+}
+function setGeometry(host,name,value){
+ const key='--mobile-workspace-'+name;
+ const current=host.style.getPropertyValue(key);
+ if(value===null){if(current)host.style.removeProperty(key);}
+ else if(current!==value)host.style.setProperty(key,value);
+}
 export function clearWorkspaceMeasurement(host){
- delete host.dataset.workspaceMeasured;
- delete host.dataset.paneCompact;
- delete host.dataset.chartGridCompact;
- for(const name of geometryKeys)host.style.removeProperty('--mobile-workspace-'+name);
+ setData(host,'workspaceMeasured',undefined);
+ setData(host,'paneCompact',undefined);
+ setData(host,'chartGridCompact',undefined);
+ for(const name of geometryKeys)setGeometry(host,name,null);
 }
 export function applyWorkspaceMeasurement(host,width,bounds){
- clearWorkspaceMeasurement(host);
- if(!Number.isFinite(width)||width<=0)return false;
- host.dataset.paneCompact=String(width<=900);
- host.dataset.chartGridCompact=String(width<600);
- if(!bounds)return false;
- for(const name of geometryKeys)host.style.setProperty('--mobile-workspace-'+name,bounds[name]+'px');
- host.dataset.workspaceMeasured='true';
- return true;
+ if(!Number.isFinite(width)||width<=0){clearWorkspaceMeasurement(host);return false;}
+ setData(host,'paneCompact',String(width<=900));
+ setData(host,'chartGridCompact',String(width<600));
+ // Do not remove and re-add unchanged CSS properties on scroll/resize.
+ if(!bounds)setData(host,'workspaceMeasured',undefined);
+ for(const name of geometryKeys)setGeometry(host,name,bounds?bounds[name]+'px':null);
+ if(bounds)setData(host,'workspaceMeasured','true');
+ return !!bounds;
 }

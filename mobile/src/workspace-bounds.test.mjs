@@ -16,7 +16,7 @@ test('hidden and disjoint geometry is rejected',()=>{
  assert.equal(workspaceBounds(rect(0,56,390,780),rect(12,90,378,900),rect(0,790,390,844),{width:390,height:844}),null);
 });
 
-const fakeHost=()=>{const props=new Map();return {dataset:{},props,style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)}}};
+const fakeHost=()=>{const props=new Map(),writes=[];return {dataset:{},props,writes,style:{getPropertyValue:k=>props.get(k)??'',setProperty:(k,v)=>{writes.push(k);props.set(k,v)},removeProperty:k=>{writes.push(k);props.delete(k)}}}};
 test('invalid visual geometry clears stale sheet bounds while preserving current pane mode',()=>{
  const host=fakeHost(),bounds={left:360,right:12,bottom:56,height:688};
  assert.equal(applyWorkspaceMeasurement(host,348,bounds),true);
@@ -39,4 +39,24 @@ test('fold collapse and re-expansion do not reuse stale overlay coordinates',()=
  clearWorkspaceMeasurement(host);
  assert.deepEqual(host.dataset,{});
  assert.equal(host.props.size,0);
+});
+
+test('identical measurements do not rewrite CSS properties',()=>{
+ const host=fakeHost(),bounds={left:12,right:12,bottom:64,height:724};
+ applyWorkspaceMeasurement(host,366,bounds);
+ assert.equal(host.writes.length,4);
+ for(let i=0;i<100;i++)applyWorkspaceMeasurement(host,366,{...bounds});
+ assert.equal(host.writes.length,4);
+});
+test('resize updates only changed geometry and invalidation clears once',()=>{
+ const host=fakeHost(),bounds={left:12,right:12,bottom:64,height:724};
+ applyWorkspaceMeasurement(host,366,bounds);
+ host.writes.length=0;
+ applyWorkspaceMeasurement(host,366,{...bounds,height:700});
+ assert.deepEqual(host.writes,['--mobile-workspace-height']);
+ applyWorkspaceMeasurement(host,366,null);
+ assert.equal(host.writes.length,5);
+ applyWorkspaceMeasurement(host,366,null);
+ clearWorkspaceMeasurement(host);
+ assert.equal(host.writes.length,5);
 });

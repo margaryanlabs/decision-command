@@ -14,9 +14,10 @@ export default function EmbeddedTerminal({ru,market,light,active,ownerEpoch,onCo
  useEffect(()=>{
   const host=hostRef.current,main=host?.closest(".app>main"),pane=host?.closest(".pane-slot");
   if(!active||!host||!main)return;
-  let frame=0;
+  let frame=null;
   const visual=window.visualViewport;
-  const sync=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+  const sync=()=>{if(frame!==null)return;frame=requestAnimationFrame(()=>{
+   frame=null;
    const layout={width:window.innerWidth,height:window.innerHeight};
    const left=visual?.offsetLeft??0,top=visual?.offsetTop??0;
    const h=host.getBoundingClientRect(),p=pane?.getBoundingClientRect()??h;
@@ -28,7 +29,7 @@ export default function EmbeddedTerminal({ru,market,light,active,ownerEpoch,onCo
   main.addEventListener("scroll",sync,{passive:true});pane?.addEventListener("scroll",sync,{passive:true});
   const nav=main.parentElement?.querySelector(":scope>nav");if(nav)resize.observe(nav);
   window.addEventListener("resize",sync);visual?.addEventListener("resize",sync);visual?.addEventListener("scroll",sync);sync();
-  return()=>{cancelAnimationFrame(frame);resize.disconnect();main.removeEventListener("scroll",sync);pane?.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);visual?.removeEventListener("resize",sync);visual?.removeEventListener("scroll",sync);clearWorkspaceMeasurement(host);};
+  return()=>{if(frame!==null)cancelAnimationFrame(frame);resize.disconnect();main.removeEventListener("scroll",sync);pane?.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);visual?.removeEventListener("resize",sync);visual?.removeEventListener("scroll",sync);clearWorkspaceMeasurement(host);};
  },[active]);
  const router=useMemo(()=>{const root=createRootRoute({notFoundComponent:RestrictedRoute});const chart=createRoute({getParentRoute:()=>root,path:"/veto-charts",component:Terminal});return createRouter({routeTree:root.addChildren([chart]),history:createMemoryHistory({initialEntries:["/veto-charts"]})})},[]);
  useEffect(()=>{return router.subscribe("onResolved",()=>{if(router.state.location.pathname!=="/veto-charts")void router.navigate({to:"/veto-charts",replace:true})})},[router]);
