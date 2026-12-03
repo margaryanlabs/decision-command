@@ -144,11 +144,12 @@ def answer_for(payload):
     value=message.get("content")
     return value if isinstance(value,str) and value.strip() and len(value)<=100000 else None
 
-def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain):
+def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain, expected_provider_name=None):
     """claim(d, body_hash) must atomically validate exact payload, consent,
     mode/provider admission, actor entitlements, fresh cost cap and both holds;
     consume the dispatch lease exactly once. record(d, receipt) must durably
     settle or freeze over-cap; uncertain(d, generation_id) retains holds.
+    expected_provider_name must come from trusted endpoint attestation.
     No callbacks are wired to production in this tranche.
     """
     if env.get("VETO_OPENROUTER_EXECUTION_ENABLED")!="true":
@@ -159,7 +160,10 @@ def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain):
     body=body_for(dispatch,text)
     body_hash=digest(body)
     if (type(now_ms) is not int or now_ms<=0 or now_ms>=dispatch.expires_ms
-            or body_hash!=dispatch.export_sha256):
+            or body_hash!=dispatch.export_sha256
+            or not isinstance(expected_provider_name,str)
+            or not 1<=len(expected_provider_name)<=180
+            or not expected_provider_name.strip()):
         return Result("EXPORT_NOT_APPROVED")
     if claim(dispatch,body_hash) is not True:
         return Result("DISPATCH_DENIED")
@@ -178,6 +182,8 @@ def execute(*, env, client, dispatch, text, now_ms, claim, record, uncertain):
                     raise ValueError("PROVIDER_BODY_TOO_LARGE")
         payload=json.loads(raw,parse_float=Decimal)
         gid=generation_id(payload)
+        if not isinstance(payload,dict) or payload.get("provider")!=expected_provider_name:
+            raise ValueError("PROVIDER_CONFLICT")
         receipt=receipt_for(payload,dispatch)
     except Exception:
         # No raw upstream errors, prompts, keys or response body returned.

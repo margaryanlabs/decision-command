@@ -28,7 +28,7 @@ class ExecutionTests(unittest.TestCase):
         self.uncertain=Mock()
     def run_gateway(self,**kw):
         args=dict(env=self.env,client=self.client,dispatch=self.d,text="hello",now_ms=1000,
-            claim=self.claim,record=self.record,uncertain=self.uncertain)
+            claim=self.claim,record=self.record,uncertain=self.uncertain,expected_provider_name="Vendor")
         args.update(kw)
         return execute(**args)
     def test_disabled_and_missing_key(self):

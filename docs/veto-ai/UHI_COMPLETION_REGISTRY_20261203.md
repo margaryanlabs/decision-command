@@ -51,3 +51,5 @@ See UHI_PHASE_8A_20261203.md for founder reporting, assumptions and QA gates.
 See UHI_PHASE_8B_20261203.md for event provenance, cohort methodology and offline calibration.
 
 See UHI_PHASE_9A_20261203.md for acceptance gates, verified regression and release blockers.
+
+See UHI_PHASE_9B_20261203.md for provider identity regression and generation binding SQL proposal. Release remains HOLD.
