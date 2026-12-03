@@ -221,7 +221,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
   const paneEnd=pane.end,viewCount=pane.viewCount,bars=pane.bars;
-  const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows,{market:null,interval:pane.interval,end:paneEnd,viewCount,bars},endTime),
+  const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows,{market:null,interval:pane.interval,end:paneEnd,viewCount,...(bars===undefined?{}:{bars})},endTime),
     [rows,pane.interval,paneEnd,viewCount,bars,endTime]);
   const historical=pane.end!=null||endTime!=null;
   const [,setClock]=useState(()=>Date.now());
