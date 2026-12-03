@@ -299,3 +299,9 @@ test("comparison analysis only recomputes on source, time slice or venue changes
  assert.ok(workspace.includes("status===\"current\"?fullAnalysis:{...fullAnalysis,status:fullAnalysis.rows.length?\"STALE\""));
  assert.ok(workspace.includes("fetchedAt,scope,status}"));
 });
+
+
+test("comparison pane projection omits absent optional bar preset under strict typing",()=>{
+ assert.ok(workspace.includes("...(bars===undefined?{}:{bars})"));
+ assert.ok(workspace.includes("[rows,pane.interval,paneEnd,viewCount,bars,endTime]"));
+});
