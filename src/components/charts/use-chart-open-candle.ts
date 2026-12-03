@@ -46,7 +46,10 @@ export function useChartOpenCandle(
       const previous = socket;
       socket = null;
       newest = null;
-      if (previous) previous.close();
+      if(previous){
+        previous.onopen=null;previous.onmessage=null;previous.onerror=null;previous.onclose=null;
+        try{previous.close();}catch{/* already closed */}
+      }
       if (!stopped) setStream(null);
     };
     const reconnect = () => {
