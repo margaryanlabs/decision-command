@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workspaceBounds} from './workspace-bounds.mjs';
+import {workspaceBounds,applyWorkspaceMeasurement,clearWorkspaceMeasurement} from './workspace-bounds.mjs';
 const rect=(left,top,right,bottom)=>({left,top,right,bottom});
 test('single pane measures global header and navigation exactly once',()=>{
  assert.deepEqual(workspaceBounds(rect(0,56,390,780),rect(12,90,378,1200),rect(0,0,390,844),{width:390,height:844}),{left:12,right:12,bottom:64,height:724});
@@ -14,4 +14,29 @@ test('visual keyboard inset is not counted twice',()=>{
 test('hidden and disjoint geometry is rejected',()=>{
  assert.equal(workspaceBounds(rect(0,56,390,780),rect(0,0,0,0),rect(0,0,390,844),{width:390,height:844}),null);
  assert.equal(workspaceBounds(rect(0,56,390,780),rect(12,90,378,900),rect(0,790,390,844),{width:390,height:844}),null);
+});
+
+const fakeHost=()=>{const props=new Map();return {dataset:{},props,style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)}}};
+test('invalid visual geometry clears stale sheet bounds while preserving current pane mode',()=>{
+ const host=fakeHost(),bounds={left:360,right:12,bottom:56,height:688};
+ assert.equal(applyWorkspaceMeasurement(host,348,bounds),true);
+ assert.equal(host.props.get('--mobile-workspace-left'),'360px');
+ assert.equal(applyWorkspaceMeasurement(host,390,null),false);
+ assert.equal(host.dataset.workspaceMeasured,undefined);
+ assert.equal(host.dataset.paneCompact,'true');
+ assert.equal(host.props.size,0);
+});
+test('fold collapse and re-expansion do not reuse stale overlay coordinates',()=>{
+ const host=fakeHost();
+ applyWorkspaceMeasurement(host,360,{left:360,right:0,bottom:56,height:688});
+ assert.equal(applyWorkspaceMeasurement(host,0,null),false);
+ assert.deepEqual(host.dataset,{});
+ assert.equal(host.props.size,0);
+ assert.equal(applyWorkspaceMeasurement(host,1024,{left:0,right:0,bottom:60,height:700}),true);
+ assert.equal(host.dataset.paneCompact,'false');
+ assert.equal(host.dataset.chartGridCompact,'false');
+ assert.equal(host.props.get('--mobile-workspace-left'),'0px');
+ clearWorkspaceMeasurement(host);
+ assert.deepEqual(host.dataset,{});
+ assert.equal(host.props.size,0);
 });
