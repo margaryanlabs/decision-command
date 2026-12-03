@@ -739,8 +739,22 @@ export function VetoChartsExperience() {
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
       if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
       if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){returnToSettingsCategories();return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
-      if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){event.preventDefault();closePanel();return;}
+      if(designRecovery&&(quickOpen||lensOpen))return; // active command palette or lens owns Escape
       if(moreOpen){event.preventDefault();setMoreOpen(false);requestAnimationFrame(()=>{const trigger=document.querySelector<HTMLButtonElement>('[data-vcd-more-directory]');if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});else moreTriggerRef.current?.focus({preventScroll:true});});return;}
+      // Escape closes the active professional section, not the drawing rail.
+      // Do not mutate the market, viewport, saved drawings or Replay.
+      if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"||(panelOpen&&window.matchMedia("(max-width:900px)").matches))){
+        event.preventDefault();
+        const section=designSection;
+        closePanel();setTimelineOpen(false);setHelixPanelOpen(false);setHelixMarker(null);setPositionPlanKey(null);
+        requestAnimationFrame(()=>{
+          const mobileChart=workspaceRef.current?.querySelector<HTMLButtonElement>('.vcd-mobile-dock button[data-vcd-section="chart"]');
+          const desktopTrigger=workspaceRef.current?.querySelector<HTMLButtonElement>('[data-vcd-group="'+section+'"] .vcd-desktop-toggle');
+          if(mobileChart?.getClientRects().length)mobileChart.focus({preventScroll:true});
+          else if(desktopTrigger?.getClientRects().length)desktopTrigger.focus({preventScroll:true});
+        });
+        return;
+      }
       if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
@@ -753,7 +767,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -2064,12 +2078,13 @@ export function VetoChartsExperience() {
     chooseMarket(next,interval);
     setWorkspaceCursorState(null);
   }
+  const researchMarketPicker=researchActive?(<VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>):null;
   const researchContent=researchActive&&extendedResearch&&extendedView&&extendedKey?<main className="v10-main" data-vcp-unified-research data-vcd-research-shell={designRecovery?"true":undefined}>
-    <section className="v18-market" data-v18-market><div className="v18-market-hero">
-      <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>
+    {!designRecovery&&<section className="v18-market" data-v18-market><div className="v18-market-hero">
+      {researchMarketPicker}
       {!designRecovery&&<span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>}
-    </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} {...(designRecovery?{section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart",onSectionChange:(section:"chart"|"intelligence"|"decisions")=>{setDesignSection(section);setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);},timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
+    </div></section>}
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} marketPicker={designRecovery?researchMarketPicker:undefined} rendererLab={nativePreview} {...(designRecovery?{section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart",onSectionChange:(section:"chart"|"intelligence"|"decisions")=>{setDesignSection(section);setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);},timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
   const liveWorkspaceVisible=!designActive||(professionalDockSpace==="mobile"?designSection==="live":designDesktop==="live");
@@ -4106,7 +4121,7 @@ export function VetoChartsExperience() {
         actions={paletteActions} onClose={() => setQuickOpen(false)}/>
       {designActive&&<nav className="vcd-mobile-dock" aria-label={ru?"Разделы терминала":"Terminal sections"}>
         {([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"],["live",Radar,"LIVE"],["more",MoreHorizontal,ru?"Ещё":"More"]] as const).map(([name,Icon,label])=>
-          <button key={name} type="button" ref={name==="more"?moreTriggerRef:undefined}
+          <button key={name} type="button" data-vcd-section={name} ref={name==="more"?moreTriggerRef:undefined}
             aria-current={designSection===name?"page":undefined}
             aria-expanded={name==="chart"?undefined:designSection===name}
             aria-controls={name==="chart"?undefined:panelOpen&&designSection===name?"v11-intelligence-inspector":"vcd-body-"+name}

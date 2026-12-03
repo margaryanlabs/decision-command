@@ -882,3 +882,17 @@ test("Public VETO Eye is discoverable from public navigation and home, while pri
   assert.match(root("src/routes/_shell.gods-eye.tsx"), /isCurrentDecision\(snapshot, now\)/);
   assert.match(root("src/routes/_shell.gods-eye.tsx"), /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
 });
+
+
+test("QRE shared workspaces use theme-resolved navigation and bounded focus without changing evidence tones",()=>{
+ const css=root("src/veto-design-system.css"),light=root("src/veto-light-appearance.css");
+ for(const token of ["nav-surface","nav-elevated","nav-line","nav-accent","motion"])assert.ok(css.includes("--veto-ds-"+token+":"));
+ assert.match(css,/linear-gradient\(180deg, var\(--veto-ds-nav-elevated\), var\(--veto-ds-nav-surface\)\)/);
+ assert.match(css,/\.veto-ds-wayfinder \{[\s\S]*?var\(--veto-ds-nav-surface\);/);
+ assert.match(css,/\.veto-ds-wayfinder__identity \{ flex-wrap: wrap; white-space: normal; \}/);
+ assert.match(css,/outline-offset: -3px;/);
+ const scope=light.split("/* QRE: product navigation only.")[1];
+ assert.match(scope,/html\[data-veto-appearance="light"\] \.veto-client-shell :is\(\.veto-ds-wayfinder,\.veto-ds-journey-nav\)/);
+ assert.match(scope,/--veto-ds-nav-accent: #681a2b;/);
+ assert.doesNotMatch(scope,/--veto-ds-(positive|negative|caution|evidence):|\.veto-public-home|\.recharts/);
+});

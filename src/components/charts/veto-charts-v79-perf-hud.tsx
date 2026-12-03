@@ -179,7 +179,8 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
 
   if(dismissed)return null;
   return <aside className="v79-perf" aria-label={ru?"Измерение плавности VETO Charts":"VETO Charts frame measurement"}
-    data-v79-perf-hud="true" data-v80-gesture-samples={summary?.gestures??0}>
+    data-v79-perf-hud="true" data-v80-gesture-samples={summary?.gestures??0}
+    data-vcd-perf-session={summary?JSON.stringify(summary):undefined}>
     <div className="v79-perf-head">
       <Activity size={15} aria-hidden="true"/>
       <strong>VETO / {ru?"ТЕСТ ПЛАВНОСТИ":"FRAME TEST"}</strong>

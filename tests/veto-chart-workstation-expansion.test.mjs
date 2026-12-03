@@ -557,7 +557,9 @@ test("shared SVG workspace height avoids browser globals during render and obser
  const {readFileSync}=await import("node:fs");
  const source=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  assert.match(source,/const \[layoutViewportWidth, setLayoutViewportWidth\] = useState\(1000\)/);
- assert.match(source,/setLayoutViewportWidth\(window\.innerWidth\)/);
+ assert.match(source,/setLayoutViewportWidth\(sample\.width\)/);
+ assert.match(source,/stableChartViewport\(normalViewportRef\.current,window\.innerWidth,window\.innerHeight/);
+ assert.match(source,/setFocusViewportHeight\(sample\.height\)/);
  assert.match(source,/window\.addEventListener\("resize", resize\)/);
  assert.match(source,/workspaceCompact&&layoutViewportWidth>=600\?2:1/);
  assert.doesNotMatch(source,/workspaceCompact&&window\.innerWidth>=600\?2:1/);
@@ -688,7 +690,8 @@ test("professional auxiliary motion is short, opacity-only and respects reduced 
  assert.match(css,/@keyframes vcd-surface-enter\{from\{opacity:\.65\}to\{opacity:1\}\}/);
  assert.match(css,/animation:vcd-surface-enter 150ms ease-out/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*animation:none;transition:none/);
- assert.doesNotMatch(css,/transition:[^;]*(height|width|transform|all)\b/);
+ // Stop at declaration boundaries, including final declarations without a semicolon.
+ assert.doesNotMatch(css,/transition:[^;{}]*(height|width|transform|all)\b/);
  assert.match(css,/\.vcd-rail-tools:not\(\[hidden\]\)/);
 });
 
@@ -1327,7 +1330,7 @@ test("extended intervals preserve research store and atomic coordinate undo",asy
 
 
 test("recovery pinch locks independent axes and preserves exact price anchor",async()=>{
- const {priceChartPinchAxes:axes,pinchPriceViewport:pinch,resolvePriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ const {priceChartPinchAxes:axes,pinchPriceViewport:pinch,resolvePriceViewport,priceGestureTarget}=await import("../src/domain/chart-price-viewport.ts");
  assert.deepEqual(axes(100,5),{x:true,y:false});
  assert.deepEqual(axes(5,100),{x:false,y:true});
  assert.deepEqual(axes(80,60),{x:true,y:true});
@@ -1349,7 +1352,13 @@ test("recovery pinch locks independent axes and preserves exact price anchor",as
  const {readFileSync}=await import("node:fs");
  const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  assert.ok(canvas.includes('recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false}'));
- assert.ok(canvas.includes('if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next)'));
+ assert.ok(canvas.includes('priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null)'));
+ assert.ok(canvas.includes('if(target)updatePriceRange(target)'));
+ assert.equal(priceGestureTarget(origin,pinch(origin,80,80,.5,.5),false),null);
+ assert.equal(priceGestureTarget(origin,{...origin},false),null);
+ assert.equal(priceGestureTarget(origin,pinch(origin,80,0,.5,.5),true),null);
+ assert.deepEqual(priceGestureTarget(origin,manual,false),{low:95,high:105});
+ assert.deepEqual(priceGestureTarget(origin,pinch(origin,80,80,.5,.5),true),origin);
 });
 
 
@@ -1377,4 +1386,40 @@ test("Smart Highlight defaults only absent preference and keeps explicit choices
  assert.ok(canvas.includes('{!recoveryLayout&&candleRibbon}'));
  assert.ok(canvas.includes('className="vcd-ohlcv" hidden={pinnedVisible}'));
  assert.ok(canvas.includes('{(!recoveryLayout||drawingTool!=="cursor")&&<span>'));
+});
+
+
+test("professional section Escape owns navigation before drawing rail and restores visible focus",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const begin=source.indexOf("if(designRecovery&&(quickOpen||lensOpen))return;");
+ const more=source.indexOf("if(moreOpen){event.preventDefault();setMoreOpen(false);",begin);
+ const panel=source.indexOf('if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"',more);
+ const rail=source.indexOf("if(designRecovery&&!railHidden&&railExpanded",panel);
+ assert.ok(begin>=0&&more>begin&&panel>more&&rail>panel);
+ const handler=source.slice(panel,rail);
+ assert.match(handler,/closePanel\(\);setTimelineOpen\(false\)/);
+ assert.match(handler,/setPositionPlanKey\(null\)/);
+ assert.match(handler,/mobileChart\.focus\(\{preventScroll:true\}\)/);
+ assert.match(handler,/desktopTrigger\.focus\(\{preventScroll:true\}\)/);
+ assert.doesNotMatch(handler,/setView\(|setSymbol\(|setInterval\(|setReplay\(|setHistories\(/);
+});
+
+
+test("secondary plot drawing manager is actionable and stays scoped to its active pane",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-chart-workspace.tsx","utf8");
+ assert.ok(source.includes("onShowDrawings={showPaneDrawings}"));
+ assert.ok(source.includes("ref={drawingManager}"));
+ assert.ok(source.includes("onActivate?.(paneIndex);"));
+ assert.ok(source.includes("manager.open=true;"));
+ assert.ok(source.includes("if(!drawingManagerRequested||!reviewLayout||activePane!==paneIndex)return;"));
+ assert.ok(source.includes("setDrawingManagerRequested(true);"));
+ assert.ok(source.includes("onPointerDown={event=>event.stopPropagation()} onClick={showPaneDrawings}"));
+ assert.ok(source.includes('manager.querySelector("summary")?.focus({preventScroll:true})'));
+ assert.ok(source.includes('if(!manager||!manager.getClientRects().length)return;'));
+ assert.ok(source.includes('if(reviewLayout&&activePane!==paneIndex){setPaneDrawingId(null);setPaneDrawingTool("cursor");}'));
+ assert.ok(source.includes("if(!paneDrawingEditable||!market)return;"));
+ assert.ok(source.includes("applyDrawingHistoryAction(old,market.coin,pane.interval,drawingObserved,action,true)"));
+ assert.ok(source.includes("applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action)"));
 });

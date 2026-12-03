@@ -161,3 +161,19 @@ test("QRE-024/027: question and evidence display preserve original bounded data"
  const r=decodeReply(fixture(),"BTCUSDT");assert.ok(r);
  assert.deepEqual(evidenceCitationIds(r),["a".repeat(64)]);
 });
+
+
+test("QRE evidence reveal preserves receipt boundaries and only animates actual new replies",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync(new URL("../src/components/ai/veto-ai-dialogue.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/ai/veto-ai-dialogue.css",import.meta.url),"utf8");
+ assert.ok(source.includes("!details.contains(receipt)"));
+ assert.ok(source.includes("details.open=true;"));
+ assert.ok(source.includes("receipt.focus({preventScroll:true});receipt.scrollIntoView({block:\"nearest\",behavior:\"auto\"});"));
+ assert.ok(source.includes("tabIndex={first?-1:undefined}"));
+ assert.ok(source.includes('data-vai-response-state={t.pending?"pending":t.error?"error":t.reply?"received":"empty"}'));
+ assert.ok(source.includes("data-vai-archived={t.archived}"));
+ assert.ok(css.includes("[data-vai-response-state=received][data-vai-archived=false]>.vai-overview"));
+ assert.ok(css.includes(".vai .vai-evidence code[id]:focus"));
+ assert.ok(css.includes("@media(prefers-reduced-motion:reduce){.vai .vai-response[data-vai-response-state=received]>.vai-overview{animation:none!important}}"));
+});

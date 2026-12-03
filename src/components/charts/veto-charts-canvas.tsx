@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -390,16 +390,28 @@ export function VetoChartsCanvas({
   // Stable server/initial render; subscribe to actual layout width on mount.
   const [layoutViewportWidth, setLayoutViewportWidth] = useState(1000);
   const [recoveryPlotHeight,setRecoveryPlotHeight]=useState<number|null>(null);
+  // Share a stable, accepted measurement across all modes and observer lifetimes.
+  const normalViewportRef=useRef<ChartViewportSize|null>(null);
+  const readStableViewport=useCallback(()=>{
+    const active=document.activeElement;
+    const editing=active instanceof HTMLElement&&active.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]");
+    const sample=stableChartViewport(normalViewportRef.current,window.innerWidth,window.innerHeight,window.visualViewport?.height??window.innerHeight,editing);
+    if(sample)normalViewportRef.current=sample;
+    return sample;
+  },[]);
   useEffect(() => {
     const resize = () => {
-      setFocusViewportHeight(window.visualViewport?.height ?? window.innerHeight);
-      setLayoutViewportWidth(window.innerWidth);
+      const sample=readStableViewport();
+      if(!sample)return;
+      setFocusViewportHeight(sample.height);
+      setLayoutViewportWidth(sample.width);
     };
     resize();
     window.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("resize",resize);
-    return () => {window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);};
-  }, []);
+    document.addEventListener("focusout",resize);
+    return () => {window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);document.removeEventListener("focusout",resize);};
+  }, [readStableViewport]);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
   // Portrait chart now respects the actual screen; the prior hard 490px
@@ -422,20 +434,14 @@ export function VetoChartsCanvas({
     // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
     const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
     let frame=0;
-    // Input overlays may shrink/pan the visual viewport without a layout
-    // resize. Retain the last normal plot height during that transient IME.
-    let normalViewport:{width:number;height:number}|null=null;
+    // Use the same stable sample as Focus and Multi-Chart.
     const measure=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const node=host.current;
         if(!node||node.getBoundingClientRect().width<=0)return;
-        const viewportHeight=window.visualViewport?.height??window.innerHeight;
-        const active=document.activeElement;
-        const editing=active instanceof HTMLElement&&active.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]");
-        const keyboardLikely=editing&&normalViewport?.width===window.innerWidth&&normalViewport.height-viewportHeight>100;
-        if(keyboardLikely)return;
-        normalViewport={width:window.innerWidth,height:viewportHeight};
+        const sample=readStableViewport();
+        if(!sample)return;
         // Use document-relative top so ordinary scrolling cannot enlarge the plot.
         // The dock's measured height already contains its safe-area padding.
         const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
@@ -443,10 +449,10 @@ export function VetoChartsCanvas({
         const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
         const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
         const local=bounded?availableChartHeight(bounded.clientHeight,bounded.getBoundingClientRect().top+bounded.clientTop,svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top,bounded.scrollTop,dockHeight,footer,parseFloat(getComputedStyle(bounded).paddingBottom)||0):null;
-        const available=local??Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);
+        const available=local??Math.floor(sample.height-top-dockHeight-footer-8);
         // Keep the minimum usable plot on unusually short viewports; allow real
         // vertical scrolling rather than clipping chart or controls.
-        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&window.innerWidth>=600?Math.floor(available/2)-20:available));
+        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&sample.width>=600?Math.floor(available/2)-20:available));
       });
     };
     const observer=new ResizeObserver(measure);
@@ -460,7 +466,7 @@ export function VetoChartsCanvas({
     document.addEventListener("focusout",measure);
     measure();
     return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
-  },[recoveryLayout,focused,width,workspaceCompact,workspacePane]);
+  },[recoveryLayout,focused,width,workspaceCompact,workspacePane,readStableViewport]);
   useEffect(() => {
     if (!host.current) return;
     let frame:number|null=null;
@@ -588,7 +594,7 @@ export function VetoChartsCanvas({
       maxVolume:maxVolume>0?maxVolume:1,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
-  const visibleCandles=g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0;
+  const visibleCandles=useMemo(()=>g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0,[g]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -1349,8 +1355,10 @@ export function VetoChartsCanvas({
     if (drag.moved && !drag.multiTouch && drag.axis && points.length === 1) {
       if (drag.axis === "price") {
         const scale = Math.max(.2, Math.min(4, drag.priceZoom * Math.exp(dy / 160)));
-        if(recoveryLayout)updatePriceRange(zoomPriceViewport(drag.priceRange,Math.exp(Math.max(-3,Math.min(3,dy/160)))));
-        else setPriceZoom(scale);
+        if(recoveryLayout){
+          const next=priceAxisDragViewport(drag.priceRange,dy,manualPriceRef.current!==null);
+          if(next)updatePriceRange(next);
+        }else setPriceZoom(scale);
       } else {
         gestureFrames.schedule(zoomChartViewportAt(result.rows, drag.view, Math.exp(dx / 180), .5));
       }
@@ -1379,7 +1387,8 @@ export function VetoChartsCanvas({
           const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
           const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
           // Invalid/no-op samples never switch off AutoScale.
-          if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next);
+          const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+          if(target)updatePriceRange(target);
         }
       }
     } else if (
@@ -1394,7 +1403,8 @@ export function VetoChartsCanvas({
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
       if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null)){
         const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
-        if(next!==drag.priceRange||manualPriceRef.current!==null)updatePriceRange(next);
+        const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+        if(target)updatePriceRange(target);
       }
       if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
@@ -2040,6 +2050,9 @@ export function VetoChartsCanvas({
           data-vcd-perf-renderer={rendererMode}
           data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
+           data-vcd-price-axis-start={recoveryLayout?g.right:undefined}
+           data-vcd-price-axis-top={recoveryLayout?g.top:undefined}
+           data-vcd-price-axis-bottom={recoveryLayout?g.bottom:undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
           data-veto-visible-candles={visibleCandles}
           data-bars={g.rows.length}
@@ -2106,7 +2119,11 @@ export function VetoChartsCanvas({
               return;
             }
             if(recoveryLayout&&drawingTool==="cursor"&&(event.key==="ArrowUp"||event.key==="ArrowDown")){
-              event.preventDefault();updatePriceRange(panPriceViewport(manualPriceRef.current??{low:g.low,high:g.high},event.key==="ArrowUp"?-20:20,g.bottom-g.top));return;
+              event.preventDefault();
+              const origin=manualPriceRef.current??{low:g.low,high:g.high};
+              const next=priceGestureTarget(origin,panPriceViewport(origin,event.key==="ArrowUp"?-20:20,g.bottom-g.top),manualPriceRef.current!==null);
+              if(next)updatePriceRange(next);
+              return;
             }
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Home", "Escape"].includes(event.key))
               event.preventDefault();

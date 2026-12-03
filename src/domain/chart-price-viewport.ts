@@ -64,3 +64,28 @@ export function availableChartHeight(containerHeight:number,containerTop:number,
  if(![containerHeight,containerTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||containerHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return null;
  return Math.floor(containerHeight-(plotTop-containerTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
 }
+
+/** Decide by bounds, not object identity. A manual gesture may deliberately
+ * return to its original bounds; an automatic gesture must first change them. */
+export function priceGestureTarget(origin:PriceViewport,next:PriceViewport|null,manual:boolean):PriceViewport|null{
+ if(!validPriceViewport(origin)||!validPriceViewport(next))return null;
+ return manual||origin.low!==next.low||origin.high!==next.high?next:null;
+}
+
+/** A horizontal move along the price axis is not a request to rescale it. */
+export function priceAxisDragViewport(origin:PriceViewport,dy:number,manual:boolean):PriceViewport|null{
+ if(!Number.isFinite(dy)||(!manual&&Math.abs(dy)<3))return null;
+ return priceGestureTarget(origin,zoomPriceViewport(origin,Math.exp(Math.max(-3,Math.min(3,dy/160)))),manual);
+}
+
+/** Preserve the last usable chart layout during likely IME occlusion.
+ * The caller retains the previous accepted measurement across subscriptions.
+ * This is a heuristic, not physical keyboard detection. Real width changes
+ * are accepted unless the new viewport is still visibly occluded. */
+export type ChartViewportSize={width:number;height:number};
+export function stableChartViewport(previous:ChartViewportSize|null,width:number,layoutHeight:number,visualHeight:number,editing:boolean):ChartViewportSize|null{
+ if(![width,layoutHeight,visualHeight].every(Number.isFinite)||width<=0||layoutHeight<=0||visualHeight<=0)return null;
+ if(editing&&(layoutHeight-visualHeight>100||(previous?.width===width&&previous.height-visualHeight>100)))return null;
+ if(previous?.width===width&&previous.height===visualHeight)return previous;
+ return {width,height:visualHeight};
+}

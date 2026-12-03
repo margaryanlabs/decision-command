@@ -132,7 +132,8 @@ test("horizontal chart swipes preserve automatic price scaling", async()=>{
  assert.deepEqual(panPriceViewport(origin,30,300),{low:110,high:210});
  const renderer=read("src/components/charts/veto-charts-canvas.tsx");
  assert.ok(renderer.includes("shouldPanPrice(dx,dy,manualPriceRef.current!==null)"));
- assert.ok(renderer.includes("next!==drag.priceRange||manualPriceRef.current!==null"));
+ assert.ok(renderer.includes("priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null)"));
+ assert.ok(renderer.includes("priceAxisDragViewport(drag.priceRange,dy,manualPriceRef.current!==null)"));
  assert.ok(!renderer.includes("if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange"));
 });
 
@@ -160,7 +161,10 @@ test("QRE-006: bounded plot allocation is scroll invariant and releases dock spa
  assert.equal(availableChartHeight(660,56,NaN,0,48,36,12),null);
  const renderer=read("src/components/charts/veto-charts-canvas.tsx");
  assert.ok(renderer.includes("if(bounded)observer.observe(bounded)"));
- assert.ok(renderer.includes("if(keyboardLikely)return;"));
+ assert.ok(renderer.includes("const normalViewportRef=useRef<ChartViewportSize|null>(null)"));
+ assert.ok(renderer.includes("stableChartViewport(normalViewportRef.current"));
+ assert.equal((renderer.match(/const sample=readStableViewport\(\);/g)||[]).length,2);
+ assert.ok(renderer.includes("if(!sample)return;"));
 });
 
 test("QRE-007/008: extended intervals keep verified research and only one closable panel",()=>{
@@ -171,6 +175,10 @@ test("QRE-007/008: extended intervals keep verified research and only one closab
  assert.ok(extended.includes('(!unifiedSections||section!=="chart")&&<div'));
  assert.ok(extended.includes('sectionChange("chart")'));
  assert.ok(extended.includes('if(unifiedSections)sectionChange("intelligence")'));
+ assert.ok(shell.includes("marketPicker={designRecovery?researchMarketPicker:undefined}"));
+ assert.ok(extended.includes("data-vcd-research-command={professionalShell?"));
+ assert.ok(extended.includes("onClick={closeSection}"));
+ assert.ok(extended.includes('event.key==="Escape"&&!event.defaultPrevented'));
  assert.ok(shell.includes('section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart"'));
  assert.ok(shell.includes('if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}'));
 });
@@ -243,4 +251,30 @@ test("QRE-042/050: AI original mark, localized links, scoped focus and motion",(
  assert.ok(styles.includes("--vai-focus:#681a2b"));
  assert.ok(styles.includes("prefers-reduced-motion:reduce"));
  assert.ok(styles.includes("max-height:480px) and (orientation:landscape)"));
+});
+
+
+test("QRE: extended drawing edits use original scoped atomic history and release stale selection",()=>{
+ const source=read("src/components/charts/veto-extended-timeframe-research.tsx");
+ assert.ok(source.includes('applyDrawingHistoryAction(old,market.coin,interval,observed,action,true)'));
+ assert.ok(source.includes('if(!canEdit)return;\n   drawingStore.mutate'));
+ assert.ok(source.includes('onTranslateDrawing={translateDrawing}'));
+ assert.ok(source.includes('onClearDrawing={()=>setSelectedDrawingId(null)}'));
+ assert.ok(source.includes('kind:"translate",original,timeDelta,priceDelta'));
+ assert.ok(source.includes('kind:"undo"'));
+ assert.ok(source.includes('kind:"redo"'));
+ assert.ok(!source.includes('commitDrawingHistory('));
+});
+
+
+test("QRE performance: hidden mini-chart does not recalculate studies or paths and visible count is memoized",()=>{
+ const pane=read("src/components/charts/veto-chart-workspace.tsx");
+ assert.ok(pane.includes('const miniPlotVisible=visible.length>0&&(!reviewLayout||(miniResearch&&activePane===paneIndex))'));
+ assert.ok(pane.includes('useMemo(() => miniPlotVisible&&pane.study'));
+ assert.ok(pane.includes('miniPlotVisible?miniPlotRange(visible,values,start)'));
+ assert.ok(pane.includes('miniPlotVisible?studyPath(values,start,history.length-1'));
+ assert.ok(pane.includes('{miniPlotVisible && <>'));
+ assert.ok(pane.includes('analyzeNativeFixedChart(venue?fullRows:[]'));
+ assert.ok(pane.includes('const fullStudies=useMemo<ChartStudy[]>'));
+ assert.ok(read("src/components/charts/veto-charts-canvas.tsx").includes('const visibleCandles=useMemo(()=>g?visibleClosedCandles'));
 });

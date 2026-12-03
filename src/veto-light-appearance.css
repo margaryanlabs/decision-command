@@ -506,3 +506,16 @@ html[data-veto-appearance="light"] .veto-topbar .uas-select--compact select {
   .veto-topbar .veto-mobile-brand svg {width:27px;height:27px}
 }
 /* Keep consistent text bounds on controls; never touch chart axes. */
+
+/* QRE: product navigation only. Resolve contrasting nested tokens without
+ * touching public landing, chart canvases, or market-state encodings. */
+html[data-veto-appearance="light"] .veto-client-shell :is(.veto-ds-wayfinder,.veto-ds-journey-nav) {
+  --veto-ds-nav-surface: #ffffff;
+  --veto-ds-nav-elevated: #f2f5f9;
+  --veto-ds-nav-line: rgba(24,39,57,.18);
+  --veto-ds-nav-accent: #681a2b;
+  --veto-ds-focus: #681a2b;
+  --veto-ds-text: #17212e;
+  --veto-ds-text-muted: #536276;
+  color: var(--veto-ds-text);
+}
