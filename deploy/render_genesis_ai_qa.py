@@ -47,6 +47,22 @@ def main(role):
         VETO_MARKET_BRIEF_SOURCE_APPROVED="true",VETO_AI_OBSERVATORY_ENABLED="true",
         VETO_CONTEXTUAL_AGENT_ENABLED="true",VETO_AI_DIALOGUE_STORAGE_ENABLED="true")
     print("GENESIS_QA_PREFLIGHT_PASS",role,os.environ["RENDER_GIT_COMMIT"],flush=True)
+    if role == "api":
+        # Diagnostic only. The established startup guard above remains mandatory.
+        # Never pass object-store, gateway or administrator credentials to the probe.
+        from pathlib import Path
+        from subprocess import run, TimeoutExpired, DEVNULL
+        root=Path(__file__).resolve().parents[1]
+        allowed=("PATH","HOME","VETO_ACCEPT_DB_HOST",
+                 "VETO_ACCEPT_API_PASSWORD","RENDER_GIT_COMMIT")
+        env={k:v for k,v in os.environ.items() if k in allowed}
+        try:
+            result=run([sys.executable,str(root/"docs/veto-ai/hosted_dialogue_rls_probe.py")],
+                       env=env,timeout=15,check=False,stderr=DEVNULL)
+            if result.returncode:
+                print("GENESIS_DIALOGUE_RLS_PROBE_HOLD NONZERO",flush=True)
+        except (TimeoutExpired,OSError):
+            print("GENESIS_DIALOGUE_RLS_PROBE_HOLD UNAVAILABLE",flush=True)
     if role == "research":
         # Read-only validation of the already captured first two observations,
         # through the original restricted worker role. No privilege changes.
