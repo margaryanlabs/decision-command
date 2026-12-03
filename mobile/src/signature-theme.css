@@ -656,3 +656,13 @@
 .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme].is-focused .v17-chart-command-row{display:none}
 .app .embedded-terminal .mobile-chart-focus-controls{justify-content:flex-end}
 .app .embedded-terminal .mobile-multichart-controls>button[data-mobile-chart-focus]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px}
+
+/* R15: calm branded home; request motion remains tied to real operations. */
+.app .live-dialogue .dialogue-welcome{background:transparent;border:0;box-shadow:none;max-width:600px;width:100%;margin-inline:auto;align-items:center;text-align:center}
+.app .live-dialogue .dialogue-welcome .signature-status[data-signature-home=true]{justify-content:center;background:transparent;border:0;box-shadow:none;margin:0 auto 12px;padding:0}
+.app .signature-status[data-signature-home=true]:is([data-signature-state=idle],[data-signature-state=restricted]) .signature-status-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app .live-dialogue .dialogue-welcome h1{font-size:clamp(23px,5vw,32px);line-height:1.16;margin:4px 0 8px}
+.app .live-dialogue .dialogue-welcome>p{max-width:36ch;margin:0 auto 8px}
+.app .live-dialogue .research-suggestions{max-width:440px}
+.app .live-dialogue .research-suggestions>button{background:var(--surface);font-weight:500}
+@media(max-height:540px){.app .live-dialogue .dialogue-welcome .signature-status[data-signature-home=true]{margin-bottom:4px}.app .live-dialogue .dialogue-welcome h1{font-size:22px}.app .live-dialogue .research-suggestions{margin-top:4px}}
