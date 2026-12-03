@@ -63,3 +63,5 @@ See UHI_PHASE_9E_20261204.md for the trusted-projection candidate issuer and its
 See UHI_PHASE_9F_20261204.md for proposed atomic response recovery, separate storage permission and native memory boundary.
 
 See UHI_PHASE_9G_20261204.md for the internal response-settlement callback integration and remaining API/runtime release gates.
+
+See UHI_PHASE_9H_20261204.md for default-off authenticated response recovery API; live acceptance remains HOLD.

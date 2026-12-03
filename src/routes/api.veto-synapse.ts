@@ -176,6 +176,13 @@ async function gateway(request: Request, readOnly: boolean) {
         const {readUhiFounder}=await import("@/lib/veto-uhi-founder.server");
         return readUhiFounder(request,user.id,input["payload"]);
       }
+      // Owner-only saved response recovery; never forwarded to an inference worker.
+      if(input?.["action"]==="uhi_recover_response"){
+        if(process.env["VETO_UHI_RECOVERY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {readUhiRecovery}=await import("@/lib/veto-uhi-recovery.server");
+        return readUhiRecovery(request,user.id,input["payload"]);
+      }
       // Wallet read stays in the consumer billing boundary, not the research DB.
       if(input?.["action"]==="uhi_wallet"){
         if(process.env["VETO_UHI_WALLET_READ_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
