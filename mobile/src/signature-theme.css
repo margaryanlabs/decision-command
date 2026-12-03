@@ -1,20 +1,20 @@
 /* MOBILE SIGNATURE BRIDGE — only mobile surfaces and original terminal chrome.
    Candle, price, P&L, risk, evidence and source-status palette stays engine-owned. */
 .app {
- --veto-mark-tile:#0A0A0C;
- --veto-mark-border:#303036;
- --veto-mark-ink:#F5F5F6;
- --veto-mark-brand:#681A2B;
- --veto-mark-outline:#F5F5F6;
+ --veto-mark-tile:var(--obsidian);
+ --veto-mark-border:var(--line);
+ --veto-mark-ink:var(--fg);
+ --veto-mark-brand:var(--brand-mark);
+ --veto-mark-outline:var(--platinum);
  --mobile-bottom-nav:calc(55px + env(safe-area-inset-bottom,0px));
  --foreground:var(--fg);
  --background:var(--bg);
  --hairline:var(--line);
 }
 .app.light {
- --veto-mark-tile:#FFFFFF;
- --veto-mark-border:#D6D6DB;
- --veto-mark-ink:#19191D;
+ --veto-mark-tile:var(--surface);
+ --veto-mark-border:var(--line);
+ --veto-mark-ink:var(--fg);
  --veto-mark-outline:transparent;
 }
 .app[data-keyboard=true]{--mobile-bottom-nav:0px}
@@ -58,7 +58,7 @@
  background:var(--surface);color:var(--fg);border-color:var(--line);box-shadow:none;
 }
 .app .embedded-terminal .v10-workspace[data-theme] :is(.vcd-drawing-rail,.vcd-group-header) button[aria-pressed=true]{
- background:var(--brand);color:#F5F5F6;border-color:var(--brand);
+ background:var(--brand);color:var(--on-brand);border-color:var(--brand);
 }
 .app .embedded-terminal .v10-workspace[data-theme] :is(.v18-header,.vcd-drawing-rail,.vcd-group-header,.vcd-mobile-dock) :is(button,a,summary):focus-visible{
  outline:2px solid var(--fg);outline-offset:2px;
@@ -84,7 +84,7 @@
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-crosshair circle{fill:var(--fg)}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-controls,.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .ai-followups{display:flex;gap:6px;flex-wrap:wrap}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-controls button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--inset);color:var(--fg);padding:6px 10px}
-.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-controls button[aria-pressed=true]{background:var(--brand);color:#F5F5F6}
+.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-controls button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-inspector-grid,.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-direction-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin:10px 0}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-inspector-grid>div,.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-direction-grid>div{min-width:0;padding:7px;background:var(--inset);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-research-card h3{margin:0;font-size:15px}
@@ -105,7 +105,7 @@
 .app .embedded-terminal :is([data-veto-blind-spots],[data-veto-copilot-observer],[data-veto-risk-guardian]) small{display:block;color:var(--muted);font-size:11px;line-height:1.5}
 .app .embedded-terminal :is([data-veto-blind-spots],[data-veto-copilot-observer],[data-veto-risk-guardian]) button{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--inset);color:var(--fg);font-size:12px}
 .app .embedded-terminal [data-veto-blind-spots] .vcp-mode-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.app .embedded-terminal [data-veto-blind-spots] button[aria-pressed=true]{background:var(--brand);color:#F5F5F6}
+.app .embedded-terminal [data-veto-blind-spots] button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
 .app .embedded-terminal :is([data-blind-code],[data-observer-event],[data-guardian-finding]){padding:8px;border-left:2px solid var(--line);background:var(--inset);font-size:12px;line-height:1.5}
 .app .embedded-terminal [data-inbox-priority=ATTENTION]{border-left-color:var(--warning)}
 .app .embedded-terminal [data-veto-risk-guardian] label{display:grid;gap:5px;color:var(--muted);font-size:12px}
@@ -130,7 +130,7 @@
 .app .embedded-terminal .mobile-strategy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .app .embedded-terminal .mobile-strategy-fields label{display:grid;gap:4px;color:var(--muted);font-size:12px;min-width:0}
 .app .embedded-terminal .mobile-strategy-fields select,.app .embedded-terminal .mobile-strategy-body>button{width:100%;min-height:44px;min-width:0;background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px}
-.app .embedded-terminal .mobile-strategy-body .mobile-strategy-run{background:var(--brand);color:#F5F5F6;font-weight:650}
+.app .embedded-terminal .mobile-strategy-body .mobile-strategy-run{background:var(--brand);color:var(--on-brand);font-weight:650}
 .app .embedded-terminal .mobile-strategy-body [data-veto-strategy-review]{margin:0;display:grid;gap:8px;padding:10px;min-width:0}
 .app .embedded-terminal .mobile-strategy-body [data-strategy-proof]{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:9px}
 .app .embedded-terminal .mobile-strategy-body [role=alert]{color:var(--warning)}
@@ -309,7 +309,7 @@
 .app .embedded-terminal .mobile-multichart-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;padding:4px 6px;border-bottom:1px solid var(--line);background:var(--bg);font-size:11px}
 .app .embedded-terminal .mobile-multichart-controls>span{font-weight:650;color:var(--fg)}
 .app .embedded-terminal .mobile-multichart-controls>button{min-width:40px;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--inset);color:var(--fg);font:600 13px system-ui,sans-serif}
-.app .embedded-terminal .mobile-multichart-controls>button[aria-pressed=true]{background:var(--brand);color:#F5F5F6;border-color:var(--brand)}
+.app .embedded-terminal .mobile-multichart-controls>button[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
 .app .embedded-terminal .mobile-multichart-controls>small{margin-inline-start:auto;color:var(--muted)}
 .app .embedded-terminal .mobile-multichart-controls>button:disabled{opacity:.5}
 .app .embedded-terminal[data-chart-grid-compact=true] [data-vcd-review=true][data-theme] [data-vcd-workspace-grid]{grid-template-columns:minmax(0,1fr)}
@@ -496,3 +496,23 @@
 .app .embedded-terminal [data-native-context-panel=true]>.vcd-group-body{min-width:0;overscroll-behavior:contain}
 .app .embedded-terminal[data-pane-compact=true] [data-native-panel-header=true] .vcd-sheet-heading>button:not(.mobile-sheet-handle){min-width:40px;min-height:40px}
 .app .embedded-terminal[data-pane-compact=true] [data-native-panel-header=true] .vcd-sheet-heading>div>button{min-height:40px}
+
+/* P0.3 — flat conversational surfaces and shared accessible controls. */
+.app .live-dialogue .dialogue-toolbar .icon-button{border:0;background:transparent;border-radius:var(--radius-control);min-width:var(--touch-target);min-height:var(--touch-target);padding:0}
+.app .live-dialogue .dialogue-toolbar .icon-button:hover,.app .live-dialogue .dialogue-toolbar .icon-button[aria-expanded=true]{background:var(--inset)}
+.app .live-dialogue .ai-answer{padding:var(--space-2) 0;border:0;border-radius:0;background:transparent;min-width:0}
+.app .live-dialogue .dialogue-turn p{font-size:var(--font-body);line-height:1.6}
+.app .live-dialogue .user-question{border:0;border-radius:var(--radius-surface);padding:var(--space-3);background:var(--inset)}
+.app .live-dialogue .live-composer{border:1px solid var(--line);background:var(--bg);border-radius:var(--radius-surface);box-shadow:none}
+.app .live-dialogue .live-composer:focus-within{border-color:var(--muted)}
+.app .live-dialogue .live-composer textarea{font-size:var(--font-input);line-height:1.45;background:transparent;color:var(--fg)}
+.app .live-dialogue .composer-controls button,.app .live-dialogue .attachment-picker{min-height:var(--touch-target);font-size:var(--font-caption);border-radius:var(--radius-control)}
+.app .live-dialogue .research-suggestions>button{min-height:var(--touch-target);font-size:var(--font-caption);border-radius:var(--radius-control)}
+.app .live-dialogue .research-suggestions>button:hover{background:var(--inset)}
+.app .live-dialogue .dialogue-welcome h1{font-weight:650;letter-spacing:-.035em;text-wrap:balance}
+.app .live-dialogue .dialogue-welcome p{font-size:var(--font-body);line-height:1.5}
+.app .live-dialogue .signature-status-copy small{font-size:var(--font-caption)}
+.app .embedded-terminal [data-native-chart-command-surface=true] :is(button,select),.app .embedded-terminal [data-native-panel-header=true] button:not(.mobile-sheet-handle){min-height:var(--touch-target)}
+.app .embedded-terminal [data-native-chart-workspace=true] :is(.v18-market,.v10-work-area,.vcd-workspace-layout){box-shadow:none}
+.app .embedded-terminal [data-native-chart-command-surface=true] button[aria-pressed=true]{color:var(--fg);font-weight:650}
+.app :is(.live-dialogue,.charts-workspace,.personal-workspace) :is(button,summary,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}

@@ -38,6 +38,8 @@ try{
    const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
    await page.waitForFunction(({tile,ink})=>{const mark=document.querySelector('.app>header [data-veto-mark]');return mark&&getComputedStyle(mark.querySelector('[data-mark-part=tile]')).fill===tile&&getComputedStyle(mark.querySelector('[data-mark-part=left]')).fill===ink},{tile,ink});
    assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),mode==='light'?'#F5F5F6':'#0A0A0C');
+   const palette=await page.locator('.app').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color,brand:s.getPropertyValue('--burgundy').trim(),target:s.getPropertyValue('--touch-target').trim()}});
+   assert.equal(palette.bg,mode==='light'?'rgb(245, 245, 246)':'rgb(10, 10, 12)');assert.equal(palette.fg,ink);assert.equal(palette.brand,'#681A2B');assert.equal(palette.target,'44px');
    for(const language of ['en','ru']){
     const lang=page.locator('.app>header button').first();
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();

@@ -30,6 +30,7 @@ import {splitGeometry,focusWorkspace,copilotWorkspace,paneOrder,leftWorkspace,vi
 import {useNetworkStatus} from "./use-network-status.jsx";
 import {copilotSheetActive} from "./copilot-sheet.mjs";
 import {useCopilotSheetBounds,CopilotSheetBar} from "./copilot-sheet.jsx";
+import "./design-tokens.css";
 import "./styles.css";
 import "./signature-theme.css";
 const ResearchWorkspace=lazy(()=>import("./research-workspace.jsx").then(m=>({default:m.ResearchWorkspace})));
