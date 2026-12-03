@@ -309,3 +309,27 @@ test("Volatility evidence uses two disjoint settled return windows and explicit 
   assert.equal(measureAutoChartVolatility(rows.filter((_,i)=>i!==40),SPAN,cutoff,2),null);
  }
 });
+
+test("Closed volume activity uses prior 20 bars, never its own baseline or a forming bar",async()=>{
+ const {measureAutoChartVolumeActivity}=await import("../src/domain/auto-chart-analysis.ts");
+ for(const [a,b,activity,ratio] of [[100,200,"ELEVATED",2],[100,50,"LOW",.5],[100,100,"TYPICAL",1],[100,0,"NO_ACTIVITY",0],[0,0,"NO_ACTIVITY",null],[0,100,"FROM_ZERO",null],[1e308,1e308,"TYPICAL",1]]){
+  const rows=series(61).map((bar,i)=>({...bar,volume:i===60?b:a}));
+  const cutoff=rows.at(-1).closeTime+1;
+  const result=analyzeAutoChart(rows,"1h",cutoff);
+  assert.equal(result.status,"READY");
+  const v=result.volumeActivity;
+  assert.equal(v.activity,activity);
+  assert.equal(v.relativeVolume,ratio);
+  assert.equal(v.priorMeanBaseVolume,a);
+  assert.equal(v.lastBaseVolume,b);
+  assert.equal(v.lastCloseTime,cutoff-1);
+  assert.equal(v.intervalMs,SPAN);
+  assert.equal(v.baselineBars,20);
+  assert.equal(analyzeAutoChart(rows,"1h",cutoff+3*SPAN).volumeActivity,null);
+  assert.equal(measureAutoChartVolumeActivity(rows,SPAN,cutoff-1),null);
+  assert.equal(measureAutoChartVolumeActivity(rows.slice(-20),SPAN,cutoff),null);
+  assert.equal(measureAutoChartVolumeActivity(rows.filter((_,i)=>i!==50),SPAN,cutoff),null);
+  assert.equal(measureAutoChartVolumeActivity(rows.map((r,i)=>i===50?{...r,volume:NaN}:r),SPAN,cutoff),null);
+  assert.equal(measureAutoChartVolumeActivity(rows.map((r,i)=>i===50?{...r,volume:-1}:r),SPAN,cutoff),null);
+ }
+});
