@@ -33,6 +33,9 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import {
+  chartHypothesisQuestion, chartHypothesisReply, isChartHypothesisQuestion, type ChartHypothesisAsk,
+} from "@/domain/chart-hypothesis-ask";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
@@ -106,6 +109,8 @@ export function VetoChartsContextPanel({
   copilotOwnerKey="guest",
   tradeNow,
   historicalAskSeed,
+  hypothesisAsk = null,
+  hypothesisMarketReady = false,
   tab,
   space,
   setTab,
@@ -141,6 +146,8 @@ export function VetoChartsContextPanel({
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
+  hypothesisAsk?: ChartHypothesisAsk | null;
+  hypothesisMarketReady?: boolean;
   tab: ContextTab;
   space: ChartSpace;
   setTab: (tab: ContextTab) => void;
@@ -207,6 +214,10 @@ export function VetoChartsContextPanel({
   useEffect(() => setPinnedLevel(null), [context.symbol, context.interval, context.replaying]);
   const levelToPin = open && space === "charts" && tab === "ask" && selected?.id !== pinnedLevel?.watch.id
     ? pinChartLevel(context) : null;
+  const [hypothesisPrompt, setHypothesisPrompt] = useState<{ ask: ChartHypothesisAsk; question: string } | null>(null);
+  useEffect(() => {
+    if (!hypothesisAsk) setHypothesisPrompt(null);
+  }, [hypothesisAsk]);
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
@@ -271,6 +282,17 @@ export function VetoChartsContextPanel({
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
+  const hypothesisTurn = hypothesisAsk && open && space === "charts" && tab === "ask" ? {
+    question: hypothesisPrompt?.ask === hypothesisAsk ? hypothesisPrompt.question : chartHypothesisQuestion(ru),
+    answer: chartHypothesisReply(context, hypothesisAsk.track, hypothesisMarketReady, ru),
+  } : null;
+  if (hypothesisTurn) visibleTurns.push(hypothesisTurn);
+  useEffect(() => {
+    if (!hypothesisAsk) return;
+    const reply = panelRef.current?.querySelector<HTMLElement>("[data-chart-hypothesis-answer]");
+    reply?.focus({ preventScroll: true });
+    reply?.scrollIntoView({ block: "nearest" });
+  }, [hypothesisAsk]);
   const ready = context.result.status === "READY";
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
@@ -471,6 +493,11 @@ export function VetoChartsContextPanel({
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
+    if (isChartHypothesisQuestion(q)) {
+      if (hypothesisAsk) setHypothesisPrompt({ ask: hypothesisAsk, question: q });
+      else setTurns(old => [...old.slice(-7), { question: q, answer: chartHypothesisReply(context, null, false, ru) }]);
+      return;
+    }
     const baseline = askChartEvidence(q, context, ru, level);
     // The server archive is queried as of *now*. During Replay its receipts
     // and retrospective outcomes may postdate the historical candle cursor.
@@ -1631,7 +1658,9 @@ export function VetoChartsContextPanel({
                 </p>
               )}
               {visibleTurns.map((turn, i) => (
-                <article key={i}>
+                <article key={i}
+                  data-chart-hypothesis-answer={turn === hypothesisTurn ? true : undefined}
+                  tabIndex={turn === hypothesisTurn ? -1 : undefined}>
                   <div className="v10-question">{turn.question}</div>
                   <strong>{turn.answer.conclusion}</strong>
                   <h4>{ru ? "Доказательства" : "Evidence"}</h4>
