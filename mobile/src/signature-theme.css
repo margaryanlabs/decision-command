@@ -590,3 +590,19 @@
 /* Short visual viewports: let the composer scroll within the actual content budget. */
 .app[data-keyboard=true] .ai-workspace[data-ai-workspace=true]>.live-dialogue{min-height:0;max-height:var(--ai-usable-height,calc(var(--visual-height,100dvh) - 64px))}
 .app[data-keyboard=true] .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{max-height:none}
+
+/* MOBILE-P0.18: compact native composer; optional information scrolls separately. */
+.app .live-dialogue .live-composer{display:flex;flex-direction:column;gap:4px;min-height:min(108px,100%);overflow:auto;max-height:65%}
+.app .live-dialogue .composer-options{display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:4px}
+.app .live-dialogue .live-composer>.question{flex:0 0 auto;margin:0;min-width:0}
+.app .live-dialogue .live-composer>.composer-foot{flex:0 0 auto;position:sticky;bottom:0;z-index:1;background:var(--bg);gap:4px;min-width:0}
+.app .live-dialogue .composer-controls{flex:1;gap:2px}
+.app .live-dialogue .composer-controls .composer-icon{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;color:var(--muted)}
+.app .live-dialogue .composer-controls .composer-icon[aria-expanded=true],.app .live-dialogue .composer-controls .composer-icon[aria-pressed=true]{color:var(--fg);border-color:var(--line);background:var(--inset)}
+.app .live-dialogue .composer-controls .composer-icon:focus-visible{outline-offset:-2px}
+.app .live-dialogue .composer-archive-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--success)}
+.app .live-dialogue .composer-options .composer-context>summary{min-height:36px}
+.app .live-dialogue .composer-options .composer-privacy{max-height:none;overflow:visible}
+.app[data-keyboard=true] .live-dialogue .live-composer{max-height:85%}
+.app[data-keyboard=true] .live-dialogue .live-composer[data-expanded=true] textarea{min-height:44px;max-height:72px}
+@media(max-height:540px){.app .live-dialogue .live-composer{min-height:min(102px,100%)}.app .live-dialogue .live-composer[data-expanded=true] textarea{min-height:44px;max-height:72px}}
