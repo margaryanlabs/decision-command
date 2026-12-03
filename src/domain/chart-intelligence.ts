@@ -94,8 +94,8 @@ export const chartSliceKey = (context: ChartContext) => {
 };
 
 /** Interaction context: pending Ask VETO actions must retire when focus changes. */
-export const chartContextKey = (context: ChartContext) =>
-  chartSliceKey(context) +
+const contextKeyFromSlice = (context: ChartContext, sliceKey: string) =>
+  sliceKey +
   ":focus:" +
   (context.selectedObjectId ?? "no-selection") +
   (context.visibleWindow
@@ -108,6 +108,12 @@ export const chartContextKey = (context: ChartContext) =>
       ].join(":")
     : "") +
   (context.activeScenarioId ? ":scenario:" + context.activeScenarioId : "");
+export const chartContextKey = (context: ChartContext) => contextKeyFromSlice(context, chartSliceKey(context));
+/** Derive both keys in one pass, without caching mutable source candles. */
+export const chartContextKeys = (context: ChartContext) => {
+  const sliceKey = chartSliceKey(context);
+  return { sliceKey, contextKey: contextKeyFromSlice(context, sliceKey) };
+};
 export const legacyLevelRef = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
 export const chartObjectLayer = (o: ChartIntelligenceObject<NativeChartInterval>): ChartLayer =>
