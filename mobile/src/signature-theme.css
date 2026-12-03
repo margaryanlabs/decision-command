@@ -453,3 +453,5 @@
 .app .financial-answer-card summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .app .financial-answer-details{display:grid;gap:5px;min-width:0;padding-bottom:4px}
 .app .financial-answer-details code{white-space:normal;overflow-wrap:anywhere;font-size:11px}
+
+.app .device-voice-note{font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.app .composer-controls button[aria-pressed=true]{border-color:var(--brand);color:var(--fg)}.app .answer-actions button{display:inline-flex;align-items:center;gap:5px}

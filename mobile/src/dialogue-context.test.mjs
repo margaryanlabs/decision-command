@@ -17,3 +17,5 @@ import "./financial-plan.test.mjs";
 import "./financial-answer-readout.test.mjs";
 
 import "./financial-composition-readout.test.mjs";
+
+import "./device-voice.test.mjs";
