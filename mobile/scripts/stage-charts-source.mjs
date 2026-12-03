@@ -747,3 +747,16 @@ const ownerSvgStyle='style={workspacePane||nativeHeight!==null?{height}:undefine
 if(ownerGeometryCanvas.split(ownerSvgStyle).length!==2)throw Error('OWNER_PLOT_GEOMETRY_DRIFT');
 ownerGeometryCanvas=ownerGeometryCanvas.replace(ownerSvgStyle,'data-mobile-plot-budget={nativeHeight??undefined} style={nativeHeight!==null?{height:nativeHeight,maxHeight:"none",minHeight:0}:workspacePane?{height}:undefined}');
 writeFileSync(recoveryCanvasPath,ownerGeometryCanvas);
+
+// R19A: exact Global local AC/AA/MA projection; no private EYE server route.
+for(const [relative,hash] of [["mobile/.global-source/src/domain/veto-copilot-eye-context.mjs","fbcc0e59032a9a1bddbd3350c2cab5a6acda0a08"],["mobile/.global-source/src/domain/veto-copilot-eye-context.d.mts","e33ed378b0e545e186a1506bb53132cef81413e1"],["mobile/.global-source/src/domain/eye-council-summary.ts","7cebceeef9abd7b351b539bf6991ac6ad0c96651"]]){
+ const source=join(root,relative);if(git(['hash-object',source],{encoding:'utf8'}).trim()!==hash)throw Error('GLOBAL_FUSION_HASH: '+relative);
+ cpSync(source,join(dir,relative.slice('mobile/.global-source/'.length)));
+}
+cpSync(join(root,'mobile/src/mobile-intelligence-fusion.tsx'),join(dir,'src/components/charts/mobile-intelligence-fusion.tsx'));
+let mobileFusionExperience=readFileSync(path,'utf8');
+const fusionAnchor='              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&<VetoCopilotResearchSession';
+if(mobileFusionExperience.split(fusionAnchor).length!==2)throw Error('MOBILE_FUSION_ANCHOR_DRIFT');
+mobileFusionExperience='import {MobileIntelligenceFusion} from "./mobile-intelligence-fusion";\n'+mobileFusionExperience.replace(fusionAnchor,'              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&<MobileIntelligenceFusion context={context} projection={mobileProjection} ru={ru}/>}\n'+fusionAnchor);
+writeFileSync(path,mobileFusionExperience);
+console.log('MOBILE_R19_FUSION: 7221b329e003d933f3739522d15c3742cb8e2adf');

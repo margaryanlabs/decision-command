@@ -423,7 +423,7 @@
       "id": "global-copilot-belief-revision",
       "department": "VETO CoPilot",
       "revision": "98c10b66b75b0378226ddc8637e50b0b334937ad",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/veto-copilot-decision-report.mjs",
@@ -466,7 +466,44 @@
         "authorized owner isolation",
         "server memory integration"
       ],
-      "notes": "Original Global checkpoint identity and local report revision timeline. Same-close corrections not new evidence. Unsigned local only, no outcome validation or server memory persistence."
+      "notes": "Original Global checkpoint identity and local report revision timeline. Same-close corrections not new evidence. Unsigned local only, no outcome validation or server memory persistence.",
+      "verification": {
+        "deployment": "dep-dc8rad0m7kps739mas90",
+        "status": "live",
+        "authenticatedAcceptance": "NOT_TESTED"
+      }
+    },
+    {
+      "id": "global-intelligence-fusion",
+      "department": "VETO EYE",
+      "revision": "7221b329e003d933f3739522d15c3742cb8e2adf",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.mjs",
+          "sha": "fbcc0e59032a9a1bddbd3350c2cab5a6acda0a08"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.d.mts",
+          "sha": "e33ed378b0e545e186a1506bb53132cef81413e1"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-eye-context.test.mjs",
+          "sha": "d0342cdccba75bcad1ed64e3eb9695d0c497ef85"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/eye-council-summary.ts",
+          "sha": "7cebceeef9abd7b351b539bf6991ac6ad0c96651"
+        }
+      ],
+      "gates": [
+        "offline compile",
+        "upstream regression tests",
+        "live chart slice",
+        "authorized EYE retained context",
+        "physical design acceptance"
+      ],
+      "notes": "AC/AA local projection mounted in Decisions evidence. MA remains explicitly unavailable; no fake market data, new transport, private API, or automatic deploy. R19 continues with Invest/Portfolio and remaining CoPilot review."
     }
   ],
   "acceptance": [

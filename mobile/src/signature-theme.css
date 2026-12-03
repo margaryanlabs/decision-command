@@ -712,3 +712,12 @@
 .app[data-platform=ios]>nav{background:var(--bg);padding-bottom:max(6px,env(safe-area-inset-bottom))}
 @media(max-width:900px){.app>header{padding-block-start:calc(4px + env(safe-area-inset-top));padding-block-end:4px}.app>header .brand svg{width:32px;height:32px}.app>main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:6px}}
 @media(prefers-reduced-motion:reduce){.app .identity-panel button,.app .embedded-terminal .mobile-chart-tools>button{transition:none!important}}
+
+/* R19A: VETO Signature compact combined evidence disclosure. */
+.app .mobile-fusion{display:grid;gap:8px;min-width:0}
+.app .mobile-fusion>header,.app .mobile-fusion-explanation{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .mobile-fusion-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin:0}
+.app .mobile-fusion-metrics>div{padding:9px;min-width:0;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.app .mobile-fusion-metrics dt{font-size:11px;color:var(--muted)}
+.app .mobile-fusion-metrics dd{margin:4px 0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.app .mobile-fusion button{min-height:44px;border-radius:12px}
