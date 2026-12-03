@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -156,4 +156,33 @@ test("decision memory refuses a hypothesis whose exact trigger or invalidation c
    objects.map(o=>o.id==="s"?{...o,source:"Binance/klines"}:o)
  ]) assert.equal(trackChartSetup({...c,objects:registry},candidate,"slice"),null);
  assert.equal(trackChartSetup({...c,asOf:c.asOf+1},{...candidate,createdAt:c.asOf+1},"slice"),null);
+});
+
+
+test("MTF receipts expire at the next settled interval and reject invalid clocks",()=>{
+ const close=Date.UTC(2026,11,3,12);
+ assert.equal(cockpitTimeframeCurrent(close,"15m",close),true);
+ assert.equal(cockpitTimeframeCurrent(close,"15m",close+span+1999),true);
+ assert.equal(cockpitTimeframeCurrent(close,"15m",close+span+2000),false);
+ assert.equal(cockpitTimeframeCurrent(close,"4h",close+span+2000),true);
+ assert.equal(cockpitTimeframeCurrent(close,"15m",close-1),false);
+ assert.equal(cockpitTimeframeCurrent(close-1,"15m",close),false);
+ assert.equal(cockpitTimeframeCurrent(close,"bad",close),false);
+ assert.equal(cockpitTimeframeCurrent(close,"15m",NaN),false);
+});
+test("MTF identity changes for a different market, revision, interval or owner",()=>{
+ const scope=cockpitMtfScope("BTC","15m","slice-a",false,"owner-a");
+ for(const args of [["ETH","15m","slice-a",false,"owner-a"],["BTC","4h","slice-a",false,"owner-a"],
+ ["BTC","15m","slice-b",false,"owner-a"],["BTC","15m","slice-a",true,"owner-a"],
+ ["BTC","15m","slice-a",false,"owner-b"]])assert.notEqual(cockpitMtfScope(...args),scope);
+ assert.equal(cockpitMtfScope("BTC","15m","slice-a",false,"owner-a"),scope);
+});
+test("MTF UI uses exact scope and revalidates each interval before conflict display",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const s=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.ok(s.includes("timeframes.scope===mtfScope"));
+ assert.ok(s.includes("setTimeframes({ scope:mtfScope, asOf: context.asOf"));
+ assert.ok(s.includes("cockpitTimeframeCurrent(frame.view.close,frame.interval,now)"));
+ assert.ok(s.includes("const aligned = currentFrames.flatMap"));
+ assert.ok(s.includes("currentFrames.map(frame => <li"));
 });
