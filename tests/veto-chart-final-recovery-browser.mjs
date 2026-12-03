@@ -178,6 +178,72 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
  }
  // Offline fixture mode never claims real-source acceptance.
  if(fixtureOnly){console.log("FINAL_QA_REAL_SOURCE_NOT_RUN offline_fixture_only");return;}
+ // Verify the actual extended research journey separately from the normal matrix.
+ if(fixtureOnly)for(const [device,width,height] of [["cover",320,700],["foldOpen",820,700],["desktop1440",1440,900]]){
+  let opened;
+  try{
+   opened=await open(width,height,width<=900,true,null,query);
+   const {page,errors}=opened;
+   await record("QRE extended 8H drawing journey",async()=>{
+    await ready(page);
+    const menu=page.locator(".vcp-timeframe-menu").first();
+    await menu.locator("summary").click();
+    await menu.locator('[data-vcp-research-timeframe="8h"]').click();
+    const research=page.locator('[data-vcp-extended-research="8h"]');
+    await research.waitFor({state:"visible"});
+    await research.locator('[data-vcp-extended-state="ready"]').waitFor({timeout:25000});
+    assert.equal(await research.getAttribute("data-research-trade-authorized"),"false");
+    assert.equal(await page.locator("[data-v18-market]:visible").count(),1);
+    assert.equal(await page.locator("[data-vcp-timeframes]:visible").count(),1);
+    assert.equal(await research.locator('[data-vcp-timeframe="8h"]').getAttribute("aria-pressed"),"true");
+    const plot=research.locator('svg[data-bars][data-end]').first();
+    await plot.waitFor({state:"visible"});
+    assert.equal((Number(await plot.getAttribute("data-end"))+1)%28800000,0);
+    await research.locator('[data-vcd-research-section="intelligence"]').click();
+    const panel=research.locator('[data-vcd-extended-panel="intelligence"]');
+    await panel.waitFor({state:"visible"});
+    await panel.getByRole("button",{name:"Close panel",exact:true}).click();
+    await panel.waitFor({state:"hidden"});
+    await research.locator('[data-vcp-research-settings]').click();
+    const settings=research.locator('[data-vcp-research-settings-dialog]');
+    await settings.waitFor({state:"visible"});
+    await settings.locator('[data-vcp-research-drawings] summary').click();
+    await settings.locator('[data-vcp-research-drawings] select').selectOption("horizontal");
+    await settings.waitFor({state:"hidden"});
+    await plot.scrollIntoViewIfNeeded();
+    const point=await plot.evaluate(node=>{
+     const p=node.createSVGPoint(),m=node.getScreenCTM();
+     p.x=Number(node.getAttribute("data-vcd-price-axis-start"))*.45;
+     p.y=(Number(node.getAttribute("data-vcd-price-axis-top"))+Number(node.getAttribute("data-vcd-price-axis-bottom")))/2;
+     const q=p.matrixTransform(m);return {x:q.x,y:q.y};
+    });
+    await page.mouse.click(point.x,point.y);
+    await research.locator('[data-manual-line="horizontal"]').first().waitFor({state:"attached"});
+    const drawingKey="veto-chart-research-drawings-v1:HYPE:8h";
+    const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??"[]"),drawingKey);
+    assert.equal(saved.length,1);assert.equal(saved[0].interval,"8h");assert.equal(saved[0].symbol,"HYPE");
+    await research.locator('[data-vcp-research-settings]').click();
+    await settings.waitFor({state:"visible"});
+    const drawings=settings.locator('[data-vcp-research-drawings]');
+    if(!await drawings.evaluate(node=>node.open))await drawings.locator("summary").click();
+    await drawings.getByRole("button",{name:"Undo",exact:true}).click();
+    assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??"[]").length,drawingKey),0);
+    await drawings.getByRole("button",{name:"Redo",exact:true}).click();
+    assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??"[]"),drawingKey),saved);
+    await page.keyboard.press("Escape");await settings.waitFor({state:"hidden"});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await safeCapture(page,"qre008-"+device+"-8h");
+    const researchMenu=research.locator(".vcp-timeframe-menu");
+    await researchMenu.locator("summary").click();
+    await researchMenu.locator('[data-vcp-timeframe-option="4h"]').click();
+    await ready(page);
+    assert.equal(await page.locator('[data-vcp-extended-research]').count(),0);
+    assert.deepEqual(errors,[]);
+    return {intervals:["4h","8h","4h"],drawingUndoRedo:true,oneHeader:true};
+   },{device,width,height,source:"fixture",physicalDevice:false});
+  }catch(error){await record("QRE extended 8H startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
+  finally{await opened?.context.close();}
+ }
  // Separate read-only real-source smoke; network failure is explicit.
  let real;
  try{
