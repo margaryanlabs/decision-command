@@ -72,6 +72,18 @@ class DispatchStore:
             (self.binding.body, credits, cap, paid, expires.astimezone(timezone.utc)),
             ("ready_new", "replay_ready", "replay_claimed", "replay_uncertain", "replay_settled", "replay_over_cap", "replay_cancelled"))
 
+    def grant_export(self, expires, *, verified_explicit_consent):
+        # This flag is a trusted server assertion, never a client parameter.
+        if verified_explicit_consent is not True:
+            return False
+        if not isinstance(expires, datetime) or expires.tzinfo is None or expires.utcoffset() is None:
+            raise ValueError("INVALID_EXPIRY")
+        return self._call("select uhi_private.grant_export_permission(%s,%s,%s,%s,%s)",
+            (self.binding.body, expires.astimezone(timezone.utc)), (True, False))
+
+    def revoke_export(self):
+        return self._call("select uhi_private.revoke_export_permission(%s,%s,%s)", (), (True, False))
+
     def claim(self, body, *, approval):
         if body != self.binding.body or approval is not True:
             return False
