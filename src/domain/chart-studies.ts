@@ -81,7 +81,7 @@ function wilderSeries(values: StudyValues, period: number) {
   let seed = 0;
   let count = 0;
   return values.map(value => {
-    if (value === null) {
+    if (value === null || !Number.isFinite(value)) {
       seed = 0;
       prior = null;
       count = 0;
@@ -91,9 +91,11 @@ function wilderSeries(values: StudyValues, period: number) {
       prior += (value - prior) / period;
       return prior;
     }
-    seed += value;
+    // Wilder seeds are means of nonnegative magnitudes. Online mean avoids
+    // overflowing a finite ATR/RSI/ADX seed through an intermediate sum.
     count++;
-    if (count === period) prior = seed / period;
+    seed += (value - seed) / count;
+    if (count === period) prior = seed;
     return prior;
   });
 }
@@ -189,7 +191,7 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
     return upward ? (up > down && up > 0 ? up : 0) : (down > up && down > 0 ? down : 0);
   }), period).map((value, i) => {
     const range = atr[i];
-    return range == null || value === null ? null : range === 0 ? 0 : 100 * value / range;
+    return range == null || value === null ? null : range === 0 ? 0 : (value / range) * 100;
   });
   const plus = directional(true);
   const minus = directional(false);
