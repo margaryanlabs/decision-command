@@ -354,7 +354,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
               ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
           }</p>
           <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
-          {readOnly && ownerId && <VetoDecisionAiHandoff symbol={r.symbol} ru={ru}/>}
+          {((readOnly && ownerId) || (!readOnly && context && !context.replaying)) && <VetoDecisionAiHandoff symbol={r.symbol} ru={ru}/>}
           <button type="button" data-v122-open-passport
             onClick={()=>setSelectedPassport(prev=>prev===r.receipt_id?null:r.receipt_id)}
             aria-expanded={selectedPassport===r.receipt_id}>
