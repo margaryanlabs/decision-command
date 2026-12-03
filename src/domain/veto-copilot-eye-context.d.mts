@@ -15,3 +15,6 @@ export function projectIntelligenceFusion(context:ChartContext,projection:Copilo
 
 export function isFusionQuestion(question:string):boolean;
 export function answerIntelligenceFusion(context:ChartContext,projection:CopilotProjection,eye:unknown,now:number,ru:boolean):{conclusion:string;evidence:string[];limitations:string};
+
+/** View-only prepared snapshot; caller must rebuild when source objects change. */
+export function prepareIntelligenceFusion(context:ChartContext,projection:CopilotProjection):(eye:unknown,now:number)=>IntelligenceFusion;
