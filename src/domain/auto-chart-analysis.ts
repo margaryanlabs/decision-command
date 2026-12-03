@@ -54,6 +54,7 @@ export type AutoChartResult = {
   rsi14: number | null;
   /** Optional on legacy snapshots; absent evidence must not become a regime. */
   volatility?: AutoChartVolatility | null;
+  volumeActivity?: AutoChartVolumeActivity | null;
   ema20: Array<number | null>;
   ema50: Array<number | null>;
   supports: AutoChartLevel[];
@@ -120,6 +121,45 @@ export function measureAutoChartVolatility(
     : rawRatio! >= 1.5 ? "EXPANDING" : rawRatio! <= 2 / 3 ? "COMPRESSING" : "STABLE";
   return {windowBars:20,intervalMs:span,lastCloseTime:last.closeTime,
     normalizedAtr14Pct,realized20Pct,previousRealized20Pct,ratio,regime};
+}
+
+/** Closed base-volume activity; not executable depth, spread or trade direction. */
+export type AutoChartVolumeActivity = {
+  baselineBars: 20;
+  intervalMs: number;
+  lastCloseTime: number;
+  lastBaseVolume: number;
+  priorMeanBaseVolume: number;
+  relativeVolume: number | null;
+  activity: "ELEVATED" | "LOW" | "TYPICAL" | "NO_ACTIVITY" | "FROM_ZERO";
+};
+export function measureAutoChartVolumeActivity(
+  rows: readonly Candle[], span: number, now: number
+): AutoChartVolumeActivity | null {
+  if (!Number.isSafeInteger(span) || span <= 0 || !Number.isSafeInteger(now) ||
+      now <= 0 || rows.length < 21) return null;
+  const tail = rows.slice(-21);
+  const last = tail.at(-1)!;
+  if (!last || now - last.closeTime > span * 2 + 90_000) return null;
+  let mean = 0;
+  for (let i = 0; i < tail.length; i++) {
+    const bar = tail[i]!, prev = tail[i - 1];
+    if (!bar || !Number.isSafeInteger(bar.openTime) || !Number.isSafeInteger(bar.closeTime) ||
+        bar.openTime < 0 || bar.closeTime < bar.openTime + span - 1 ||
+        bar.closeTime > bar.openTime + span || bar.closeTime >= now ||
+        !Number.isFinite(bar.volume) || bar.volume < 0 ||
+        (prev && bar.openTime - prev.openTime !== span)) return null;
+    if (i < 20) mean += (bar.volume - mean) / (i + 1);
+  }
+  // Baseline excludes the newest bar; no division by zero or fabricated ratios.
+  const rawRatio = mean > 0 ? last.volume / mean : null;
+  const relativeVolume = rawRatio !== null && Number.isFinite(rawRatio) ? rawRatio : null;
+  const activity: AutoChartVolumeActivity["activity"] = mean === 0
+    ? last.volume === 0 ? "NO_ACTIVITY" : "FROM_ZERO"
+    : last.volume === 0 ? "NO_ACTIVITY"
+    : rawRatio! >= 2 ? "ELEVATED" : rawRatio! <= 0.5 ? "LOW" : "TYPICAL";
+  return {baselineBars:20,intervalMs:span,lastCloseTime:last.closeTime,
+    lastBaseVolume:last.volume,priorMeanBaseVolume:mean,relativeVolume,activity};
 }
 
 /** No fabricated, future, duplicate or malformed exchange bars. */
@@ -313,6 +353,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     atr14: null,
     rsi14: null,
     volatility: null,
+    volumeActivity: null,
     ema20: [],
     ema50: [],
     supports: [],
@@ -407,6 +448,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     atr14,
     rsi14,
     volatility: measureAutoChartVolatility(rows,span,now,atr14),
+    volumeActivity: measureAutoChartVolumeActivity(rows,span,now),
     ema20,
     ema50,
     supports,
