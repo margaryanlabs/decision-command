@@ -2,21 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
-import { portfolioWhatIf, portfolioRebalance } from "@/domain/veto-portfolio-what-if";
+import { portfolioWhatIf, portfolioRebalance, PORTFOLIO_SCENARIO_SYMBOLS, isPortfolioScenarioSymbol } from "@/domain/veto-portfolio-what-if";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
-const assets = ["AAPL", "MSFT", "NVDA", "SPY", "IWM", "TLT", "GLD"].flatMap(symbol => {
+const assets = PORTFOLIO_SCENARIO_SYMBOLS.flatMap(symbol => {
   const asset = ASSETS[symbol];
   if (!asset) return [];
   const instrument = researchInstrument(asset);
   return instrument ? [{ ...instrument, name: asset.name }] : [];
 });
-const lookup = new Map(assets.map(asset => [asset.symbol, asset]));
+const lookup = new Map<string, (typeof assets)[number]>(assets.map(asset => [asset.symbol, asset]));
 
 export const Route = createFileRoute("/_shell/portfolio-scenarios")({
   validateSearch: (params: Record<string, unknown>) =>
-    typeof params["symbol"] === "string" && lookup.has(params["symbol"]) ? { symbol: params["symbol"] } : {},
+    isPortfolioScenarioSymbol(params["symbol"]) && lookup.has(params["symbol"]) ? { symbol: params["symbol"] } : {},
   head: () => ({ meta: [{ title: "VETO Portfolio — What-if scenarios" }] }),
   component: ScenarioPage,
 });
