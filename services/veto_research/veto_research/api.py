@@ -6,7 +6,7 @@ import os
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -616,3 +616,9 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
         except Exception:
             pass
         raise
+
+
+@app.post("/v1/documents/intake")
+async def document_intake(request: Request, actor: Actor):
+    from .document_gateway import receive_document
+    return await receive_document(request, actor, session=db.session, quota=db.quota, env=os.environ)
