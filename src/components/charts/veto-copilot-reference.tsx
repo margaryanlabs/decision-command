@@ -25,7 +25,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
   const controller=new AbortController();active.current=controller;owner.current=controller;
   const current=()=>active.current===controller&&!controller.signal.aborted;
   setState({kind:"pending"});
-  const timeout=window.setTimeout(()=>{if(current()){dispose();setState({kind:"unavailable"});}},15000);
+  const timeout=window.setTimeout(()=>{if(current()){dispose();setState({kind:"unavailable"});}},review?35000:15000);
   try{
    const {vetoChartsSupabase}=await import("@/lib/veto-charts-identity");
    if(!current())return;
