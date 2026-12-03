@@ -46,7 +46,7 @@ function projectLocalMarketActivity(result,scope,cutoff){
  const regime=v?.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):vr>=1.5?"EXPANDING":vr<=2/3?"COMPRESSING":"STABLE";
  const vol=matches(v)&&v.windowBars===20&&contiguous(41)&&
   [v.normalizedAtr14Pct,v.realized20Pct,v.previousRealized20Pct].every(finite)&&
-  last.close>0&&near(v.normalizedAtr14Pct,result.atr14/last.close*100)&&
+  finite(result.atr14)&&finite(last.close)&&last.close>0&&near(v.normalizedAtr14Pct,result.atr14/last.close*100)&&
   (vv===null?v.ratio===null:near(v.ratio,vv))&&v.regime===regime
   ?Object.freeze({normalizedAtr14Pct:v.normalizedAtr14Pct,realized20Pct:v.realized20Pct,previousRealized20Pct:v.previousRealized20Pct,regime:v.regime}):null;
  const ar=a?.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
