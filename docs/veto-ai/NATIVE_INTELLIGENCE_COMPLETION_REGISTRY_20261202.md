@@ -97,6 +97,12 @@ The Native supplemental evidence now carries a `cross-market-calculation-v1` rec
 
 The focused regression replays an older eligible ETH observation alongside a newer one and excludes a SOL observation admitted after the cutoff. It checks the two windows against a Decimal calculation and withholds the pair when the anchor raw digest differs. The fixture exercises the SQL selection, raw archive replay and Native answer using an in-memory database. Hosted acceptance and cross-venue or cross-asset-class coverage remain pending.
 
+### AI-NATIVE-027/028 market answer verification
+
+The follow-up to #1046 exposes the existing `close-to-close-return-v1` receipt at `payload.calculation_evidence` in Native `market` evidence. Every projected window contains the two closed prices, UTC boundaries and result. The response checks the values and receipt against the candle projection before rendering. Available sections backed by a common observation are withheld when their return receipts conflict. A verified historical snapshot retains its original calculation evidence and its historical status.
+
+The exact source set passed 162 focused Python tests including the latest #1044 Native UHI unit suite, 24 Web dialogue tests, and 16 replay/holdout tests. The regression injects an incorrect return under an unchanged evidence identity and verifies abstention. The current private #1044 stateless HTTP route retained the evidence through the Web decoder in EN and RU with fixture storage and quota. Hosted integration and independent provider evaluation remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -143,8 +149,8 @@ The focused regression replays an older eligible ETH observation alongside a new
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Cross-asset-class and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
-| AI-NATIVE-027 | Claim verification | PARTIAL | Deterministic numeric verification at source. Supplemental cross-market evidence must match the anchor's verified 24h return magnitude. Broader claim lineage and output quality remain pending. |
-| AI-NATIVE-028 | Self-critique | PARTIAL | Known evidence and claim filters. Unified evaluation before conclusion pending. |
+| AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return windows before reporting them in market-only dialogue and retains the source receipt. Broader financial claims and hosted evaluation remain pending. |
+| AI-NATIVE-028 | Self-critique | PARTIAL | Native abstains when an observed number disagrees with its closed bars or when projections of the same observation carry conflicting return receipts. Broader evaluation before conclusion remains pending. |
 | AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |
 | AI-NATIVE-031 | Multi-turn intelligence | PARTIAL | Current-topic cross-market routing and session-continuity fixes merged via #999/#1010. UHI scoped history work is open in #1044. Real persistence acceptance remains pending. |

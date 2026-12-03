@@ -101,6 +101,58 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(result["state"], "HISTORICAL_STALE")
             self.assertNotIn("reasoning", result)
 
+    def test_market_only_answer_rejects_return_that_disagrees_with_candles(self):
+        raw = json.dumps(fixture()).encode()
+        brief = mb.analyze(SCOPE["symbol"], raw, NOW - 1000, NOW - 100)
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            index = {
+                "artifact_id": store.put(canonical(brief)), "raw_sha256": store.put(raw),
+                "evidence_id": brief["evidence"]["id"], "observed_ms": NOW - 1000,
+                "available_ms": NOW,
+            }
+            observation = a.verify_observation(index, SCOPE["symbol"], NOW, store)
+            market = a.project("market", observation, NOW, store)
+            challenge = a.project("challenge", observation, NOW, store)
+
+            wrong_value = deepcopy(market)
+            wrong_value["facts"]["return_24h_pct"] = 42
+            blocked = a.answer("Market price", SCOPE, lambda _: wrong_value, as_of_ms=NOW)
+            self.assertEqual(blocked["evidence"], [{"tool": "market", "payload": {"state": "UNAVAILABLE"}}])
+            self.assertNotIn("+42.00%", blocked["answer"])
+
+            for question, locale in (("Market price", "en"), ("Цена на рынке", "ru")):
+                with self.subTest(locale=locale):
+                    reply = a.answer(question, {**SCOPE, "locale": locale}, lambda _: market, as_of_ms=NOW)
+                    [item] = reply["evidence"]
+                    self.assertEqual(item["tool"], "market")
+                    self.assertEqual(item["payload"]["calculation_evidence"],
+                                     challenge["reasoning"]["calculation_evidence"])
+
+            wrong_proof = deepcopy(market)
+            wrong_proof["calculation_evidence"]["windows"][1]["end_ms"] -= STEP
+            blocked = a.answer("Market price", SCOPE, lambda _: wrong_proof, as_of_ms=NOW)
+            self.assertEqual(blocked["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+
+            combined = {"market": market, "challenge": challenge}
+            consistent = a.answer("Market challenge", SCOPE, combined.__getitem__, as_of_ms=NOW)
+            self.assertEqual([e["payload"]["state"] for e in consistent["evidence"]], ["OBSERVED", "OBSERVED"])
+            forged = deepcopy(challenge)
+            forged["reasoning"]["calculation_evidence"]["raw_sha256"] = "0" * 64
+            mismatched = {"market": market, "challenge": forged}
+            blocked = a.answer("Market challenge", SCOPE, mismatched.__getitem__, as_of_ms=NOW)
+            self.assertEqual([e["payload"]["state"] for e in blocked["evidence"]], ["UNAVAILABLE", "UNAVAILABLE"])
+
+            historical_cutoff = index["observed_ms"] + 2 * STEP
+            old = a.verify_observation(index, SCOPE["symbol"], historical_cutoff, store)
+            historical = a.answer(
+                "Market price", SCOPE, lambda tool: a.project(tool, old, historical_cutoff, store),
+                as_of_ms=historical_cutoff,
+            )
+            payload = historical["evidence"][0]["payload"]
+            self.assertEqual(payload["state"], "HISTORICAL_STALE")
+            self.assertEqual(payload["calculation_evidence"], market["calculation_evidence"])
+
     def test_core05_deep_research_bounded_public_plan(self):
         for question,locale in (("Deep research on SOL","en"),("Глубокое исследование SOL","ru"),
                                 ("Углублённый анализ SOL","ru")):

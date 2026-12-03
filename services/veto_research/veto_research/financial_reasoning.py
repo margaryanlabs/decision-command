@@ -3,7 +3,7 @@ import math
 import re
 
 from .candle_projection import validate as validate_candles
-from .market import close_return_pct
+from .market import canonical, close_return_pct
 
 STEP = 3600000
 
@@ -43,7 +43,8 @@ def close_return_evidence(brief, candles):
         start_ms = end_ms - hours * STEP
         start_close, end_close = closes[start_ms], closes[end_ms]
         value = close_return_pct(start_close, end_close)
-        if not math.isfinite(value) or value != facts[metric]:
+        stated = facts[metric]
+        if type(stated) not in (int, float) or not math.isfinite(value) or value != stated:
             raise ValueError("return does not match closed candles")
         windows.append({
             "metric": metric, "hours": hours, "start_ms": start_ms, "end_ms": end_ms,
@@ -54,6 +55,23 @@ def close_return_evidence(brief, candles):
         "raw_sha256": raw_sha256, "price_unit": brief["context"]["quote"],
         "formula": "100 * (end_close / start_close - 1)", "windows": windows,
     }
+
+
+def validate_market_return_evidence(payload):
+    """Check the public projection against its declared calculation and candles."""
+    receipt = payload["calculation_evidence"]
+    if not isinstance(receipt, dict):
+        raise ValueError("invalid market calculation evidence")
+    brief = {
+        "context": payload["context"], "facts": payload["facts"],
+        "evidence": {
+            "id": payload["evidence_id"], "observation_time_ms": payload["observed_ms"],
+            "raw_sha256": receipt.get("raw_sha256"),
+        },
+    }
+    rebuilt = close_return_evidence(brief, payload["candles"])
+    if canonical(receipt) != canonical(rebuilt):
+        raise ValueError("market calculation evidence mismatch")
 
 
 def synthesize(brief, as_of_ms):
