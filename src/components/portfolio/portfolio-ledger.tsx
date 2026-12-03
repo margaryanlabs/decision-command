@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument } from "@/domain/veto-global-instrument-registry";
+import { isPortfolioScenarioSymbol } from "@/domain/veto-portfolio-what-if";
 import {
   LEDGER_CURRENCIES, LEDGER_HEADER, LEDGER_MAX_INPUT, LedgerError, PORTFOLIO_PERFORMANCE_TRANSFER,
   convertLedgerToPerformance, summarizePortfolioLedger,
@@ -288,6 +289,9 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
             <div>
               <Link to="/asset/$symbol" params={{ symbol: listing.symbol }}>{listing.symbol}</Link>
               <small>{listing.venue} · {listing.currency}</small>
+              {isPortfolioScenarioSymbol(listing.symbol) && <Link to="/portfolio-scenarios" search={{symbol:listing.symbol}}>
+                {tr("What-If · ticker only", "Сценарий · только тикер")}
+              </Link>}
             </div>
             <dl>
               <div><dt>{tr("Quantity", "Количество")}</dt><dd>{units.format(position.quantity)}</dd></div>
