@@ -255,6 +255,67 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
   }catch(error){await record("QRE extended 8H startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
   finally{await opened?.context.close();}
  }
+ // Diagnostic timings are fixture rAF measurements, never physical-device FPS.
+ if(fixtureOnly)for(const layout of [1,4]){
+  let opened;
+  try{
+   opened=await open(820,700,true,true,null,query+"&perf=1&renderer=batch");
+   const {page,errors,context}=opened;
+   await record("QRE frame cadence",async()=>{
+    await ready(page);
+    const panel=await appearance(page);
+    await panel.locator('[data-vcd-highlight-choice="off"]').click();
+    await closeSettings(page);
+    const control=page.locator("[data-vcd-layout-selector]").first();
+    await control.selectOption(String(layout));
+    await page.waitForFunction(n=>document.querySelectorAll('[data-vcd-secondary-renderer="svg"]').length===n-1,layout);
+    const plot=plotOf(page),hud=page.locator('[data-v79-perf-hud="true"]');
+    await hud.waitFor({state:"visible"});
+    await page.waitForFunction(sel=>{const node=document.querySelector(sel);return !!node?.getAttribute("data-vcd-perf-scope")&&node.getAttribute("data-vcd-perf-highlight")==="off";},plotSelector);
+    const reset=()=>page.getByRole("button",{name:"Reset viewport",exact:true}).first().click();
+    const c=await context.newCDPSession(page);
+    const send=(type,points)=>c.send("Input.dispatchTouchEvent",{type,touchPoints:points});
+    let baseline=null;
+    try{
+     for(let i=0;i<5;i++){
+      await reset();
+      await plot.scrollIntoViewIfNeeded();
+      // Avoid the fixed diagnostic overlay, price axis and volume strip.
+      const route=await plot.evaluate(node=>{
+       const m=node.getScreenCTM(),right=Number(node.getAttribute("data-vcd-price-axis-start")),top=Number(node.getAttribute("data-vcd-price-axis-top")),bottom=Number(node.getAttribute("data-vcd-price-axis-bottom"));
+       const pt=node.createSVGPoint();
+       const at=(x,y)=>{pt.x=x;pt.y=y;const p=pt.matrixTransform(m);return {x:p.x,y:p.y};};
+       for(const yf of [.55,.35,.7])for(const xf of [.12,.22,.32]){
+        const from=at(right*xf,top+(bottom-top)*yf),to=at(right*(xf+.22),top+(bottom-top)*yf);
+        if(to.x-from.x<25)continue;
+        if([0,.25,.5,.75,1].every(t=>node.contains(document.elementFromPoint(from.x+(to.x-from.x)*t,from.y))))return {from,to};
+       }
+       throw Error("No unobstructed diagnostic gesture path");
+      });
+      const identity=await plot.evaluate(node=>["data-vcd-perf-scope","data-vcd-perf-snapshot","data-vcd-perf-history","data-vcd-perf-interval","data-vcd-perf-scale","data-v19-chart-theme","data-bars","data-end","viewBox"].map(k=>node.getAttribute(k)));
+      if(baseline===null)baseline=identity;else assert.deepEqual(identity,baseline,"Diagnostic cohort changed");
+      await send("touchStart",[{...route.from,id:1}]);
+      try{
+       for(let step=1;step<=16;step++){
+        await send("touchMove",[{x:route.from.x+(route.to.x-route.from.x)*step/16,y:route.from.y,id:1}]);
+        await page.waitForTimeout(35); // intentional input cadence; not an idle FPS test
+       }
+      }finally{await send("touchEnd",[]);}
+      await page.waitForFunction(n=>Number(document.querySelector('[data-v79-perf-hud]')?.getAttribute("data-v80-gesture-samples"))===n,i+1,{timeout:10000});
+     }
+    }finally{await c.detach();}
+    const measurement=JSON.parse(await hud.getAttribute("data-vcd-perf-session")??"null");
+    assert.equal(measurement.gestures,5);
+    assert.ok(measurement.frameCount>=20&&measurement.touchSamples>=5);
+    for(const key of ["medianFps","medianP95FrameMs","worstP95FrameMs","medianP95InputToRafMs","longFramePct"])assert.ok(Number.isFinite(measurement[key])&&measurement[key]>=0,key);
+    assert.ok(measurement.medianFps>0&&measurement.longFramePct<=100);
+    assert.deepEqual(errors,[]);
+    await safeCapture(page,"qre-perf-fold-"+layout);
+    return {layout,measurement,renderer:"batch",highlight:"off",scope:"headless Chromium rAF and input-to-next-rAF; not GPU FPS or touch-to-photon",performanceAcceptance:"MEASURED_NOT_GRADED"};
+   },{device:"foldOpen",width:820,height:700,layout,source:"fixture",physicalDevice:false});
+  }catch(error){await record("QRE frame cadence startup",()=>{throw error;},{layout,source:"fixture",physicalDevice:false});}
+  finally{await opened?.context.close();}
+ }
  // Offline fixture mode never claims real-source acceptance.
  if(fixtureOnly){console.log("FINAL_QA_REAL_SOURCE_NOT_RUN offline_fixture_only");return;}
  // Separate read-only real-source smoke; network failure is explicit.
