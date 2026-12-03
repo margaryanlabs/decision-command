@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "660245739c92edb1d2ef9a58f306e2de29cf14ad",
+    "mobile": "d7220d57d71dec7207148df65aee29ab8f39a1fc",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -172,7 +172,7 @@
       "id": "global-visual-priority",
       "department": "VETO Global",
       "revision": "a0bcca590ab6279fa0dfee782e11229c4d483696",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
@@ -180,11 +180,37 @@
         }
       ],
       "gates": [
+        "real source",
+        "physical device"
+      ],
+      "verification": {
+        "deployment": "dep-dc8onjuk1f9s73fh4qbg",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": "UNAVAILABLE"
+      }
+    },
+    {
+      "id": "global-multichart-performance",
+      "department": "VETO Global",
+      "revision": "5a6a504309f25a7abb7feed35f2d9e7a92a23ab2",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-workspace.ts",
+          "sha": "f0ee7386acc4d2af7c611d3127b97cf263d62c68"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/chart-mini-plot-range.ts",
+          "sha": "ee9b68a50529e7346f963f525eb0c119f8d75027"
+        }
+      ],
+      "gates": [
         "unit",
         "compile",
         "browser",
         "real source",
-        "physical device"
+        "physical performance"
       ]
     }
   ],
