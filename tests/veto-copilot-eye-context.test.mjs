@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {projectEyeContext,projectIntelligenceFusion} from '../src/domain/veto-copilot-eye-context.mjs';
+import {projectEyeContext,projectIntelligenceFusion,isFusionQuestion,answerIntelligenceFusion} from '../src/domain/veto-copilot-eye-context.mjs';
 function cases(check){
  const t=1800000000000,p={status:"READY_LOCAL",scope:{replay:false,anchor_close_ms:t-1000}};
  const raw={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-500,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
@@ -52,4 +52,20 @@ test("AC/AA/MA fusion preserves evidence scope and never authorizes a trade",()=
  assert.equal(run({...context,replaying:true},{...projection,scope:{...projection.scope,replay:true}}).ma,null);
  assert.equal(run(context,projection,null).ma,null);
  assert.ok(Object.isFrozen(x.ac.objectKinds));
+});
+
+test("native fusion questions report gaps, temporal provenance and never imply a trade",()=>{
+ const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows:[{closeTime:cutoff-1}],direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
+ const e={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-500,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
+ const a=answerIntelligenceFusion(c,p,e,t,false);
+ assert.ok(a.conclusion.includes("Partial"));assert.ok(a.evidence.some(s=>s.includes("1/3")));assert.ok(a.evidence.some(s=>s.includes("after chart cutoff")));assert.ok(a.limitations.includes("No LLM"));
+ assert.ok(answerIntelligenceFusion(c,p,e,t,true).conclusion.includes("Неполное"));
+ assert.ok(answerIntelligenceFusion(c,p,e,t+120001,false).evidence.some(s=>s.includes("No current reference")));
+ assert.ok(answerIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}},e,t,false).evidence.some(s=>s.includes("excluded in Replay")));
+ assert.ok(answerIntelligenceFusion({...c,symbol:"ETH"},p,e,t,false).conclusion.includes("unavailable"));
+ assert.equal(projectIntelligenceFusion({...c,result:{...c.result,rows:[{closeTime:cutoff},{closeTime:cutoff-1}]}},p,e,t).status,"UNAVAILABLE");
+ assert.equal(projectIntelligenceFusion({...c,result:{...c.result,rows:[{closeTime:cutoff-1},{closeTime:cutoff-1}]}},p,e,t).status,"UNAVAILABLE");
+ assert.ok(isFusionQuestion("Explain combined evidence"));assert.ok(isFusionQuestion("Объединённые доказательства"));assert.ok(isFusionQuestion("AC + AA + MA"));assert.equal(isFusionQuestion("Show BOS"),false);
 });
