@@ -273,6 +273,8 @@ export function SynapsePanel({context,workspace=false,paperRunId,pilotAsset}:{co
   const ru = context.locale === "ru";
   const [section,setSection]=useState<AiSection>("ask");
   const asset=pilotAsset??context.symbol;
+  // The legacy archive accepts only BTC/ETH. Never substitute BTC for SOL.
+  const archiveAskAvailable=asset===context.symbol;
   const [question,setQuestion] = useState("");
   const [answer,setAnswer] = useState<Reply|null>(null);
   const [list,setList] = useState<Workspace|null>(null);
@@ -321,7 +323,7 @@ export function SynapsePanel({context,workspace=false,paperRunId,pilotAsset}:{co
 
   async function ask(event:FormEvent) {
     event.preventDefault();
-    if (busy || question.trim().length < 3) return;
+    if (!archiveAskAvailable || busy || question.trim().length < 3) return;
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -393,7 +395,7 @@ export function SynapsePanel({context,workspace=false,paperRunId,pilotAsset}:{co
     <div className={workspace?"synapse-ai-section synapse-ai-research":undefined} hidden={workspace&&section!=="research"}>
     {workspace&&<><h2>{ru?"Архивный исследовательский контур":"Archive research workspace"}</h2>
       <p className="synapse-scope">{ru?"Отдельный контекст BTC/ETH и архивные данные. Не текущий рынок и не торговые сигналы.":"Separate BTC/ETH archive context. Not current market data or trading signals."}</p></>}
-    <p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
+    {archiveAskAvailable?<><p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
     <form onSubmit={event=>void ask(event)}>
       <label htmlFor={questionId}>{workspace?(ru?"Вопрос по архивным доказательствам":"Ask about archive evidence"):(ru?"Вопрос по данным VETO":"Ask about VETO evidence")}</label>
       <textarea id={questionId} value={question} onChange={event=>setQuestion(event.target.value)} maxLength={1600} rows={3}
@@ -401,7 +403,7 @@ export function SynapsePanel({context,workspace=false,paperRunId,pilotAsset}:{co
           (context.mode==="research"?"Compare the WAIT rule with the baseline":"Why did HELIX wait?")}/>
       <p className="synapse-scope">{ru?"Указывайте только рыночные данные и вопрос исследования.":"Enter market context and your research question only."}</p>
       <button type="submit" disabled={busy||question.trim().length<3}>{ru?"Спросить":"Ask"}</button>
-    </form>
+    </form></>:<p role="status">{ru?"Архивные вопросы для выбранного актива недоступны. Выберите BTC или ETH в диалоге. Исследовательские задачи ниже остаются доступны.":"Archive questions are unavailable for the selected asset. Choose BTC or ETH in dialogue. Research jobs below remain available."}</p>}
     {busy && <p role="status">{ru?"Обрабатываю запрос…":"Processing…"}</p>}
     {message && <p role="status">{message}</p>}
     {answer && <div className="synapse-answer">
