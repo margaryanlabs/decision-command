@@ -119,6 +119,34 @@ try{
   }
   console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
  }
+ // Chart focus must stay inside Mobile even at desktop/Fold widths.
+ for(const width of [390,720,1280]){
+  await page.setViewportSize({width,height:844});
+  await nav.getByRole('button').nth(2).click();
+  const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+  const enter=terminal.getByRole('button',{name:'Chart fullscreen',exact:true});
+  await enter.waitFor({timeout:25000});
+  await enter.click();
+  const exit=terminal.getByRole('button',{name:'Exit chart focus',exact:true});
+  await exit.waitFor();
+  assert.equal(await terminal.locator('.v10-workspace.is-focused').count(),1);
+  assert.equal(await page.evaluate(()=>document.fullscreenElement===null),true,'Mobile focus must not request browser fullscreen');
+  assert.equal(await nav.isVisible(),true,'global navigation stays available');
+  await exit.focus();
+  await page.keyboard.press('Escape');
+  await enter.waitFor();
+  await enter.click();
+  await exit.waitFor();
+  await exit.click();
+  await enter.waitFor();
+  await enter.click();
+  await exit.waitFor();
+  await nav.getByRole('button').nth(3).click();
+  await nav.getByRole('button').nth(2).click();
+  await enter.waitFor();
+  assert.equal(await terminal.locator('.v10-workspace.is-focused').count(),0,'workspace exit clears focus');
+  console.log('MOBILE_CHART_FOCUS PASS '+width+' in-app, Escape, explicit exit, navigation recovery');
+ }
  // CoPilot layout acceptance is independent of exchange availability; no market fixture.
  for(const width of [320,390,600]){
   await page.setViewportSize({width,height:844});

@@ -514,3 +514,16 @@ mobileHighlightReplace('    }),selectedId,evidenceDensity);','    });\n    retur
 mobileHighlightReplace('plottedObjects.filter(o=>g&&recoveryEvidencePriority.roles.get(o.id)!=="hidden"&&o.price>=g.low&&o.price<=g.high)','plottedObjects.filter(o=>g&&mobileHighlightEligible(o,recoveryEvidencePriority.visibleIds,recoveryEvidencePriority.roles,recoveryEvidencePriority.zones))');
 writeFileSync(recoveryCanvasPath,mobileHighlightCanvas);
 console.log('MOBILE_HIGHLIGHT: visible geometry and canonical zones determine highlight admission');
+
+
+// MOBILE-FOCUS: own focus inside the app at every viewport width.
+// Browser fullscreen is reserved for the original standalone desktop terminal.
+let mobileFocus=readFileSync(path,'utf8');
+const mobileFocusReplace=(from,to)=>{if(mobileFocus.split(from).length!==2)throw Error('MOBILE_FOCUS_DRIFT: '+from.slice(0,100));mobileFocus=mobileFocus.replace(from,to)};
+mobileFocusReplace('    const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);','    const fullscreen = () => {if(!mobileEmbedded)setFocus(document.fullscreenElement === workspaceRef.current);};');
+mobileFocusReplace('      if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;','      if (mobileEmbedded || window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;');
+mobileFocusReplace('      if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}','      if(mobileEmbedded&&focus){event.preventDefault();setFocus(false);setAnalysisFullscreen(false);return;}\n      if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}');
+mobileFocusReplace('railExpanded,railHidden,extendedResearch,closePanel,mobileEmbedded,mobileActive]);','railExpanded,railHidden,extendedResearch,closePanel,mobileEmbedded,mobileActive,focus]);');
+mobileFocusReplace('  const [layout, setLayout] = useState("rail");','  useEffect(()=>{if(mobileEmbedded&&!mobileActive){setFocus(false);setAnalysisFullscreen(false);}},[mobileEmbedded,mobileActive]);\n  const [layout, setLayout] = useState("rail");');
+writeFileSync(path,mobileFocus);
+console.log('MOBILE_FOCUS: in-app focus at all widths, Escape and workspace exit recovery');
