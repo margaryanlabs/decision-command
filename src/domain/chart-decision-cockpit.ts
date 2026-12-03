@@ -1,5 +1,5 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
-import { AUTO_CHART_INTERVALS, analyzeNativeFixedChart, type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { AUTO_CHART_INTERVALS, analyzeNativeFixedChart, type AutoChartInterval, type AutoChartVolatility, type AutoChartVolumeActivity } from "./auto-chart-analysis.ts";
 import { type ChartContext, type ChartCandleSource } from "./chart-intelligence.ts";
 import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import { type ChartScenario } from "./chart-scenarios.ts";
@@ -169,6 +169,7 @@ export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInt
   return { direction: result.direction, close: result.lastCloseTime + 1,
     support: result.supports[0]?.price ?? null, resistance: result.resistances[0]?.price ?? null,
     atr: result.atr14, rsi: result.rsi14,
+    volatility: result.volatility ?? null, volumeActivity: result.volumeActivity ?? null,
     swingState: structure.latestSwingState === "UNAVAILABLE" ? null : structure.latestSwingState,
     latestEvent: latestEvent ? { kind: latestEvent.kind, time: latestEvent.time } : null,
     latestFailure: latestFailure ? { direction: latestFailure.direction, time: latestFailure.time } : null,
@@ -197,6 +198,42 @@ export function summarizeCockpitTimeframes(frames: readonly {
     : counts.RANGE === total ? "RANGE"
     : "MIXED";
   return { state, covered, total, counts };
+}
+
+/** Descriptive breadth, never an independent vote or a comparison of absolute RV
+ * across unequal horizons. Each regime compares only its own timeframe baseline. */
+export function summarizeCockpitActivity(frames: readonly {
+  interval: AutoChartInterval;
+  view: { close: number; volatility?: AutoChartVolatility | null; volumeActivity?: AutoChartVolumeActivity | null } | null;
+}[], now:number) {
+  const volatility = { EXPANDING:0, COMPRESSING:0, STABLE:0, FLAT:0, FROM_FLAT:0 };
+  const volume = { ELEVATED:0, LOW:0, TYPICAL:0, NO_ACTIVITY:0, FROM_ZERO:0 };
+  const finite = (v:unknown): v is number => typeof v==="number"&&Number.isFinite(v)&&v>=0;
+  for (const interval of COCKPIT_MTF_INTERVALS) {
+    const matches=frames.filter(f=>f.interval===interval);
+    const view=matches.length===1?matches[0]?.view:null;
+    if(!view||!cockpitTimeframeCurrent(view.close,interval,now))continue;
+    const span=AUTO_CHART_INTERVALS[interval],v=view.volatility,a=view.volumeActivity;
+    const same=(x:{intervalMs:number;lastCloseTime:number})=>x.intervalMs===span&&x.lastCloseTime===view.close-1;
+    if(v&&same(v)&&v.windowBars===20&&finite(v.realized20Pct)&&finite(v.previousRealized20Pct)&&finite(v.normalizedAtr14Pct)){
+      const raw=v.previousRealized20Pct>0?v.realized20Pct/v.previousRealized20Pct:null;
+      const ratio=raw!==null&&Number.isFinite(raw)?raw:null;
+      const expected=v.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):raw!>=1.5?"EXPANDING":raw!<=2/3?"COMPRESSING":"STABLE";
+      if(v.regime===expected&&v.ratio===ratio)volatility[expected]++;
+    }
+    if(a&&same(a)&&a.baselineBars===20&&finite(a.lastBaseVolume)&&finite(a.priorMeanBaseVolume)){
+      const raw=a.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
+      const ratio=raw!==null&&Number.isFinite(raw)?raw:null;
+      const expected=a.lastBaseVolume===0?"NO_ACTIVITY":a.priorMeanBaseVolume===0?"FROM_ZERO":raw!>=2?"ELEVATED":raw!<=0.5?"LOW":"TYPICAL";
+      if(a.activity===expected&&a.relativeVolume===ratio)volume[expected]++;
+    }
+  }
+  const volatilityCovered=Object.values(volatility).reduce((a,b)=>a+b,0);
+  const volumeCovered=Object.values(volume).reduce((a,b)=>a+b,0);
+  return {total:COCKPIT_MTF_INTERVALS.length,volatilityCovered,volumeCovered,volatility,volume,
+    volatilityState:volatility.EXPANDING&&volatility.COMPRESSING?"MIXED":volatilityCovered!==COCKPIT_MTF_INTERVALS.length?"INCOMPLETE":
+      volatility.EXPANDING===COCKPIT_MTF_INTERVALS.length?"ALL_EXPANDING":volatility.COMPRESSING===COCKPIT_MTF_INTERVALS.length?"ALL_COMPRESSING":"DIVERSE_OR_STABLE",
+    independentConfirmation:false as const,authorizesTrade:false as const};
 }
 
 /** Observed price excursion from the confirmation close, on subsequent settled bars. */
