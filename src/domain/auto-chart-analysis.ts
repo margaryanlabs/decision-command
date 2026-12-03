@@ -311,9 +311,17 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   const closeToOpenPct = boundedReturn(last.open, last.close);
   const closeToPrevClosePct = boundedReturn(previousClose, last.close);
   const regimeReturn20BarsPct = boundedReturn(ref, last.close);
-  const delta = regimeReturn20BarsPct ?? 0;
-  const fast = ema20.at(-1)!,
-    slow = ema50.at(-1)!;
+  const fast = ema20.at(-1), slow = ema50.at(-1);
+  // Input validation alone cannot prove that intermediate floating-point
+  // arithmetic was representable. Never publish READY directional evidence
+  // from an overflowed EMA seed, range sum or return.
+  if(fast==null||slow==null||atr14===null||rsi14===null||
+    closeToOpenPct===null||closeToPrevClosePct===null||regimeReturn20BarsPct===null||
+    ![fast,slow,atr14,rsi14].every(Number.isFinite)||
+    fast<=0||slow<=0||atr14<0||rsi14<0||rsi14>100||
+    !ema20.every(v=>v===null||Number.isFinite(v)&&v>0)||
+    !ema50.every(v=>v===null||Number.isFinite(v)&&v>0))return empty;
+  const delta = regimeReturn20BarsPct;
   const floor = Math.max(0.2, ((atr14 ?? 0) / last.close) * 100 * 0.4);
   const direction: AutoChartDirection =
     fast != null && slow != null && fast > slow && delta > floor
@@ -324,8 +332,10 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   const confirmedHighs = confirmedPivots(rows, "high");
   const confirmedLows = confirmedPivots(rows, "low");
   const tolerance = Math.max(last.close * 0.003, (atr14 ?? 0) * 0.6);
+  if(!Number.isFinite(floor)||!Number.isFinite(tolerance))return empty;
   const supports = clusterLevels(confirmedLows, "support", last.close, tolerance);
   const resistances = clusterLevels(confirmedHighs, "resistance", last.close, tolerance);
+  if(![...supports,...resistances].every(level=>validPrice(level.price)))return empty;
   // Measured retracements require TWO confirmed, chronologically ordered swings.
   // Recent unconfirmed highs/lows cannot move a Fibonacci anchor.
   const pivots = [
@@ -354,6 +364,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
         price: swing.endPrice + (swing.startPrice - swing.endPrice) * ratio,
       }))
     : [];
+  if(!fib.every(level=>validPrice(level.price)))return empty;
   return {
     status: now - last.closeTime > span * 2 + 90_000 ? "STALE" : "READY",
     rows,
