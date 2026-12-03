@@ -25,8 +25,8 @@ export function VetoCopilotEyeContext({projection,context,ru}:{projection:Copilo
   }catch{if(epoch.current===current)setFailed(true);}
   finally{if(epoch.current===current){window.clearTimeout(timer.current);lock.current=false;setBusy(false);}}
  }
- const result=key&&raw!==null?projectEyeContext(raw,projection,now):null;
  const fusion=projectIntelligenceFusion(context,projection,key?raw:null,Math.max(now,Date.now()));
+ const result=fusion.status==="LOCAL_REFERENCE"?fusion.ma:null;
  const names:Record<EyeContextSection["kind"],[string,string]>={WORLD:["Retained event changes","Изменения сохранённых событий"],NARRATIVE:["Comparable editorial sources","Сопоставимые новостные источники"],DIVERGENCE:["Comparable source pairs","Сопоставимые пары источников"]};
  const labels:Record<EyeContextSection["state"],[string,string]>={OBSERVED:["Observed","Наблюдалось"],NO_CAPTURE:["No capture","Нет снимка"],STALE:["Stale","Устарело"],NO_COMPARABLE_SOURCE:["No comparable source","Нет сопоставимых источников"],NO_BASELINE:["No baseline","Нет базового снимка"],NO_COMPARABLE_PAIR:["No comparable pair","Нет сопоставимой пары"],UNAVAILABLE:["Unavailable","Недоступно"]};
  return <section className="vcp-action-preview" data-veto-eye-context>
@@ -43,7 +43,7 @@ export function VetoCopilotEyeContext({projection,context,ru}:{projection:Copilo
   <button type="button" disabled={staticReview||!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
   {staticReview&&<small role="status">{tr("The static review has no EYE server runtime. Use the server-backed workspace to read retained context.","Статическая версия не имеет серверного EYE. Для чтения сохранённого контекста откройте серверное рабочее пространство.")}</small>}
   {!key&&<small>{tr("Unavailable for Replay or unverified chart scope.","Недоступно в Replay или при непроверенном контексте графика.")}</small>}
-  {(failed||result?.status==="UNAVAILABLE")&&<p role="status">{tr("Reference unavailable or stale; read again.","Контекст недоступен или устарел; повторите чтение.")}</p>}
+  {(failed||(key&&raw!==null&&result===null))&&<p role="status">{tr("Reference unavailable or stale; read again.","Контекст недоступен или устарел; повторите чтение.")}</p>}
   {result?.status==="INDEPENDENT_REFERENCE"&&<>
    <small>{tr("EYE read","Чтение EYE")}: {new Date(result.readAt).toISOString()}</small>
    <small>{tr("Chart cutoff","Срез графика")}: {new Date(result.chartCutoff).toISOString()}</small>
