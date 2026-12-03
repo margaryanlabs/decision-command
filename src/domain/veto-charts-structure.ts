@@ -75,12 +75,23 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
   };
   const atr = result.atr14 && result.atr14 > 0 ? result.atr14 : result.latestPrice * 0.003;
   const tolerance = Math.max(atr * 0.12, result.latestPrice * 0.00005);
-  const highs = result.confirmedHighs.filter(
-    (p) => p.index >= WING && p.index + WING < rows.length && finite(p.price),
-  );
-  const lows = result.confirmedLows.filter(
-    (p) => p.index >= WING && p.index + WING < rows.length && finite(p.price),
-  );
+  // Use a chronological, unique list of confirmed pivots. Do not allow
+  // duplicate/conflicting indexes, fractional indexes or a foreign timestamp
+  // to manufacture structural labels or change the latest available pivot.
+  const normalizePivots=(points:readonly AutoChartPivot[]):AutoChartPivot[]=>{
+    const admitted=new Map<number,AutoChartPivot>(),conflicts=new Set<number>();
+    for(const p of points){
+      if(!Number.isSafeInteger(p.index)||p.index<WING||p.index+WING>=rows.length||
+        !finite(p.price)||p.price<=0||!Number.isSafeInteger(p.time)||
+        rows[p.index]?.closeTime!==p.time)continue;
+      const existing=admitted.get(p.index);
+      if(existing&&existing.price!==p.price)conflicts.add(p.index);
+      else if(!existing)admitted.set(p.index,p);
+    }
+    return [...admitted.values()].filter(p=>!conflicts.has(p.index)).sort((a,b)=>a.index-b.index);
+  };
+  const highs=normalizePivots(result.confirmedHighs);
+  const lows=normalizePivots(result.confirmedLows);
   const swings: StructureSwing[] = [];
   for (const [kind, points] of [
     ["high", highs],
@@ -132,7 +143,7 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
     if (separation < 5) continue;
     const slope = (second.price - first.price) / separation;
     // Excessive extrapolation is filtered, never drawn as an authoritative line.
-    if (!finite(slope) || Math.abs(slope) > anchorAtr * 0.7) continue;
+    if (!finite(anchorAtr)||anchorAtr<=0||!finite(slope) || Math.abs(slope) > anchorAtr * 0.7) continue;
     const projection = (index: number) => first.price + slope * (index - first.index);
     const matching = points.filter(
       (p) => p.index >= first.index && Math.abs(p.price - projection(p.index)) <= anchorAtr * 0.35,
@@ -153,6 +164,8 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
       }
     }
     const endIndex = brokenAt ?? rows.length - 1;
+    const endPrice=projection(endIndex);
+    if(!finite(endPrice)||endPrice<=0)continue;
     lines.push({
       id: side + ":" + first.time + ":" + second.time,
       side,
@@ -162,7 +175,7 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
       status: brokenAt == null ? "ACTIVE" : "BROKEN",
       brokenAtIndex: brokenAt,
       endIndex,
-      endPrice: projection(endIndex),
+      endPrice,
       anchorAtr,
       breachTolerance: anchorAtr * 0.12,
     });
@@ -175,6 +188,7 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
   // This makes historical replay invariant to *all* candles after i.
   for (let i = 2 * WING + 1; i < rows.length; i++) {
     const eventTolerance = Math.max(atrAt(i) * 0.12, rows[i]!.close * 0.00005);
+    if(!finite(eventTolerance)||eventTolerance<0)continue;
     const candidateHigh = [...highs].reverse().find((p) => p.index + WING < i);
     const candidateLow = [...lows].reverse().find((p) => p.index + WING < i);
     for (const [direction, pivot] of [
