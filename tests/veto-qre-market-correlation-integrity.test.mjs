@@ -37,3 +37,42 @@ test("inclusive candle close is not settled until the next millisecond",()=>{
  assert.equal(buildEyeCrossMarketRelationship(a,b,"BTC","ETH",0).status,"UNAVAILABLE");
  assert.deepEqual(verify(r),r);
 });
+
+function priceBars(prices){
+ return prices.map((c,i)=>{const t=now-(prices.length-i)*H;return {t,T:t+H-1,o:c,h:c,l:c,c};});
+}
+test("Pearson remains scale invariant for very small representable changes",()=>{
+ const shape=Array.from({length:169},(_,i)=>Math.sin(i/3));
+ const left=priceBars(shape.map(x=>100*Math.exp(x*1e-12)));
+ const inverse=priceBars(shape.map(x=>100*Math.exp(-x*1e-12)));
+ const positive=buildEyeCrossMarketRelationship(left,left,"BTC","ETH",now);
+ const negative=buildEyeCrossMarketRelationship(left,inverse,"BTC","ETH",now);
+ for(const id of ["recent24h","previous24h","sevenDays"]){
+  assert.equal(positive.windows[id].status,"MEASURED");
+  assert.ok(Math.abs(positive.windows[id].correlation-1)<1e-12);
+  assert.equal(negative.windows[id].status,"MEASURED");
+  assert.ok(Math.abs(negative.windows[id].correlation+1)<1e-5);
+ }
+ assert.deepEqual(verify(positive),positive);
+ assert.deepEqual(verify(negative),negative);
+});
+test("True constant returns have no Pearson coefficient",()=>{
+ const flat=priceBars(Array(169).fill(100));
+ const result=buildEyeCrossMarketRelationship(flat,bars(169),"BTC","ETH",now);
+ for(const w of Object.values(result.windows)){
+  assert.equal(w.status,"ZERO_VARIANCE");
+  assert.equal(w.correlation,null);
+ }
+ assert.equal(result.difference24h,null);
+ assert.ok(result.lagResearch.points.every(p=>p.correlation===null));
+ assert.deepEqual(verify(result),result);
+});
+test("Finite positive close ratios outside floating point division range remain finite",()=>{
+ const extreme=priceBars(Array.from({length:169},(_,i)=>i%2?1e308:1e-308));
+ const result=buildEyeCrossMarketRelationship(extreme,extreme,"BTC","ETH",now);
+ for(const w of Object.values(result.windows)){
+  assert.equal(w.status,"MEASURED");
+  assert.ok(Math.abs(w.correlation-1)<1e-12);
+ }
+ assert.deepEqual(verify(result),result);
+});
