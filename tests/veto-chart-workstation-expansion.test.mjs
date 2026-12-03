@@ -557,7 +557,9 @@ test("shared SVG workspace height avoids browser globals during render and obser
  const {readFileSync}=await import("node:fs");
  const source=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  assert.match(source,/const \[layoutViewportWidth, setLayoutViewportWidth\] = useState\(1000\)/);
- assert.match(source,/setLayoutViewportWidth\(window\.innerWidth\)/);
+ assert.match(source,/setLayoutViewportWidth\(sample\.width\)/);
+ assert.match(source,/stableChartViewport\(normalViewportRef\.current,window\.innerWidth,window\.innerHeight/);
+ assert.match(source,/setFocusViewportHeight\(sample\.height\)/);
  assert.match(source,/window\.addEventListener\("resize", resize\)/);
  assert.match(source,/workspaceCompact&&layoutViewportWidth>=600\?2:1/);
  assert.doesNotMatch(source,/workspaceCompact&&window\.innerWidth>=600\?2:1/);
@@ -688,7 +690,8 @@ test("professional auxiliary motion is short, opacity-only and respects reduced 
  assert.match(css,/@keyframes vcd-surface-enter\{from\{opacity:\.65\}to\{opacity:1\}\}/);
  assert.match(css,/animation:vcd-surface-enter 150ms ease-out/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*animation:none;transition:none/);
- assert.doesNotMatch(css,/transition:[^;]*(height|width|transform|all)\b/);
+ // Stop at declaration boundaries, including final declarations without a semicolon.
+ assert.doesNotMatch(css,/transition:[^;{}]*(height|width|transform|all)\b/);
  assert.match(css,/\.vcd-rail-tools:not\(\[hidden\]\)/);
 });
 
@@ -1383,4 +1386,21 @@ test("Smart Highlight defaults only absent preference and keeps explicit choices
  assert.ok(canvas.includes('{!recoveryLayout&&candleRibbon}'));
  assert.ok(canvas.includes('className="vcd-ohlcv" hidden={pinnedVisible}'));
  assert.ok(canvas.includes('{(!recoveryLayout||drawingTool!=="cursor")&&<span>'));
+});
+
+
+test("professional section Escape owns navigation before drawing rail and restores visible focus",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const begin=source.indexOf("if(designRecovery&&(quickOpen||lensOpen))return;");
+ const more=source.indexOf("if(moreOpen){event.preventDefault();setMoreOpen(false);",begin);
+ const panel=source.indexOf('if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"',more);
+ const rail=source.indexOf("if(designRecovery&&!railHidden&&railExpanded",panel);
+ assert.ok(begin>=0&&more>begin&&panel>more&&rail>panel);
+ const handler=source.slice(panel,rail);
+ assert.match(handler,/closePanel\(\);setTimelineOpen\(false\)/);
+ assert.match(handler,/setPositionPlanKey\(null\)/);
+ assert.match(handler,/mobileChart\.focus\(\{preventScroll:true\}\)/);
+ assert.match(handler,/desktopTrigger\.focus\(\{preventScroll:true\}\)/);
+ assert.doesNotMatch(handler,/setView\(|setSymbol\(|setInterval\(|setReplay\(|setHistories\(/);
 });
