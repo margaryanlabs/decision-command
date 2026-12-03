@@ -1327,7 +1327,7 @@ test("extended intervals preserve research store and atomic coordinate undo",asy
 
 
 test("recovery pinch locks independent axes and preserves exact price anchor",async()=>{
- const {priceChartPinchAxes:axes,pinchPriceViewport:pinch,resolvePriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ const {priceChartPinchAxes:axes,pinchPriceViewport:pinch,resolvePriceViewport,priceGestureTarget}=await import("../src/domain/chart-price-viewport.ts");
  assert.deepEqual(axes(100,5),{x:true,y:false});
  assert.deepEqual(axes(5,100),{x:false,y:true});
  assert.deepEqual(axes(80,60),{x:true,y:true});
@@ -1349,7 +1349,13 @@ test("recovery pinch locks independent axes and preserves exact price anchor",as
  const {readFileSync}=await import("node:fs");
  const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  assert.ok(canvas.includes('recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false}'));
- assert.ok(canvas.includes('if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next)'));
+ assert.ok(canvas.includes('priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null)'));
+ assert.ok(canvas.includes('if(target)updatePriceRange(target)'));
+ assert.equal(priceGestureTarget(origin,pinch(origin,80,80,.5,.5),false),null);
+ assert.equal(priceGestureTarget(origin,{...origin},false),null);
+ assert.equal(priceGestureTarget(origin,pinch(origin,80,0,.5,.5),true),null);
+ assert.deepEqual(priceGestureTarget(origin,manual,false),{low:95,high:105});
+ assert.deepEqual(priceGestureTarget(origin,pinch(origin,80,80,.5,.5),true),origin);
 });
 
 
