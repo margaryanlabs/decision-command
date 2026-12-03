@@ -7,7 +7,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -91,6 +91,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
   const currentFrames=tied?timeframes.frames.map(frame=>({...frame,view:frame.view&&cockpitTimeframeCurrent(frame.view.close,frame.interval,now)?frame.view:null})):[];
   const mtfSummary = summarizeCockpitTimeframes(currentFrames);
+  const mtfActivity = summarizeCockpitActivity(currentFrames,now);
   const mtfLabels = {
     CONFLICT: ["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."],
     INCOMPLETE: ["Недостаточно данных для общего вывода.", "Incomplete evidence; no alignment claim."],
@@ -140,6 +141,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               : pick(["Нет свежих данных", "Fresh data unavailable"])}
             {frame.view && <>
               <small>S {formatVetoPrice(frame.view.support)} · R {formatVetoPrice(frame.view.resistance)} · ATR {formatVetoPrice(frame.view.atr)}</small>
+              {frame.view.volatility&&<small>NATR 14 {frame.view.volatility.normalizedAtr14Pct.toPrecision(4)}% · RV 20 {frame.view.volatility.realized20Pct.toPrecision(4)}% · {pick(["не годовая","not annualized"])}</small>}
+              {frame.view.volumeActivity&&<small>RVOL 20 {frame.view.volumeActivity.relativeVolume===null?"—":frame.view.volumeActivity.relativeVolume.toPrecision(4)+"×"}</small>}
               <small>{pick(["Структура: ", "Structure: "])}{frame.view.swingState ?? "—"}</small>
               {frame.view.latestEvent && <small>{frame.view.latestEvent.kind.replaceAll("_"," ")} · {utc(frame.view.latestEvent.time)}</small>}
               {frame.view.latestFailure && <small>{pick(["Неудавшийся пробой", "Failed break"])} {frame.view.latestFailure.direction === "UP" ? "↑" : "↓"} · {utc(frame.view.latestFailure.time)}</small>}
@@ -148,6 +151,11 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           {tied && timeframes && <div data-mtf-summary={mtfSummary.state}>
             <p role="status">{pick(mtfLabels[mtfSummary.state])} · {mtfSummary.covered}/{mtfSummary.total}</p>
             <small>↑ {mtfSummary.counts.UP} · ↓ {mtfSummary.counts.DOWN} · ↔ {mtfSummary.counts.RANGE}</small>
+            <div data-mtf-activity={mtfActivity.volatilityState}>
+              <small>{pick(["Волатильность: покрытие","Volatility coverage"])} {mtfActivity.volatilityCovered}/{mtfActivity.total} · {pick(["расширение","expanding"])} {mtfActivity.volatility.EXPANDING} · {pick(["сжатие","compressing"])} {mtfActivity.volatility.COMPRESSING}</small>
+              <small>{pick(["Объём: покрытие","Volume coverage"])} {mtfActivity.volumeCovered}/{mtfActivity.total} · {pick(["повышенный","elevated"])} {mtfActivity.volume.ELEVATED} · {pick(["низкий","low"])} {mtfActivity.volume.LOW}</small>
+              <p>{pick(["Каждый интервал сравнивается со своей базой. Общий рынок, не независимые подтверждения. Объём не равен ликвидности.","Each interval uses its own baseline. Same market, not independent confirmations. Volume is not liquidity."])}</p>
+            </div>
             <p>{pick(["Единое время проверки: ", "Shared evaluation time: "])}{utc(timeframes.observedAt)} · {pick(["Не торговый сигнал.", "Not a trade signal."])}</p>
           </div>}
         </div>;
