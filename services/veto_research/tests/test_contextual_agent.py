@@ -499,19 +499,72 @@ class AgentTests(unittest.TestCase):
         store.assert_called_once()
 
     def test_macro_approval_required_and_single_join(self):
-        import os
-        from unittest.mock import patch
         observation={"brief":{"context":mb.scope("SOLUSDT"),"evidence":{"id":"a"*64,
             "observation_time_ms":NOW-1000,"ingestion_time_ms":NOW-500},
             "global_context":{"artifact_id":"b"*64}},"fresh":True,"artifact_id":"c"*64,"available_ms":NOW}
         store=Mock()
-        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join") as join:
+        with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join") as join:
             self.assertEqual(a.project("macro",observation,NOW,store)["state"],"NOT_CONFIGURED")
             join.assert_not_called()
-        result={"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}}}
-        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true"}),patch.object(a.gc,"join",return_value=result) as join:
+        result={"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}},
+                "missing":{},"snapshot_created_ms":NOW-800,"original_cutoff_ms":NOW-500,"as_of_ms":NOW}
+        with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true","VETO_SEC_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join",return_value=result) as join:
             self.assertEqual(a.project("macro",observation,NOW,store)["state"],"OBSERVED")
-            join.assert_called_once_with(store,"b"*64,as_of_ms=NOW,original_cutoff_ms=NOW-500)
+            join.assert_called_once_with(store,"b"*64,as_of_ms=NOW,original_cutoff_ms=NOW-500,include_sec=False)
+
+    def test_native_rates_answer_retains_verified_source_and_reports_an_independent_gap(self):
+        from test_global_context import STAMP, cpi, fx, yields
+
+        with TemporaryDirectory() as directory:
+            store=FilesystemObjects(directory)
+            treasury=a.gc.project("treasury_yields",yields(),STAMP,year=2026)
+            inflation=a.gc.project("bls_cpi",cpi(),STAMP)
+            ecb=a.gc.project("ecb_fx",fx(),STAMP)
+            inflation["values"]["yoy_pct"]="999"
+            store.put(yields())
+            snapshot=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
+                "facts":{"bls_cpi":inflation,"ecb_fx":ecb,"treasury_yields":treasury}}))
+            rows=fixture()
+            end=STAMP+STEP
+            offset=end-(BASE+80*STEP)
+            for row in rows:
+                row[0]+=offset
+                row[6]+=offset
+            raw=json.dumps(rows).encode()
+            brief=mb.analyze(SCOPE["symbol"],raw,end,end+100)
+            brief["global_context"]={"artifact_id":snapshot}
+            index={"artifact_id":store.put(canonical(brief)),"raw_sha256":store.put(raw),
+                   "evidence_id":brief["evidence"]["id"],"observed_ms":end,"available_ms":end+200}
+            cutoff=end+1000
+            observation=a.verify_observation(index,SCOPE["symbol"],cutoff,store)
+
+            with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true","VETO_SEC_SOURCE_APPROVED":"false"}):
+                for question,locale in (("Treasury yield curve","en"),("Доходность облигаций","ru")):
+                    with self.subTest(locale=locale):
+                        reply=a.answer(question,{**SCOPE,"locale":locale},
+                            lambda section:a.project(section,observation,cutoff,store),as_of_ms=cutoff)
+                        [item]=reply["evidence"]
+                        self.assertEqual(item["tool"],"macro")
+                        data=item["payload"]
+                        self.assertEqual(data["state"],"OBSERVED")
+                        self.assertEqual(data["facts"],{"treasury_yields":treasury})
+                        self.assertEqual(data["missing"],{"bls_cpi":"EVIDENCE_REJECTED","ecb_fx":"SOURCE_READ_UNAVAILABLE"})
+                        self.assertEqual(data["snapshot_created_ms"],STAMP)
+                        self.assertEqual(data["original_cutoff_ms"],end+100)
+                        self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertIn("20.0 bps",reply["answer"])
+                        self.assertIn(treasury["evidence_id"],reply["answer"])
+                        self.assertNotIn("999%",reply["answer"])
+                        self.assertFalse(data["causal_attribution"])
+
+                modified=a.project("macro",observation,cutoff,store)
+                modified["facts"]["treasury_yields"]["values"]["spread_bps"]="200"
+                reply=a.answer("Treasury yield curve",SCOPE,lambda _:modified,as_of_ms=cutoff)
+                self.assertEqual(reply["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+                wrong_clock=a.project("macro",observation,cutoff,store)
+                wrong_clock["as_of_ms"]+=1
+                reply=a.answer("Treasury yield curve",SCOPE,lambda _:wrong_clock,as_of_ms=cutoff)
+                self.assertEqual(reply["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
 
     def test_stale_label(self):
         data={"state":"HISTORICAL_STALE","context":{"instrument":"SOLUSDT"},

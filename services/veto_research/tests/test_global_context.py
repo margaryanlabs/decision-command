@@ -87,18 +87,55 @@ class GlobalContextTests(unittest.TestCase):
     def test_modified_receipt_rejected(self):
         r=gc.project("bls_cpi",cpi(),STAMP)
         r["values"]["yoy_pct"]="99"
-        with self.assertRaises(ValueError):
-            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        yields_receipt=gc.project("treasury_yields",yields(),STAMP,year=2026)
+        self.store.put(yields())
+        snapshot=self.snapshot({"bls_cpi":r,"treasury_yields":yields_receipt})
+        out=gc.join(self.store,snapshot,as_of_ms=STAMP)
+        self.assertEqual(out["status"],"PARTIAL")
+        self.assertEqual(out["missing"]["bls_cpi"],"EVIDENCE_REJECTED")
+        self.assertEqual(out["facts"]["treasury_yields"]["values"]["spread_bps"],"20.0")
 
     def test_rehashed_forgery_and_missing_raw_rejected(self):
         r=gc.project("bls_cpi",cpi(),STAMP)
-        with self.assertRaises(FileNotFoundError):
-            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        out=gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        self.assertEqual(out["status"],"UNAVAILABLE")
+        self.assertEqual(out["missing"]["bls_cpi"],"SOURCE_READ_UNAVAILABLE")
         self.store.put(cpi())
         r["values"]["yoy_pct"]="999"
         r["evidence_id"]=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))
-        with self.assertRaisesRegex(ValueError,"recomputation"):
-            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        out=gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        self.assertEqual(out["facts"],{})
+        self.assertEqual(out["missing"]["bls_cpi"],"EVIDENCE_REJECTED")
+
+    def test_malformed_raw_and_later_source_are_isolated(self):
+        self.store.put(cpi())
+        treasury=gc.project("treasury_yields",yields(),STAMP,year=2026)
+        treasury["raw_sha256"]=self.store.put(b"<feed>")
+        treasury["evidence_id"]=digest(canonical({k:v for k,v in treasury.items() if k!="evidence_id"}))
+        later=gc.project("ecb_fx",fx(),STAMP+1)
+        prior=gc.project("bls_cpi",cpi(),STAMP)
+        snapshot=self.snapshot({"bls_cpi":prior,"ecb_fx":later,"treasury_yields":treasury})
+        with patch.object(self.store,"get",wraps=self.store.get) as read:
+            out=gc.join(self.store,snapshot,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP)
+        self.assertEqual(list(out["facts"]),["bls_cpi"])
+        self.assertEqual(out["missing"],{"ecb_fx":"NOT_AVAILABLE_AT_CUTOFF","treasury_yields":"EVIDENCE_REJECTED"})
+        self.assertEqual(out["snapshot_created_ms"],STAMP)
+        self.assertEqual(out["original_cutoff_ms"],STAMP)
+        self.assertNotIn(later["raw_sha256"],[call.args[0] for call in read.call_args_list])
+
+    def test_sec_excluded_before_reading_its_raw_archive(self):
+        cpi_receipt=gc.project("bls_cpi",cpi(),STAMP)
+        sec_receipt=gc.project("sec_edgar",secdata(),STAMP,cik=1,tag="Revenues")
+        self.store.put(cpi())
+        self.store.put(secdata())
+        snapshot=self.snapshot({"bls_cpi":cpi_receipt,"sec_edgar":sec_receipt},sec=True)
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true",
+                                    "VETO_GLOBAL_CONTEXT_ARTIFACT_ID":snapshot,"VETO_SEC_SOURCE_APPROVED":"false"}), \
+             patch.object(self.store,"get",wraps=self.store.get) as read:
+            out=gc.configured_context(STAMP,self.store)
+        self.assertEqual(list(out["facts"]),["bls_cpi"])
+        self.assertNotIn("sec_edgar",out["missing"])
+        self.assertNotIn(sec_receipt["raw_sha256"],[call.args[0] for call in read.call_args_list])
 
     def test_default_off_no_object_access(self):
         with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(gc,"configured_objects") as store:

@@ -111,6 +111,14 @@ When the two verified archives disagree on the previous close, the response show
 
 Local verification passed 174 focused Python tests and 25 Web dialogue tests. The same file-backed archive fixture exercised the existing Native HTTP handler and the #1044 stateless UHI HTTP handler in both languages, with mocked database access and quota. Hosted data and broader research revision remain pending.
 
+### AI-NATIVE-020/023/060 official macro evidence
+
+The follow-up to #1048 verifies each eligible source independently inside the existing archived snapshot. The manifest must still pass its identity and point-in-time checks. A failed source receipt, unavailable raw object, stale input or late input withholds the affected metric. Other verified metrics remain available. SEC approval is checked before loading its raw archive.
+
+A Native answer with partial coverage shows the omitted sources and their reasons alongside verified metrics. Source details include the official URL, calculation inputs, observation period, capture and snapshot times, the market observation cutoff, the current request cutoff and the immutable evidence and raw hashes. The replay establishes local archive availability. Historical source vintages and causal attribution remain unverified.
+
+Local verification passed 227 Python tests and 25 Web dialogue tests. A failure case on #1048 shows a broken CPI receipt suppressing valid Treasury evidence. The new candidate retains the Treasury receipt when CPI verification fails and the ECB raw archive is missing. The private #1044 stateless HTTP route carries the partial response through the Web decoder in EN and RU on fixture storage and mock quota. Hosted macro source coverage and rights acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -150,10 +158,10 @@ Local verification passed 174 focused Python tests and 25 Web dialogue tests. Th
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
 | AI-NATIVE-019 | ETF and index intelligence | PARTIAL | V3 holdings and instrument projections. Rights and public research routes pending. |
-| AI-NATIVE-020 | Forex and fixed income | PARTIAL | ECB reference and Treasury slope projections. Point-in-time source review and dialogue pending. |
+| AI-NATIVE-020 | Forex and fixed income | PARTIAL | ECB reference and Treasury spread receipts survive independent macro source failures in Native dialogue. Wider instrument coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
-| AI-NATIVE-023 | Macro Intelligence | PARTIAL | EYE and gated official publication projection. Runtime approval and real-user integration pending. |
+| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Source-by-source archived replay and skip reasons in the Native answer. Runtime sources, vintage availability and real-user acceptance remain pending. |
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Cross-asset-class and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
@@ -190,7 +198,7 @@ Local verification passed 174 focused Python tests and 25 Web dialogue tests. Th
 | AI-NATIVE-057 | Signature Intelligence Core | PARTIAL | Existing signature components on Mobile. Verified execution events and voice states pending. |
 | AI-NATIVE-058 | Interactive response renderer | PARTIAL | Existing finance visuals and candle inspector. Full typed set and data sufficiency tests pending. |
 | AI-NATIVE-059 | Evidence Reveal | PARTIAL | Nested links and source projection. The Native server candidate exposes calculation inputs. Client rendering and full claim-to-receipt click path remain pending. |
-| AI-NATIVE-060 | Research Passport | PARTIAL | Existing Genesis evidence and CoPilot research contracts. Full user report and version replay pending. |
+| AI-NATIVE-060 | Research Passport | PARTIAL | Existing Genesis and CoPilot research contracts plus Native macro source receipts, calculation inputs and point-in-time cutoffs. Complete versioned reports remain pending. |
 | AI-NATIVE-061 | Conversation management | PARTIAL | List, read, ask and delete with bounded limits. Archive, rename, search and temporary acceptance pending. |
 | AI-NATIVE-062 | Universal device experience | PARTIAL | Public web and PWA deployed separately. Tablet, Fold and keyboard state pending. |
 | AI-NATIVE-063 | Motion | PARTIAL | Existing Workspace transitions. Event-driven and reduced-motion acceptance pending. |
