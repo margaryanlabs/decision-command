@@ -1,5 +1,19 @@
-import unittest
+from contextlib import contextmanager
+from copy import deepcopy
 from datetime import datetime, UTC
+from decimal import Decimal
+import json
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import duckdb
+
+from test_market_brief import BASE, fixture as market_fixture
+from veto_research import contextual_agent, cross_market_context, market_brief
+from veto_research.market import canonical
+from veto_research.objects import FilesystemObjects
 from veto_research.reasoning_context import inventory, STEP
 
 END=1800000000000//STEP*STEP
@@ -120,5 +134,110 @@ class Core04AdmissionTests(unittest.TestCase):
             self.assertEqual(admit_cross_market(cross,r,END+1),[])
         cross,r=self.fixture();r["facts"]={"direction_24h":"DOWN"}
         self.assertEqual(admit_cross_market(cross,r,END+1),[])
+
+class SynchronizedArchiveTests(unittest.TestCase):
+    def test_native_comparison_uses_exact_available_hour_and_archive_inputs(self):
+        end = BASE + 80 * STEP
+        cutoff = end + STEP + 1000
+        scope = {"symbol": "BTCUSDT", "locale": "en", "interval": "1h", "mode": "research"}
+        with duckdb.connect(":memory:") as database, TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            database.execute("create schema genesis")
+            database.execute("""create table genesis.market_observations(
+                symbol text, observed_ms bigint, state text, finished_at timestamptz,
+                artifact_id text, evidence_id text, raw_sha256 text, primary key(symbol, observed_ms)
+            )""")
+
+            def record(symbol, hours, available):
+                close_time = BASE + hours * STEP
+                rows = market_fixture(hours)
+                if symbol == "ETHUSDT":
+                    for index, row in enumerate(rows):
+                        price = 400 + index // 2 + (-3 if index % 3 == 0 else 3)
+                        row[1:5] = [str(price), str(price + 1), str(price - 1), str(price)]
+                raw = json.dumps(rows).encode()
+                brief = market_brief.analyze(symbol, raw, close_time, close_time + 100)
+                raw_sha256 = store.put(raw)
+                database.execute(
+                    """insert into genesis.market_observations
+                        values (?, ?, 'complete', to_timestamp(?/1000.0), ?, ?, ?)""",
+                    (symbol, close_time, available, store.put(canonical(brief)), brief["evidence"]["id"], raw_sha256),
+                )
+                return raw_sha256, [Decimal(row[4]) for row in rows]
+
+            anchor_sha, btc = record("BTCUSDT", 80, end + 200)
+            peer_sha, eth = record("ETHUSDT", 80, end + 300)
+            record("ETHUSDT", 81, end + STEP + 400)
+            record("SOLUSDT", 79, end - STEP + 200)
+            record("SOLUSDT", 80, cutoff + 1)
+
+            def execute(sql, params):
+                result = database.execute(sql.replace("%s", "?"), params)
+                names = [column[0] for column in result.description]
+                row = result.fetchone()
+                return SimpleNamespace(fetchone=lambda: dict(zip(names, row, strict=True)) if row else None)
+
+            connection = SimpleNamespace(execute=execute)
+
+            @contextmanager
+            def session(actor):
+                self.assertEqual(actor, "test-actor")
+                yield connection
+
+            with patch.dict("os.environ", {"VETO_CONTINUOUS_MARKET_ENABLED": "true",
+                                           "VETO_MARKET_BRIEF_SOURCE_APPROVED": "true"}):
+                cross = cross_market_context.configured(
+                    session, "test-actor", "BTCUSDT", end, cutoff, store_factory=lambda: store,
+                )
+
+            self.assertEqual(cross["status"], "PARTIAL")
+            self.assertEqual(cross["missing"], {"SOLUSDT": "NO_SYNCHRONIZED_EVIDENCE"})
+            self.assertEqual(contextual_agent.observation_index(connection, "ETHUSDT", cutoff)["observed_ms"], end + STEP)
+            observation = contextual_agent.read_observation(connection, "BTCUSDT", cutoff, store)
+
+            def native_reply(context):
+                reply = contextual_agent.answer(
+                    "Compare cross-market correlation", scope,
+                    lambda tool: contextual_agent.project(tool, observation, cutoff, store, cross_context=context),
+                    as_of_ms=cutoff,
+                )
+                challenge = next(item["payload"] for item in reply["evidence"] if item["tool"] == "challenge")
+                self.assertFalse(reply["grants_execution_authority"])
+                return challenge["reasoning"]
+
+            reasoning = native_reply(cross)
+            [comparison] = reasoning["supplemental_context"]
+            receipt = comparison["calculation_evidence"]
+            self.assertEqual(comparison["source"], "ETHUSDT")
+            self.assertEqual(receipt["correlation_method"], "PEARSON_HOURLY_LOG_RETURNS")
+            self.assertEqual((receipt["anchor_raw_sha256"], receipt["peer_raw_sha256"]), (anchor_sha, peer_sha))
+            self.assertEqual((receipt["anchor_available_ms"], receipt["peer_available_ms"]), (end + 200, end + 300))
+            for window, hours in zip(receipt["windows"], (24, 48), strict=True):
+                with self.subTest(hours=hours):
+                    self.assertEqual((window["samples"], window["start_ms"], window["end_ms"]),
+                                     (hours, end - hours * STEP, end))
+                    series = [closes[-hours - 1:] for closes in (btc, eth)]
+                    returns = [(prices[-1] / prices[0] - 1) * 100 for prices in series]
+                    log_returns = [[(b / a).ln() for a, b in zip(prices, prices[1:])] for prices in series]
+                    centered = [[value - sum(values) / hours for value in values] for values in log_returns]
+                    left, right = centered
+                    pearson = sum(a * b for a, b in zip(left, right, strict=True)) / (
+                        sum(a * a for a in left) * sum(b * b for b in right)
+                    ).sqrt()
+                    self.assertAlmostEqual(window["correlation"], float(pearson), delta=1e-10)
+                    self.assertAlmostEqual(window["left_return_pct"], float(returns[0]), places=12)
+                    self.assertAlmostEqual(window["right_return_pct"], float(returns[1]), places=12)
+                    self.assertAlmostEqual(window["relative_return_pp"], float(returns[0] - returns[1]), places=12)
+                    agreements = sum((a > 0) == (b > 0) and (a < 0) == (b < 0)
+                                     for a, b in zip(*log_returns, strict=True))
+                    self.assertEqual(window["direction_agreement"], agreements / hours)
+            self.assertEqual(reasoning["independent_directional_sources"], 1)
+
+            altered = deepcopy(cross)
+            altered["pairs"][0]["raw_sha256"]["anchor"] = "0" * 64
+            blocked = native_reply(altered)
+            self.assertEqual(blocked["supplemental_context"], [])
+            self.assertEqual(blocked["evidence_id"], reasoning["evidence_id"])
+
 
 if __name__=='__main__':unittest.main()

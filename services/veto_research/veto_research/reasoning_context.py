@@ -39,7 +39,7 @@ def _finite(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def _cross_inventory(cross, result, *, anchor_return_pct=None):
+def _cross_inventory(cross, result, *, anchor_return_pct=None, anchor_raw_sha256=None):
     """Validate both synchronized windows; refuse conflicting batches as a unit."""
     now, observed, anchor = result["as_of_ms"], result["observed_ms"], result["scope"]["instrument"]
     symbols = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
@@ -108,15 +108,31 @@ def _cross_inventory(cross, result, *, anchor_return_pct=None):
         seen.add(peer)
         peer_ids.add(rid)
         w = verified[24]
-        rows.append({"kind":"CROSS_MARKET","source":peer,"evidence_id":rid,"anchor_evidence_id":lid,
-                     "available_ms":max(la,ra),"correlation_24h":w["correlation"],
-                     "relative_return_pp_24h":w["relative_return_pp"]})
+        row = {"kind":"CROSS_MARKET","source":peer,"evidence_id":rid,"anchor_evidence_id":lid,
+               "available_ms":max(la,ra),"correlation_24h":w["correlation"],
+               "relative_return_pp_24h":w["relative_return_pp"]}
+        raw = pair.get("raw_sha256")
+        if raw is not None or anchor_raw_sha256 is not None:
+            if (not isinstance(raw,dict) or not identity(raw.get("anchor")) or not identity(raw.get("peer"))
+                    or (anchor_raw_sha256 is not None and raw["anchor"] != anchor_raw_sha256)):
+                return []
+            fields = ("hours","samples","start_ms","end_ms","left_return_pct","right_return_pct",
+                      "relative_return_pp","correlation","direction_agreement")
+            row["calculation_evidence"] = {
+                "version":"cross-market-calculation-v1",
+                "correlation_method":"PEARSON_HOURLY_LOG_RETURNS",
+                "window_return_method":"SIMPLE_CLOSE_TO_CLOSE_PERCENT",
+                "anchor_raw_sha256":raw["anchor"],"peer_raw_sha256":raw["peer"],
+                "anchor_available_ms":la,"peer_available_ms":ra,
+                "windows":[{key:window[key] for key in fields} for window in verified.values()],
+            }
+        rows.append(row)
     if set(missing) != set(symbols)-{anchor}-seen or any(v!="NO_SYNCHRONIZED_EVIDENCE" for v in missing.values()):
         return []
     return rows
 
 
-def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return_pct=None):
+def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return_pct=None, anchor_raw_sha256=None):
     """Admit only synchronized context bound to the exact verified anchor receipt."""
     if (not isinstance(context, dict) or context.get("as_of_ms") != reasoning["as_of_ms"]
             or context.get("anchor") != reasoning["scope"]["instrument"]
@@ -131,7 +147,8 @@ def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return
     if any(not isinstance(p,dict) or p.get("left_evidence_id") != reasoning["evidence_id"]
            or p.get("left_available_ms") != anchor_available_ms for p in pairs):
         return []
-    rows = _cross_inventory(context, reasoning, anchor_return_pct=anchor_return_pct)
+    rows = _cross_inventory(context, reasoning, anchor_return_pct=anchor_return_pct,
+                            anchor_raw_sha256=anchor_raw_sha256)
     return rows if len(rows) == len(pairs) else []
 
 

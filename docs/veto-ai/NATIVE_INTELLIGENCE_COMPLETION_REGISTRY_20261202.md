@@ -89,6 +89,14 @@ Local verification on Git-blob-matched source files passed 137 Native Python tes
 
 For AI-NATIVE-071, LABS supplies the permitted immutable archive and training-source inventory. DOT and an independent evaluator can use the #1014 protocol to hold labels separately, pin Native and Hybrid submissions, and score provider outputs against the same inputs, tools, time cutoff and scoring rules. The existing development receipts cover visible fixtures. Independent labels and equivalent provider sessions are pending.
 
+### AI-NATIVE-024 cross-market evidence
+
+The follow-up candidate uses the anchor candle's exact UTC close when reading each peer from the existing observation index. A newer peer candle can coexist with an eligible candle for that hour. Each archive must have completed by the request cutoff and pass the existing raw-source replay. Missing and late peers stay unavailable.
+
+The Native supplemental evidence now carries a `cross-market-calculation-v1` receipt. It records both archived raw digests, both availability times, the 24h and 48h synchronized windows, the sample counts, simple close-to-close returns, and Pearson correlation of hourly log returns. These are descriptive comparisons from the same venue and quote currency. The existing authentication, source approvals, and execution boundaries apply.
+
+The focused regression replays an older eligible ETH observation alongside a newer one and excludes a SOL observation admitted after the cutoff. It checks the two windows against a Decimal calculation and withholds the pair when the anchor raw digest differs. The fixture exercises the SQL selection, raw archive replay and Native answer using an in-memory database. Hosted acceptance and cross-venue or cross-asset-class coverage remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -132,7 +140,7 @@ For AI-NATIVE-071, LABS supplies the permitted immutable archive and training-so
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | EYE and gated official publication projection. Runtime approval and real-user integration pending. |
-| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Existing bounded research and V3 relationship projection. Aligned multi-asset user execution pending. |
+| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Cross-asset-class and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
 | AI-NATIVE-027 | Claim verification | PARTIAL | Deterministic numeric verification at source. Supplemental cross-market evidence must match the anchor's verified 24h return magnitude. Broader claim lineage and output quality remain pending. |
