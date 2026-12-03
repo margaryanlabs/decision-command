@@ -24,7 +24,7 @@ export async function readCurrentFinancialResearch(scope:CurrentScope){
  }
  if(task==="COMPANY_FUNDAMENTALS"||task==="EARNINGS"){
   const [{secV3CurrentContext},{projectFinancialSec}]=await Promise.all([import("./veto-invest-filings.server"),import("../domain/veto-financial-sec-research")]);
-  return projectFinancialSec(task,symbol,instrumentId,await secV3CurrentContext(symbol),Date.now());
+  return projectFinancialSec(task,symbol,instrumentId,await secV3CurrentContext(symbol,task==="EARNINGS"),Date.now());
  }
  return null;
 }

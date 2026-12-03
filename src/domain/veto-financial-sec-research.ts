@@ -1,6 +1,7 @@
 // Project only current SEC capture metadata and selected actuals from the existing adapter.
 // No consensus, valuation, live price, external model, or historical replay.
 import type {secV3CurrentContext} from "../lib/veto-invest-filings.server";
+import {validNvidiaEndMarketEvidence} from "./veto-nvidia-end-market.ts";
 type Capture=NonNullable<Awaited<ReturnType<typeof secV3CurrentContext>>>;
 type Task="COMPANY_FUNDAMENTALS"|"EARNINGS";
 const finite=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:null;
@@ -23,5 +24,9 @@ export function projectFinancialSec(task:Task,symbol:string,instrumentId:string,
  if(q.version!=="earnings-research-v1"||q.state!=="OBSERVED"||q.authorizesTrade!==false||q.instrumentId!==instrumentId||q.cutoffMs!==c.cutoffMs||q.receiptId!==o.evidenceId||q.consensus.state!=="UNAVAILABLE"||!Array.isArray(q.quarters)||!q.quarters.length||q.quarters.length>12||!q.quarters.every(filing))return null;
  const r=[...q.quarters].sort((a,b)=>b.end.localeCompare(a.end))[0]!;
  if(finite(r.revenueUsd)===null||r.revenueUsd<=0)return null;
- return {...base,period:"QUARTER",start:r.start,end:r.end,filed:r.filed,accession:r.accession,actuals:{revenueUsd:r.revenueUsd,netIncomeUsd:finite(r.netIncomeUsd),dilutedEpsUsd:finite(r.dilutedEpsUsd),revenueYoy:finite(r.revenueYoy)}};
+ const detail=capture.nvidiaEndMarkets;
+ const endMarkets=symbol==="NVDA"&&validNvidiaEndMarketEvidence(detail,r,now)?{nvidiaEndMarkets:detail}:{};
+ return {...base,period:"QUARTER",start:r.start,end:r.end,filed:r.filed,accession:r.accession,
+  actuals:{revenueUsd:r.revenueUsd,netIncomeUsd:finite(r.netIncomeUsd),dilutedEpsUsd:finite(r.dilutedEpsUsd),
+   revenueYoy:finite(r.revenueYoy),grossMarginGaap:finite(r.grossMarginGaap)},...endMarkets};
 }
