@@ -15,6 +15,7 @@ SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
        'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source',
+       'TREASURY_COMPARISON_QUESTION','treasury_comparison_requested',
        'DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
        'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
@@ -109,7 +110,9 @@ class PlannerBoundaryTests(unittest.TestCase):
     def test_standalone_macro_snapshot_is_explicit_and_local(self):
         for question, source in (("Show the latest U.S. CPI","bls_cpi"),
                                  ("ИПЦ США","bls_cpi"),("Курс ЕЦБ EUR/USD","ecb_fx"),
-                                 ("Treasury yield curve","treasury_yields")):
+                                 ("Treasury yield curve","treasury_yields"),
+                                 ("How has the Treasury 2s10s spread changed?","treasury_yields"),
+                                 ("Как изменилась кривая доходности США?","treasury_yields")):
             with self.subTest(question=question):
                 self.assertEqual(self.env["macro_snapshot_source"](question),source)
                 self.assertEqual(self.env["local_plan"](question),["macro"])

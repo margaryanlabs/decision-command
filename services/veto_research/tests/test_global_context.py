@@ -26,6 +26,11 @@ def fx():
 def yields():
     return b"<feed><entry><properties><NEW_DATE>2026-11-27</NEW_DATE><BC_10YEAR>4.1</BC_10YEAR><BC_2YEAR>3.9</BC_2YEAR></properties></entry></feed>"
 
+def yields_history(ten="4.2",two="4.4"):
+    earlier=(f"<entry><properties><NEW_DATE>2026-11-25</NEW_DATE>"
+             f"<BC_10YEAR>{ten}</BC_10YEAR><BC_2YEAR>{two}</BC_2YEAR></properties></entry>").encode()
+    return yields().replace(b"<feed>",b"<feed>"+earlier,1)
+
 def secdata():
     def fact(year,value):
         return {"start":f"{year}-01-01","end":f"{year}-12-31","filed":f"{year+1}-02-15",
@@ -48,6 +53,41 @@ class GlobalContextTests(unittest.TestCase):
         self.assertEqual(gc.project("treasury_yields",yields(),STAMP,year=2026)["values"]["spread_bps"],"20.0")
         self.assertEqual(gc.project("sec_edgar",secdata(),STAMP,cik=1,tag="Revenues")["values"]["annual_change_pct"],"20.0000")
 
+    def test_treasury_change_uses_both_complete_observations_in_one_capture(self):
+        for ten,two,prior,delta,direction in (
+            ("4.2","4.4","-20.0","40.0","INCREASED"),
+            ("4.4","3.9","50.0","-30.0","DECREASED"),
+            ("4.4","4.2","20.0","0.0","UNCHANGED"),
+        ):
+            with self.subTest(ten=ten,two=two):
+                raw=yields_history(ten,two)
+                raw_id=self.store.put(raw)
+                receipt=gc.project("treasury_yields",raw,STAMP,year=2026)
+                snapshot=self.snapshot({"treasury_yields":receipt})
+                plain=gc.join(self.store,snapshot,as_of_ms=STAMP,sources=("treasury_yields",))
+                with patch.object(self.store,"get",wraps=self.store.get) as get:
+                    result=gc.join(self.store,snapshot,as_of_ms=STAMP,sources=("treasury_yields",),compare_treasury=True)
+                self.assertEqual([call.args[0] for call in get.call_args_list],[snapshot,raw_id])
+                comparison=result.pop("treasury_comparison")
+                self.assertEqual(result,plain)
+                self.assertEqual(comparison["evidence_id"],receipt["evidence_id"])
+                self.assertEqual(comparison["previous"],{"period":"2026-11-25","ten_year_pct":ten,
+                                                         "two_year_pct":two,"spread_bps":prior})
+                self.assertEqual(comparison["current"]["period"],"2026-11-27")
+                self.assertEqual(comparison["current"]["spread_bps"],"20.0")
+                self.assertEqual(comparison["spread_change_bps"],delta)
+                self.assertEqual(comparison["direction"],direction)
+
+    def test_treasury_change_with_one_complete_observation_abstains(self):
+        raw=yields()
+        self.store.put(raw)
+        receipt=gc.project("treasury_yields",raw,STAMP,year=2026)
+        result=gc.join(self.store,self.snapshot({"treasury_yields":receipt}),as_of_ms=STAMP,
+                       sources=("treasury_yields",),compare_treasury=True)
+        self.assertEqual(result["treasury_comparison"],{
+            "version":"treasury-2s10s-change-v1","state":"INSUFFICIENT_HISTORY","evidence_id":receipt["evidence_id"],
+        })
+
     def test_future_snapshot_and_partial_coverage(self):
         r=gc.project("bls_cpi",cpi(),STAMP)
         self.store.put(cpi())
@@ -64,7 +104,7 @@ class GlobalContextTests(unittest.TestCase):
         r=gc.project("bls_cpi",cpi(),STAMP)
         self.store.put(cpi())
         artifact=self.snapshot({"bls_cpi":r})
-        with patch.object(self.store,"get",wraps=self.store.get) as read,patch.object(gc,"project",wraps=gc.project) as project:
+        with patch.object(self.store,"get",wraps=self.store.get) as read,patch.object(gc,"_project",wraps=gc._project) as project:
             out=gc.join(self.store,artifact,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP)
             self.assertEqual(out["facts"]["bls_cpi"]["evidence_id"],r["evidence_id"])
             self.assertEqual(read.call_count,2)

@@ -299,7 +299,8 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
         if name=="macro" and macro_source:
-            return contextual_agent.project_macro_snapshot(macro_source,cutoff)
+            return contextual_agent.project_macro_snapshot(macro_source,cutoff,
+                compare_treasury=contextual_agent.treasury_comparison_requested(topic))
         if name=="microstructure":
             from .microstructure_context import configured
             context=configured(request.symbol,market_brief.now_ms())
