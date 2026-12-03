@@ -45,6 +45,33 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
    await page.waitForFunction(({selector,end})=>Number(document.querySelector(selector)?.getAttribute("data-end"))!==end,{selector:plotSelector,end:before.end});
    const after=await state(plot);assert.ok(after.end<before.end);assert.equal(after.scale,"auto");await reset();return {before,after};
   },{source:"fixture",physicalDevice:false});
+  await record("QRE-005 price-axis horizontal drift preserves AutoScale",async()=>{
+   await reset();await plot.scrollIntoViewIfNeeded();
+   const before=await state(plot);assert.equal(before.scale,"auto");
+   const axis=await plot.evaluate(node=>{
+    const vb=node.viewBox.baseVal,matrix=node.getScreenCTM();
+    const left=Number(node.getAttribute("data-vcd-price-axis-start"));
+    const top=Number(node.getAttribute("data-vcd-price-axis-top"));
+    const bottom=Number(node.getAttribute("data-vcd-price-axis-bottom"));
+    if(!matrix||!(left<vb.width&&bottom>top))throw new Error("Price-axis geometry unavailable");
+    const p=node.createSVGPoint();
+    const point=(x,y)=>{p.x=x;p.y=y;const s=p.matrixTransform(matrix);return {x:s.x,y:s.y};};
+    const y=top+(bottom-top)*.45;
+    return {start:point(left+(vb.width-left)*.2,y),end:point(left+(vb.width-left)*.8,y),vertical:point(left+(vb.width-left)*.2,y-32)};
+   });
+   assert.ok(axis.end.x-axis.start.x>6);
+   await safeCapture(page,"qre005-candidate-axis-before");
+   await page.mouse.move(axis.start.x,axis.start.y);
+   await page.mouse.down();await page.mouse.move(axis.end.x,axis.end.y,{steps:10});await page.mouse.up();
+   assert.deepEqual(await state(plot),before,"horizontal price-axis gesture must not detach AutoScale");
+   await safeCapture(page,"qre005-candidate-axis-after-horizontal");
+   await page.mouse.move(axis.start.x,axis.start.y);
+   await page.mouse.down();await page.mouse.move(axis.vertical.x,axis.vertical.y,{steps:10});await page.mouse.up();
+   await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute("data-vcd-price-scale")==="manual",plotSelector);
+   assert.equal((await state(plot)).end,before.end);
+   await reset();assert.equal((await state(plot)).scale,"auto");
+   return {before,afterReset:await state(plot),captureScope:"candidate fixture before/after gesture; not original owner video"};
+  },{source:"fixture",physicalDevice:false});
   await record("highlight modes preserve observed candles",async()=>{
    await reset();const before=await state(plot);
    assert.equal(await plot.getAttribute("data-vcd-perf-highlight"),"smart","new browser defaults to Smart");
