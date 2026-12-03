@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "c4529b3fb99a48f0de74ad97b54a5a8ad904af88",
+    "mobile": "7dc268e7c58158ffaa329138d061c41ddcf5baec",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -242,7 +242,7 @@
       "id": "global-market-stream-pool",
       "department": "VETO Global",
       "revision": "9390c07aded2ca3ac042ed74c5a832980eb9796c",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/data/market/veto-market-stream-pool.mjs",
@@ -262,13 +262,53 @@
         }
       ],
       "gates": [
+        "real candles",
+        "network and device battery"
+      ],
+      "notes": "Bounded idle pool, exact instrument identity; no new vendor or server. Catalog smoke remains diagnostic and must not imply real-data acceptance.",
+      "verification": {
+        "deployment": "dep-dc8ov740916s738tvi30",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "RECEIVED",
+          "count": 723,
+          "coverageComplete": false,
+          "hlPerp": "ready",
+          "hlSpot": "ready",
+          "hip3": "partial",
+          "elapsedMs": 1448
+        }
+      }
+    },
+    {
+      "id": "global-native-analysis",
+      "department": "VETO Global",
+      "revision": "bad15a9c8f24f1bfcc8a601eee1bf40156030e94",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/auto-chart-analysis.ts",
+          "sha": "72ceac94601c0762c82b46b6752573f9e818950e"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-charts-structure.ts",
+          "sha": "c6108cedab9e062dda7f592966f69a5d7712b8ee"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/chart-renderer-evidence.ts",
+          "sha": "fd967cbfe9ee5a780e57683b04d1e38e3357f06e"
+        }
+      ],
+      "gates": [
         "unit",
         "compile",
         "browser",
-        "real exchange data",
-        "network and device battery"
+        "live candles",
+        "visual evidence audit",
+        "physical device"
       ],
-      "notes": "Bounded idle pool, exact instrument identity; no new vendor or server. Catalog smoke remains diagnostic and must not imply real-data acceptance."
+      "notes": "Canonical analytical core and renderer evidence projection only; failed-break output not yet surfaced in Mobile UI."
     }
   ],
   "acceptance": [

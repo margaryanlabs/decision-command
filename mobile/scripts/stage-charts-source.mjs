@@ -705,3 +705,10 @@ for(const [relative,hash] of [["mobile/.global-source/src/data/market/veto-marke
  cpSync(source,join(dir,relative.slice('mobile/.global-source/'.length)));
 }
 console.log('MOBILE_GLOBAL_QRE_MARKET_STREAM_POOL: 9390c07aded2ca3ac042ed74c5a832980eb9796c');
+
+// R13: original canonical analytics and point-in-time evidence projection.
+for(const [relative,hash] of [["mobile/.global-source/src/domain/auto-chart-analysis.ts","72ceac94601c0762c82b46b6752573f9e818950e"],["mobile/.global-source/src/domain/veto-charts-structure.ts","c6108cedab9e062dda7f592966f69a5d7712b8ee"],["mobile/.global-source/src/domain/chart-renderer-evidence.ts","fd967cbfe9ee5a780e57683b04d1e38e3357f06e"]]){
+ const source=join(root,relative);if(git(['hash-object',source],{encoding:'utf8'}).trim()!==hash)throw Error('GLOBAL_ANALYSIS_HASH: '+relative);
+ cpSync(source,join(dir,relative.slice('mobile/.global-source/'.length)));
+}
+console.log('MOBILE_GLOBAL_QRE_NATIVE_ANALYSIS: bad15a9c8f24f1bfcc8a601eee1bf40156030e94');
