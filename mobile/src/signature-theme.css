@@ -581,3 +581,8 @@
 .app .copilot-handoff-review strong{font-size:var(--font-body)}
 .app .copilot-handoff-review small{font-size:var(--font-caption);color:var(--muted)}
 .app .copilot-handoff-review button{min-height:var(--touch-target)}
+
+.app .attachment-template,.app .attachment-csv-values{min-width:0;font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .attachment-template code{display:block;white-space:pre-wrap;user-select:text}
+.app .attachment-csv-values[open]{max-height:220px;overflow:auto;overscroll-behavior:contain}
+.app .attachment-csv-values>div{padding:var(--space-1) 0;border-bottom:1px solid var(--line)}
