@@ -9,7 +9,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,type WorkspaceCursorOwner,
+  readChartWorkspace, reuseWorkspaceCandles, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,type WorkspaceCursorOwner,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -136,7 +136,8 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
         if (next === null || (latest !== null && next < latest)) throw new Error("Unconfirmed snapshot");
         latest = next;
         const fetchedAt=Date.now();
-        setSnapshot({ rows, fetchedAt, scope, status: isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale" });
+        const status = isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale";
+        setSnapshot(previous=>({rows:reuseWorkspaceCandles(previous.rows,rows,previous.scope===scope),fetchedAt,scope,status}));
       } catch (error) {
         failed = true;
         const code = error instanceof Error ? error.message.match(/(?:HTTP_|info )(429|451)$/)?.[1] : undefined;
@@ -219,8 +220,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const [drawingManagerRequested,setDrawingManagerRequested]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
-  const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
-    [rows, pane, endTime]);
+  const paneEnd=pane.end,viewCount=pane.viewCount,bars=pane.bars;
+  const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows,{market:null,interval:pane.interval,end:paneEnd,viewCount,bars},endTime),
+    [rows,pane.interval,paneEnd,viewCount,bars,endTime]);
   const historical=pane.end!=null||endTime!=null;
   const [,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);
@@ -274,12 +276,12 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   // Reuse the exact admitted closed-candle transport; no extra fetch owner.
   const fullRows=useMemo(()=>workspaceWindow(rows,endTime,rows.length),[rows,endTime]);
   const fullViewport=useMemo(()=>workspacePaneViewport(pane,endTime),[pane,endTime]);
-  const fullResult=useMemo(()=>{
-    const venue=workspaceMarketVenue(market);
+  const venue=workspaceMarketVenue(market);
+  const fullAnalysis=useMemo(()=>{
     const stamp=fullRows.at(-1)?.closeTime;
-    const result=analyzeNativeFixedChart(venue?fullRows:[],venue??"hyperliquid",pane.interval,stamp===undefined?0:stamp+1);
-    return status==="current"?result:{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
-  },[fullRows,market,pane.interval,status]);
+    return analyzeNativeFixedChart(venue?fullRows:[],venue??"hyperliquid",pane.interval,stamp===undefined?0:stamp+1);
+  },[fullRows,venue,pane.interval]);
+  const fullResult=useMemo(()=>status==="current"?fullAnalysis:{...fullAnalysis,status:fullAnalysis.rows.length?"STALE" as const:"INSUFFICIENT" as const},[fullAnalysis,status]);
   const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);
   const researchDrawingSupported=!!market&&supportsResearchDrawingHistory(pane.interval);
   const researchStore=useResearchDrawings(market?.coin??"",pane.interval,reviewLayout&&researchDrawingSupported);
