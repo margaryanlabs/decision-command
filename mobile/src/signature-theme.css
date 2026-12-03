@@ -463,3 +463,17 @@
 .app .attachment-picker:focus-within{outline:2px solid var(--fg);outline-offset:2px}
 .app .attachment-result{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0;overflow-wrap:anywhere}
 .app .attachment-result>div{min-width:0}
+
+/* MOBILE P0 surface corrections */
+
+.app .charts-workspace{gap:6px}
+.app .charts-workspace>.copilot-strip{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:2px 0 6px;min-height:44px}
+.app .charts-workspace>.copilot-strip .eye-watch{min-height:44px;white-space:nowrap}
+.app .charts-workspace>.evidence-fold:not([open]){margin:0;padding:0;background:transparent;border:0}
+.app .live-dialogue .local-draft-tools{padding:8px 2px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.app .live-dialogue .dialogue-toolbar .controls{gap:2px}
+.app .live-dialogue .copilot-context-chip{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 2px}
+.app .live-dialogue .dialogue-body{gap:8px}
+.app .live-dialogue .live-composer{max-height:65%;overflow-y:auto;overscroll-behavior:contain}
+.app[data-keyboard=true] .live-dialogue .live-composer{max-height:85%}
+@media(max-height:540px){.app .live-dialogue .dialogue-toolbar{min-height:40px}.app .live-dialogue .live-composer{padding:6px}.app .live-dialogue .dialogue-body{padding:2px 0}}

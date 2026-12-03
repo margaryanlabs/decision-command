@@ -1,5 +1,5 @@
 import React,{useEffect,useId,useRef,useState} from "react";
-import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff,LockKeyhole,Square} from "lucide-react";
+import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff,LockKeyhole,Square,Bookmark,X} from "lucide-react";
 import {dialogueContext} from "./dialogue-context.mjs";
 import {useDeviceVoice} from "./use-device-voice.jsx";
 import {useAttachmentIntake} from "./use-attachment-intake.jsx";
@@ -44,7 +44,7 @@ function Answer({turn,ru,onFollowup,voice,voiceEnabled,voiceBusy}){
  <div className="answer-actions">{voiceEnabled&&<button type="button" disabled={voiceBusy} onClick={()=>voice.status.id===turn.id?voice.stop():voice.speak(turn.id,reply.answer,turn.locale??(ru?"ru":"en"))}><Volume2 size={14}/>{voice.status.id===turn.id?t("Stop audio","Остановить звук"):t("Read aloud","Озвучить")}</button>}<button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(reply.answer);setCopyState("copied")}catch{setCopyState("failed")}}}>{copyState==="copied"?t("Copied","Скопировано"):t("Copy answer","Копировать ответ")}</button>{copyState==="failed"&&<small role="status">{t("Copy unavailable","Копирование недоступно")}</small>}</div><small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
 }
-export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset,onAsset,onResultAsset,onSnapshot,onOpenResearch,contextCard,seed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
+export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset,onResetContext,onAsset,onResultAsset,onSnapshot,onOpenResearch,contextCard,seed,onSeedApplied,online=true,admission="preview-disabled",active=true,onIdentity,localTools}){
  const t=(en,r)=>ru?r:en;
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const [planResult,setPlanResult]=useState(null);
@@ -52,6 +52,8 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
  const planEnabled=import.meta.env.VITE_MOBILE_FINANCIAL_PLAN_ENABLED==="true";
  const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true),askController=useRef(null);
  const workspaceRef=useRef(null),bodyRef=useRef(null),inputRef=useRef(null),followRef=useRef(true);
+ const [showLocalTools,setShowLocalTools]=useState(false);
+ useEffect(()=>{if(!active||authorized)setShowLocalTools(false)},[active,authorized]);
  const [privacyOpen,setPrivacyOpen]=useState(false),[expandedInput,setExpandedInput]=useState(false),[deep,setDeep]=useState(false),[followKey,setFollowKey]=useState(null);
  const context=dialogueContext(question,requestedAsset,researchRegistry);
  const locale=ru?"ru":"en",previous=context.symbol?previousDialogueTurn(turns,context.symbol,locale):null;
@@ -67,16 +69,17 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
  useEffect(()=>{
   const root=workspaceRef.current,main=root?.closest(".app>main");
   if(!active||!root||!main)return;
-  let frame=0;
-  const sync=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+  let frame=null;
+  const sync=()=>{if(frame!==null)return;frame=requestAnimationFrame(()=>{
+   frame=null;
    const parent=root.parentElement;if(!parent||root.getBoundingClientRect().width<=0)return;
    const pane=root.closest(".panes.split>.pane-slot"),host=pane??main;
    const m=getComputedStyle(host),p=getComputedStyle(parent);
    const height=host.clientHeight-(parseFloat(m.paddingTop)||0)-(parseFloat(m.paddingBottom)||0)-(parseFloat(p.paddingTop)||0)-(parseFloat(p.paddingBottom)||0);
-   if(height>0)root.style.setProperty("--ai-usable-height",height+"px");
+   if(height>0){const value=height+"px";if(root.style.getPropertyValue("--ai-usable-height")!==value)root.style.setProperty("--ai-usable-height",value)}
   });};
   const ro=new ResizeObserver(sync);ro.observe(main);ro.observe(root.parentElement);const pane=root.closest(".pane-slot");if(pane)ro.observe(pane);sync();
-  return()=>{cancelAnimationFrame(frame);ro.disconnect();root.style.removeProperty("--ai-usable-height")};
+  return()=>{if(frame!==null)cancelAnimationFrame(frame);ro.disconnect();root.style.removeProperty("--ai-usable-height")};
  },[active]);
  useEffect(()=>{if(!active||history!==null||!followRef.current)return;const body=bodyRef.current;if(body)body.scrollTop=body.scrollHeight},[active,turns.length,!!pending,history]);
  function fillQuestion(value){if(!authorized||busy)return;setQuestion(value.slice(0,1600));setCompleted(false);requestAnimationFrame(()=>inputRef.current?.focus({preventScroll:true}));}
@@ -123,15 +126,14 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
  async function list(){await work("list",async()=>{setPlanResult(null);const data=decodeConversationList(await post("dialogue_list",{}));if(!data)throw Error("invalid-receipt");setHistory(data);setConfirm(null)})}
  async function open(id){await work("read",async()=>{const data=decodeConversation(await post("dialogue_read",{conversation_id:id}),id);if(!data)throw Error("invalid-receipt");setFollowKey(null);setDeep(false);setTurns(data);setConversation(id);setConsent(true);setQuestion("");setHistory(null);setArchiveUncertain(false);onClearAsset?.();if(data.length){onResultAsset(data.at(-1).asset);for(const turn of data)if(turn.reply)onSnapshot(turn.asset,turn.reply,true)}})}
  async function remove(id){await work("delete",async()=>{const data=await post("dialogue_delete",{conversation_id:id});if(data?.deleted!==true||data?.conversation_id!==id)throw Error("invalid-receipt");if(conversation===id){setConversation(null);setTurns([]);setArchiveUncertain(false);setConsent(false)}setHistory(old=>old?.filter(x=>x.id!==id)??null);setConfirm(null)})}
- function reset(){if(!authorized||lock.current)return;voice.stop();intake.clear();setPlanResult(null);setDeep(false);setFollowKey(null);onClearAsset?.();setPrivacyOpen(false);setExpandedInput(false);followRef.current=true;setTurns([]);setQuestion("");setConversation(null);setConsent(false);setHistory(null);setConfirm(null);setError("");setArchiveUncertain(false);setCompleted(false)}
- return <section ref={workspaceRef} className="live-dialogue" data-ai-admission={admission}><div className="workspace-bar dialogue-toolbar"><span className="eyebrow">VETO AI</span><div className="controls"><button type="button" className="icon-button" aria-label={t("New dialogue","Новый диалог")} disabled={!authorized||busy} onClick={reset}><Plus size={20}/></button><button type="button" className="icon-button" aria-label={t("History","История")} disabled={!authorized||busy||!online} onClick={list}><History size={20}/></button></div></div>
+ function reset(){if(!authorized||lock.current)return;voice.stop();intake.clear();setPlanResult(null);setDeep(false);setFollowKey(null);onClearAsset?.();onResetContext?.();setPrivacyOpen(false);setExpandedInput(false);followRef.current=true;setTurns([]);setQuestion("");setConversation(null);setConsent(false);setHistory(null);setConfirm(null);setError("");setArchiveUncertain(false);setCompleted(false)}
+ return <section ref={workspaceRef} className="live-dialogue" data-ai-admission={admission}><div className="workspace-bar dialogue-toolbar"><span className="eyebrow">{showLocalTools?t("Local drafts","Локальные черновики"):"VETO AI"}</span><div className="controls">{!authorized&&localTools&&<button type="button" className="icon-button" aria-label={showLocalTools?t("Back to AI","Назад к AI"):t("Local drafts","Локальные черновики")} aria-expanded={showLocalTools} onClick={()=>setShowLocalTools(v=>!v)}>{showLocalTools?<X size={20}/>:<Bookmark size={20}/>}</button>}<button type="button" className="icon-button" aria-label={t("New dialogue","Новый диалог")} disabled={!authorized||busy} onClick={reset}><Plus size={20}/></button><button type="button" className="icon-button" aria-label={t("History","История")} disabled={!authorized||busy||!online} onClick={list}><History size={20}/></button></div></div>
  <div ref={bodyRef} className="dialogue-body" onScroll={e=>{const el=e.currentTarget;followRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<96;}}>
- {contextCard}
- {!authorized?<div className="dialogue-welcome ai-admission-notice"><SignatureCore state={state} ru={ru}/><h1>{t("What are we researching?","Что исследуем сегодня?")}</h1><p role="status"><LockKeyhole size={14}/> {blockedCopy[admission]??blockedCopy["access-unavailable"]}</p><button type="button" className="eye-watch" onClick={onIdentity}>VETO ID</button></div>:history!==null?<div className="dialogue-history"><div className="history-head"><h2>{t("Conversations","Диалоги")}</h2><button disabled={busy} onClick={()=>setHistory(null)}>{t("Close","Закрыть")}</button></div>{history.length===0&&<p>{t("No saved conversations","Нет сохранённых диалогов")}</p>}{history.map(d=><div className="draft-row" key={d.id}><button className="draft-open" disabled={busy||!online} onClick={()=>open(d.id)}>{new Date(d.updatedAt).toLocaleString(ru?"ru":"en")} · {d.count}</button>{confirm===d.id?<button disabled={busy||!online} onClick={()=>remove(d.id)}>{t("Confirm delete","Подтвердить удаление")}</button>:<button disabled={busy} onClick={()=>setConfirm(d.id)}>{t("Delete","Удалить")}</button>}</div>)}</div>:<>
+ {!showLocalTools&&contextCard}
+ {!authorized&&showLocalTools?localTools:!authorized?<div className="dialogue-welcome ai-admission-notice"><SignatureCore state={state} ru={ru}/><h1>{t("What are we researching?","Что исследуем сегодня?")}</h1><p role="status"><LockKeyhole size={14}/> {blockedCopy[admission]??blockedCopy["access-unavailable"]}</p><button type="button" className="eye-watch" onClick={onIdentity}>VETO ID</button></div>:history!==null?<div className="dialogue-history"><div className="history-head"><h2>{t("Conversations","Диалоги")}</h2><button disabled={busy} onClick={()=>setHistory(null)}>{t("Close","Закрыть")}</button></div>{history.length===0&&<p>{t("No saved conversations","Нет сохранённых диалогов")}</p>}{history.map(d=><div className="draft-row" key={d.id}><button className="draft-open" disabled={busy||!online} onClick={()=>open(d.id)}>{new Date(d.updatedAt).toLocaleString(ru?"ru":"en")} · {d.count}</button>{confirm===d.id?<button disabled={busy||!online} onClick={()=>remove(d.id)}>{t("Confirm delete","Подтвердить удаление")}</button>:<button disabled={busy} onClick={()=>setConfirm(d.id)}>{t("Delete","Удалить")}</button>}</div>)}</div>:<>
  {!turns.length&&!pending&&<div className="dialogue-welcome"><SignatureCore state={state} ru={ru}/><h1>{t("What are we researching?","Что исследуем сегодня?")}</h1><p>{t("Explore markets. Challenge assumptions. Examine evidence.","Исследуйте рынки. Проверяйте гипотезы. Изучайте доказательства.")}</p><div className="research-suggestions">{researchSuggestions(ru).map(q=><button type="button" key={q} disabled={busy} onClick={()=>fillQuestion(q)}>{q}</button>)}</div></div>}
  <div className="dialogue-stream">{turns.map((turn,i)=><article className="dialogue-turn" key={turn.archived?"archive:"+turn.id:"local:"+(turn.id??i)}><div className="user-question"><small>{turn.asset}</small><p>{turn.question}</p></div>{turn.reply?<Answer turn={turn} ru={ru} voice={voice} voiceEnabled={voiceEnabled&&active} voiceBusy={busy||listening} onFollowup={!busy&&i===turns.length-1?(q,symbol)=>{onAsset(symbol);setFollowKey(turn.locale===locale?JSON.stringify([turn.id,turn.asset,turn.locale]):null);fillQuestion(q)}:undefined}/>:<p className="privacy-note">{t("No completed validated answer","Нет завершённого проверенного ответа")}</p>}</article>)}{pending&&<article className="dialogue-turn"><div className="user-question"><small>{pending.asset}</small><p>{pending.question}</p></div><SignatureCore state="waiting" ru={ru}/></article>}{!pending&&!!turns.length&&(state==="error"||state==="offline")&&<SignatureCore state={state} ru={ru}/>}</div></>}
  {authorized&&history===null&&planEnabled&&<FinancialPlanPanel ru={ru} registry={researchRegistry} busy={busy} online={online} result={planResult} onRequest={requestPlan} planning={operation==="plan"} onStop={()=>askController.current?.abort()} onEdit={()=>setPlanResult(null)}/>}
- {!authorized&&localTools}
  {operation&&operation!=="ask"&&operation!=="plan"&&<p role="status">{t("Working with dialogue history…","Работа с историей диалогов…")}</p>}
  {!online&&<p className="privacy-note"><WifiOff size={14}/> {t("Connection unavailable","Нет подключения")}</p>}{archiveUncertain&&<p role="status">{t("Archive result uncertain. Reopen the saved conversation or start a new one before sending again.","Результат сохранения неизвестен. Откройте сохранённый диалог или начните новый перед повторной отправкой.")}</p>}{error&&<p role="alert">{errors[error]??errors.unavailable}</p>}
  </div>

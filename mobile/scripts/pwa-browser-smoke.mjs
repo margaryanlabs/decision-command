@@ -68,14 +68,17 @@ try{
  assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
- const draftDisclosure=draft.locator(':scope > summary');
- assert.equal(await draftDisclosure.count(),1,'one outer local draft disclosure');
- assert.equal(await draft.locator('.optional-draft-context > summary').count(),1,'one separate optional context disclosure');
- if(!await draft.evaluate(e=>e.open))await draftDisclosure.click();
+ assert.equal(await draft.count(),0,'local drafts not mounted in the primary AI view');
+ assert.equal(await ai.locator('.copilot-context').count(),0,'standalone AI has no implicit chart context');
+ await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
+ await draft.waitFor();
+ assert.equal(await draft.locator('.optional-draft-context > summary').count(),1,'optional context in separate draft view');
  const input=draft.locator('textarea');
  assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
  await input.fill('Local research draft only');
  await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
+ assert.equal(await draft.count(),0,'drafts remain outside primary workspace after navigation');
+ await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
  assert.equal(await input.inputValue(),'Local research draft only');
  await page.setViewportSize({width:320,height:460});
  await input.focus();
@@ -264,6 +267,7 @@ try{
     }
     const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
     await ai.waitFor();
+    await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
     const draft=ai.locator('.local-draft-tools textarea');
     await draft.waitFor();
     const question=await draft.inputValue();
