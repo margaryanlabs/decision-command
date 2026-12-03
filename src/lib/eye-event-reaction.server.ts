@@ -2,6 +2,7 @@ import {readEyeLiteContext} from "@/lib/eye-lite-context.server";
 import {getEyeLiteMarketReport} from "@/lib/eye-lite-market.server";
 import {eyeMarketNameSafe} from "@/domain/eye-lite-market";
 import {emptyEyeEventStudy,measureEyeEventStudy,type EyeEventStudy} from "@/domain/eye-event-reaction";
+import {eyeVenueCandleIdentity} from "@/domain/eye-venue-candle-identity.mjs";
 import type {EyeHeadlineTimeBasis} from "@/domain/eye-lite-context";
 
 /** Strictly bounded research-only event observation: users cannot supply timestamps. */
@@ -34,7 +35,10 @@ async function readFromVenue(
     const rawText=await response.text();
     if(rawText.length>190000)return missing(symbol,eventId,eventAt,basis);
     const raw:unknown=JSON.parse(rawText);
-    return measureEyeEventStudy(raw,symbol,eventId,eventAt,basis,Date.now());
+    if(!eyeVenueCandleIdentity(raw,symbol,"1m"))return missing(symbol,eventId,eventAt,basis);
+    // Cutoff is the request time, not response completion. A forming snapshot
+    // must not become a closed observation merely while the HTTP call is in flight.
+    return measureEyeEventStudy(raw,symbol,eventId,eventAt,basis,now);
   }catch{return missing(symbol,eventId,eventAt,basis);}
 }
 export async function readEyeEventReaction(
