@@ -59,6 +59,53 @@ function projectLocalMarketActivity(result,scope,cutoff){
  return vol||volume?Object.freeze({intervalMs:span,cutoff,volatility:vol,volume,source:"SHARED_CLOSED_CANDLES",independentConfirmation:false,tradeAuthorized:false}):null;
 }
 
+// Recompute the price-volume proxy from the admitted suffix, not a supplied label.
+function projectPriceVolume(result,scope,cutoff){
+ const spans={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000};
+ const span=spans[scope.timeframe],v=result.priceVolume,tail=result.rows.slice(-21);
+ if(!span||!v||v.windowBars!==20||v.intervalMs!==span||v.lastCloseTime!==cutoff-1||tail.length!==21)return null;
+ if(!tail.every((r,i)=>r&&Number.isSafeInteger(r.openTime)&&r.openTime>=0&&
+   r.closeTime===r.openTime+span-1&&r.closeTime===cutoff-1-(20-i)*span&&
+   Number.isFinite(r.close)&&r.close>0&&Number.isFinite(r.volume)&&r.volume>=0))return null;
+ const first=tail[0].close,last=tail[20].close,change=(last-first)/first*100;
+ if(!Number.isFinite(change))return null;
+ const max=Math.max(...tail.slice(1).map(r=>r.volume));
+ let signed=0,total=0;
+ if(max>0)for(let i=1;i<=20;i++){const w=tail[i].volume/max;total+=w;signed+=Math.sign(tail[i].close-tail[i-1].close)*w;}
+ const share=total>0?Math.max(-1,Math.min(1,signed/total)):null;
+ const state=share===null?"NO_VOLUME":Math.abs(change)<0.2||Math.abs(share)<0.1?"NEUTRAL":Math.sign(change)===Math.sign(share)?"ALIGNED":"OPPOSED";
+ if(v.priceChangePct!==change||v.signedVolumeShare!==share||v.state!==state)return null;
+ return Object.freeze({state,priceChangePct:change,signedVolumeShare:share});
+}
+function buildBlindSpots(ac,aa,activity,priceVolume){
+ const issues=[];
+ if(ac.objectCount===0)issues.push("NO_CHART_OBJECTS");
+ if(ac.rejectedCount>0)issues.push("REJECTED_OBJECTS");
+ if(aa.direction===null)issues.push("DIRECTION_UNAVAILABLE");
+ if(aa.swingState===null)issues.push("STRUCTURE_UNAVAILABLE");
+ if(!activity?.volatility)issues.push("VOLATILITY_UNAVAILABLE");
+ if(!activity?.volume)issues.push("VOLUME_UNAVAILABLE");
+ if(!priceVolume)issues.push("PRICE_VOLUME_UNAVAILABLE");
+ else if(priceVolume.state==="OPPOSED")issues.push("PRICE_VOLUME_OPPOSITION");
+ else if(priceVolume.state==="NO_VOLUME")issues.push("NO_TRADED_VOLUME");
+ // Only explicit opposing HH/HL and LH/LL pairs, not range or mixed swings.
+ if((aa.direction==="UP"&&aa.swingState==="LH / LL")||(aa.direction==="DOWN"&&aa.swingState==="HH / HL"))issues.push("DIRECTION_STRUCTURE_CONFLICT");
+ return Object.freeze(issues);
+}
+const blindSpotLabels={
+ NO_CHART_OBJECTS:["No admitted chart objects","Нет допущенных объектов графика"],
+ REJECTED_OBJECTS:["Some chart objects were rejected","Часть объектов графика отклонена"],
+ DIRECTION_UNAVAILABLE:["Direction unavailable","Направление недоступно"],
+ STRUCTURE_UNAVAILABLE:["Structure unavailable","Структура недоступна"],
+ VOLATILITY_UNAVAILABLE:["Volatility unavailable","Волатильность недоступна"],
+ VOLUME_UNAVAILABLE:["Volume activity unavailable","Активность объёма недоступна"],
+ PRICE_VOLUME_UNAVAILABLE:["Price-volume comparison unavailable","Сравнение цены и объёма недоступно"],
+ PRICE_VOLUME_OPPOSITION:["Price and signed volume oppose","Цена и знаковый объём расходятся"],
+ NO_TRADED_VOLUME:["No measured volume in the window","В окне нет измеренного объёма"],
+ DIRECTION_STRUCTURE_CONFLICT:["Direction and swing structure oppose","Направление и структура свингов расходятся"],
+};
+export function blindSpotLabel(code,ru){return blindSpotLabels[code]?.[ru?1:0]??code;}
+
 export function prepareIntelligenceFusion(context,projection){
  const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
  const reject=reason=>()=>unavailable(reason);
@@ -94,6 +141,8 @@ export function prepareIntelligenceFusion(context,projection){
    objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
  const marketActivity=projectLocalMarketActivity(context.result,scope,cutoff);
  const aa=Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null});
+ const priceVolume=projectPriceVolume(context.result,scope,cutoff);
+ const blindSpots=buildBlindSpots(ac,aa,marketActivity,priceVolume);
  // Capture only the validated time/replay identity for EYE. No retained rows,
  // user drawings or cross-session cache are needed by the clock projection.
  const eyeScope=Object.freeze({status:"READY_LOCAL",scope:Object.freeze({replay:scope.replay,anchor_close_ms:cutoff})});
@@ -101,7 +150,7 @@ export function prepareIntelligenceFusion(context,projection){
    if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
    if(cutoff>now)return unavailable("SLICE");
    const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
-   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,priceVolume,blindSpots,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
      sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
  };
 }
@@ -128,6 +177,8 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
  if(activity?.volatility)evidence.push("AA · "+tr("Non-annualized RV 20: ","Негодовая RV 20: ")+activity.volatility.realized20Pct.toPrecision(4)+"% · "+activity.volatility.regime+" · NATR 14: "+activity.volatility.normalizedAtr14Pct.toPrecision(4)+"%");
  if(activity?.volume)evidence.push("AA · RVOL 20: "+(activity.volume.relativeVolume===null?"—":activity.volume.relativeVolume.toPrecision(4)+"×")+" · "+activity.volume.activity);
  if(activity)evidence.push(tr("Activity metrics share the chart candles; not order-book liquidity.","Метрики активности используют свечи графика; это не ликвидность стакана."));
+ if(f.priceVolume)evidence.push("AA · "+tr("Price vs signed volume: ","Цена и знаковый объём: ")+f.priceVolume.state+" · "+f.priceVolume.priceChangePct.toPrecision(4)+"%");
+ for(const issue of f.blindSpots)evidence.push(tr("Blind spot: ","Слепая зона: ")+blindSpotLabel(issue,ru));
  const observed=f.ma?.sections.filter(s=>s.state==="OBSERVED")??[];
  if(context.replaying)evidence.push("MA · "+tr("Current EYE intentionally excluded in Replay.","Текущий EYE исключён в Replay."));
  else if(!f.ma)evidence.push("MA · "+tr("No current reference. Read retained EYE context first.","Нет актуального обзора. Сначала прочитайте сохранённый контекст EYE."));
