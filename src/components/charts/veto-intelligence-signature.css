@@ -111,3 +111,25 @@
 @media(prefers-reduced-motion:reduce){
  .v10-panel[data-v46-tab="ask"] details.vsi-tool-group>summary::after{transition:none}
 }
+
+/* Evidence reveal is a brief non-blocking accent, never a staged computation.
+   The content remains visible and readable throughout. */
+.v10-panel[data-v46-tab="ask"] .vsi-native-transcript .vsi-answer-state{
+ display:flex;align-items:center;gap:7px;margin-block:7px;color:var(--v19-muted,#adadb3);
+ font-size:11px;line-height:1.4;font-weight:550;
+}
+.v10-panel[data-v46-tab="ask"] .vsi-answer-state>span{
+ width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;
+}
+.v10-panel[data-v46-tab="ask"] [data-vsi-turn-phase="PENDING"] .vsi-answer-state>span{
+ width:11px;height:11px;background:transparent;border:2px solid var(--v19-line,#303034);
+ border-top-color:currentColor;animation:vsi-pending 1s linear infinite;
+}
+.v10-panel[data-v46-tab="ask"] .vsi-native-transcript article[data-vsi-reveal="true"]>strong{
+ display:block;animation:vsi-answer-reveal 160ms ease-out both;
+}
+@keyframes vsi-answer-reveal{from{transform:translateY(2px)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .v10-panel[data-v46-tab="ask"] [data-vsi-turn-phase="PENDING"] .vsi-answer-state>span,
+ .v10-panel[data-v46-tab="ask"] .vsi-native-transcript article[data-vsi-reveal="true"]>strong{animation:none}
+}
