@@ -6,7 +6,7 @@ import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,resolvePriceViewport,automaticPriceViewport,validPriceViewport,closedPlotExtents,validPlotCandle,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -26,6 +26,7 @@ import {
   DRAWING_TOOLS,
   drawingSegments,
   moveManualDrawingAnchor,
+  currentDrawingDraft,
   translateManualDrawing,
   type DrawingKind,
   type DrawingTool,
@@ -269,7 +270,7 @@ export function VetoChartsCanvas({
     },
     [],
   );
-  const [draft, setDraft] = useState<DrawingPoint | null>(null);
+  const [draftRecord, setDraftRecord] = useState<{tool:DrawingTool;point:DrawingPoint} | null>(null);
   const [anchorPreview, setAnchorPreview] = useState<{
     drawingId: string;
     anchorIndex: number;
@@ -487,21 +488,19 @@ export function VetoChartsCanvas({
   // A new closed candle should not destroy an unfinished user trendline.
   // Changing drawing tool or entering Replay still cancels the draft, and the
   // parent remounts this chart on market/timeframe changes (key={marketKey}).
-  useEffect(() => {
-    setDraft(null);
-    activeAnchor.current = null;
-    setAnchorPreview(null);
+  useLayoutEffect(() => {
+    setDraftRecord(null);
+    if(touches.current.size||gesture.current||activeAnchor.current)abortPointerGesture();
     resetHover();
-  }, [drawingTool, replaying, resetHover]);
-  useEffect(() => {
-    activeAnchor.current = null;
+  }, [drawingTool, replaying, canEditDrawings, canAddDrawing, abortPointerGesture, resetHover]);
+  useLayoutEffect(() => {
+    if(activeAnchor.current||gesture.current?.body)abortPointerGesture();
     setAnchorPreview(null);
-    if(gesture.current?.body)abortPointerGesture();
     setBodyPreview(null);
   }, [selectedDrawingId, result.lastCloseTime, drawingTool, replaying, canEditDrawings, abortPointerGesture]);
   useEffect(() => {
-    setDraft((previous) =>
-      previous && !result.rows.some((row) => row.closeTime === previous.time) ? null : previous,
+    setDraftRecord((previous) =>
+      previous && !result.rows.some((row) => row.closeTime === previous.point.time) ? null : previous,
     );
     resetHover();
   }, [result.lastCloseTime, result.rows, resetHover]);
@@ -1006,6 +1005,7 @@ export function VetoChartsCanvas({
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
   );
+  const draft=currentDrawingDraft(draftRecord,drawingTool,canEditDrawings,canAddDrawing,replaying,loadedCloseTimes);
   const renderableDrawings = useMemo(
     () => renderableManualDrawings(drawings, replaying, loadedCloseTimes),
     [drawings, replaying, loadedCloseTimes],
@@ -1459,7 +1459,7 @@ export function VetoChartsCanvas({
       if(draft&&drawingTool!=="cursor"&&canEditDrawings&&canAddDrawing&&!replaying&&observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds)){
         const bar=result.rows[g.index(p.x)];
         const point=bar?v83ObservedDrawingPoint(p,observedPlotBounds,bar.closeTime,magnet?nearestDrawingPrice(bar,g.price(p.y)):g.price(p.y)):null;
-        if(point&&draft.time!==point.time){onCreateDrawing(drawingTool,[draft,point]);setDraft(null);}
+        if(point&&draft.time!==point.time){onCreateDrawing(drawingTool,[draft,point]);setDraftRecord(null);}
       }
       suppressClick.current=true;return;
     }
@@ -1484,16 +1484,16 @@ export function VetoChartsCanvas({
       return;
     }
     const bar = result.rows[g.index(p.x)];
-    if (!bar || !canAddDrawing) return;
+    if (!bar || !canAddDrawing || !canEditDrawings || replaying) return;
     const pointerPrice = g.price(p.y);
     const snapPrice = magnet ? nearestDrawingPrice(bar,pointerPrice) : pointerPrice;
     const point = v83ObservedDrawingPoint(p, observedPlotBounds!, bar.closeTime, snapPrice);
     if (!point) return;
     if (DRAWING_TOOLS[drawingTool].anchors === 1) onCreateDrawing(drawingTool, [point]);
-    else if (!draft) setDraft(point);
+    else if (!draft) setDraftRecord({tool:drawingTool,point});
     else if (draft.time !== point.time) {
       onCreateDrawing(drawingTool, [draft, point]);
-      setDraft(null);
+      setDraftRecord(null);
     }
   }
   useEffect(() => {
@@ -2143,7 +2143,7 @@ export function VetoChartsCanvas({
             }
             if (event.key === "Escape") {
               onSelect(null);
-              setDraft(null);
+              setDraftRecord(null);
               setPinnedCloseTime(null);
               setComparisonAnchorTime(null);
               setCandleDetailsOpen(false);

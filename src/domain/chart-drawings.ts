@@ -20,6 +20,14 @@ export function isDrawingKind(value: unknown): value is DrawingKind {
 }
 
 export type DrawingPoint = { time: number; price: number };
+/** An unfinished two-anchor drawing is scoped to the active tool and observed data.
+ * Losing permission or changing tools retires only the draft, never saved history. */
+export function currentDrawingDraft(draft:{tool:DrawingTool;point:DrawingPoint}|null,tool:DrawingTool,editable:boolean,canAdd:boolean,replaying:boolean,observed:ReadonlySet<number>):DrawingPoint|null{
+ if(!draft||tool==="cursor"||draft.tool!==tool||DRAWING_TOOLS[tool].anchors!==2||!editable||!canAdd||replaying)return null;
+ const point=draft.point;
+ return Number.isSafeInteger(point.time)&&observed.has(point.time)&&Number.isFinite(point.price)&&point.price>0?point:null;
+}
+
 export type ManualChartDrawing = {
   id: string;
   origin: "USER";
