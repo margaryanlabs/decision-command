@@ -1,9 +1,10 @@
 import {useLayoutEffect,useEffect,useRef,useState} from "react";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
+import type {ChartContext} from "@/domain/chart-intelligence";
 // The isolated static Charts review has no TanStack Start server runtime.
 const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
-import {projectEyeContext,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
-export function VetoCopilotEyeContext({projection,ru}:{projection:CopilotProjection;ru:boolean}){
+import {projectEyeContext,projectIntelligenceFusion,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
+export function VetoCopilotEyeContext({projection,context,ru}:{projection:CopilotProjection;context:ChartContext;ru:boolean}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
  const epoch=useRef(0),lock=useRef(false),timer=useRef<number|undefined>(undefined);
  const [raw,setRaw]=useState<unknown>(null),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false),[now,setNow]=useState(()=>Date.now());
@@ -25,9 +26,18 @@ export function VetoCopilotEyeContext({projection,ru}:{projection:CopilotProject
   finally{if(epoch.current===current){window.clearTimeout(timer.current);lock.current=false;setBusy(false);}}
  }
  const result=key&&raw!==null?projectEyeContext(raw,projection,now):null;
+ const fusion=projectIntelligenceFusion(context,projection,key?raw:null,Math.max(now,Date.now()));
  const names:Record<EyeContextSection["kind"],[string,string]>={WORLD:["Retained event changes","Изменения сохранённых событий"],NARRATIVE:["Comparable editorial sources","Сопоставимые новостные источники"],DIVERGENCE:["Comparable source pairs","Сопоставимые пары источников"]};
  const labels:Record<EyeContextSection["state"],[string,string]>={OBSERVED:["Observed","Наблюдалось"],NO_CAPTURE:["No capture","Нет снимка"],STALE:["Stale","Устарело"],NO_COMPARABLE_SOURCE:["No comparable source","Нет сопоставимых источников"],NO_BASELINE:["No baseline","Нет базового снимка"],NO_COMPARABLE_PAIR:["No comparable pair","Нет сопоставимой пары"],UNAVAILABLE:["Unavailable","Недоступно"]};
  return <section className="vcp-action-preview" data-veto-eye-context>
+  <strong>VETO Intelligence · AC / AA / MA</strong>
+  {fusion.status==="LOCAL_REFERENCE"&&<div data-intelligence-fusion>
+   <small>AC · {tr("Local chart objects","Локальные объекты графика")}: {fusion.ac.objectCount}</small>
+   {fusion.ac.rejectedCount>0&&<small>{tr("Excluded objects","Исключённые объекты")}: {fusion.ac.rejectedCount}</small>}
+   <small>AA · {fusion.aa.direction??"—"} · {fusion.aa.swingState??"—"}</small>
+   <small>MA · {fusion.ma?tr("Independent EYE reference","Независимый контекст EYE"):tr("Reference unavailable","Контекст недоступен")}</small>
+   <small>{tr("AC and AA share candle evidence, not independent votes. MA is not a causal explanation or trade signal.","AC и AA используют общие свечи, а не независимые подтверждения. MA не является причинным объяснением или торговым сигналом.")}</small>
+  </div>}
   <strong>VETO EYE · {tr("Global context","Глобальный контекст")}</strong>
   <small>{tr("Independent current reference from EYE retained process memory. No upstream refresh, automatic monitoring or chart-context transfer.","Независимый текущий обзор из сохранённой памяти процесса EYE. Без обновления внешних поставщиков, автоматического мониторинга или передачи контекста графика.")}</small>
   <button type="button" disabled={staticReview||!key||busy} onClick={()=>void load()}>{busy?tr("Reading…","Чтение…"):tr("Read retained EYE context","Прочитать сохранённый контекст EYE")}</button>
