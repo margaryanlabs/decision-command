@@ -683,3 +683,10 @@
 .app .attachment-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .app .attachment-actions .attachment-picker{min-height:44px;max-width:100%}
 .app .attachment-actions .attachment-picker:has(input:disabled){opacity:.6;cursor:default}
+
+/* R18: compact belief-revision timeline in the mobile research panel. */
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:6px;margin:4px 0}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics>div{min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics dt{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics dd{font-size:16px;font-variant-numeric:tabular-nums;margin:4px 0 0}
+.app .embedded-terminal [data-veto-decision-report] [data-belief-revision]{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}

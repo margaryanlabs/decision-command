@@ -723,3 +723,10 @@ if(qreDrawingCanvas.split('setDraft(null)').length!==4)throw Error('GLOBAL_QRE_D
 qreDrawingCanvas=qreDrawingCanvas.replaceAll('setDraft(null)','setDraftRecord(null)');
 writeFileSync(recoveryCanvasPath,qreDrawingCanvas);
 console.log('MOBILE_GLOBAL_QRE_DRAWING: 77978eb503b38040e7be01239ac19e260993f3d8');
+
+// R18: canonical CoPilot belief revision and exact-scope research checkpoints.
+for(const [relative,hash] of [["mobile/.global-source/src/domain/veto-copilot-decision-report.mjs","dd29426f605fb9761f64048887b8904ee846db97"],["mobile/.global-source/src/domain/veto-copilot-research-session.mjs","919761d26b6d92d24c55150f9841b35bd8427868"],["mobile/.global-source/src/domain/veto-copilot-decision-report.d.mts","004bbefa985eacba6055779e01f417d79061c333"],["mobile/.global-source/src/components/charts/veto-copilot-decision-report.tsx","bacba2971197c5bb21a91d1b23d60c31dcd46677"],["mobile/.global-source/src/domain/veto-intelligence-display.mjs","af56cf45040930841f5a3e256a55be2a7d170180"],["mobile/.global-source/src/domain/veto-intelligence-display.d.mts","dddf5ba261a384a4f52b5fd5b5468bad114819b0"]]){
+ const source=join(root,relative);if(git(['hash-object',source],{encoding:'utf8'}).trim()!==hash)throw Error('GLOBAL_COPILOT_HASH: '+relative);
+ cpSync(source,join(dir,relative.slice('mobile/.global-source/'.length)));
+}
+console.log('MOBILE_GLOBAL_QRE_COPILOT_REPORT: 98c10b66b75b0378226ddc8637e50b0b334937ad');

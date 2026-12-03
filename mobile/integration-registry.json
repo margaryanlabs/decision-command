@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "da4068dc74abde0e8e65e31240b53724e9631862",
+    "mobile": "4d7a4a1c969bed83249818cee7c65492f52820b9",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -403,17 +403,70 @@
     {
       "id": "mobile-local-multimodal",
       "department": "VETO Mobile",
-      "revision": "da4068dc74abde0e8e65e31240b53724e9631862",
-      "state": "CANDIDATE",
+      "revision": "4d7a4a1c969bed83249818cee7c65492f52820b9",
+      "state": "PREVIEW_INTEGRATED",
       "gates": [
-        "unit",
-        "compile",
-        "browser",
         "physical camera",
         "local speech compatibility",
         "authorized attachment UI"
       ],
-      "notes": "Camera capture hint and cancellation for existing local-only intake. No upload, OCR or AI analysis. Native server public document/voice contract still blocked."
+      "notes": "Camera capture hint and cancellation for existing local-only intake. No upload, OCR or AI analysis. Native server public document/voice contract still blocked.",
+      "verification": {
+        "deployment": "dep-dc8r93vlk1mc7395hnr0",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "global-copilot-belief-revision",
+      "department": "VETO CoPilot",
+      "revision": "98c10b66b75b0378226ddc8637e50b0b334937ad",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-decision-report.mjs",
+          "sha": "dd29426f605fb9761f64048887b8904ee846db97"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-research-session.mjs",
+          "sha": "919761d26b6d92d24c55150f9841b35bd8427868"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-decision-report.d.mts",
+          "sha": "004bbefa985eacba6055779e01f417d79061c333"
+        },
+        {
+          "path": "mobile/.global-source/src/components/charts/veto-copilot-decision-report.tsx",
+          "sha": "bacba2971197c5bb21a91d1b23d60c31dcd46677"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-intelligence-display.mjs",
+          "sha": "af56cf45040930841f5a3e256a55be2a7d170180"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-intelligence-display.d.mts",
+          "sha": "dddf5ba261a384a4f52b5fd5b5468bad114819b0"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-decision-report.test.mjs",
+          "sha": "b2b5541c81bb23214afae981e0c8b57465b6d308"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-research-session.test.mjs",
+          "sha": "04c899c23a1ee5b5cce607ebe44bf22b1f754b29"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "real market checkpoints",
+        "authorized owner isolation",
+        "server memory integration"
+      ],
+      "notes": "Original Global checkpoint identity and local report revision timeline. Same-close corrections not new evidence. Unsigned local only, no outcome validation or server memory persistence."
     }
   ],
   "acceptance": [
