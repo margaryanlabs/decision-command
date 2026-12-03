@@ -8,6 +8,7 @@ import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
 import {PccAiMemoryPanel} from "./pcc-ai-memory-panel";
+import {VetoUhiCommercialPanel} from "./veto-uhi-commercial-panel";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
@@ -273,6 +274,8 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
     <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollowTurn(null);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · {tr("Research","Исследование")}</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    {access==="authorized"&&actor.current&&token.current&&import.meta.env["VITE_VETO_UHI_COMMERCIAL_PREVIEW_ENABLED"]==="true"&&
+     <VetoUhiCommercialPanel key={actor.current} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&<section className="vai-history-tools">

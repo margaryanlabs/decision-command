@@ -11,7 +11,7 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | partial; proposed wallet SQL plus gated consumer read API; SQL not applied or executed |
 | UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | partial; global hold + dispatch SQL, text/SSE adapters, generation lookup and failover policy, no live wiring |
 | UHI-006 | history, streaming, stop/retry, evidence, voice/documents | partial; internal SSE, native persistence and opt-in authenticated consumer gateway |
-| UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | pending/other teams |
+| UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | partial; gated read-only web wallet + disabled mode/depth preview; no checkout or hybrid execution |
 | UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | pending; pure contribution calculation only |
 | UHI-009 | live 30-step commercial acceptance and rollback | pending |
 
@@ -41,3 +41,5 @@ See UHI_PHASE_6B_20261203.md for integration, tests and remaining acceptance.
 See UHI_PHASE_6C_20261203.md for consumer gateway admission and remaining acceptance.
 
 See UHI_PHASE_6D_20261203.md for read-only wallet and QA blockers.
+
+See UHI_PHASE_7A_20261203.md for commercial preview and remaining acceptance.
