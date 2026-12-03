@@ -1,0 +1,14 @@
+# Plan-only adoption of existing service srv-dc777a0m7kps73dfs140.
+# No new services, databases, env vars or automatic sync.
+services:
+  - type: web
+    name: veto-mobile-pwa-preview
+    runtime: node
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: release/veto-mobile-preview-p17c2-accepted-20261203
+    region: frankfurt
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: cd mobile && npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund && npm test && npm run build
+    startCommand: node mobile/scripts/serve-pwa.mjs
