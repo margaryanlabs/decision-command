@@ -343,6 +343,33 @@ class ReplayAvailabilityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
             replace(replay, evidence=(delayed,)).assert_no_lookahead()
 
+    def test_native_archive_uses_recorded_admission_without_claiming_publication(self) -> None:
+        cutoff_ms = int(self.cutoff.timestamp() * 1000)
+        receipt = {
+            "schema": "native-market-archive-clock-v1",
+            "source_id": "binance_us",
+            "record_id": f"SOLUSDT:1h:{cutoff_ms - 3_600_000}",
+            "content_sha256": "c" * 64,
+            "observed_at_ms": cutoff_ms - 3_600_000,
+            "published_at_ms": None,
+            "acquired_at_ms": cutoff_ms - 20,
+            "admitted_at_ms": cutoff_ms,
+        }
+        record = ReplayEvidence.from_native_market_archive(receipt)
+        self.assertEqual(record.acquired_at, self.cutoff - timedelta(milliseconds=20))
+        self.assertEqual(record.admitted_at, self.cutoff)
+        self.assertEqual(record.content_sha256, receipt["content_sha256"])
+        replay = replace(self.replay, observation_max_timestamp=record.observed_at, evidence=(record,))
+        replay.assert_no_lookahead()
+        with self.assertRaisesRegex(ValueError, "after the feature cutoff"):
+            replace(replay, feature_cutoff=self.cutoff - self.tick).assert_no_lookahead()
+        with self.assertRaisesRegex(ValueError, "requires the source publication time"):
+            replay.assert_no_lookahead(require_verified_availability=True)
+        with self.assertRaisesRegex(ValueError, "unknown source publication time"):
+            ReplayEvidence.from_native_market_archive({**receipt, "published_at_ms": cutoff_ms - 21})
+        with self.assertRaisesRegex(ValueError, "integer millisecond timestamp"):
+            ReplayEvidence.from_native_market_archive({**receipt, "admitted_at_ms": str(cutoff_ms)})
+
     def test_invalid_clock_order_identity_and_offsets_are_rejected(self) -> None:
         invalid = (
             ({"published_at": self.original.observed_at - self.tick}, "publication"),

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from re import fullmatch
-from typing import AsyncIterator, Protocol
+from typing import AsyncIterator, Mapping, Protocol
 
 from .canonical import NormalizedObservation
 
@@ -83,6 +83,41 @@ class ReplayEvidence:
             raise ValueError("Replay evidence requires observation <= acquisition <= admission")
         if self.published_at is not None and not self.observed_at <= self.published_at <= self.acquired_at:
             raise ValueError("Replay evidence requires observation <= publication <= acquisition")
+
+    @classmethod
+    def from_native_market_archive(cls, receipt: Mapping[str, object]) -> ReplayEvidence:
+        """Import clocks from a Native observation already verified against its archive."""
+        if (
+            receipt.get("schema") != "native-market-archive-clock-v1"
+            or receipt.get("source_id") != "binance_us"
+        ):
+            raise ValueError("Unsupported Native market archive clock receipt")
+        if "published_at_ms" not in receipt or receipt["published_at_ms"] is not None:
+            raise ValueError("Native REST archive receipt requires unknown source publication time")
+
+        record_id = receipt.get("record_id")
+        content_sha256 = receipt.get("content_sha256")
+        if not isinstance(record_id, str) or not isinstance(content_sha256, str):
+            raise ValueError("Native archive record identity and SHA-256 digest are required")
+
+        epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+        def timestamp(field: str) -> datetime:
+            value = receipt.get(field)
+            if type(value) is not int or not 1_000_000_000_000 <= value <= 253_402_300_799_999:
+                raise ValueError(f"Native archive {field} must be an integer millisecond timestamp")
+            return epoch + timedelta(milliseconds=value)
+
+        return cls(
+            source_id="binance_us",
+            record_id=record_id,
+            revision=content_sha256,
+            content_sha256=content_sha256,
+            observed_at=timestamp("observed_at_ms"),
+            published_at=None,
+            acquired_at=timestamp("acquired_at_ms"),
+            admitted_at=timestamp("admitted_at_ms"),
+        )
 
 
 @dataclass(slots=True, frozen=True)

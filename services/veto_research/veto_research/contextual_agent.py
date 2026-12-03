@@ -151,6 +151,18 @@ def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
     validate_checkpoint(brief)
     result={"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
             "fresh":0<=as_of_ms-row["observed_ms"]<2*mb.STEP}
+    # These clocks belong to the byte-verified capture and the completed DB row.
+    # The REST candle payload does not supply its original publication time.
+    result["replay_evidence"] = {
+        "schema": "native-market-archive-clock-v1",
+        "source_id": brief["context"]["venue"],
+        "record_id": f"{symbol}:{brief['context']['timeframe']}:{row['observed_ms']}",
+        "content_sha256": row["raw_sha256"],
+        "observed_at_ms": row["observed_ms"],
+        "published_at_ms": None,
+        "acquired_at_ms": e["ingestion_time_ms"],
+        "admitted_at_ms": row["available_ms"],
+    }
     # Presentation uses exactly the same verified, request-time closed bars.
     from .market import normalize_klines
     from .candle_projection import project as candle_projection
