@@ -150,6 +150,34 @@ begin
  return 'cancelled_new';
 end $$;
 
+-- Recover abandoned reservations after a process crash, only if never claimed.
+-- Same company lock as claim/authorize/cancel; expired ready cannot be claimed.
+-- Bounded batch; no inference, no refund of claimed/uncertain cost.
+create index uhi_dispatch_ready_expiry_idx on uhi_private.dispatches(expires_at,actor,request_id)
+ where state='ready';
+
+create function uhi_private.expire_ready_dispatches(p_limit integer)
+ returns integer language plpgsql security definer set search_path='' as $
+declare d uhi_private.dispatches%rowtype; cutoff timestamptz; released integer:=0;
+begin
+ if p_limit is null or p_limit not between 1 and 100 then raise exception 'INVALID_SWEEP_LIMIT'; end if;
+ perform 1 from uhi_private.company_budget where singleton for update;
+ if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
+ cutoff:=clock_timestamp();
+ for d in select * from uhi_private.dispatches
+  where state='ready' and expires_at<=cutoff
+  order by expires_at,actor,request_id limit p_limit
+ loop
+  if uhi_private.cancel_ready_dispatch(d.actor,d.request_id,d.authorization_sha256)<>'cancelled_new'
+   then raise exception 'EXPIRY_SWEEP_INTEGRITY'; end if;
+  released:=released+1;
+ end loop;
+ return released;
+end $;
+
+revoke all on function uhi_private.expire_ready_dispatches(integer) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.expire_ready_dispatches(integer) to service_role;
+
 revoke all on function uhi_private.authorize_dispatch(uuid,uuid,text,text,bigint,bigint,boolean,timestamptz),
  uhi_private.claim_dispatch(uuid,uuid,text,text), uhi_private.bind_generation(uuid,uuid,text,text),
  uhi_private.mark_uncertain(uuid,uuid,text,text),
