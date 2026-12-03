@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -244,4 +244,34 @@ test("MTF requests retire on exact scope and race the transport against a shared
  assert.ok(s.includes("window.clearTimeout(deadline)"));
  assert.ok(s.includes('source==="BINANCE_SPOT"?"binance-spot":source==="BINANCE_USDM"?"binance-usdm":"hyperliquid"'));
  assert.ok(s.includes("cockpitTimeframe(rows, interval, asOf,venue)"));
+});
+
+test("MTF activity coverage validates distinct fresh intervals and their own baselines",()=>{
+ const now=1800000000000,spans={"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000};
+ const frames=COCKPIT_MTF_INTERVALS.map(interval=>{
+  const span=spans[interval],close=Math.floor(now/span)*span;
+  return {interval,view:{close,volatility:{intervalMs:span,lastCloseTime:close-1,windowBars:20,realized20Pct:2,previousRealized20Pct:1,normalizedAtr14Pct:1,ratio:2,regime:"EXPANDING"},volumeActivity:{intervalMs:span,lastCloseTime:close-1,baselineBars:20,lastBaseVolume:2,priorMeanBaseVolume:1,relativeVolume:2,activity:"ELEVATED"}}};
+ });
+ const run=(f=frames,t=now)=>summarizeCockpitActivity(f,t);
+ const r=run();
+ assert.equal(r.volatilityState,"ALL_EXPANDING");
+ assert.equal(r.volatilityCovered,5);
+ assert.equal(r.volumeCovered,5);
+ assert.equal(r.volume.ELEVATED,5);
+ assert.equal(r.authorizesTrade,false);
+ assert.equal(r.independentConfirmation,false);
+ assert.equal(run([...frames,frames[0]]).volatilityCovered,4);
+ assert.equal(run(frames.slice(1)).volatilityState,"INCOMPLETE");
+ assert.equal(run(frames,now+86400000).volatilityCovered,0);
+ assert.equal(run(frames,NaN).volumeCovered,0);
+ const patch=(key,values)=>[{...frames[0],view:{...frames[0].view,[key]:{...frames[0].view[key],...values}}},...frames.slice(1)];
+ assert.equal(run(patch("volatility",{realized20Pct:.5,ratio:.5,regime:"COMPRESSING"})).volatilityState,"MIXED");
+ assert.equal(run(patch("volatility",{intervalMs:900000})).volatilityCovered,4);
+ assert.equal(run(patch("volatility",{lastCloseTime:frames[0].view.close})).volatilityCovered,4);
+ assert.equal(run(patch("volatility",{ratio:3})).volatilityCovered,4);
+ assert.equal(run(patch("volatility",{regime:"STABLE"})).volatilityCovered,4);
+ assert.equal(run(patch("volumeActivity",{relativeVolume:NaN})).volumeCovered,4);
+ assert.equal(run(patch("volumeActivity",{activity:"LOW"})).volumeCovered,4);
+ assert.equal(run(patch("volumeActivity",{priorMeanBaseVolume:0,relativeVolume:null,activity:"FROM_ZERO"})).volume.FROM_ZERO,1);
+ assert.equal(run(patch("volatility",{realized20Pct:0,previousRealized20Pct:0,ratio:null,regime:"FLAT"})).volatility.FLAT,1);
 });
