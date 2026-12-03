@@ -5,9 +5,31 @@ import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import { type ChartScenario } from "./chart-scenarios.ts";
 
 export type SetupState = "WATCHING" | "CONFIRMING" | "CONFIRMED" | "INVALIDATED" | "EXPIRED" | "DATA_UNAVAILABLE";
-type SetupEvent = { at: number; state: SetupState; reason: "ORIGIN" | "FIRST_CLOSE" | "BREAK_FAILED" | "TWO_CLOSES" | "OPPOSITE_LEVEL" | "HORIZON" };
+type CheckedClose = { closeTime: number; close: number };
+type SetupEvent = {
+  at: number;
+  state: SetupState;
+  reason: "ORIGIN" | "FIRST_CLOSE" | "BREAK_FAILED" | "TWO_CLOSES" | "OPPOSITE_LEVEL" | "HORIZON";
+  closes?: readonly CheckedClose[];
+  level?: { price: number; evidenceId: string | null };
+};
+type CheckedBars = readonly (readonly [number, string])[];
 const barKey = (bar: Candle) =>
   [bar.openTime, bar.open, bar.high, bar.low, bar.close, bar.volume, bar.trades].join("|");
+const checkedClose = ({ closeTime, close }: Candle): CheckedClose => ({ closeTime, close });
+
+function validSetupBar(bar: Candle, span: number) {
+  return Number.isSafeInteger(bar.openTime) && Number.isSafeInteger(bar.closeTime)
+    && bar.openTime >= 0 && bar.openTime % span === 0 && bar.closeTime === bar.openTime + span - 1
+    && [bar.open, bar.high, bar.low, bar.close].every(value => Number.isFinite(value) && value > 0)
+    && bar.low <= Math.min(bar.open, bar.close) && bar.high >= Math.max(bar.open, bar.close)
+    && Number.isFinite(bar.volume) && bar.volume >= 0;
+}
+
+export function isChartSetupCheckedPrefix(origin: number, span: number, checked: CheckedBars) {
+  return checked.length <= 12 && checked.every(([time, key], i) =>
+    Number.isSafeInteger(time) && time === origin + span * (i + 1) && key.length > 0 && key.length <= 256);
+}
 
 export type TrackedChartSetup = {
   scenario: ChartScenario;
@@ -16,6 +38,7 @@ export type TrackedChartSetup = {
   source: ChartCandleSource;
   origin: number;
   frozen: ReadonlyMap<number, string>;
+  checked?: CheckedBars;
   targets: { price: number; evidenceId: string }[];
 };
 
@@ -65,60 +88,93 @@ type Evaluation = {
   events: SetupEvent[];
   confirmed: Candle | null;
   evidenceIssue: "REVISED" | "GAP" | "SOURCE" | null;
+  issueAt: number | null;
+  lastChecked: CheckedClose | null;
+  checked: CheckedBars;
 };
 
 /** Evaluate against the original hypothesis and a closed prefix for the exact market. */
 export function evaluateChartSetup(track: TrackedChartSetup, context: ChartContext, ready: boolean): Evaluation {
-  const events: SetupEvent[] = [{ at: track.origin + 1, state: "WATCHING", reason: "ORIGIN" }];
-  const unavailable = (issue: NonNullable<Evaluation["evidenceIssue"]>): Evaluation =>
-    ({ state: "DATA_UNAVAILABLE", events, confirmed: null, evidenceIssue: issue });
+  const start: SetupEvent = { at: track.origin + 1, state: "WATCHING", reason: "ORIGIN" };
+  const unavailable = (issue: NonNullable<Evaluation["evidenceIssue"]>, issueAt: number | null = null): Evaluation =>
+    ({ state: "DATA_UNAVAILABLE", events: [start], confirmed: null, evidenceIssue: issue,
+      issueAt, lastChecked: null, checked: [] });
   if (!ready || context.replaying || context.symbol !== track.symbol || context.interval !== track.interval ||
       context.result.status !== "READY" || chartCandleSourceForSymbol(context.symbol) !== track.source)
     return unavailable("SOURCE");
+  const last = context.result.lastCloseTime;
+  const span = AUTO_CHART_INTERVALS[track.interval];
+  if (last === null || !Number.isSafeInteger(last) || !Number.isSafeInteger(context.asOf)
+    || last < track.origin || last >= context.asOf
+    || !isChartSetupCheckedPrefix(track.origin, span, track.checked ?? [])) return unavailable("SOURCE");
   const candles = new Map<number, Candle>();
   for (const bar of context.result.rows) {
-    if (bar.closeTime >= context.asOf) continue;
+    if (bar.closeTime > last) continue;
     const prior = candles.get(bar.closeTime);
-    if (prior && barKey(prior) !== barKey(bar)) return unavailable("REVISED");
+    if (prior && barKey(prior) !== barKey(bar)) return unavailable("REVISED", bar.closeTime);
     candles.set(bar.closeTime, bar);
   }
-  for (const [time, original] of track.frozen) {
+  for (const [time, original] of [...track.frozen, ...(track.checked ?? [])]) {
     const bar = candles.get(time);
-    if (!bar) return unavailable("GAP");
-    if (barKey(bar) !== original) return unavailable("REVISED");
+    if (!bar) return unavailable("GAP", time);
+    if (barKey(bar) !== original) return unavailable("REVISED", time);
+    if (!validSetupBar(bar, span)) return unavailable("GAP", time);
   }
-  const span = AUTO_CHART_INTERVALS[track.interval];
+  const origin = candles.get(track.origin);
+  if (!origin || !validSetupBar(origin, span)) return unavailable("GAP", track.origin);
+  const advertised = candles.get(last);
+  if (!advertised || !validSetupBar(advertised, span)) return unavailable("GAP", last);
+  const events: SetupEvent[] = [{ ...start, closes: [checkedClose(origin)] }];
   const long = track.scenario.direction === "ABOVE";
   const trigger = track.scenario.trigger!;
   const invalidation = track.scenario.invalidation;
   let state: SetupState = "WATCHING";
   let confirmed: Candle | null = null;
-  const last = context.result.lastCloseTime!;
-  const transition = (bar: Candle, next: SetupState, reason: SetupEvent["reason"]) => {
-    events.push({ at: bar.closeTime + 1, state: next, reason });
+  let latest = origin;
+  const checked: [number, string][] = [];
+  const triggerLevel = { price: trigger, evidenceId: track.scenario.evidenceObjectId };
+  const transition = (
+    bar: Candle, next: SetupState, reason: SetupEvent["reason"],
+    level?: SetupEvent["level"], previous?: Candle,
+  ) => {
+    const closes = previous ? [checkedClose(previous), checkedClose(bar)] : [checkedClose(bar)];
+    events.push({ at: bar.closeTime + 1, state: next, reason, closes, ...(level ? { level } : {}) });
     return next;
   };
   for (let i = 1; i <= track.scenario.horizonBars && track.origin + span * i <= last; i++) {
-    const bar = candles.get(track.origin + span * i);
-    if (!bar) return unavailable("GAP");
+    const time = track.origin + span * i;
+    const bar = candles.get(time);
+    if (!bar || !validSetupBar(bar, span)) return unavailable("GAP", time);
+    const previous = latest;
+    latest = bar;
+    checked.push([time, barKey(bar)]);
     const beyond = long ? bar.close > trigger : bar.close < trigger;
     if (invalidation != null && (long ? bar.close <= invalidation : bar.close >= invalidation)) {
-      state = transition(bar, "INVALIDATED", "OPPOSITE_LEVEL");
+      state = transition(bar, "INVALIDATED", "OPPOSITE_LEVEL",
+        { price: invalidation, evidenceId: track.scenario.opposingEvidenceObjectId });
       break;
     }
     if (!confirmed && i < track.scenario.horizonBars) {
       if (state === "CONFIRMING" && beyond) {
         confirmed = bar;
-        state = transition(bar, "CONFIRMED", "TWO_CLOSES");
+        state = transition(bar, "CONFIRMED", "TWO_CLOSES", triggerLevel, previous);
       } else if (beyond) {
-        state = transition(bar, "CONFIRMING", "FIRST_CLOSE");
+        state = transition(bar, "CONFIRMING", "FIRST_CLOSE", triggerLevel);
       } else if (state === "CONFIRMING") {
-        state = transition(bar, "WATCHING", "BREAK_FAILED");
+        state = transition(bar, "WATCHING", "BREAK_FAILED", triggerLevel);
       }
     }
     if (i === track.scenario.horizonBars) state = transition(bar, "EXPIRED", "HORIZON");
   }
-  return { state, events, confirmed, evidenceIssue: null };
+  return { state, events, confirmed, evidenceIssue: null, issueAt: null, lastChecked: checkedClose(latest), checked };
+}
+
+/** Retain verified closes so a later response cannot rewrite a prior check. */
+export function advanceChartSetup(track: TrackedChartSetup, context: ChartContext, ready: boolean) {
+  const evaluation = evaluateChartSetup(track, context, ready);
+  return { evaluation, track: evaluation.checked.length > (track.checked?.length ?? 0)
+    ? { ...track, checked: evaluation.checked }
+    : track };
 }
 
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
