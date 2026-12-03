@@ -8,8 +8,8 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | UHI-002 | general/financial/auto, history, knowledge gaps | partial; narrow intent, no general generator |
 | UHI-003A | server provisional plan economy, fee allocation, catalog discovery and cost candidate filtering | code; no live catalog receipt |
 | UHI-003B | exact model allowlist, endpoint streaming/tool/structured capability, benchmarks, live server entitlement read | partial; pure admission filter, no attestation store or entitlement bridge |
-| UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | partial; proposed transactional SQL, not applied or executed |
-| UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | pending |
+| UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | partial; proposed wallet + company envelope SQL and issuance candidates, not applied or executed |
+| UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | partial; global hold SQL proposal only |
 | UHI-006 | history, streaming, stop/retry, evidence, voice/documents | pending/other teams |
 | UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | pending/other teams |
 | UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | pending; pure contribution calculation only |
@@ -27,3 +27,5 @@ Config: VETO_UHI_ECONOMY_JSON optional server override; VETO_OPENROUTER_CATALOG_
 
 
 See UHI_PHASE_3B_4A_20261203.md for current tranche and explicit remaining gates.
+
+See UHI_PHASE_4B_20261203.md for new gates.
