@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createChartLayoutFrameScheduler} from "../src/domain/chart-gesture-frames.ts";
+function fixture(){
+ let next=0,requests=0,reads=0,value=0;
+ const pending=new Map(),cancelled=[];
+ const measured=[];
+ const scheduler=createChartLayoutFrameScheduler({request:cb=>{requests++;pending.set(++next,cb);return next;},cancel:id=>{cancelled.push(id);},measure:()=>{reads++;measured.push(value);}});
+ return {scheduler,pending,cancelled,measured,change:v=>{value=v;scheduler.schedule();},counts:()=>({requests,reads}),run:id=>pending.get(id)?.()};
+}
+test("Fold resize bursts read only the latest dimensions once per frame",()=>{
+ const f=fixture();
+ for(let i=0;i<120;i++)f.change(i);
+ assert.deepEqual(f.counts(),{requests:1,reads:0});
+ f.run(1);
+ assert.deepEqual(f.measured,[119]);
+ for(let i=120;i<240;i++)f.change(i);
+ assert.deepEqual(f.counts(),{requests:2,reads:1});
+ f.run(2);
+ assert.deepEqual(f.measured,[119,239]);
+});
+test("disposed layout frames cannot commit after unmount, even if cancellation races",()=>{
+ const f=fixture();f.change(10);f.scheduler.dispose();
+ assert.deepEqual(f.cancelled,[1]);f.run(1);f.change(20);f.scheduler.dispose();
+ assert.deepEqual(f.counts(),{requests:1,reads:0});
+ assert.deepEqual(f.measured,[]);assert.deepEqual(f.cancelled,[1]);
+});
+test("layout scheduler supports independent chart panes and subsequent frames",()=>{
+ const a=fixture(),b=fixture();a.change(20);b.change(30);a.scheduler.dispose();
+ a.run(1);b.run(1);assert.deepEqual(a.measured,[]);assert.deepEqual(b.measured,[30]);
+ b.change(40);b.run(2);assert.deepEqual(b.measured,[30,40]);
+});
+test("renderer retires active gestures on committed plot geometry changes",()=>{
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ assert.equal((canvas.match(/createChartLayoutFrameScheduler\(\{/g)||[]).length,2);
+ assert.equal((canvas.match(/frames\.dispose\(\)/g)||[]).length,2);
+ const lifecycle=canvas.slice(canvas.indexOf("const priorPlotSize"),canvas.indexOf("// A new closed candle"));
+ assert.ok(lifecycle.includes("previous.width===width&&previous.height===height"));
+ assert.ok(lifecycle.includes("abortPointerGesture()"));
+ assert.ok(lifecycle.includes("else resetHover()"));
+ assert.ok(!lifecycle.includes("updatePriceRange")&&!lifecycle.includes("onViewport(")&&!lifecycle.includes("setDraftRecord"));
+ const abort=canvas.slice(canvas.indexOf("const abortPointerGesture"),canvas.indexOf("const clip ="));
+ assert.ok(abort.includes("gestureFrames.cancel()"));
+ assert.ok(abort.includes("planDrag.current=null"));
+ assert.ok(abort.includes("clearLongPress()"));
+ assert.ok(abort.includes('document.visibilityState!=="visible"'));
+});
