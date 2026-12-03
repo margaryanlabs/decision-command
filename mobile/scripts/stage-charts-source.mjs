@@ -760,3 +760,8 @@ if(mobileFusionExperience.split(fusionAnchor).length!==2)throw Error('MOBILE_FUS
 mobileFusionExperience='import {MobileIntelligenceFusion} from "./mobile-intelligence-fusion";\n'+mobileFusionExperience.replace(fusionAnchor,'              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&<MobileIntelligenceFusion context={context} projection={mobileProjection} ru={ru}/>}\n'+fusionAnchor);
 writeFileSync(path,mobileFusionExperience);
 console.log('MOBILE_R19_FUSION: 7221b329e003d933f3739522d15c3742cb8e2adf');
+
+// R19B: share the exact public Portfolio scenario universe, never ledger balances.
+const globalPortfolioSource=join(root,'mobile/.global-source/src/domain/veto-portfolio-what-if.ts');
+if(git(['hash-object',globalPortfolioSource],{encoding:'utf8'}).trim()!=='9ff613082c2267ba93a46ca27ed07fdcd5f11302')throw Error('GLOBAL_PORTFOLIO_SCOPE_HASH');
+cpSync(globalPortfolioSource,join(dir,'src/domain/veto-portfolio-what-if.ts'));

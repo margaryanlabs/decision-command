@@ -504,6 +504,25 @@
         "physical design acceptance"
       ],
       "notes": "AC/AA local projection mounted in Decisions evidence. MA remains explicitly unavailable; no fake market data, new transport, private API, or automatic deploy. R19 continues with Invest/Portfolio and remaining CoPilot review."
+    },
+    {
+      "id": "global-portfolio-scenario-scope",
+      "department": "VETO Portfolio",
+      "revision": "7221b329e003d933f3739522d15c3742cb8e2adf",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-portfolio-what-if.ts",
+          "sha": "9ff613082c2267ba93a46ca27ed07fdcd5f11302"
+        }
+      ],
+      "gates": [
+        "offline compile",
+        "scenario math regression",
+        "physical navigation",
+        "real portfolio ledger separate acceptance"
+      ],
+      "notes": "Shared public instrument scope for Invest / Instrument → hypothetical Portfolio. Only public symbol crosses; no balances or execution. Existing valuation engine retained; SEC and real portfolio not connected."
     }
   ],
   "acceptance": [
