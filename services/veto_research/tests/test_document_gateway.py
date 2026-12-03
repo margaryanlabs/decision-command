@@ -2,6 +2,7 @@ import asyncio
 from contextlib import contextmanager
 from types import SimpleNamespace
 import unittest
+import zlib
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from starlette.datastructures import Headers
 
 from veto_research.document_gateway import receive_document, _SLOTS
+from test_png_stream import image
 
 ACTOR = UUID('11111111-1111-4111-8111-111111111111')
 CSV = b'metric,value,unit,period_end\nREVENUE,12.50,USD,2025-12-31\n'
@@ -103,3 +105,40 @@ class GatewayTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as cm:
                 asyncio.run(invoke(chunks, declared))
             self.assertEqual(cm.exception.status_code, code)
+
+
+    def test_png_scanlines_validated_without_semantic_claim(self):
+        headers = {**HEADERS, 'Content-Type': 'image/png'}
+        raw = image(1, 1, zlib.compress(bytes(4)))
+        r = self.post(raw, headers=headers)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers['cache-control'], 'no-store')
+        self.assertEqual(r.headers['x-content-type-options'], 'nosniff')
+        receipt = r.json()
+        self.assertEqual(receipt['state'], 'SCANLINES_VALIDATED')
+        self.assertEqual(receipt['verification'], 'UNVERIFIED_CONTENT')
+        self.assertEqual(receipt['archive_state'], 'NOT_PERSISTED')
+        self.assertEqual(receipt['facts'], [])
+        self.assertFalse(receipt['pixels_decoded'])
+        self.assertFalse(receipt['content_analyzed'])
+        self.assertFalse(receipt['authorizes_trade'])
+        self.assertEqual(self.calls, [('session', ACTOR), ('quota', ACTOR, 'research', 8)])
+
+    def test_png_bad_stream_rejected_and_slot_released(self):
+        headers = {**HEADERS, 'Content-Type': 'image/png'}
+        valid = zlib.compress(bytes(4))
+        for data in (b'not zlib', valid[:-1], valid + valid, zlib.compress(bytes(5)),
+                     zlib.compress(b'\x05\0\0\0')):
+            r = self.post(image(1, 1, data), headers=headers)
+            self.assertEqual(r.status_code, 422)
+            self.assertEqual(r.json()['detail'], 'DOCUMENT_INVALID')
+        self.assertEqual(self.post(image(1, 1, valid), headers=headers).status_code, 200)
+
+    def test_png_disabled_and_no_consent_before_quota(self):
+        headers = {**HEADERS, 'Content-Type': 'image/png'}
+        raw = image(1, 1, zlib.compress(bytes(4)))
+        self.env['VETO_RESEARCH_DOCUMENT_INTAKE_ENABLED'] = 'false'
+        self.assertEqual(self.post(raw, headers=headers).status_code, 404)
+        self.env['VETO_RESEARCH_DOCUMENT_INTAKE_ENABLED'] = 'true'
+        self.assertEqual(self.post(raw, headers={'Content-Type': 'image/png'}).status_code, 400)
+        self.assertEqual(self.calls, [])
