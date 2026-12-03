@@ -62,6 +62,7 @@ if [[ "$mode" == node ]]; then
     tests/veto-ai-workspace.test.mjs \
     tests/veto-appearance.test.mjs \
     tests/veto-chart-comparison-polish.test.mjs \
+    tests/veto-chart-engine-comparison.test.mjs \
     tests/veto-chart-price-gesture.test.mjs \
     tests/veto-charts-v81-renderer-comparison.test.mjs \
     tests/veto-charts-v83-manual-drawing-touch.test.mjs \
