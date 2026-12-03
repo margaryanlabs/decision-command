@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {createPortal} from "react-dom";
 import {
   Activity,
@@ -22,8 +22,7 @@ import {
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
 import {
-  chartContextKey,
-  chartSliceKey,
+  chartContextKeys,
   chartObjectLabel,
   type ChartContext,
   type ChartIntelligenceObject,
@@ -182,10 +181,10 @@ export function VetoChartsContextPanel({
       document.removeEventListener("visibilitychange", tick);
     };
   }, [open, space, context.replaying]);
-  const eventStudy =
+  const eventStudy = useMemo(() =>
     selected && context.result.status === "READY"
       ? buildChartEventStudy(selected, context.result.rows)
-      : null;
+      : null, [selected,context.result.status,context.result.rows]);
   const reviewForObject = (object: ChartIntelligenceObject) =>
     evaluateVetoChartObjectReview({
       interval: context.interval,
@@ -247,8 +246,7 @@ export function VetoChartsContextPanel({
           : "peek",
     );
   };
-  const key = chartContextKey(context);
-  const activeSliceKey = chartSliceKey(context);
+  const {contextKey:key,sliceKey:activeSliceKey} = chartContextKeys(context);
   const fusionReference=useRef<{key:string;owner:string;raw:unknown}|null>(null);
   const onFusionReference=useCallback((raw:unknown)=>{fusionReference.current=raw===null?null:{key,owner:copilotOwnerKey,raw};},[key,copilotOwnerKey]);
   useLayoutEffect(()=>{setTurns(old=>old.filter(turn=>turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));},[copilotOwnerKey]);
