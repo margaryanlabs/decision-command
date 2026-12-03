@@ -9,7 +9,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, reuseWorkspaceCandles, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,type WorkspaceCursorOwner,
+  readChartWorkspace, reuseWorkspaceCandles, alignWorkspaceComparison, planWorkspaceComparisonSources, prepareWorkspaceBarLookup, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,type WorkspaceCursorOwner,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -244,7 +244,19 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   // Reserve a real price-axis gutter instead of letting the last candles touch the labels.
   const x = useCallback((index: number) => 6 + (index + 0.5) * (266 / visible.length),[visible.length]);
   const y = useCallback((price: number) => 11 + (high - price) * 96 / range,[high,range]);
-  const index = workspaceBarAt(visible, linked?sharedCursor:cursor);
+  // Static mini-plot marks stay unchanged during linked cursor frames.
+  // The hidden mini-plot allocates no SVG candles.
+  const miniCandleMarks=useMemo(()=>miniPlotVisible?visible.map((bar,i)=>{
+    const rising=bar.close>=bar.open;
+    const color=rising?"#45a185":"#bd5e68";
+    return <g key={bar.closeTime} fill={color} stroke={color}>
+      <line x1={x(i)} x2={x(i)} y1={y(bar.high)} y2={y(bar.low)} />
+      <rect x={x(i)-2} y={y(Math.max(bar.open,bar.close))} width="4"
+        height={Math.max(1,Math.abs(y(bar.open)-y(bar.close)))} stroke="none" />
+    </g>;
+  }):[],[miniPlotVisible,visible,x,y]);
+  const barLookup=useMemo(()=>prepareWorkspaceBarLookup(visible),[visible]);
+  const index = barLookup(linked?sharedCursor:cursor);
   const inspected = visible[index] ?? ((linked?sharedCursor:cursor)===null?visible.at(-1):undefined);
   const jump=(time:number)=>{
     if(linked)onJump(time);
@@ -435,15 +447,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
             stroke="currentColor" strokeOpacity=".14" strokeDasharray="2 4" />)}
           <line x1="278" x2="278" y1="8" y2="111" stroke="currentColor" strokeOpacity=".25"/>
         </g>
-        {visible.map((bar, i) => {
-          const rising = bar.close >= bar.open;
-          const color = rising ? "#45a185" : "#bd5e68";
-          return <g key={bar.closeTime} fill={color} stroke={color}>
-            <line x1={x(i)} x2={x(i)} y1={y(bar.high)} y2={y(bar.low)} />
-            <rect x={x(i)-2} y={y(Math.max(bar.open, bar.close))} width="4"
-              height={Math.max(1, Math.abs(y(bar.open) - y(bar.close)))} stroke="none" />
-          </g>;
-        })}
+        {miniCandleMarks}
         {evidenceZones.map(layer=>layer.kind==="zone"&&<g key={layer.id} data-comparison-evidence-id={layer.id} pointerEvents="none"><line x1="6" x2="272" y1={y(layer.price)} y2={y(layer.price)} stroke="currentColor" strokeOpacity=".8" strokeWidth="1" strokeDasharray="5 3"/><title>{formatVetoPrice(layer.price)} · {new Date(layer.confirmedAt).toISOString()}</title></g>)}
         {path && <path d={path} data-comparison-study={pane.study} stroke="currentColor" opacity=".85"
           strokeWidth="1.35" fill="none" pointerEvents="none" />}
