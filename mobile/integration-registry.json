@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "8a22e716cba414e23109b4f75b5d6767b7d0d0e9",
+    "mobile": "c4529b3fb99a48f0de74ad97b54a5a8ad904af88",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -220,7 +220,7 @@
       "id": "global-fold-layout-frames",
       "department": "VETO Global",
       "revision": "21edd7b8c22c148fedd8e6598767e297f9d6aa0e",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-gesture-frames.ts",
@@ -228,12 +228,47 @@
         }
       ],
       "gates": [
+        "real Fold device",
+        "IME and orientation"
+      ],
+      "verification": {
+        "deployment": "dep-dc8osl40916s738toi40",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": "UNAVAILABLE"
+      }
+    },
+    {
+      "id": "global-market-stream-pool",
+      "department": "VETO Global",
+      "revision": "9390c07aded2ca3ac042ed74c5a832980eb9796c",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/data/market/veto-market-stream-pool.mjs",
+          "sha": "00c2a4978889a66e698b42360a4990619fad9794"
+        },
+        {
+          "path": "mobile/.global-source/src/data/market/veto-market-stream-pool.d.mts",
+          "sha": "827dccdef607c83e28ecabdd235f0c4b284cfc92"
+        },
+        {
+          "path": "mobile/.global-source/src/data/market/veto-multivenue-market-stream.ts",
+          "sha": "12cb3b4eded31cf29c69c62d7867c110577e9d9a"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs",
+          "sha": "f65260a3b3486fcf03625c53a6ed4cd137e91357"
+        }
+      ],
+      "gates": [
         "unit",
         "compile",
         "browser",
-        "real Fold device",
-        "IME and orientation"
-      ]
+        "real exchange data",
+        "network and device battery"
+      ],
+      "notes": "Bounded idle pool, exact instrument identity; no new vendor or server. Catalog smoke remains diagnostic and must not imply real-data acceptance."
     }
   ],
   "acceptance": [
