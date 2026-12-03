@@ -49,7 +49,7 @@ function parseCloses(raw:unknown,now:number):Close[]|null{
       ![o,h,l,c].every(v=>Number.isFinite(v)&&v>0)||
       h<Math.max(o,c,l)||l>Math.min(o,c,h)||seen.has(t))return null;
     seen.add(t);
-    if(T>now){
+    if(T>=now){
       // Only a genuine currently open 1h candle can be ignored.
       if(T-now>HOUR)return null;
       continue;
@@ -86,7 +86,7 @@ export function buildEyeCrossMarketRelationship(
   left:unknown,right:unknown,base:string,peer:string,now:number
 ):EyeCrossMarketRelationship{
   const fail=()=>emptyEyeCrossMarketRelationship(base,peer);
-  if(!ID.test(base)||!ID.test(peer)||base===peer||!Number.isSafeInteger(now))return fail();
+  if(!ID.test(base)||!ID.test(peer)||base===peer||!Number.isSafeInteger(now)||now<=0)return fail();
   const A=parseCloses(left,now),B=parseCloses(right,now);
   if(!A||!B)return fail();
   const mapB=new Map<number,Close>(B.map(b=>[b.t,b]));
@@ -154,7 +154,10 @@ export function verifyEyeCrossMarketRelationship(
   const a=obj(windows["recent24h"]),p=obj(windows["previous24h"]),s=obj(windows["sevenDays"]);
   if(s["status"]!=="INSUFFICIENT_HISTORY"&&(a["status"]==="INSUFFICIENT_HISTORY"||
      p["status"]==="INSUFFICIENT_HISTORY"))return null;
-  if(typeof s["samples"]==="number"&&typeof a["samples"]==="number"&&typeof p["samples"]==="number"&&s["samples"]<a["samples"]+p["samples"])return null;
+  // All three windows describe the same contiguous paired-return suffix.
+  // The previous 24h window is admitted only with two complete 24h windows.
+  const total=Number(s["samples"]);
+  if(a["samples"]!==Math.min(total,24)||p["samples"]!==(total>=48?24:0))return null;
   const lag=x["lagResearch"];
   if(lag!==undefined){
     const research=obj(lag),points=research["points"];
@@ -175,7 +178,7 @@ export function verifyEyeCrossMarketRelationship(
   const stamp=x["observedAt"],last=x["lastAlignedCloseAt"];
   if(typeof stamp!=="number"||!Number.isSafeInteger(stamp)||now-stamp>180000||
     stamp>now+60000||typeof last!=="number"||!Number.isSafeInteger(last)||
-    now-last>2*HOUR||last>now||last>stamp||(last+1)%HOUR!==0)return null;
+    now-last>2*HOUR||last>=now||last>=stamp||(last+1)%HOUR!==0)return null;
   const delta=x["difference24h"];
   if(a["correlation"]!==null&&p["correlation"]!==null){
     if(typeof delta!=="number"||!Number.isFinite(delta)||
