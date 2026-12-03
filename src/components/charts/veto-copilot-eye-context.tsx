@@ -4,12 +4,13 @@ import type {ChartContext} from "@/domain/chart-intelligence";
 // The isolated static Charts review has no TanStack Start server runtime.
 const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
 import {projectEyeContext,projectIntelligenceFusion,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
-export function VetoCopilotEyeContext({projection,context,ru}:{projection:CopilotProjection;context:ChartContext;ru:boolean}){
+export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFusion}:{projection:CopilotProjection;context:ChartContext;ru:boolean;onReference:(raw:unknown)=>void;onAskFusion:()=>void}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
  const epoch=useRef(0),lock=useRef(false),timer=useRef<number|undefined>(undefined);
  const [raw,setRaw]=useState<unknown>(null),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false),[now,setNow]=useState(()=>Date.now());
  const tr=(en:string,r:string)=>ru?r:en;
  useLayoutEffect(()=>{epoch.current++;lock.current=false;setRaw(null);setBusy(false);setFailed(false);return()=>{epoch.current++;lock.current=false;window.clearTimeout(timer.current);};},[key]);
+ useLayoutEffect(()=>{onReference(key?raw:null);return()=>onReference(null);},[key,raw,onReference]);
  useEffect(()=>{if(raw===null)return;const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id);},[raw]);
  async function load(){
   if(staticReview||!key||lock.current)return;
@@ -31,6 +32,7 @@ export function VetoCopilotEyeContext({projection,context,ru}:{projection:Copilo
  const labels:Record<EyeContextSection["state"],[string,string]>={OBSERVED:["Observed","Наблюдалось"],NO_CAPTURE:["No capture","Нет снимка"],STALE:["Stale","Устарело"],NO_COMPARABLE_SOURCE:["No comparable source","Нет сопоставимых источников"],NO_BASELINE:["No baseline","Нет базового снимка"],NO_COMPARABLE_PAIR:["No comparable pair","Нет сопоставимой пары"],UNAVAILABLE:["Unavailable","Недоступно"]};
  return <section className="vcp-action-preview" data-veto-eye-context>
   <strong>VETO Intelligence · AC / AA / MA</strong>
+  <button type="button" disabled={fusion.status!=="LOCAL_REFERENCE"} onClick={onAskFusion}>{tr("Ask VETO about combined evidence","Спросить VETO об объединённых доказательствах")}</button>
   {fusion.status==="LOCAL_REFERENCE"&&<div data-intelligence-fusion>
    <small>AC · {tr("Local chart objects","Локальные объекты графика")}: {fusion.ac.objectCount}</small>
    {fusion.ac.rejectedCount>0&&<small>{tr("Excluded objects","Исключённые объекты")}: {fusion.ac.rejectedCount}</small>}
