@@ -594,7 +594,7 @@ export function VetoChartsCanvas({
       maxVolume:maxVolume>0?maxVolume:1,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
-  const visibleCandles=g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0;
+  const visibleCandles=useMemo(()=>g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0,[g]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,

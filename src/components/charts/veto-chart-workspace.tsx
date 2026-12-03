@@ -14,6 +14,7 @@ import {
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
+import {miniPlotRange} from "@/domain/chart-mini-plot-range";
 import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,supportsResearchDrawingHistory,applyDrawingHistoryAction,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction,type ManualChartDrawing,type DrawingPoint} from "@/domain/chart-drawings";
@@ -230,16 +231,16 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const displayedEvidence=useMemo(()=>showEvidence&&summary?summary.objects:[],[showEvidence,summary]);
   const activeEvidenceId=displayedEvidence.some(object=>object.id===selectedObject)?selectedObject:null;
   useEffect(()=>{if(selectedObject!==activeEvidenceId)setSelectedObject(activeEvidenceId);},[selectedObject,activeEvidenceId]);
-  const values = useMemo(() => pane.study
+  // The professional full SVG plot has its own admitted studies. Do not
+  // build the auxiliary mini-chart until that pane's mini-chart is visible.
+  const miniPlotVisible=visible.length>0&&(!reviewLayout||(miniResearch&&activePane===paneIndex));
+  const values = useMemo(() => miniPlotVisible&&pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
-      ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
-  const prices = [...visible.flatMap(bar => [bar.low, bar.high]), ...values.slice(start).filter(value => value !== null)];
-  const low = Math.min(...prices);
-  const high = Math.max(...prices);
-  const range = Math.max(high - low, high * 0.00001);
+      ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [miniPlotVisible,history, pane.interval, pane.study]);
+  const {low,high,range}=useMemo(()=>miniPlotVisible?miniPlotRange(visible,values,start):{low:Infinity,high:-Infinity,range:Infinity},[miniPlotVisible,visible,values,start]);
   // Reserve a real price-axis gutter instead of letting the last candles touch the labels.
-  const x = (index: number) => 6 + (index + 0.5) * (266 / visible.length);
-  const y = (price: number) => 11 + (high - price) * 96 / range;
+  const x = useCallback((index: number) => 6 + (index + 0.5) * (266 / visible.length),[visible.length]);
+  const y = useCallback((price: number) => 11 + (high - price) * 96 / range,[high,range]);
   const index = workspaceBarAt(visible, linked?sharedCursor:cursor);
   const inspected = visible[index] ?? ((linked?sharedCursor:cursor)===null?visible.at(-1):undefined);
   const jump=(time:number)=>{
@@ -251,10 +252,10 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     if(!matrix)return null;
     try{const point=new DOMPoint(clientX,clientY).matrixTransform(matrix.inverse());return workspacePlotBarAt(visible,point.x,point.y);}catch{return null;}
   };
-  const path = studyPath(values, start, history.length - 1, i => x(i - start), y);
+  const path=useMemo(()=>miniPlotVisible?studyPath(values,start,history.length-1,i=>x(i-start),y):"",[miniPlotVisible,values,start,history.length,x,y]);
   // Paint only canonical zones within the current price range; no future
   // evidence, no synthetic extension of the visible price scale.
-  const evidenceZones=showEvidence&&summary?summary.layers.filter(layer=>layer.kind==="zone"&&layer.price>=low&&layer.price<=high).slice(0,4):[];
+  const evidenceZones=useMemo(()=>miniPlotVisible&&showEvidence&&summary?summary.layers.filter(layer=>layer.kind==="zone"&&layer.price>=low&&layer.price<=high).slice(0,4):[],[miniPlotVisible,showEvidence,summary,low,high]);
   const previous = start > 0 ? history[Math.max(0, history.length - 1 - Math.floor(count / 2))] : null;
   const firstClose = visible[0]?.close ?? null;
   const lastClose = visible.at(-1)?.close ?? null;
@@ -394,7 +395,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         onTimeCursor={publishCursor} linkedTimeCursor={externalCursor}/>
     </div>}
     {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research="true" hidden={activePane!==paneIndex} onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
-    {visible.length > 0 && (!reviewLayout||(miniResearch&&activePane===paneIndex)) && <>
+    {miniPlotVisible && <>
       <svg viewBox="0 0 344 122" role="group" tabIndex={0}
         aria-label={ru?"Свечи сравнения. Стрелки — выбор свечи, Home/End — края, Enter — переход, Escape — сброс.":"Comparison candles. Arrow keys select a candle, Home/End select edges, Enter jumps, Escape clears."}
         onKeyDown={event=>{

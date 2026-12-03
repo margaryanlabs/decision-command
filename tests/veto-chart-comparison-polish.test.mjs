@@ -265,3 +265,16 @@ test("QRE: extended drawing edits use original scoped atomic history and release
  assert.ok(source.includes('kind:"redo"'));
  assert.ok(!source.includes('commitDrawingHistory('));
 });
+
+
+test("QRE performance: hidden mini-chart does not recalculate studies or paths and visible count is memoized",()=>{
+ const pane=read("src/components/charts/veto-chart-workspace.tsx");
+ assert.ok(pane.includes('const miniPlotVisible=visible.length>0&&(!reviewLayout||(miniResearch&&activePane===paneIndex))'));
+ assert.ok(pane.includes('useMemo(() => miniPlotVisible&&pane.study'));
+ assert.ok(pane.includes('miniPlotVisible?miniPlotRange(visible,values,start)'));
+ assert.ok(pane.includes('miniPlotVisible?studyPath(values,start,history.length-1'));
+ assert.ok(pane.includes('{miniPlotVisible && <>'));
+ assert.ok(pane.includes('analyzeNativeFixedChart(venue?fullRows:[]'));
+ assert.ok(pane.includes('const fullStudies=useMemo<ChartStudy[]>'));
+ assert.ok(read("src/components/charts/veto-charts-canvas.tsx").includes('const visibleCandles=useMemo(()=>g?visibleClosedCandles'));
+});
