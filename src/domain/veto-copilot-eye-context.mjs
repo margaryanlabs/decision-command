@@ -2,7 +2,7 @@
 export function projectEyeContext(raw,projection,now){
  const fail=reason=>Object.freeze({status:"UNAVAILABLE",reason});
  const ts=n=>Number.isSafeInteger(n)&&n>=1e12&&n<=4102444800000;
- if(projection?.status!=="READY_LOCAL"||projection.scope?.replay!==false||!ts(projection.scope.anchor_close_ms)||!ts(now))return fail("CONTEXT");
+ if(projection?.status!=="READY_LOCAL"||projection.scope?.replay!==false||!ts(projection.scope.anchor_close_ms)||!ts(now)||projection.scope.anchor_close_ms>now)return fail("CONTEXT");
  if(!raw||!ts(raw.asOf)||raw.asOf>now||now-raw.asOf>120000||raw.storage!=="PROCESS_MEMORY"||raw.decision!=="WAIT"||raw.authorizesTrade!==false||raw.crossDomainJoin!==false)return fail("REPORT");
  const cutoff=raw.asOf,anchor=projection.scope.anchor_close_ms;
  function section(kind,r,timeKey,listKey,allowed,valid){
@@ -12,6 +12,8 @@ export function projectEyeContext(raw,projection,now){
   if(at!==null&&(!ts(at)||at>cutoff))return empty("UNAVAILABLE");
   if(r.state!=="OBSERVED")return Object.freeze({kind,state:r.state,capturedAt:at,retainedCount:null,relation:at===null?"UNAVAILABLE":at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
   if(!ts(at)||cutoff-at>900000||!Array.isArray(r[listKey])||r[listKey].length>140)return empty("UNAVAILABLE");
+  // A capture can expire while the independently cached report is still readable.
+  if(now-at>900000)return Object.freeze({kind,state:"STALE",capturedAt:at,retainedCount:null,relation:at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
   return Object.freeze({kind,state:"OBSERVED",capturedAt:at,retainedCount:r[listKey].length,relation:at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
  }
  const sections=[
