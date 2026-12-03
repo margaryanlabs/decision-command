@@ -15,7 +15,7 @@ const assets = PORTFOLIO_SCENARIO_SYMBOLS.flatMap(symbol => {
 const lookup = new Map<string, (typeof assets)[number]>(assets.map(asset => [asset.symbol, asset]));
 
 export const Route = createFileRoute("/_shell/portfolio-scenarios")({
-  validateSearch: (params: Record<string, unknown>) =>
+  validateSearch: (params: Record<string, unknown>): {symbol?: string} =>
     isPortfolioScenarioSymbol(params["symbol"]) && lookup.has(params["symbol"]) ? { symbol: params["symbol"] } : {},
   head: () => ({ meta: [{ title: "VETO Portfolio — What-if scenarios" }] }),
   component: ScenarioPage,
