@@ -93,8 +93,10 @@ type Evaluation = {
   checked: CheckedBars;
 };
 
+type ChartSetupContext = Pick<ChartContext, "symbol" | "interval" | "asOf" | "result" | "replaying">;
+
 /** Evaluate against the original hypothesis and a closed prefix for the exact market. */
-export function evaluateChartSetup(track: TrackedChartSetup, context: ChartContext, ready: boolean): Evaluation {
+export function evaluateChartSetup(track: TrackedChartSetup, context: ChartSetupContext, ready: boolean): Evaluation {
   const start: SetupEvent = { at: track.origin + 1, state: "WATCHING", reason: "ORIGIN" };
   const unavailable = (issue: NonNullable<Evaluation["evidenceIssue"]>, issueAt: number | null = null): Evaluation =>
     ({ state: "DATA_UNAVAILABLE", events: [start], confirmed: null, evidenceIssue: issue,
@@ -170,12 +172,14 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
 }
 
 /** Retain verified closes so a later response cannot rewrite a prior check. */
-export function advanceChartSetup(track: TrackedChartSetup, context: ChartContext, ready: boolean) {
+export function advanceChartSetup(track: TrackedChartSetup, context: ChartSetupContext, ready: boolean) {
   const evaluation = evaluateChartSetup(track, context, ready);
-  return { evaluation, track: evaluation.checked.length > (track.checked?.length ?? 0)
+  return { snapshot: context, evaluation, track: evaluation.checked.length > (track.checked?.length ?? 0)
     ? { ...track, checked: evaluation.checked }
     : track };
 }
+
+export type ChartSetupReview = ReturnType<typeof advanceChartSetup>;
 
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
   if (evaluation.state !== "CONFIRMED" || !evaluation.confirmed || track.scenario.invalidation == null) return null;

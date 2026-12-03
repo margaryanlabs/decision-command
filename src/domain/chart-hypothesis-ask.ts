@@ -1,4 +1,4 @@
-import { evaluateChartSetup, type TrackedChartSetup } from "./chart-decision-cockpit.ts";
+import type { ChartSetupReview } from "./chart-decision-cockpit.ts";
 import { chartContextKey, type ChartContext } from "./chart-intelligence.ts";
 import type { EvidenceReply } from "./chart-analyst-tools.ts";
 
@@ -10,21 +10,9 @@ export function isChartHypothesisQuestion(question: string) {
     /\b(?:hypothesis|scenario|setup)\b.*\b(?:still (?:valid|active|in play)|invalidated|expired)\b/iu.test(question);
 }
 
-type HypothesisScope = { sliceKey: string; owner: string | null };
-export type ChartHypothesisAsk = HypothesisScope & { track: TrackedChartSetup };
-
-export function isCurrentChartHypothesisAsk(
-  ask: ChartHypothesisAsk | null,
-  scope: HypothesisScope,
-  liveAsk: boolean,
-): ask is ChartHypothesisAsk {
-  return liveAsk && ask !== null && ask.sliceKey === scope.sliceKey && ask.owner === scope.owner;
-}
-
 export function chartHypothesisReply(
   context: ChartContext,
-  track: TrackedChartSetup | null,
-  ready: boolean,
+  observation: ChartSetupReview | null,
   ru: boolean,
 ): EvidenceReply {
   const tr = (en: string, local: string) => ru ? local : en;
@@ -43,9 +31,15 @@ export function chartHypothesisReply(
   if (context.replaying)
     return { ...base, conclusion: tr("Live observations can be checked on the live chart.",
       "Наблюдения за текущим рынком проверяются на живом графике.") };
-  if (!track) return base;
+  if (!observation) return base;
 
-  const review = evaluateChartSetup(track, context, ready);
+  const { snapshot, track, evaluation: review } = observation;
+  const onHold = tr("The hypothesis verdict is on hold.", "Вывод по гипотезе приостановлен.");
+  if (snapshot.symbol !== context.symbol || snapshot.interval !== context.interval ||
+    snapshot.asOf !== context.asOf || snapshot.result !== context.result) {
+    return { ...base, conclusion: onHold,
+      evidence: [tr("Waiting for a check of the current market snapshot.", "Ожидается проверка текущего рыночного среза.")] };
+  }
   const utc = (time: number) => new Date(time + 1).toISOString();
   if (review.state === "DATA_UNAVAILABLE") {
     const reasons = {
@@ -55,7 +49,7 @@ export function chartHypothesisReply(
     };
     return {
       ...base,
-      conclusion: tr("The hypothesis verdict is on hold.", "Вывод по гипотезе приостановлен."),
+      conclusion: onHold,
       evidence: [
         reasons[review.evidenceIssue ?? "SOURCE"],
         ...(review.issueAt === null ? [] : [tr("Candle requiring recheck", "Свеча для перепроверки") + " · " + utc(review.issueAt)]),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {createPortal} from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
@@ -6,7 +6,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { advanceChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup, type ChartSetupReview } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -25,7 +25,7 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onAskHypothesis, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onAskHypothesis, review, onTrackChange, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
@@ -41,23 +41,16 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   onPlan: (entry: number, stop: number, target: number, side: "LONG" | "SHORT") => void;
   onPaper?: (candidate: ChartScenario) => void;
   onWatch?: (candidate: ChartScenario) => void;
-  onAskHypothesis?: (track: TrackedChartSetup) => void;
+  onAskHypothesis?: () => void;
+  review: ChartSetupReview | null;
+  onTrackChange: (track: TrackedChartSetup | null) => void;
 }) {
   const pick = (pair: readonly [string, string]) => pair[ru ? 0 : 1];
-  const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
   const [timeframes, setTimeframes] = useState<{ asOf: number; observedAt: number; frames: Frame[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const available = marketReady && context.result.status === "READY";
-  const currentTrack = context.replaying ? null : tracked;
-  const review = useMemo(() => currentTrack && advanceChartSetup(currentTrack, context, available),
-    [currentTrack, context, available]);
-  const reviewedTrack = review?.track;
-  const evaluation = review?.evaluation;
-  useEffect(() => {
-    if (reviewedTrack && reviewedTrack !== currentTrack) {
-      setTracked(previous => previous === currentTrack ? reviewedTrack : previous);
-    }
-  }, [currentTrack, reviewedTrack]);
+  const currentTrack = context.replaying ? null : review?.track ?? null;
+  const evaluation = currentTrack ? review?.evaluation : null;
   const plan = available && currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
@@ -144,7 +137,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               {!context.replaying && <button type="button" aria-pressed={currentTrack?.scenario.id===item.id} onClick={() => {
                 if(currentTrack?.scenario.id===item.id)return;
                 const next = trackChartSetup(context, item, sliceKey);
-                if (next) setTracked(next);
+                if (next) onTrackChange(next);
               }}>{currentTrack?.scenario.id===item.id?pick(["Под наблюдением", "Tracking"]):pick(["Отслеживать", "Track setup"])}</button>}
               {recoveryLayout&&onWatch&&!context.replaying&&<small className="vdc-observation-scope">{pick(["Отслеживание — в этой вкладке. Настройка наблюдения — отдельное условие.", "Track observes in this tab. Watch opens a separate condition setup."])}</small>}
             </div>
@@ -194,12 +187,12 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         </div>
         {scenarioCards}
         {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
-          market={context.symbol} timeframe={context.interval} track={reviewedTrack ?? currentTrack} ru={ru} onRestore={setTracked} />}
+          market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={onTrackChange} />}
         {evaluation && currentTrack && <div className="vdc-track">
           <div className="vdc-row"><b>{pick(["Изменения сценария", "Decision evolution"])}</b>
-            <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
+            <button type="button" onClick={() => onTrackChange(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
           {onAskHypothesis && <button type="button" data-cockpit-ask-hypothesis
-            onClick={() => onAskHypothesis(reviewedTrack ?? currentTrack)}>
+            onClick={onAskHypothesis}>
             {pick(["Проверить в Ask VETO", "Check in Ask VETO"])}
           </button>}
           <small>{pick(["Сессия этой вкладки", "This tab’s session"])} · {currentTrack.scenario.algorithmVersion}</small>

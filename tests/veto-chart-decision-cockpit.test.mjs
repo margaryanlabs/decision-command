@@ -4,9 +4,8 @@ import { advanceChartSetup, evaluateChartSetup, chartSetupPlan, chartSetupExcurs
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 import {
-  chartHypothesisQuestion, chartHypothesisReply, isChartHypothesisQuestion, isCurrentChartHypothesisAsk,
+  chartHypothesisQuestion, chartHypothesisReply, isChartHypothesisQuestion,
 } from "../src/domain/chart-hypothesis-ask.ts";
-import { chartSliceKey } from "../src/domain/chart-intelligence.ts";
 
 const span = 900_000;
 const clock = Date.UTC(2026, 10, 21, 10);
@@ -225,12 +224,13 @@ test("decision memory refuses a hypothesis whose exact trigger or invalidation c
 test("Ask VETO explains the tracked hypothesis using the original thresholds and exact candle proofs", () => {
   const first = bar(1, 104), second = bar(2, 105);
   const ready = context([origin, first, second]);
-  const checked = advanceChartSetup(tracked, ready, true).track;
-  const pending = chartHypothesisReply(context([origin, first]), tracked, true, true);
+  const checked = advanceChartSetup(tracked, ready, true);
+  const early = context([origin, first]);
+  const pending = chartHypothesisReply(early, advanceChartSetup(tracked, early, true), true);
   assert.match(pending.conclusion, /Одно закрытие/);
   assert.ok(pending.evidence.some(line => line.endsWith(" · 104")));
 
-  const confirmed = chartHypothesisReply(ready, checked, true, false);
+  const confirmed = chartHypothesisReply(ready, checked, false);
   assert.match(confirmed.conclusion, /confirmed at this cutoff/);
   assert.ok(confirmed.evidence.includes("Confirmation requires two closes · > 101"));
   assert.ok(confirmed.evidence.includes("Invalidation on a close · ≤ 95"));
@@ -240,7 +240,8 @@ test("Ask VETO explains the tracked hypothesis using the original thresholds and
   assert.equal(confirmed.action, null);
 
   const end = bar(3, 95);
-  const invalidated = chartHypothesisReply(context([origin, first, second, end]), checked, true, true);
+  const later = context([origin, first, second, end]);
+  const invalidated = chartHypothesisReply(later, advanceChartSetup(checked.track, later, true), true);
   assert.match(invalidated.conclusion, /Гипотеза отменена/);
   assert.ok(invalidated.evidence.includes("Закрытие отмены · " + new Date(end.closeTime + 1).toISOString() + " · 95"));
   assert.equal(invalidated.action, null);
@@ -252,7 +253,10 @@ test("Ask VETO withholds a hypothesis verdict when a saved confirming candle is 
   const restored = restoreCockpitObservation(JSON.parse(JSON.stringify(serializeCockpitObservation(checked))), "BTC", "15m");
   assert.ok(restored);
   const corrected = context([origin, bar(1, 100), bar(2, 105)]);
-  const reply = chartHypothesisReply(corrected, restored, true, true);
+  const staleReply = chartHypothesisReply(corrected, advanceChartSetup(tracked, initial, true), true);
+  assert.match(staleReply.conclusion, /приостановлен/);
+  assert.deepEqual(staleReply.evidence, ["Ожидается проверка текущего рыночного среза."]);
+  const reply = chartHypothesisReply(corrected, advanceChartSetup(restored, corrected, true), true);
   assert.match(reply.conclusion, /приостановлен/);
   assert.deepEqual(reply.evidence, [
     "Источник изменил ранее проверенную свечу.",
@@ -265,28 +269,46 @@ test("Ask VETO withholds a hypothesis verdict when a saved confirming candle is 
 test("Ask VETO preserves expiration and absence of an invalidation threshold", () => {
   const noBoundary = { ...tracked, scenario: { ...tracked.scenario, invalidation: null, opposingEvidenceObjectId: null } };
   const observed = [origin, bar(1, 104), bar(2, 105)];
-  assert.ok(chartHypothesisReply(context(observed), noBoundary, true, false).evidence
+  const live = context(observed);
+  assert.ok(chartHypothesisReply(live, advanceChartSetup(noBoundary, live, true), false).evidence
     .some(line => line.includes("invalidation threshold was unavailable")));
   const closed = Array.from({ length: 10 }, (_, i) => bar(i + 3, 105));
-  const expired = chartHypothesisReply(context([...observed, ...closed]), tracked, true, false);
+  const elapsed = context([...observed, ...closed]);
+  const expired = chartHypothesisReply(elapsed, advanceChartSetup(tracked, elapsed, true), false);
   assert.match(expired.conclusion, /window has ended/);
   assert.ok(expired.evidence.some(line => line.startsWith("Final close in the window")));
 });
 
-test("hypothesis questions and handoffs stay on the selected owner and exact verified slice", () => {
+test("hypothesis questions stay read-only and ask for a live observation when needed", () => {
   for (const ask of [chartHypothesisQuestion(true), chartHypothesisQuestion(false), "Сценарий ещё в силе?"]) {
     assert.equal(isChartHypothesisQuestion(ask), true);
   }
   assert.equal(isChartHypothesisQuestion("Что может опровергнуть сценарий?"), false);
   const observed = context([origin, bar(1, 104)]);
-  const scope = { owner: "owner-a", sliceKey: chartSliceKey(observed) };
-  const ask = { ...scope, track: tracked };
-  assert.equal(isCurrentChartHypothesisAsk(ask, scope, true), true);
-  assert.equal(isCurrentChartHypothesisAsk(ask, { ...scope, owner: "owner-b" }, true), false);
-  assert.equal(isCurrentChartHypothesisAsk(ask, { ...scope, sliceKey: chartSliceKey(context([origin, bar(1, 103)])) }, true), false);
-  assert.equal(isCurrentChartHypothesisAsk(ask, scope, false), false);
-  assert.equal(isCurrentChartHypothesisAsk(null, scope, true), false);
-  assert.match(chartHypothesisReply(observed, null, false, true).conclusion, /Откройте наблюдение/);
-  assert.match(chartHypothesisReply(observed, tracked, false, false).conclusion, /on hold/);
-  assert.match(chartHypothesisReply({ ...observed, replaying: true }, tracked, true, false).conclusion, /live chart/);
+  assert.match(chartHypothesisReply(observed, null, true).conclusion, /Откройте наблюдение/);
+  assert.match(chartHypothesisReply(observed, advanceChartSetup(tracked, observed, false), false).conclusion, /on hold/);
+  assert.match(chartHypothesisReply({ ...observed, replaying: true }, null, false).conclusion, /live chart/);
+});
+
+test("a shared observation advances through new closes and retains its verified evidence after a revision", () => {
+  const snapshots = [
+    { rows: [origin, bar(1, 104)], expected: "CONFIRMING", checked: 1 },
+    { rows: [origin, bar(1, 104), bar(2, 105)], expected: "CONFIRMED", checked: 2 },
+    { rows: [origin, bar(1, 100), bar(2, 105)], expected: "DATA_UNAVAILABLE", checked: 2 },
+    { rows: [origin, bar(1, 104), bar(2, 105), bar(3, 95)], expected: "INVALIDATED", checked: 3 },
+  ];
+  let observation = tracked;
+  for (const snapshot of snapshots) {
+    const current = context(snapshot.rows);
+    const review = advanceChartSetup(observation, current, true);
+    const answer = chartHypothesisReply(current, review, true);
+    assert.equal(review.evaluation.state, snapshot.expected);
+    assert.equal(review.track.checked.length, snapshot.checked);
+    assert.equal(answer.action, null);
+    if (snapshot.expected === "DATA_UNAVAILABLE") {
+      assert.equal(review.track, observation);
+      assert.match(answer.conclusion, /приостановлен/);
+    }
+    observation = review.track;
+  }
 });

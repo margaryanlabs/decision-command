@@ -1,6 +1,6 @@
 import {createPortal} from "react-dom";
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
-import { isCurrentChartHypothesisAsk, type ChartHypothesisAsk } from "@/domain/chart-hypothesis-ask";
+import { useChartSetupObservation } from "./use-chart-setup-observation";
 import { buildChartPaperReviewReceipt, buildProfessionalChartPaperReviewReceipt, chartPaperReviewContextState } from "@/domain/veto-charts-v139-paper-review";
 import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
@@ -1253,14 +1253,9 @@ export function VetoChartsExperience() {
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
   const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
-  const [hypothesisAsk, setHypothesisAsk] = useState<ChartHypothesisAsk | null>(null);
-  const currentHypothesisAsk = isCurrentChartHypothesisAsk(hypothesisAsk,
-    { sliceKey: activeChartSliceKey, owner: memberOwnerId },
-    !context.replaying && panelOpen && tab === "ask" && space === "charts")
-    ? hypothesisAsk : null;
-  useLayoutEffect(() => {
-    if (hypothesisAsk && !currentHypothesisAsk) setHypothesisAsk(null);
-  }, [hypothesisAsk, currentHypothesisAsk]);
+  const decisionMarketReady = marketCapabilities.conditionalScenarios && !liveSourceUntrusted;
+  const decisionObservation = useChartSetupObservation(context, memberOwnerId,
+    decisionMarketReady, panelOpen && tab === "ask" && space === "charts" && !researchOnlySelected);
   const [pointAsk,setPointAsk]=useState<CopilotPoint|null>(null);
   const pointNonce=useRef(0);
   const activePoint=currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows);
@@ -3245,13 +3240,14 @@ export function VetoChartsExperience() {
             {!focus && (designActive||view.mode !== "clean") && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               recoveryLayout={designActive} mtfTarget={designActive?designMtfTarget:null}
               historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
-              context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}
+              context={context} candidates={quickScenarios} marketReady={decisionMarketReady}
+              review={decisionObservation.review} onTrackChange={decisionObservation.setTrack}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
-              onAskHypothesis={track => {
+              onAskHypothesis={() => {
+                if (!decisionObservation.openInAsk()) return;
                 setPointAsk(null);
                 setHistoricalAskSeed(null);
-                setHypothesisAsk({ track, sliceKey: activeChartSliceKey, owner: memberOwnerId });
                 openTab("ask");
               }}
               {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario}:{})}
@@ -3925,8 +3921,7 @@ export function VetoChartsExperience() {
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
-            hypothesisAsk={currentHypothesisAsk}
-            hypothesisMarketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}
+            hypothesisReview={decisionObservation.askReview}
             tab={tab}
             space={space}
             setTab={next=>designActive&&next==="scenarios"?openTab(next):setTab(next)}
