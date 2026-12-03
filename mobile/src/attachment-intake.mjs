@@ -1,4 +1,5 @@
 import {MAX_FINANCIAL_CSV_BYTES,parseLocalFinancialCsv} from "./local-financial-csv.mjs";
+import {documentExpectation} from "./document-binding.mjs";
 export const MAX_ATTACHMENT_BYTES=8*1024*1024;
 export const attachmentAccept='.png,.jpg,.jpeg,.webp,.pdf,.csv';
 const types={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',pdf:'application/pdf',csv:'text/csv'};
@@ -15,7 +16,9 @@ export async function inspectAttachment(file){
    if(bytes.byteLength!==file.size)return {state:'unavailable'};
    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
    const parsed=parseLocalFinancialCsv(text);
-   return parsed?{...parsed,name:file.name,type,size:file.size}:{state:'csv-schema'};
+   if(!parsed)return {state:'csv-schema'};
+   const expectation=await documentExpectation(bytes,type);
+   return {...parsed,name:file.name,type,size:file.size,expectation};
   }
   const b=new Uint8Array(await file.slice(0,16).arrayBuffer());
   const match=type==='image/png'?starts(b,0,[137,80,78,71,13,10,26,10]):type==='image/jpeg'?starts(b,0,[255,216,255]):type==='image/webp'?starts(b,0,[82,73,70,70])&&starts(b,8,[87,69,66,80]):starts(b,0,[37,80,68,70,45]);
