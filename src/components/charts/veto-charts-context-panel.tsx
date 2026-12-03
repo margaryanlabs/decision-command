@@ -19,6 +19,9 @@ import {
 import {
   askChartEvidence,
   describeChartObject,
+  selectedLevelQuestion,
+  pinChartLevel,
+  type PinnedChartLevel,
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
 import {
@@ -200,6 +203,10 @@ export function VetoChartsContextPanel({
   const displayObjectState = (object: ChartIntelligenceObject) =>
     chartObjectReviewStatusLabel(object.state, reviewForObject(object).state, ru);
   const [input, setInput] = useState("");
+  const [pinnedLevel, setPinnedLevel] = useState<PinnedChartLevel | null>(null);
+  useEffect(() => setPinnedLevel(null), [context.symbol, context.interval, context.replaying]);
+  const levelToPin = open && space === "charts" && tab === "ask" && selected?.id !== pinnedLevel?.watch.id
+    ? pinChartLevel(context) : null;
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
@@ -457,14 +464,14 @@ export function VetoChartsContextPanel({
       setStorage("failed");
     }
   }
-  function submit(question: string) {
+  function submit(question: string, level = pinnedLevel) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
     // A sent Time Capsule suggestion must not erase a subsequent manually
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
-    const baseline = askChartEvidence(q, context, ru);
+    const baseline = askChartEvidence(q, context, ru, level);
     // The server archive is queried as of *now*. During Replay its receipts
     // and retrospective outcomes may postdate the historical candle cursor.
     // Abstain before any network call, even if symbol/timeframe match.
@@ -1574,6 +1581,20 @@ export function VetoChartsContextPanel({
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
             </p>
             <div className="v10-prompts">
+              {levelToPin && <button type="button" onClick={() => {
+                  setPinnedLevel(levelToPin);
+                  submit(selectedLevelQuestion(ru), levelToPin);
+                }}>{ru ? "Закрепить уровень для проверки" : "Pin level for review"}</button>}
+              {pinnedLevel && !context.replaying && pinnedLevel.watch.symbol === context.symbol &&
+                pinnedLevel.watch.interval === context.interval && <>
+                  <button type="button" disabled={!ready || (selected != null && selected.id !== pinnedLevel.watch.id)}
+                    onClick={() => submit(selectedLevelQuestion(ru))}>
+                    {selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}
+                  </button>
+                  <button type="button" onClick={() => setPinnedLevel(null)}>
+                    {ru ? "Снять закрепление" : "Unpin level"}
+                  </button>
+                </>}
               {(ru
                 ? [
                     "Почему это построение?",
