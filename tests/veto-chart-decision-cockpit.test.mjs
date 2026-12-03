@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -301,4 +301,36 @@ test("Scenario challenge reproduces exact boundaries and distinguishes alternati
  assert.equal(partial.alternative,null);
  assert.equal(partial.authorizesTrade,false);
  assert.ok(scenarioChallengeLabel("INVALIDATION_MISSING",true).includes("границы отмены"));
+});
+
+test("Hypothesis lifecycle separates a failed break, confirmation, invalidation and insufficient data",()=>{
+ const summarize=rows=>summarizeHypothesisLifecycle(tracked,evaluateChartSetup(tracked,context(rows),true));
+ assert.equal(summarize([origin]).state,"WAITING");
+ assert.equal(summarize([origin,bar(1,105)]).state,"ACTIVE");
+ const challenged=summarize([origin,bar(1,105),bar(2,101)]);
+ assert.equal(challenged.state,"CHALLENGED");
+ assert.equal(challenged.failedBreaks,1);
+ assert.equal(challenged.firstConfirmation,null);
+ const confirmed=summarize([origin,bar(1,105),bar(2,101),bar(3,104),bar(4,105)]);
+ assert.equal(confirmed.state,"CONFIRMED");
+ assert.equal(confirmed.failedBreaks,1);
+ assert.equal(confirmed.firstConfirmation,bar(4).closeTime+1);
+ assert.equal(confirmed.authorizesTrade,false);
+ assert.equal(confirmed.historicalPerformanceVerified,false);
+ assert.equal(summarize([origin,bar(1,105),bar(2,106),bar(3,95)]).state,"INVALIDATED");
+ assert.equal(summarize(Array.from({length:13},(_,i)=>bar(i))).state,"EXPIRED");
+ const missing=summarize([origin,bar(1,105),bar(3,106)]);
+ assert.equal(missing.state,"INSUFFICIENT");
+ assert.equal(missing.failedBreaks,null);
+ assert.equal(missing.firstConfirmation,null);
+ assert.equal(missing.lastEvent,null);
+ for(const patch of [{close:Infinity},{close:0},{volume:-1},{trades:1.5},{openTime:bar(2).openTime+1},{low:110},{high:90}]){
+  const bad=summarize([origin,bar(1,105),{...bar(2,105),...patch}]);
+  assert.equal(bad.state,"INSUFFICIENT");
+  assert.equal(bad.evidenceIssue,"INVALID_BAR");
+ }
+ const badClock=context([origin,bar(1,105)]);
+ assert.equal(evaluateChartSetup(tracked,{...badClock,asOf:badClock.asOf+1},true).evidenceIssue,"SOURCE");
+ const absent=context([origin,bar(1,105)],{result:{status:"READY",rows:[origin],lastCloseTime:bar(1).closeTime}});
+ assert.equal(evaluateChartSetup(tracked,absent,true).evidenceIssue,"GAP");
 });
