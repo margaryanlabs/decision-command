@@ -14,7 +14,7 @@ function validScope(s){
  if(typeof s.symbol!=='string'||typeof s.instrumentId!=='string'||s.instrumentId.length>100)return false;
  if(s.task==='COMMODITY_RESEARCH')return Object.hasOwn(energy,s.symbol)&&s.instrumentId==='commodity_reference:'+s.symbol;
  if(s.task==='FX_RESEARCH')return /^[A-Z]{6}$/.test(s.symbol)&&s.symbol.slice(0,3)!==s.symbol.slice(3)&&s.instrumentId==='fx:otc:'+s.symbol.slice(0,3)+'-'+s.symbol.slice(3);
- return ['AAPL','MSFT','NVDA'].includes(s.symbol)&&s.instrumentId.endsWith(':'+s.symbol);
+ return ['AAPL','MSFT','NVDA'].includes(s.symbol)&&s.instrumentId==='equity:XNAS:'+s.symbol;
 }
 function specification(s){
  const annual=s.task==='COMPANY_FUNDAMENTALS',freq=annual?'ANNUAL':'QUARTER';

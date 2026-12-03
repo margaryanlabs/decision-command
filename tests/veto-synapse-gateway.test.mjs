@@ -491,4 +491,8 @@ test("batch gate validates every scope and right before source access; no public
  const response=await route.POST({request:request("operator",body)});
  assert.equal(response.status,200);const result=await response.json();
  assert.equal(result.version,"financial-composition-v1");assert.equal(result.state,"PARTIAL");assert.equal(result.sections.length,1);assert.equal(result.unavailable[0].task,"TREASURY_CURVE");assert.deepEqual(calls,["FX_RESEARCH","TREASURY_CURVE"]);
+ const {decodeFinancialComposition}=await import("../mobile/src/financial-composition-readout.mjs");
+ const requested=[{task:"FX_RESEARCH",symbol:"EURUSD",instrumentId:"fx:otc:EUR-USD"},{task:"TREASURY_CURVE",symbol:null,instrumentId:null}];
+ assert.deepEqual(decodeFinancialComposition(result,requested,Date.now()),result,"actual gateway response must satisfy Mobile decoder");
+ assert.equal(decodeFinancialComposition({...result,synchronized:true},requested,Date.now()),null);
 });
