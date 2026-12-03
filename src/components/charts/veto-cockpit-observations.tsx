@@ -104,16 +104,25 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
     <small>{ru ? "Личные снимки графика для восстановления наблюдения." : "Personal chart snapshots for restoring observations."}</small>
     {notice && <p role="status">{text[notice]}</p>}
     {saved?.length === 0 && <p>{ru ? "Для этого рынка и интервала записей пока нет." : "No observations for this market and interval yet."}</p>}
-    {saved && saved.length > 0 && <ul>{saved.map(({id, track: item}) => <li key={id} className="vdc-row">
-      <span><time dateTime={new Date(item.origin + 1).toISOString()}>{receiptDate(item.origin + 1)}</time>
-        {item.scenario.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.scenario.trigger)}</span>
-      <div className="vdc-actions">
-        <button type="button" disabled={busy} onClick={() => onRestore(item)}>{ru ? "Восстановить" : "Restore"}</button>
-        <button type="button" disabled={busy} onClick={() => void run("remove", id)}
-          aria-label={(ru ? "Удалить наблюдение " : "Remove observation ") + receiptDate(item.origin + 1)}>
-          {ru ? "Удалить" : "Remove"}
-        </button>
-      </div>
-    </li>)}</ul>}
+    {saved && saved.length > 0 && <ul>{saved.map(({id, track: item}) => {
+      const lastChecked = item.checked?.at(-1)?.[0];
+      return <li key={id} className="vdc-row">
+        <span><time dateTime={new Date(item.origin + 1).toISOString()}>{receiptDate(item.origin + 1)}</time>
+          {item.scenario.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.scenario.trigger)}
+          {lastChecked !== undefined && <small data-cockpit-saved-checkpoint>
+            {ru ? "Проверено до" : "Checked through"} · <time dateTime={new Date(lastChecked + 1).toISOString()}>
+              {receiptDate(lastChecked + 1)}
+            </time>
+          </small>}
+        </span>
+        <div className="vdc-actions">
+          <button type="button" disabled={busy} onClick={() => onRestore(item)}>{ru ? "Восстановить" : "Restore"}</button>
+          <button type="button" disabled={busy} onClick={() => void run("remove", id)}
+            aria-label={(ru ? "Удалить наблюдение " : "Remove observation ") + receiptDate(item.origin + 1)}>
+            {ru ? "Удалить" : "Remove"}
+          </button>
+        </div>
+      </li>;
+    })}</ul>}
   </div>;
 }

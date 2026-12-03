@@ -6,7 +6,6 @@ type Observation = {
   scope: string;
   track: TrackedChartSetup;
   showInAsk: boolean;
-  comparedAfter: number | null;
 };
 
 /** The parent chart owns the observation even when one of its views is hidden. */
@@ -22,9 +21,6 @@ export function useChartSetupObservation(
     ? advanceChartSetup(track, { symbol, interval, asOf, result, replaying }, marketReady)
     : null, [track, symbol, interval, asOf, result, replaying, marketReady]);
   const reviewedTrack = review?.track;
-  const comparedAfter = track && reviewedTrack && reviewedTrack !== track
-    ? track.checked?.at(-1)?.[0] ?? track.origin
-    : current?.comparedAfter ?? null;
   const showInAsk = !!current?.showInAsk && askVisible && !replaying;
 
   useLayoutEffect(() => {
@@ -35,13 +31,13 @@ export function useChartSetupObservation(
     }
     const track = reviewedTrack ?? current.track;
     if (track !== current.track || current.showInAsk !== showInAsk) {
-      setObservation(previous => previous === current ? { ...current, track, showInAsk, comparedAfter } : previous);
+      setObservation(previous => previous === current ? { ...current, track, showInAsk } : previous);
     }
-  }, [observation, current, reviewedTrack, showInAsk, comparedAfter]);
+  }, [observation, current, reviewedTrack, showInAsk]);
 
   function setTrack(track: TrackedChartSetup | null) {
     if (replaying || (track && (track.symbol !== symbol || track.interval !== interval))) return;
-    setObservation(track ? { scope, track, showInAsk: false, comparedAfter: null } : null);
+    setObservation(track ? { scope, track, showInAsk: false } : null);
   }
 
   function openInAsk() {
@@ -52,6 +48,5 @@ export function useChartSetupObservation(
     return true;
   }
 
-  const askReview = showInAsk && review ? { review, comparedAfter } : null;
-  return { review, askReview, setTrack, openInAsk };
+  return { review, askReview: showInAsk ? review : null, setTrack, openInAsk };
 }
