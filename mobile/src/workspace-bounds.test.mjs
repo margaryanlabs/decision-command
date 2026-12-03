@@ -60,3 +60,6 @@ test('resize updates only changed geometry and invalidation clears once',()=>{
  clearWorkspaceMeasurement(host);
  assert.equal(host.writes.length,5);
 });
+
+test('overscroll and viewport offsets clip fixed overlay coordinates to screen',()=>{assert.deepEqual(workspaceBounds(rect(-12,-20,404,860),rect(-8,-40,405,1000),rect(-4,-5,400,855),{width:390,height:844}),{left:0,right:0,bottom:0,height:844});assert.deepEqual(workspaceBounds(rect(0,56,720,744),rect(360,90,708,900),rect(380,100,650,500),{width:720,height:800}),{left:380,right:70,bottom:300,height:400})});
+test('invalid source coordinates cannot be masked by clipping',()=>{assert.equal(workspaceBounds(rect(0,56,Infinity,744),rect(360,90,708,900),rect(0,0,720,800),{width:720,height:800}),null);assert.equal(workspaceBounds(null,null,null,null),null);assert.equal(workspaceBounds(rect(0,0,1,1),rect(0,0,1,1),rect(0,0,1,1),{width:0,height:0}),null)});
