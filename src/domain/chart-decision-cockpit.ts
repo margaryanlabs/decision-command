@@ -124,7 +124,9 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
 }
 
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
-  if (evaluation.state !== "CONFIRMED" || !evaluation.confirmed || track.scenario.invalidation == null) return null;
+  if (evaluation.state !== "CONFIRMED" || evaluation.evidenceIssue !== null || !evaluation.confirmed || track.scenario.invalidation == null) return null;
+  if(track.scenario.direction!=="ABOVE"&&track.scenario.direction!=="BELOW")return null;
+  if(![track.scenario.trigger,evaluation.confirmed.close,track.scenario.invalidation].every(price=>typeof price==="number"&&Number.isFinite(price)&&price>0))return null;
   const closed = evaluation.confirmed;
   const trigger = track.scenario.trigger!;
   const long = track.scenario.direction === "ABOVE";
@@ -132,12 +134,13 @@ export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation)
   const worst = entry[long ? 1 : 0];
   const stop = track.scenario.invalidation;
   const risk = Math.abs(worst - stop);
-  if (!(risk > 0 && (long ? stop < entry[0] : stop > entry[1]))) return null;
-  const targets = [...new Map(track.targets.filter(target => long ? target.price > worst : target.price < worst)
+  const stopPct=risk/worst*100;
+  if (!(Number.isFinite(risk)&&risk > 0 && Number.isFinite(stopPct) && stopPct>0 && (long ? stop < entry[0] : stop > entry[1]))) return null;
+  const targets = [...new Map(track.targets.filter(target => Number.isFinite(target.price)&&target.price>0&&typeof target.evidenceId==="string"&&target.evidenceId.length>0&&(long ? target.price > worst : target.price < worst)&&Number.isFinite(Math.abs(target.price-worst)/risk))
     .sort((a, b) => Math.abs(a.price - worst) - Math.abs(b.price - worst))
     .map(target => [target.price, target.evidenceId] as const)).entries()].slice(0, 3)
     .map(([price, evidenceId]) => ({ price, evidenceId, rewardRisk: Math.abs(price - worst) / risk }));
-  return { entry, worst, stop, risk, stopPct: risk / worst * 100, targets };
+  return { entry, worst, stop, risk, stopPct, targets };
 }
 
 /** Compare only a current, settled native interval. Close is the exclusive
