@@ -639,3 +639,15 @@
 .app .live-dialogue .evidence-list :is([data-evidence-state=unknown],[data-evidence-state=unavailable]){color:var(--muted)}
 .app .live-dialogue .answer-table-scroll{scrollbar-width:thin}
 .app .live-dialogue .answer-table-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* MOBILE-P0.24: financial document table inside the existing attachment panel. */
+.app .document-research-workspace{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.app .document-research-workspace>summary{min-height:44px;cursor:pointer;color:var(--fg);font-weight:600;padding:10px 0}
+.app .document-research-workspace>small{display:block;margin:6px 0}
+.app .document-research-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;margin:8px 0}
+.app .document-research-filters label{display:grid;gap:4px;min-width:0;font-size:var(--font-caption);color:var(--muted)}
+.app .document-research-filters select{min-width:0;width:100%;min-height:44px;font-size:var(--font-caption)}
+.app .document-research-table{max-height:240px;overflow:auto;overscroll-behavior:contain}
+.app .document-research-table th{position:sticky;top:0;z-index:1}
+.app .document-research-table td:nth-child(4){white-space:nowrap;max-width:none;font-variant-numeric:tabular-nums}
+.app .document-research-table td details code{display:block;overflow-wrap:anywhere;font-size:10px}
