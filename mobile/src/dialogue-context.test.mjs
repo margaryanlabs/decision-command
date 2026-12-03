@@ -19,3 +19,5 @@ import "./financial-answer-readout.test.mjs";
 import "./financial-composition-readout.test.mjs";
 
 import "./device-voice.test.mjs";
+
+import "./attachment-intake.test.mjs";

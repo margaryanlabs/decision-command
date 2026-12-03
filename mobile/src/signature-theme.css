@@ -455,3 +455,11 @@
 .app .financial-answer-details code{white-space:normal;overflow-wrap:anywhere;font-size:11px}
 
 .app .device-voice-note{font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.app .composer-controls button[aria-pressed=true]{border-color:var(--brand);color:var(--fg)}.app .answer-actions button{display:inline-flex;align-items:center;gap:5px}
+
+.app .attachment-intake{display:grid;gap:5px;min-width:0;color:var(--fg)}
+.app .attachment-intake small{display:block;color:var(--muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .attachment-picker{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;width:fit-content;max-width:100%;padding:5px 9px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.app .attachment-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.app .attachment-picker:focus-within{outline:2px solid var(--fg);outline-offset:2px}
+.app .attachment-result{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.app .attachment-result>div{min-width:0}
