@@ -1404,3 +1404,19 @@ test("professional section Escape owns navigation before drawing rail and restor
  assert.match(handler,/desktopTrigger\.focus\(\{preventScroll:true\}\)/);
  assert.doesNotMatch(handler,/setView\(|setSymbol\(|setInterval\(|setReplay\(|setHistories\(/);
 });
+
+
+test("secondary plot drawing manager is actionable and stays scoped to its active pane",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-chart-workspace.tsx","utf8");
+ assert.ok(source.includes("onShowDrawings={showPaneDrawings}"));
+ assert.ok(source.includes("ref={drawingManager}"));
+ assert.ok(source.includes("onActivate?.(paneIndex);"));
+ assert.ok(source.includes("manager.open=true;"));
+ assert.ok(source.includes('manager.querySelector("summary")?.focus({preventScroll:true})'));
+ assert.ok(source.includes('if(!manager||!manager.getClientRects().length)return;'));
+ assert.ok(source.includes('if(reviewLayout&&activePane!==paneIndex){setPaneDrawingId(null);setPaneDrawingTool("cursor");}'));
+ assert.ok(source.includes("if(!paneDrawingEditable||!market)return;"));
+ assert.ok(source.includes("applyDrawingHistoryAction(old,market.coin,pane.interval,drawingObserved,action,true)"));
+ assert.ok(source.includes("applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action)"));
+});

@@ -1,4 +1,4 @@
-import { useCallback,useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback,useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
@@ -214,6 +214,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const [miniResearch,setMiniResearch]=useState(false);
   const [paneDrawingTool,setPaneDrawingTool]=useState<DrawingTool>("cursor");
   const [paneDrawingId,setPaneDrawingId]=useState<string|null>(null);
+  const drawingManager=useRef<HTMLDetailsElement>(null);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
@@ -287,11 +288,30 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const canCreatePaneDrawing=paneDrawingEditable&&paneDrawings.length<MAX_DRAWINGS_PER_MARKET&&(!sharedDrawingSupported||Object.values(drawingAccess?.histories??{}).reduce((sum,h)=>sum+h.present.length,0)<MAX_DRAWINGS_TOTAL);
   const drawingObserved=useMemo(()=>new Set(fullResult.rows.map(row=>row.closeTime)),[fullResult.rows]);
   useEffect(()=>{if(!paneDrawingEditable)setPaneDrawingTool("cursor");},[paneDrawingEditable]);
+  useEffect(()=>{if(reviewLayout&&activePane!==paneIndex){setPaneDrawingId(null);setPaneDrawingTool("cursor");}},[reviewLayout,activePane,paneIndex]);
   useEffect(()=>{if(!activeDrawing&&paneDrawingId)setPaneDrawingId(null);},[activeDrawing,paneDrawingId]);
   const mutatePaneDrawing=(action:SharedDrawingAction)=>{
     if(!paneDrawingEditable||!market)return;
     if(researchDrawingSupported)researchStore.mutate(old=>applyDrawingHistoryAction(old,market.coin,pane.interval,drawingObserved,action,true));
     else drawingAccess?.setHistories(old=>applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action));
+  };
+  const choosePaneDrawingTool=(tool:DrawingTool)=>{
+    if(tool!=="cursor"&&!canCreatePaneDrawing)return;
+    if(tool!=="cursor"){setPaneDrawingId(null);setSelectedObject(null);}
+    setPaneDrawingTool(tool);
+  };
+  const undoPaneDrawing=()=>{mutatePaneDrawing({kind:"undo"});setPaneDrawingId(null);};
+  const redoPaneDrawing=()=>{mutatePaneDrawing({kind:"redo"});setPaneDrawingId(null);};
+  const showPaneDrawings=()=>{
+    if(!reviewLayout)return;
+    onActivate?.(paneIndex);
+    requestAnimationFrame(()=>{
+      const manager=drawingManager.current;
+      if(!manager||!manager.getClientRects().length)return;
+      manager.open=true;
+      manager.querySelector("summary")?.focus({preventScroll:true});
+      manager.scrollIntoView({block:"nearest"});
+    });
   };
   const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
   const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
@@ -335,17 +355,17 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       <span>{endTime!==null?(ru?"Связанная дата вне доступной истории. Верните все графики к последним свечам.":"Linked date is outside available history. Return all charts to latest."):(ru?"Сохранённая свеча вне доступной истории.":"Saved candle is outside available history.")}</span>
       {endTime===null&&<button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>}
     </div>}
-    {reviewLayout&&activePane===paneIndex&&<details className="vc-chart-comparison-analysis" data-vcd-pane-drawings="true">
+    {reviewLayout&&activePane===paneIndex&&<details ref={drawingManager} className="vc-chart-comparison-analysis" data-vcd-pane-drawings="true">
       <summary>{ru?"Рисунки":"Drawings"} · {paneDrawings.length}</summary>
       {!sharedDrawingSupported&&!researchDrawingSupported?<p>{ru?"Хранилище недоступно.":"Drawing store unavailable."}</p>:<>
         {!paneDrawingEditable&&<p>{ru?"Редактирование доступно при актуальных данных и открытом локальном хранилище.":"Editing requires current data and available local storage."}</p>}
         <div className="vc-chart-workspace-options">
-          <select aria-label={ru?"Инструмент рисования":"Drawing tool"} value={paneDrawingTool} disabled={!canCreatePaneDrawing} onChange={e=>{const v=e.currentTarget.value;if(v==="cursor"||isDrawingKind(v))setPaneDrawingTool(v);}}>
+          <select aria-label={ru?"Инструмент рисования":"Drawing tool"} value={paneDrawingTool} disabled={!canCreatePaneDrawing} onChange={e=>{const v=e.currentTarget.value;if(v==="cursor"||isDrawingKind(v))choosePaneDrawingTool(v);}}>
             <option value="cursor">{ru?"Курсор":"Cursor"}</option>
             {Object.entries(DRAWING_TOOLS).map(([kind,label])=><option key={kind} value={kind}>{ru?label.ru:label.en}</option>)}
           </select>
-          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.past.length} onClick={()=>mutatePaneDrawing({kind:"undo"})}>{ru?"Отмена":"Undo"}</button>
-          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.future.length} onClick={()=>mutatePaneDrawing({kind:"redo"})}>{ru?"Повтор":"Redo"}</button>
+          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.past.length} onClick={undoPaneDrawing}>{ru?"Отмена":"Undo"}</button>
+          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.future.length} onClick={redoPaneDrawing}>{ru?"Повтор":"Redo"}</button>
         </div>
         {paneDrawings.map(d=><div key={d.id} className="vc-chart-workspace-options" data-vcd-pane-drawing={d.id}>
           <button type="button" aria-pressed={activeDrawing?.id===d.id} disabled={!!d.hidden} onClick={()=>{setPaneDrawingId(d.id);setSelectedObject(null);setPaneDrawingTool("cursor");}}>{ru?DRAWING_TOOLS[d.kind].ru:DRAWING_TOOLS[d.kind].en} · {formatVetoPrice(d.points[0]?.price)}</button>
@@ -362,7 +382,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         objects={displayedEvidence} selectedId={activeEvidenceId} onSelect={id=>{setSelectedObject(id);if(id)setPaneDrawingId(null);}}
         viewport={fullViewport} onViewport={updateFullViewport} ema={false} studies={fullStudies} drawings={paneDrawings}
         drawingTool={canCreatePaneDrawing?paneDrawingTool:"cursor"} magnet={drawingAccess?.magnet??false} canAddDrawing={canCreatePaneDrawing} canEditDrawings={paneDrawingEditable}
-        onDrawingTool={setPaneDrawingTool} onUndoDrawing={()=>mutatePaneDrawing({kind:"undo"})} canUndoDrawing={paneDrawingEditable&&!!drawingHistory?.past.length} onShowDrawings={noop}
+        onDrawingTool={choosePaneDrawingTool} onUndoDrawing={undoPaneDrawing} canUndoDrawing={paneDrawingEditable&&!!drawingHistory?.past.length} onShowDrawings={showPaneDrawings}
         onCreateDrawing={(kind,points)=>{if(!canCreatePaneDrawing||!market)return;const id=crypto.randomUUID();mutatePaneDrawing({kind:"create",drawing:{id,origin:"USER",symbol:market.coin,interval:pane.interval,kind,points}});setPaneDrawingId(id);setSelectedObject(null);setPaneDrawingTool("cursor");}}
         onMoveDrawingAnchor={(id,index,point)=>mutatePaneDrawing({kind:"anchor",id,index,point})}
         onTranslateDrawing={(original,timeDelta,priceDelta)=>mutatePaneDrawing({kind:"translate",original,timeDelta,priceDelta})}
