@@ -1,6 +1,8 @@
 """Common observation consistency at the contextual agent output boundary."""
 import re
 
+from .market import canonical
+
 STEP = 3600000
 COMMON = ("market", "challenge", "memory")
 MAX_TIME = 4102444800000
@@ -39,7 +41,16 @@ def reconcile_common(evidence):
     identities = {tuple(item["payload"][k] for k in
                        ("evidence_id", "artifact_id", "observed_ms", "available_ms", "state"))
                   for item in common}
-    if len(identities) > 1:
+    calculation_evidence = set()
+    for item in common:
+        payload = item["payload"]
+        if item["tool"] == "challenge":
+            payload = payload.get("reasoning") or {}
+        elif item["tool"] != "market":
+            continue
+        if "calculation_evidence" in payload:
+            calculation_evidence.add(canonical(payload["calculation_evidence"]))
+    if len(identities) > 1 or len(calculation_evidence) > 1:
         # No arbitrary winner: all conflicting common sections are unavailable.
         for item in common:
             item["payload"] = {"state": "UNAVAILABLE"}

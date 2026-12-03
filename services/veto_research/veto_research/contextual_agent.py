@@ -210,8 +210,9 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
     if section=="market":
         result={**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
         if observation.get("candles") is not None:
-            from .candle_projection import validate
-            result["candles"]=validate(observation["candles"],result)
+            from .financial_reasoning import close_return_evidence
+            result["candles"]=observation["candles"]
+            result["calculation_evidence"]=close_return_evidence(b,result["candles"])
         return result
     if section=="challenge":
         from .challenge import evaluate
@@ -432,9 +433,13 @@ def checked_result(name,result,scope):
             raise ValueError("invalid watch result")
         for row in result["watches"]:
             receipt(row["last_evidence_id"])
-    if name=="market" and "candles" in result:
-        from .candle_projection import validate
-        validate(result["candles"],result)
+    if name=="market":
+        if "calculation_evidence" in result:
+            from .financial_reasoning import validate_market_return_evidence
+            validate_market_return_evidence(result)
+        elif "candles" in result:
+            from .candle_projection import validate
+            validate(result["candles"],result)
     # Canonical encoding rejects NaN, Infinity and non-serializable values.
     if len(canonical(result))>MAX_TOOL_BYTES:
         raise ValueError("oversized tool result")
