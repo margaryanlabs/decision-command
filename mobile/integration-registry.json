@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "asOf": "2026-12-03",
   "baseline": {
-    "mobile": "d7220d57d71dec7207148df65aee29ab8f39a1fc",
+    "mobile": "8a22e716cba414e23109b4f75b5d6767b7d0d0e9",
     "preview": "https://veto-mobile-pwa-preview.onrender.com",
     "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
   },
@@ -194,7 +194,7 @@
       "id": "global-multichart-performance",
       "department": "VETO Global",
       "revision": "5a6a504309f25a7abb7feed35f2d9e7a92a23ab2",
-      "state": "CANDIDATE",
+      "state": "PREVIEW_INTEGRATED",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-workspace.ts",
@@ -206,11 +206,33 @@
         }
       ],
       "gates": [
+        "real source",
+        "physical performance"
+      ],
+      "verification": {
+        "deployment": "dep-dc8opv8m7kps73e19l0g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": "UNAVAILABLE"
+      }
+    },
+    {
+      "id": "global-fold-layout-frames",
+      "department": "VETO Global",
+      "revision": "21edd7b8c22c148fedd8e6598767e297f9d6aa0e",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-gesture-frames.ts",
+          "sha": "96cd0fa2ad640e39f474bc02d36be4a5fc316da3"
+        }
+      ],
+      "gates": [
         "unit",
         "compile",
         "browser",
-        "real source",
-        "physical performance"
+        "real Fold device",
+        "IME and orientation"
       ]
     }
   ],
