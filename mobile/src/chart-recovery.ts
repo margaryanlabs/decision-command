@@ -48,3 +48,11 @@ export function admitChartPointer(count:number,wasMultiTouch:boolean):boolean {
 export function panSampleActive(started:boolean,delta:number):boolean {
  return Number.isFinite(delta)&&(started||Math.abs(delta)>=3);
 }
+
+// A pointer stream owns the coordinate system in which it started.
+// A fold, rotation, pane resize or scroll must not apply stale pixel deltas.
+export type GestureGeometry={left:number;top:number;width:number;height:number;viewWidth:number;viewHeight:number};
+export function sameGestureGeometry(a:GestureGeometry,b:GestureGeometry):boolean {
+ const keys=['left','top','width','height','viewWidth','viewHeight'] as const;
+ return a.width>0&&a.height>0&&a.viewWidth>0&&a.viewHeight>0&&b.width>0&&b.height>0&&b.viewWidth>0&&b.viewHeight>0&&keys.every(key=>Number.isFinite(a[key])&&Number.isFinite(b[key])&&Math.abs(a[key]-b[key])<=2);
+}
