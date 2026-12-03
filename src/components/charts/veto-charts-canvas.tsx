@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolvePriceViewport,automaticPriceViewport,validPriceViewport,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -529,10 +529,12 @@ export function VetoChartsCanvas({
       right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
       top = recoveryLayout ? 18 : 30,
       bottom = height - 112;
+    if(![left,right,top,bottom].every(Number.isFinite)||right<=left||bottom<=top)return null;
     // One pass to calculate plot extents rather than allocating three
     // temporary arrays and spreading values on each pan / pinch.
     let lo=Infinity,hi=-Infinity,maxVolume=recoveryLayout?0:1;
     for(const candle of window.rows){
+      if(![candle.low,candle.high,candle.open,candle.close,candle.volume].every(Number.isFinite)||candle.low<=0||candle.high<candle.low||candle.open<candle.low||candle.open>candle.high||candle.close<candle.low||candle.close>candle.high||candle.volume<0)return null;
       if(candle.low<lo)lo=candle.low;
       if(candle.high>hi)hi=candle.high;
       if(candle.volume>maxVolume)maxVolume=candle.volume;
@@ -540,8 +542,10 @@ export function VetoChartsCanvas({
     const followsMarket = !replaying && viewport.endTime == null;
     const forming = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
       ? openCandle : null;
-    const mid = followsMarket ? liveMidPrice : null;
+    const mid = followsMarket && liveMidPrice!==null && Number.isFinite(liveMidPrice) && liveMidPrice>0 ? liveMidPrice : null;
     if (forming) {
+      const row=forming.row;
+      if(![row.low,row.high,row.open,row.close,row.volume].every(Number.isFinite)||row.low<=0||row.high<row.low||row.open<row.low||row.open>row.high||row.close<row.low||row.close>row.high||row.volume<0)return null;
       lo = Math.min(lo, forming.row.low);
       hi = Math.max(hi, forming.row.high);
       maxVolume = Math.max(maxVolume, forming.row.volume);
@@ -550,9 +554,11 @@ export function VetoChartsCanvas({
       lo = Math.min(lo, mid);
       hi = Math.max(hi, mid);
     }
-    const autoSpread = Math.max((hi - lo) * 1.2, hi * 0.003) * priceZoom;
-    const autoLow=(lo+hi-autoSpread)/2;
-    const {low,high}=resolvePriceViewport({low:autoLow,high:autoLow+autoSpread},recoveryLayout?manualPriceRange:null);
+    const auto=automaticPriceViewport(lo,hi,priceZoom);
+    if(!auto)return null;
+    const range=resolvePriceViewport(auto,recoveryLayout?manualPriceRange:null);
+    if(!validPriceViewport(range))return null;
+    const {low,high}=range;
     const spread=high-low;
     const futureBars = window.end === result.rows.length - 1
       ? chartFutureBars(viewport, result.rows) : 0;
