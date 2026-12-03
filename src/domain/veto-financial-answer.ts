@@ -1,7 +1,11 @@
 // Presentation boundary for trusted, server-acquired current adapter results.
 // This does not authenticate a source, infer causality, or grant data rights.
+import {validNvidiaEndMarketEvidence, type NvidiaEndMarketEvidence} from "./veto-nvidia-end-market.ts";
+import {validNvidiaMarginEvidence} from "./veto-nvidia-margin-reconciliation.ts";
+
 type Scope={task:string;symbol:string|null;instrumentId:string|null};
-type Fact={metric:string;value:number;unit:string;window:string};
+type FilingEvidence=Pick<NvidiaEndMarketEvidence,"receiptId"|"sourceUrl"|"acceptedMs"|"captureMs"|"accession"|"filed"|"rawSha256">;
+type Fact={metric:string;value:number;unit:string;window:string;filingEvidence?:FilingEvidence};
 const rec=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const finite=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
 const stamp=(v:unknown):v is number=>finite(v)&&Number.isSafeInteger(v)&&v>=1e12&&v<=4102444800000;
@@ -26,7 +30,43 @@ export function buildFinancialAnswer(scope:Scope,raw:unknown,now:number){
    period={kind:"FILING",frequency,start,end,filed,accession};basis="REPORTED_ACTUALS";sourceUrl="https://www.sec.gov/edgar/search/";maxAge=3600000;
    add("REVENUE",a["revenueUsd"],"USD",frequency,true);add("NET_INCOME",a["netIncomeUsd"],"USD",frequency);
    if(annual)add("FREE_CASH_FLOW",a["freeCashFlowUsd"],"USD",frequency);
-   else{add("DILUTED_EPS",a["dilutedEpsUsd"],"USD_PER_SHARE",frequency);add("REVENUE_YOY",a["revenueYoy"],"FRACTION","YEAR_OVER_YEAR");}
+   else{
+    add("DILUTED_EPS",a["dilutedEpsUsd"],"USD_PER_SHARE",frequency);
+    add("REVENUE_YOY",a["revenueYoy"],"FRACTION","YEAR_OVER_YEAR");
+    add("GROSS_MARGIN_GAAP",a["grossMarginGaap"]??null,"FRACTION",frequency);
+    if(scope.symbol==="NVDA"){
+     const detail=r["nvidiaEndMarkets"];
+     if(validNvidiaEndMarketEvidence(detail,{accession,end,filed,revenueUsd:a["revenueUsd"]},now)){
+      const {current,prior,receiptId,sourceUrl,acceptedMs,captureMs,rawSha256,filed}=detail;
+      const filingEvidence={receiptId,sourceUrl,acceptedMs,captureMs,accession,filed,rawSha256};
+      facts.push(
+       {metric:"DATA_CENTER_REVENUE",value:current.dataCenterRevenueUsd,unit:"USD",window:"QUARTER",filingEvidence},
+       {metric:"DATA_CENTER_REVENUE",value:prior.dataCenterRevenueUsd,unit:"USD",window:"YEAR_AGO_QUARTER",filingEvidence},
+       {metric:"DATA_CENTER_COMPUTE_REVENUE",value:current.computeRevenueUsd,unit:"USD",window:"QUARTER",filingEvidence},
+       {metric:"DATA_CENTER_NETWORKING_REVENUE",value:current.networkingRevenueUsd,unit:"USD",window:"QUARTER",filingEvidence},
+       {metric:"DATA_CENTER_REVENUE_YOY",value:current.dataCenterRevenueUsd/prior.dataCenterRevenueUsd-1,
+        unit:"FRACTION",window:"YEAR_OVER_YEAR",filingEvidence},
+      );
+     }else missing.push("DATA_CENTER_REVENUE","DATA_CENTER_COMPUTE_REVENUE","DATA_CENTER_NETWORKING_REVENUE");
+     const margins=r["nvidiaMargin"];
+     const quarter={accession,end,filed,revenueUsd:a["revenueUsd"],
+      grossProfitUsd:finite(a["grossProfitUsd"])?a["grossProfitUsd"]:null};
+     if(validNvidiaMarginEvidence(margins,quarter,now)){
+      const {receiptId,sourceUrl,acceptedMs,captureMs,rawSha256,accession:releaseAccession,filed,h20}=margins;
+      const filingEvidence={receiptId,sourceUrl,acceptedMs,captureMs,accession:releaseAccession,filed,rawSha256};
+      facts.push(
+       {metric:"GROSS_PROFIT_NON_GAAP",value:margins.grossProfitNonGaapUsd,unit:"USD",window:frequency,filingEvidence},
+       {metric:"GROSS_MARGIN_NON_GAAP",value:margins.grossMarginNonGaapTenthsPct/1000,
+        unit:"FRACTION",window:frequency,filingEvidence},
+      );
+      if(h20)facts.push(
+       {metric:"H20_INVENTORY_AND_PURCHASE_OBLIGATION_CHARGE",value:h20.chargeUsd,unit:"USD",window:frequency,filingEvidence},
+       {metric:"GROSS_MARGIN_NON_GAAP_EX_H20",value:h20.grossMarginExH20TenthsPct/1000,
+        unit:"FRACTION",window:frequency,filingEvidence},
+      );
+     }else missing.push("GROSS_MARGIN_NON_GAAP");
+    }
+   }
    missing.push("CONSENSUS","VALUATION");break;
   }
   case "COMMODITY_RESEARCH":{

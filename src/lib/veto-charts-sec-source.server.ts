@@ -5,10 +5,13 @@ export function secUserAgent(): string | null {
   return value && /\S+@\S+\.\S+/.test(value) ? value : null;
 }
 
-export async function readSecText(source: string, userAgent: string, accept: string, maxBytes: number): Promise<string | null> {
+export async function readSecText(
+  source: string, userAgent: string, accept: string, maxBytes: number, deadline?: AbortSignal,
+): Promise<string | null> {
+  const timeout = AbortSignal.timeout(9_000);
   const response = await fetch(source, {
     headers: { Accept: accept, "User-Agent": userAgent },
-    redirect: "error", signal: AbortSignal.timeout(9_000),
+    redirect: "error", signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout,
   });
   if (response.status === 404) {
     await response.body?.cancel();

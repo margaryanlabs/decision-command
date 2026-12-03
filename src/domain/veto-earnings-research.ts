@@ -7,6 +7,7 @@ import type {EquityResearch,EquityReport} from "./veto-equity-research";
 type Change={absolute:number|null;relative:number|null};
 type Quarter={start:string;end:string;filed:string;accession:string;filingUrl:string;
  revenueUsd:number;netIncomeUsd:number|null;dilutedEpsUsd:number|null;operatingMargin:number|null;
+ grossProfitUsd:number|null;grossMarginGaap:number|null;
  revenueYoy:number|null;netIncomeYoy:Change|null;epsYoy:Change|null;comparisonBasis:"SAME_FILING"|"UNAVAILABLE"};
 export type EarningsResearch={version:"earnings-research-v1";state:"OBSERVED"|"UNAVAILABLE";reason:"NONE"|"INVALID_SCOPE"|"UNVERIFIED_REPORT"|"NO_QUARTERS";
  instrumentId:string|null;cutoffMs:number|null;receiptId:string|null;quarters:Quarter[];
@@ -52,7 +53,8 @@ export function researchEarnings(context:FinancialContextV1,equity:EquityResearc
   const revenueYoy=comparable?comp.change:null;
   return {start:r.start,end:r.end,filed:r.filed,accession:r.accession,filingUrl:r.filingUrl,
    revenueUsd:r.values.revenue!,netIncomeUsd:numberOrNull(r.values.netIncome),dilutedEpsUsd:numberOrNull(r.values.dilutedEps),
-   operatingMargin:numberOrNull(r.ratios.operatingMargin),revenueYoy,
+   operatingMargin:numberOrNull(r.ratios.operatingMargin),grossProfitUsd:numberOrNull(r.values.grossProfit),
+   grossMarginGaap:numberOrNull(r.ratios.grossMargin),revenueYoy,
    netIncomeYoy:prior?change(r.values.netIncome,prior.values.netIncome):null,
    epsYoy:prior?change(r.values.dilutedEps,prior.values.dilutedEps):null,
    comparisonBasis:comparable||prior?"SAME_FILING":"UNAVAILABLE"};

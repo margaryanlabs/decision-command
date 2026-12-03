@@ -218,7 +218,7 @@ async function gateway(request: Request, readOnly: boolean) {
         for(const scope of scopes){
           if(!stillAllowed())return reply("UNAVAILABLE",404);
           if(request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
-          // Deliberately sequential, at most four requests, no extra provider retry.
+          // Process at most four scopes sequentially. Each adapter bounds its source reads.
           const result=await readCurrentFinancialResearch(scope).catch(()=>null);
           results.push(result);
           if(!stillAllowed())return reply("UNAVAILABLE",404);
