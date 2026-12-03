@@ -19,6 +19,36 @@ class StoreTests(unittest.TestCase):
     def result(self, value):
         self.cursor.fetchone.return_value = (value,)
 
+    def test_export_grant_exact_verified_consent(self):
+        expiry=datetime.now(timezone.utc)
+        for flag in (False, None, 1, "true"):
+            self.assertFalse(self.store.grant_export(expiry,verified_explicit_consent=flag))
+        self.connect.assert_not_called()
+        self.result(True)
+        self.assertTrue(self.store.grant_export(expiry,verified_explicit_consent=True))
+        self.conn.execute.assert_called_once_with(
+            'select uhi_private.grant_export_permission(%s,%s,%s,%s,%s)',
+            (self.b.actor,self.b.request,self.b.authorization,self.b.body,expiry))
+
+    def test_export_grant_invalid_expiry(self):
+        with self.assertRaises(ValueError):
+            self.store.grant_export(datetime(2026,12,4),verified_explicit_consent=True)
+        self.connect.assert_not_called()
+
+    def test_export_revocation_bound_to_request(self):
+        self.result(True)
+        self.assertTrue(self.store.revoke_export())
+        self.conn.execute.assert_called_once_with(
+            'select uhi_private.revoke_export_permission(%s,%s,%s)',
+            (self.b.actor,self.b.request,self.b.authorization))
+
+    def test_export_grant_commit_uncertain(self):
+        self.result(True)
+        self.cm.__exit__.side_effect=OSError("commit acknowledgement lost")
+        with self.assertRaises(OSError):
+            self.store.grant_export(datetime.now(timezone.utc),verified_explicit_consent=True)
+        self.connect.assert_called_once()
+
     def test_claim_exact_body_and_approval(self):
         self.assertFalse(self.store.claim('c'*64, approval=True))
         self.assertFalse(self.store.claim(self.b.body, approval=1))
