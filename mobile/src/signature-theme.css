@@ -651,3 +651,8 @@
 .app .document-research-table th{position:sticky;top:0;z-index:1}
 .app .document-research-table td:nth-child(4){white-space:nowrap;max-width:none;font-variant-numeric:tabular-nums}
 .app .document-research-table td details code{display:block;overflow-wrap:anywhere;font-size:10px}
+
+/* R06: focus entry and exit share the native command surface, outside drawing overlays. */
+.app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme].is-focused .v17-chart-command-row{display:none}
+.app .embedded-terminal .mobile-chart-focus-controls{justify-content:flex-end}
+.app .embedded-terminal .mobile-multichart-controls>button[data-mobile-chart-focus]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px}
