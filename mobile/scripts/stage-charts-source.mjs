@@ -730,3 +730,13 @@ for(const [relative,hash] of [["mobile/.global-source/src/domain/veto-copilot-de
  cpSync(source,join(dir,relative.slice('mobile/.global-source/'.length)));
 }
 console.log('MOBILE_GLOBAL_QRE_COPILOT_REPORT: 98c10b66b75b0378226ddc8637e50b0b334937ad');
+
+// Owner acceptance P0: never paint a positive-price chart into an empty manual range.
+let ownerCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const ownerFrom='const {low,high}=resolvePriceViewport(automatic,recoveryLayout?manualPriceRange:null);';
+if(ownerCanvas.split(ownerFrom).length!==2)throw Error('OWNER_PRICE_RANGE_DRIFT');
+ownerCanvas='import {mobileManualRangeAllowed,mobileSafePriceRange} from "@/domain/mobile-chart-recovery";\n'+ownerCanvas.replace(ownerFrom,'const {low,high}=recoveryLayout?mobileSafePriceRange(automatic,manualPriceRange,window.rows):resolvePriceViewport(automatic,null);');
+const ownerEffect='  const observedPlotBounds=g?{';
+if(ownerCanvas.split(ownerEffect).length!==2)throw Error('OWNER_PRICE_EFFECT_DRIFT');
+ownerCanvas=ownerCanvas.replace(ownerEffect,'  useLayoutEffect(()=>{if(recoveryLayout&&manualPriceRange&&closedWindow.rows.length>=2&&!mobileManualRangeAllowed(manualPriceRange,closedWindow.rows)){abortPointerGesture();updatePriceRange(null);setPriceZoom(1);}},[recoveryLayout,manualPriceRange,closedWindow,abortPointerGesture,updatePriceRange]);\n'+ownerEffect);
+writeFileSync(recoveryCanvasPath,ownerCanvas);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer,panSampleActive,sameGestureGeometry} from './chart-recovery.ts';
+import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer,panSampleActive,sameGestureGeometry,mobileManualRangeAllowed,mobileSafePriceRange} from './chart-recovery.ts';
 test('horizontal and near-horizontal swipes preserve AutoScale',()=>{assert.equal(shouldPanPrice(100,12,false),false);assert.equal(shouldPanPrice(20,20,false),false);assert.equal(shouldPanPrice(3,8,false),false)});
 test('deliberate vertical motion and manual panning remain available',()=>{assert.equal(shouldPanPrice(8,30,false),true);assert.equal(shouldPanPrice(100,12,true),true);assert.equal(shouldPanPrice(0,2,true),false);assert.equal(shouldPanPrice(NaN,30,false),false)});
 test('mismatched manual scale reports no visible candles without changing data',()=>{const rows=[{low:59500,high:60500},{low:60200,high:61200}];assert.equal(visibleClosedCandles(rows,38000,43000),0);assert.equal(visibleClosedCandles(rows,59000,62000),2);assert.equal(visibleClosedCandles(rows,60500,60800),2);assert.equal(visibleClosedCandles(rows,62000,59000),0)});
@@ -116,4 +116,12 @@ test('selected offscreen geometry is not promoted into mobile Smart Highlight',(
  const {roles}=chartVisualPriority([off],'off','detail');
  assert.equal(mobileHighlightEligible(off,new Set(),roles),false);
  assert.equal(mobileHighlightEligible(off,new Set(['off']),new Map([['off','unexpected']])),false);
+});
+
+test('owner Fold screenshot: negative scale and fully offscreen manual ranges recover to positive visible candles',()=>{
+ const rows=[{low:51000,high:53000},{low:53000,high:55000}],auto={low:50000,high:56000};
+ for(const bad of [{low:-30000,high:-20000},{low:1,high:20000},{low:70000,high:80000},{low:-10,high:56000},{low:NaN,high:56000}]){assert.equal(mobileManualRangeAllowed(bad,rows),false);assert.deepEqual(mobileSafePriceRange(auto,bad,rows),auto);}
+ const good={low:52000,high:54000};assert.equal(mobileSafePriceRange(auto,good,rows),good);
+ const wide=mobileSafePriceRange({low:-50000,high:150000},null,rows);assert.ok(wide.low>0&&visibleClosedCandles(rows,wide.low,wide.high)>0);
+ assert.ok(visibleClosedCandles(rows,...Object.values(mobileSafePriceRange({low:60000,high:62000},null,rows)))>0);
 });

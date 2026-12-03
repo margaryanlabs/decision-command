@@ -59,3 +59,18 @@ export function sameGestureGeometry(a:GestureGeometry,b:GestureGeometry):boolean
  const keys=['left','top','width','height','viewWidth','viewHeight'] as const;
  return a.width>0&&a.height>0&&a.viewWidth>0&&a.viewHeight>0&&b.width>0&&b.height>0&&b.viewWidth>0&&b.viewHeight>0&&keys.every(key=>Number.isFinite(a[key])&&Number.isFinite(b[key])&&Math.abs(a[key]-b[key])<=2);
 }
+
+// Owner P0: a positive-price chart must never render an empty manual scale.
+type MobilePriceRange={low:number;high:number};
+export function mobileManualRangeAllowed(range:MobilePriceRange|null,rows:readonly MobilePriceRange[]):boolean{
+ return !!range&&Number.isFinite(range.low)&&Number.isFinite(range.high)&&range.low>0&&range.high>range.low&&visibleClosedCandles(rows,range.low,range.high)>0;
+}
+export function mobileSafePriceRange(automatic:MobilePriceRange,manual:MobilePriceRange|null,rows:readonly MobilePriceRange[]):MobilePriceRange{
+ if(manual&&mobileManualRangeAllowed(manual,rows))return manual;
+ let observedLow=Infinity,observedHigh=-Infinity;
+ for(const row of rows){if(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.low>0&&row.high>=row.low){observedLow=Math.min(observedLow,row.low);observedHigh=Math.max(observedHigh,row.high)}}
+ const positive={low:Math.max(automatic.low,observedLow*.01),high:automatic.high};
+ if(mobileManualRangeAllowed(positive,rows))return positive;
+ if(Number.isFinite(observedLow)&&Number.isFinite(observedHigh))return {low:observedLow*.99,high:observedHigh*1.01};
+ return automatic;
+}
