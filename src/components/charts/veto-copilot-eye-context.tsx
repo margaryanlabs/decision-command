@@ -1,9 +1,9 @@
-import {useLayoutEffect,useEffect,useRef,useState} from "react";
+import {useLayoutEffect,useEffect,useMemo,useRef,useState} from "react";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 import type {ChartContext} from "@/domain/chart-intelligence";
 // The isolated static Charts review has no TanStack Start server runtime.
 const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
-import {projectEyeContext,projectIntelligenceFusion,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
+import {projectEyeContext,prepareIntelligenceFusion,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
 export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFusion}:{projection:CopilotProjection;context:ChartContext;ru:boolean;onReference:(raw:unknown)=>void;onAskFusion:()=>void}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
  const epoch=useRef(0),lock=useRef(false),timer=useRef<number|undefined>(undefined);
@@ -26,7 +26,10 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
   }catch{if(epoch.current===current)setFailed(true);}
   finally{if(epoch.current===current){window.clearTimeout(timer.current);lock.current=false;setBusy(false);}}
  }
- const fusion=projectIntelligenceFusion(context,projection,key?raw:null,Math.max(now,Date.now()));
+ // Clock updates only project MA freshness; AC/AA stay bound to the current
+ // immutable React input snapshot. Explicit Ask revalidates the original data.
+ const prepare=useMemo(()=>prepareIntelligenceFusion(context,projection),[context,projection]);
+ const fusion=prepare(key?raw:null,Math.max(now,Date.now()));
  const result=fusion.status==="LOCAL_REFERENCE"?fusion.ma:null;
  const names:Record<EyeContextSection["kind"],[string,string]>={WORLD:["Retained event changes","Изменения сохранённых событий"],NARRATIVE:["Comparable editorial sources","Сопоставимые новостные источники"],DIVERGENCE:["Comparable source pairs","Сопоставимые пары источников"]};
  const labels:Record<EyeContextSection["state"],[string,string]>={OBSERVED:["Observed","Наблюдалось"],NO_CAPTURE:["No capture","Нет снимка"],STALE:["Stale","Устарело"],NO_COMPARABLE_SOURCE:["No comparable source","Нет сопоставимых источников"],NO_BASELINE:["No baseline","Нет базового снимка"],NO_COMPARABLE_PAIR:["No comparable pair","Нет сопоставимой пары"],UNAVAILABLE:["Unavailable","Недоступно"]};
