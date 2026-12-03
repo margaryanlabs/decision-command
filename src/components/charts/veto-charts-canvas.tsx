@@ -39,7 +39,7 @@ import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox }
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
-import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
+import {createV79ClosedMarkCache,v79PlotProjection} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved} from "@/domain/veto-charts-v83-touch-target";
 import {v84PrecisionPinchTarget,canJoinChartGesture,chartTimePanTarget} from "@/domain/veto-charts-v84-gesture-drawings";
@@ -562,9 +562,7 @@ export function VetoChartsCanvas({
       ? chartFutureBars(viewport, result.rows) : 0;
     const liveEnd = window.end + (forming ? 1 : 0);
     const span = window.rows.length + (forming ? 1 : 0) + futureBars;
-    const x = (index: number) =>
-      left + ((index - window.start + 0.5) * (right - left)) / span;
-    const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
+    const {x,y}=v79PlotProjection({left,right,top,bottom,start:window.start,span,low,high});
     const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
     const index = (pixel: number) =>
       Math.min(
@@ -606,10 +604,10 @@ export function VetoChartsCanvas({
   // V79: candle bodies/wicks and volume bars are still rendered for every
   // observed closed candle, but use six direction-grouped SVG paths instead
   // of up to 3 * visibleBars individual DOM nodes. No data is downsampled.
-  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,{
-    x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,
-    volumeBottom:height-30,volumeHeight:40,maxVolume:g.maxVolume,
-  }):null,[g,height,rendererMode]);
+  // Quote-only updates inside the existing scale need no new closed paths.
+  // The cache is owned by this view and bounded to one immutable row window.
+  const v79BatchCandlePaths=useMemo(createV79ClosedMarkCache,[]);
+  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,g,g.bar,height-30,40,g.maxVolume):null,[g,height,rendererMode,v79BatchCandlePaths]);
   // Legacy DOM is constructed only during explicit A/B diagnostics; it never
   // loads alongside the batch renderer in the normal product experience.
   const legacyCandleMarks=useMemo(()=>rendererMode==="legacy"&&g?
@@ -753,9 +751,9 @@ export function VetoChartsCanvas({
     ? result.rows[comparisonAnchorIndex] : null;
   // Comparison is deliberately after-the-fact; never present it as a forecast,
   // and reject an anchor later than the selected B candle.
-  const candleComparison = compareObservedCandles(
+  const candleComparison = useMemo(()=>compareObservedCandles(
     result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
-  );
+  ),[result.rows,comparisonAnchorTime,candle?.closeTime]);
   const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
   const bodyFraction = candle && candleRange > 0
     ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
