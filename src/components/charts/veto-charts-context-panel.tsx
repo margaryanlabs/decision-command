@@ -1532,7 +1532,7 @@ export function VetoChartsContextPanel({
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}
