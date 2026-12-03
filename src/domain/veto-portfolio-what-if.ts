@@ -1,3 +1,9 @@
+// Shared public instrument scope for Invest, Ledger and Scenario navigation.
+export const PORTFOLIO_SCENARIO_SYMBOLS = Object.freeze(["AAPL", "MSFT", "NVDA", "SPY", "IWM", "TLT", "GLD"] as const);
+export function isPortfolioScenarioSymbol(value: unknown): value is typeof PORTFOLIO_SCENARIO_SYMBOLS[number] {
+  return typeof value === "string" && PORTFOLIO_SCENARIO_SYMBOLS.some(symbol => symbol === value);
+}
+
 export interface WhatIfPosition {
   instrumentId: string;
   baseUsd: number;
