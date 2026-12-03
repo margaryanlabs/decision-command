@@ -47,6 +47,11 @@ run_copilot(){
 rm -rf .veto-ai-qa-public
 printf 'UNIFIED_GATE_START sha=%s mode=%s\n' "$actual" "$mode"
 if [[ "$mode" == node ]]; then
+  # Credential-free hosted diagnostic, separate from offline acceptance.
+  # Only fixed public endpoints, GET/OPTIONS; failures never approve a release.
+  live_status=0
+  run node mobile/scripts/api-preflight.mjs --strict --compare-render || live_status=$?
+  printf 'UNIFIED_LIVE_DIAGNOSTIC sha=%s exit=%s commercial_release=HOLD\n' "$actual" "$live_status"
   step npm_ci npm ci --no-audit --no-fund
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
@@ -61,7 +66,7 @@ if [[ "$mode" == node ]]; then
     step mobile_dependencies npm ci --no-audit --no-fund
     step mobile_native_tests npm test
     step mobile_offline_build npm run qa:build:offline
-    printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=mobile_live_api_preflight reason=offline_qa\n' "$actual"
+    printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=mobile_authenticated_api_acceptance reason=offline_qa\n' "$actual"
     printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=mobile_real_catalog reason=offline_qa\n' "$actual"
   )
   if (( copilot_status != 0 )); then
@@ -70,6 +75,8 @@ if [[ "$mode" == node ]]; then
 else
   step python_dependencies python -m pip install -r services/veto_research/requirements.txt
   step ai_python_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" python
+  [[ -f services/veto_research/tests/test_document_intake.py ]] || { echo 'HOLD: document intake suite missing' >&2; exit 1; }
+  step document_intake python -m unittest discover -s services/veto_research/tests -p test_document_intake.py -v
   step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v
 fi
 mkdir -p .veto-ai-qa-public
