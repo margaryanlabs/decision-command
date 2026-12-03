@@ -114,7 +114,7 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
   "identity-disabled":t("Mobile sign-in is awaiting security acceptance.","Мобильный вход ожидает приёмки безопасности."),
   "sign-in-required":t("Sign in with VETO ID to request research.","Войдите через VETO ID для исследования."),
   restricted:t("The server has not granted AI access.","Сервер не разрешил доступ к AI."),
-  "access-unavailable":t("AI access could not be verified. Sign in again to recheck.","Не удалось подтвердить доступ к AI. Войдите повторно для проверки.")
+  "access-unavailable":t("AI access could not be verified. Check access in VETO ID.","Не удалось подтвердить доступ к AI. Проверьте доступ в VETO ID.")
  };
 
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;askController.current?.abort()}},[]);
