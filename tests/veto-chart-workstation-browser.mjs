@@ -18,6 +18,7 @@ const span = {
   "15m": 900_000,
   "1h": 3_600_000,
   "4h": 14_400_000,
+  "8h": 28_800_000,
   "1d": 86_400_000,
 };
 const headers = {
@@ -80,7 +81,7 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
   // The synthetic CoPilot matrix must not cross a candle close mid-scenario.
   // Keep real timers running and align fixture data with the browser Date clock.
   // Other browser suites and live relay continue to use the real clock.
-  const fixtureClock = fixture && process.env.VETO_COPILOT_BROWSER_ONLY === "1"
+  const fixtureClock = fixture && (process.env.VETO_COPILOT_BROWSER_ONLY === "1" || (process.env.VETO_FINAL_RECOVERY_ONLY === "1" && process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY === "1"))
     ? Math.floor(Date.now() / span["4h"]) * span["4h"] + span["4h"] / 2
     : null;
   const now = () => fixtureClock ?? Date.now();
@@ -235,7 +236,7 @@ try {
     await runCopilotBrowserQA({open,output,fixtureReceipt});
   }else if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
     const {runFinalRecoveryQA}=await import("./veto-chart-final-recovery-browser.mjs");
-    await runFinalRecoveryQA({open,output,fixtureReceipt});
+    await runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly:process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY==="1"});
   }else{
   for (const [width, height] of process.env.QA_INTERACTIONS_ONLY
     ? []
