@@ -1,3 +1,5 @@
+import { NYSE_SESSION_CALENDAR, nyseSessionOrdinal } from "./veto-nyse-session-calendar.ts";
+
 /** Daily portfolio valuations in one reporting currency, observed after external flows. */
 export type PortfolioValuation = {
   date: string;
@@ -111,23 +113,45 @@ export function summarizePortfolioPerformance(input: string) {
 type Performance = ReturnType<typeof summarizePortfolioPerformance>;
 export const MIN_DAILY_TAIL_RISK_RETURNS = 100;
 const LOSS_TAIL_PERCENT = 5;
+export type PortfolioTailRiskCalendar = "UTC_DAY" | "XNYS";
 
-/** Historical loss distribution from adjacent UTC dates, after external flows. */
-export function historicalPortfolioTailRisk(portfolio: Performance) {
+/** Historical loss distribution from adjacent marks on the declared valuation calendar. */
+export function historicalPortfolioTailRisk(portfolio: Performance, calendar: PortfolioTailRiskCalendar = "UTC_DAY") {
+  if (calendar === "XNYS" && (portfolio.openDate < NYSE_SESSION_CALENDAR.from
+    || portfolio.closeDate > NYSE_SESSION_CALENDAR.through)) {
+    return { status: "calendar-out-of-range" as const, calendar, observations: 0 };
+  }
+  const ordinal = calendar === "XNYS" ? nyseSessionOrdinal : (time: number) => time / DAY_MS;
   let previousTime = portfolioDate(portfolio.openDate);
+  let previousOrdinal = ordinal(previousTime);
+  if (previousOrdinal === undefined) {
+    return { status: "non-session-mark" as const, calendar, date: portfolio.openDate, observations: 0 };
+  }
   let firstDate: string | null = null;
   let lastDate: string | null = null;
+  let excludedIntervals = 0;
+  let missingMarks = 0;
   const losses: number[] = [];
   for (const row of portfolio.history) {
-    if (row.timeMs - previousTime === DAY_MS) {
+    const currentOrdinal = ordinal(row.timeMs);
+    if (currentOrdinal === undefined) {
+      return { status: "non-session-mark" as const, calendar, date: row.date, observations: 0 };
+    }
+    const interval = currentOrdinal - previousOrdinal;
+    if (interval === 1) {
       firstDate ??= new Date(previousTime).toISOString().slice(0, 10);
       lastDate = row.date;
       losses.push(row.periodReturn === 0 ? 0 : -row.periodReturn);
+    } else {
+      excludedIntervals++;
+      missingMarks += interval - 1;
     }
     previousTime = row.timeMs;
+    previousOrdinal = currentOrdinal;
   }
+  const coverage = { calendar, observations: losses.length, excludedIntervals, missingMarks };
   if (losses.length < MIN_DAILY_TAIL_RISK_RETURNS || firstDate === null || lastDate === null)
-    return { status: "insufficient" as const, observations: losses.length };
+    return { status: "insufficient" as const, ...coverage };
 
   losses.sort((a, b) => b - a);
   const tailCount = losses.length * LOSS_TAIL_PERCENT / 100;
@@ -137,11 +161,11 @@ export function historicalPortfolioTailRisk(portfolio: Performance) {
   const valueAtRisk = losses[fullObservations]!;
   const expectedShortfall = (worst + valueAtRisk * fractionalObservation) / tailCount;
   if (!Number.isFinite(valueAtRisk) || !Number.isFinite(expectedShortfall))
-    return { status: "out-of-range" as const, observations: losses.length };
+    return { status: "out-of-range" as const, ...coverage };
 
   return {
     status: "ready" as const,
-    observations: losses.length,
+    ...coverage,
     firstDate,
     lastDate,
     confidence: (100 - LOSS_TAIL_PERCENT) / 100,

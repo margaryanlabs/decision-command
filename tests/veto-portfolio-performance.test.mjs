@@ -132,5 +132,69 @@ test("historical tail risk uses equally timed returns and excludes external flow
   assert.ok(Math.abs(risk.valueAtRisk - .01) < 1e-10);
   assert.ok(Math.abs(risk.expectedShortfall - .04) < 1e-10);
   assert.deepEqual(historicalPortfolioTailRisk(summarizePortfolioPerformance(valuations(...entries.slice(0, 100)))),
-    {status: "insufficient", observations: 99});
+    {status: "insufficient", calendar: "UTC_DAY", observations: 99, excludedIntervals: 0, missingMarks: 0});
+});
+
+test("NYSE close-to-close produces 100 samples from 101 session marks and preserves flow-adjusted tail values", () => {
+  // Independent fixture for January 6 through June 2, 2025, including the January 9 closure.
+  const closures = new Set(["2025-01-09", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26"]);
+  const entries = [];
+  let nav = 100;
+  for (let time = Date.UTC(2025, 0, 6); time <= Date.UTC(2025, 5, 2); time += 86_400_000) {
+    const day = new Date(time);
+    const label = day.toISOString().slice(0, 10);
+    if (day.getUTCDay() === 0 || day.getUTCDay() === 6 || closures.has(label)) continue;
+    const index = entries.length;
+    const loss = index >= 1 && index <= 6 ? (7 - index) / 100 : 0;
+    const flow = index === 1 ? 500 : 0;
+    nav = nav * (1 - loss) + flow;
+    entries.push([label, nav.toFixed(10), flow].join(","));
+  }
+  assert.equal(entries.length, 101);
+  const performance = summarizePortfolioPerformance(valuations(...entries));
+  const utc = historicalPortfolioTailRisk(performance);
+  assert.equal(utc.status, "insufficient");
+  assert.equal(utc.observations, 78);
+  const nyse = historicalPortfolioTailRisk(performance, "XNYS");
+  assert.equal(nyse.status, "ready");
+  assert.deepEqual([nyse.firstDate, nyse.lastDate], ["2025-01-06", "2025-06-02"]);
+  assert.deepEqual([nyse.observations, nyse.excludedIntervals, nyse.missingMarks], [100, 0, 0]);
+  assert.ok(Math.abs(nyse.valueAtRisk - .01) < 1e-11);
+  assert.ok(Math.abs(nyse.expectedShortfall - .04) < 1e-11);
+  const omitted = summarizePortfolioPerformance(valuations(...entries.filter(line => !line.startsWith("2025-01-14,"))));
+  assert.deepEqual(historicalPortfolioTailRisk(omitted, "XNYS"),
+    {status: "insufficient", calendar: "XNYS", observations: 98, excludedIntervals: 1, missingMarks: 1});
+});
+
+test("scheduled holidays and the Carter closure preserve adjacency, including early closes", () => {
+  for (const [before, after] of [
+    ["2025-01-08", "2025-01-10"], // full special closure
+    ["2026-11-25", "2026-11-27"], // Thanksgiving to early close
+    ["2026-11-27", "2026-11-30"], // early close through the weekend
+    ["2026-12-24", "2026-12-28"], // early close through Christmas
+    ["2027-12-31", "2028-01-03"], // NYSE did not schedule a New Year closure here
+  ]) {
+    const performance = summarizePortfolioPerformance(valuations(before + ",100,0", after + ",99,0"));
+    assert.deepEqual(historicalPortfolioTailRisk(performance, "XNYS"),
+      {status: "insufficient", calendar: "XNYS", observations: 1, excludedIntervals: 0, missingMarks: 0});
+  }
+});
+
+test("an omitted early-close mark is still a missing NYSE session and invalidates the interval", () => {
+  const performance = summarizePortfolioPerformance(valuations("2026-11-25,100,0", "2026-11-30,93,0", "2026-12-01,101,0"));
+  assert.deepEqual(historicalPortfolioTailRisk(performance, "XNYS"),
+    {status: "insufficient", calendar: "XNYS", observations: 1, excludedIntervals: 1, missingMarks: 1});
+});
+
+test("calendar selection reports off-session marks and dates outside the verified NYSE range", () => {
+  for (const [before, closed] of [["2025-01-08","2025-01-09"], ["2026-11-27","2026-11-28"]]) {
+    const performance = summarizePortfolioPerformance(valuations(before + ",100,0", closed + ",99,0"));
+    assert.deepEqual(historicalPortfolioTailRisk(performance, "XNYS"),
+      {status: "non-session-mark", calendar: "XNYS", date: closed, observations: 0});
+    assert.equal(historicalPortfolioTailRisk(performance).observations, 1);
+  }
+  const outside = summarizePortfolioPerformance(valuations("2028-12-29,100,0", "2029-01-02,99,0"));
+  assert.deepEqual(historicalPortfolioTailRisk(outside, "XNYS"),
+    {status: "calendar-out-of-range", calendar: "XNYS", observations: 0});
+  assert.equal(historicalPortfolioTailRisk(outside).status, "insufficient");
 });

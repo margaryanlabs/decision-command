@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LEDGER_CURRENCIES, PORTFOLIO_PERFORMANCE_TRANSFER, type LedgerCurrency } from "@/domain/veto-portfolio-ledger";
 import {
   MAX_PORTFOLIO_PERFORMANCE_INPUT, MIN_MONTHLY_RISK_RETURNS, PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark,
-  summarizePortfolioPerformance, historicalPortfolioTailRisk, MIN_DAILY_TAIL_RISK_RETURNS,
+  summarizePortfolioPerformance, MIN_DAILY_TAIL_RISK_RETURNS,
+  type PortfolioTailRiskCalendar,
 } from "@/domain/veto-portfolio-performance";
+import { NYSE_SESSION_CALENDAR } from "@/domain/veto-nyse-session-calendar";
 import { useI18n } from "@/lib/i18n";
 import {localPortfolioIntelligence} from "@/domain/veto-portfolio-local-intelligence";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -168,39 +170,75 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
   </>;
 }
 
-function HistoricalTailRisk({ performance }: { performance: Performance }) {
+function HistoricalTailRisk({ risk, basis, onBasisChange }: {
+  risk: ReturnType<typeof localPortfolioIntelligence>["tailRisk"];
+  basis: PortfolioTailRiskCalendar;
+  onBasisChange: (basis: PortfolioTailRiskCalendar) => void;
+}) {
   const { locale } = useI18n();
   const tr = (en: string, ru: string) => locale === "ru" ? ru : en;
-  const risk = useMemo(() => historicalPortfolioTailRisk(performance), [performance]);
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const calendar = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const sessionBasis = basis === "XNYS";
+  const coverage = risk.status === "ready" || risk.status === "insufficient" || risk.status === "out-of-range"
+    ? risk : null;
   return <section aria-labelledby="portfolio-tail-risk-heading" className="grid gap-3 border-t border-current/15 pt-4">
     <h3 id="portfolio-tail-risk-heading" className="font-medium">{tr("Historical downside risk", "Исторический риск потерь")}</h3>
+    <label className="grid gap-1 text-sm min-[540px]:max-w-80">
+      {tr("Valuation calendar", "Календарь оценок")}
+      <select className="w-full rounded border border-current/20 bg-background px-2 py-2"
+        aria-describedby="portfolio-tail-risk-basis" value={basis}
+        onChange={event => onBasisChange(event.target.value === "XNYS" ? "XNYS" : "UTC_DAY")}>
+        <option value="UTC_DAY">{tr("Every day (UTC)", "Каждый день (UTC)")}</option>
+        <option value="XNYS">{tr("NYSE session close", "Закрытие сессии NYSE")}</option>
+      </select>
+    </label>
+    <p id="portfolio-tail-risk-basis" className="text-sm text-muted-foreground">
+      {sessionBasis ? <>{tr("Use NYSE closing valuations dated in New York. Early closes count as sessions.",
+        "Используйте оценки на закрытие NYSE по местной дате Нью-Йорка. Укороченные сессии учитываются.")}{" "}
+        <a href={NYSE_SESSION_CALENDAR.sourceUrl} target="_blank" rel="noreferrer" className="underline">
+          {tr("NYSE calendar", "Календарь NYSE")}
+        </a></> : tr("Uses adjacent UTC calendar dates.", "Используются соседние календарные даты UTC.")}
+    </p>
     {risk.status === "ready" && <>
       <p className="text-sm text-muted-foreground">
         {calendar.format(new Date(risk.firstDate))} – {calendar.format(new Date(risk.lastDate))} ·{" "}
-        {tr(`${risk.observations} daily returns`, `Дневных доходностей: ${risk.observations}`)}
+        {sessionBasis ? tr(`${risk.observations} session returns`, `Доходностей за сессию: ${risk.observations}`)
+          : tr(`${risk.observations} daily returns`, `Дневных доходностей: ${risk.observations}`)}
       </p>
       <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-2">
         {([
-          [tr("1-day VaR", "VaR за 1 день"), risk.valueAtRisk],
-          [tr("1-day expected shortfall", "Ожидаемые потери в хвосте за 1 день"), risk.expectedShortfall],
+          [sessionBasis ? tr("1-session VaR", "VaR за 1 сессию") : tr("1-day VaR", "VaR за 1 день"), risk.valueAtRisk],
+          [sessionBasis ? tr("1-session expected shortfall", "Ожидаемые потери в хвосте за 1 сессию")
+            : tr("1-day expected shortfall", "Ожидаемые потери в хвосте за 1 день"), risk.expectedShortfall],
         ] as const).map(([label, metric]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
           <dt className="text-sm text-muted-foreground">{label + " · " + percent.format(risk.confidence)}</dt>
           <dd className="font-medium tabular-nums">{percent.format(metric)}</dd>
         </div>)}
       </dl>
     </>}
-    {risk.status === "insufficient" && <p className="text-sm text-muted-foreground">
-      {tr(`Available daily returns: ${risk.observations} of ${MIN_DAILY_TAIL_RISK_RETURNS} required.`,
-        `Доступно дневных доходностей: ${risk.observations} из ${MIN_DAILY_TAIL_RISK_RETURNS} необходимых.`)}
+    {risk.status === "insufficient" && <p className="text-sm text-muted-foreground" role="status">
+      {tr(`Eligible returns: ${risk.observations} of ${MIN_DAILY_TAIL_RISK_RETURNS} required.`,
+        `Подходящих доходностей: ${risk.observations} из ${MIN_DAILY_TAIL_RISK_RETURNS} необходимых.`)}
+    </p>}
+    {risk.status === "calendar-out-of-range" && <p className="text-sm text-muted-foreground" role="status">
+      {tr(`NYSE calendar coverage is ${NYSE_SESSION_CALENDAR.from} through ${NYSE_SESSION_CALENDAR.through}.`,
+        `Календарь NYSE доступен с ${NYSE_SESSION_CALENDAR.from} по ${NYSE_SESSION_CALENDAR.through}.`)}
+    </p>}
+    {risk.status === "non-session-mark" && <p className="text-sm text-muted-foreground" role="status">
+      {tr(`The valuation on ${calendar.format(new Date(risk.date))} falls outside the NYSE session calendar.`,
+        `Оценка за ${calendar.format(new Date(risk.date))} приходится на день без сессии NYSE.`)}
+    </p>}
+    {coverage && coverage.excludedIntervals > 0 && <p className="text-sm text-muted-foreground">
+      {tr(`Excluded intervals: ${coverage.excludedIntervals}. Missing valuations: ${coverage.missingMarks}.`,
+        `Исключено интервалов: ${coverage.excludedIntervals}. Пропущено оценок: ${coverage.missingMarks}.`)}
     </p>}
     {risk.status === "out-of-range" && <p className="text-sm text-muted-foreground">
       {tr("Reported returns exceed the calculation range.", "Доходности выходят за диапазон расчёта.")}
     </p>}
     <p className="text-sm text-muted-foreground">
-      {tr("Uses valuations exactly one calendar day apart and adjusts for external flows. Expected shortfall is the mean of the worst 5% of observations. A negative loss estimate represents a gain in the sample. Missing dates reduce coverage, and future losses can exceed these estimates.",
-        "Используются оценки за соседние календарные дни с поправкой на внешние потоки. Expected Shortfall — среднее для худших 5% наблюдений. Отрицательная оценка потерь означает прибыль в выборке. Пропущенные даты сокращают покрытие, а будущие потери могут превысить оценки.")}
+      {tr("Returns account for external flows. Expected shortfall is the mean loss in the worst 5% of returns. A negative loss estimate represents a gain in the sample. Future losses can exceed these estimates.",
+        "Доходность учитывает внешние потоки. Expected Shortfall показывает средний убыток в худших 5% наблюдений. Отрицательная оценка потерь означает прибыль в выборке. Будущие потери могут превысить эти оценки.")}
     </p>
   </section>;
 }
@@ -210,6 +248,7 @@ function PortfolioPerformance() {
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [csv, setCsv] = useState("");
+  const [tailRiskBasis, setTailRiskBasis] = useState<PortfolioTailRiskCalendar>("UTC_DAY");
   const [currency, setCurrency] = useState<LedgerCurrency>("USD");
   const [outcome, setOutcome] = useState<{ data: Performance; currency: LedgerCurrency } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -243,7 +282,7 @@ function PortfolioPerformance() {
   });
   const period = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   const data = outcome?.data;
-  const intelligence=useMemo(()=>data?localPortfolioIntelligence(data):null,[data]);
+  const intelligence=useMemo(()=>data?localPortfolioIntelligence(data,tailRiskBasis):null,[data,tailRiskBasis]);
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -332,12 +371,16 @@ function PortfolioPerformance() {
       {intelligence&&<section aria-label={tr("VETO intelligence — local evidence review","VETO Intelligence — локальная проверка данных")} className="grid gap-2 border-t border-current/15 pt-4">
         <h3 className="font-medium">{tr("VETO Intelligence · local evidence review","VETO Intelligence · локальная проверка данных")}</h3>
         <p className="text-sm text-muted-foreground">{tr("Descriptive analysis of your imported valuations only. Not independently verified account data. No data is sent to AI or a server.","Описательный анализ только введённых вами оценок. Данные счёта независимо не проверены. Данные не отправляются в AI или на сервер.")}</p>
-        <p className="text-sm">{tr("Valuation intervals: ","Интервалов оценок: ")}{intelligence.observations} · {tr("Missing calendar dates: ","Пропущенных календарных дат: ")}{intelligence.incompleteDates}</p>
+        <p className="text-sm">{tr("Valuation intervals: ","Интервалов оценок: ")}{intelligence.observations}
+          {intelligence.incompleteDates !== null && <> · {tailRiskBasis === "XNYS"
+            ? tr("Missing NYSE session marks: ","Пропущено оценок по сессиям NYSE: ")
+            : tr("Missing calendar dates: ","Пропущенных календарных дат: ")}{intelligence.incompleteDates}</>}
+        </p>
         {!intelligence.moneyWeightedAvailable&&<p className="text-sm">{tr("A unique money-weighted return is unavailable.","Однозначная доходность по капиталу недоступна.")}</p>}
         <p className="text-sm text-muted-foreground">{tr("Holdings verification and forward-risk validation are missing. Historical returns cannot establish future performance.","Не хватает проверки состава портфеля и будущих рисков. Историческая доходность не доказывает будущую результативность.")}</p>
       </section>}
       <PerformanceComparison performance={data} currency={currency} />
-      <HistoricalTailRisk performance={data} />
+      {intelligence && <HistoricalTailRisk risk={intelligence.tailRisk} basis={tailRiskBasis} onBasisChange={setTailRiskBasis} />}
       <p className="text-sm text-muted-foreground">{tr("Drawdown uses the imported valuation dates. Money-weighted return is shown for the full holding period when cash flows support a unique result.",
         "Просадка рассчитана по датам импортированных оценок. Доходность по капиталу показана за весь период, когда потоки дают единственное решение.")}</p>
     </section>}
