@@ -7,8 +7,8 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | UHI-001 | mode/depth native-first policy | code; not active |
 | UHI-002 | general/financial/auto, history, knowledge gaps | partial; narrow intent, no general generator |
 | UHI-003A | server provisional plan economy, fee allocation, catalog discovery and cost candidate filtering | code; no live catalog receipt |
-| UHI-003B | exact model allowlist, endpoint streaming/tool/structured capability, benchmarks, live server entitlement read | pending |
-| UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | pending |
+| UHI-003B | exact model allowlist, endpoint streaming/tool/structured capability, benchmarks, live server entitlement read | partial; pure admission filter, no attestation store or entitlement bridge |
+| UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | partial; proposed transactional SQL, not applied or executed |
 | UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | pending |
 | UHI-006 | history, streaming, stop/retry, evidence, voice/documents | pending/other teams |
 | UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | pending/other teams |
@@ -24,3 +24,6 @@ Commercial acceptance 1–30: registration/email/welcome/free (pending); OpenRou
 OpenRouter docs: https://openrouter.ai/docs/api/api-reference/models/get-models ; https://openrouter.ai/blog/tutorials/any-coding-agent/ . Model catalog parser uses live API schema, but no network probe or actual selected model approved. Model IDs live in server allowlist, no client hardcoding. Actual usage receipt must include all billed components; text estimate is not guaranteed cost. Full cost calibration within owner-approved test budget, up to 1000 requests; no automatic spending.
 
 Config: VETO_UHI_ECONOMY_JSON optional server override; VETO_OPENROUTER_CATALOG_ENABLED default off; OPENROUTER_API_KEY secret only. No secrets committed. No DB change, payment activation, deployment or new resources. Tests added, execution pending.
+
+
+See UHI_PHASE_3B_4A_20261203.md for current tranche and explicit remaining gates.
