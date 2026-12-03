@@ -275,3 +275,30 @@ test("MTF activity coverage validates distinct fresh intervals and their own bas
  assert.equal(run(patch("volumeActivity",{priorMeanBaseVolume:0,relativeVolume:null,activity:"FROM_ZERO"})).volume.FROM_ZERO,1);
  assert.equal(run(patch("volatility",{realized20Pct:0,previousRealized20Pct:0,ratio:null,regime:"FLAT"})).volatility.FLAT,1);
 });
+
+test("Scenario challenge reproduces exact boundaries and distinguishes alternative from authorization",async()=>{
+ const {buildChartScenarios,challengeChartScenario,scenarioChallengeLabel}=await import("../src/domain/chart-scenarios.ts");
+ const c=context([origin],{objects:objects.map(o=>({...o,asOf:origin.closeTime+1})),structure:{status:"READY",latestSwingState:"HH / HL"},result:{rows:[origin],status:"READY",lastCloseTime:origin.closeTime,latestPrice:100,direction:"UP"}});
+ const cases=buildChartScenarios(c),up=cases.find(s=>s.direction==="ABOVE"),down=cases.find(s=>s.direction==="BELOW");
+ const review=challengeChartScenario(c,up);
+ assert.equal(review.state,"CONDITIONAL_ONLY");
+ assert.equal(review.authorizesTrade,false);
+ assert.equal(review.alternative.trigger,95);
+ assert.equal(review.alternative.direction,"BELOW");
+ const opposing=challengeChartScenario(c,down);
+ assert.equal(opposing.state,"CHALLENGED");
+ assert.ok(opposing.issues.includes("OPPOSES_DIRECTION"));
+ assert.ok(opposing.issues.includes("OPPOSES_SWING_STRUCTURE"));
+ for(const patch of [{trigger:102},{invalidation:94},{contextKey:"different"},{createdAt:c.asOf+1},{evidenceObjectId:"target"},{horizonBars:5}])
+  assert.equal(challengeChartScenario(c,{...up,...patch}).state,"UNAVAILABLE");
+ for(const registry of [[...c.objects,c.objects[0]],c.objects.map(o=>o.id==="r"?{...o,asOf:c.asOf-1}:o),c.objects.map(o=>o.id==="r"?{...o,candleRefs:[]}:o)])
+  assert.equal(challengeChartScenario({...c,objects:registry},up).state,"UNAVAILABLE");
+ const one={...c,objects:c.objects.filter(o=>o.kind==="resistance_zone")};
+ const only=buildChartScenarios(one).find(s=>s.direction==="ABOVE");
+ const partial=challengeChartScenario(one,only);
+ assert.ok(partial.issues.includes("INVALIDATION_MISSING"));
+ assert.ok(partial.issues.includes("ALTERNATIVE_UNAVAILABLE"));
+ assert.equal(partial.alternative,null);
+ assert.equal(partial.authorizesTrade,false);
+ assert.ok(scenarioChallengeLabel("INVALIDATION_MISSING",true).includes("границы отмены"));
+});
