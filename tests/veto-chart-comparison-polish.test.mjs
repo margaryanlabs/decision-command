@@ -247,8 +247,8 @@ test("QRE-042/050: AI original mark, localized links, scoped focus and motion",(
  assert.ok(ai.includes('localizedPublicHref("/invest",locale)'));
  assert.ok(ai.includes('Research response received'));
  assert.ok(!ai.includes('className="vai-messages" aria-live="polite"'));
- assert.ok(styles.includes("--vai-focus:#efc9d1"));
- assert.ok(styles.includes("--vai-focus:#681a2b"));
+ assert.ok(styles.includes("--vai-focus:var(--veto-ds-research-focus-dark,#efc9d1)"));
+ assert.ok(styles.includes("--vai-focus:var(--veto-ds-research-focus-light,#681a2b)"));
  assert.ok(styles.includes("prefers-reduced-motion:reduce"));
  assert.ok(styles.includes("max-height:480px) and (orientation:landscape)"));
 });
