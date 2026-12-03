@@ -42,3 +42,9 @@ export function pinchBaselineReady(dx:number,dy:number):boolean {
 export function admitChartPointer(count:number,wasMultiTouch:boolean):boolean {
  return Number.isInteger(count)&&count>=0&&count<2&&!(count===1&&wasMultiTouch);
 }
+
+// After a time pan crosses its admission threshold, continue accepting samples
+// back through zero so the chart returns to the original viewport.
+export function panSampleActive(started:boolean,delta:number):boolean {
+ return Number.isFinite(delta)&&(started||Math.abs(delta)>=3);
+}
