@@ -1,3 +1,4 @@
+import {createMarketStreamPool} from "./veto-market-stream-pool.mjs";
 import { binanceSpotSnapshotTopic, createBinanceSpotSession } from "./veto-binance-spot-depth.ts";
 import {
   CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS,
@@ -20,45 +21,14 @@ export function emptyVetoMultiVenueMarket(feed:VetoVenueFeed):VetoMultiVenueStat
 }
 
 type MarketListener = (state: VetoMultiVenueState) => void;
-type BrowserMarketSubscription = {
-  listeners: Set<MarketListener>;
-  latest: VetoMultiVenueState | null;
-  idleSince: number | null;
-  stop: () => void;
-};
-const browserMarkets = new Map<string, BrowserMarketSubscription>();
-const BROWSER_MARKET_IDLE_MS = 1_500;
-
+const browserMarkets=createMarketStreamPool<VetoMultiVenueState>({
+ schedule:(callback,delay)=>window.setTimeout(callback,delay),
+ cancel:id=>window.clearTimeout(id),
+});
 export function connectVetoMultiVenueMarket(feed: VetoVenueFeed, listener: MarketListener): () => void {
-  if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
-  const key = feed.venue + ":" + feed.base;
-  let stream = browserMarkets.get(key);
-  if (!stream) {
-    const created: BrowserMarketSubscription = {
-      listeners: new Set(), latest: null, idleSince: null, stop: () => {},
-    };
-    browserMarkets.set(key, created);
-    created.stop = openVenueMarket(feed, state => {
-      created.latest = state;
-      for (const subscriber of created.listeners) subscriber(state);
-    });
-    stream = created;
-  }
-  const current = stream;
-  const publish = (state: VetoMultiVenueState) => listener(state);
-  current.listeners.add(publish);
-  current.idleSince = null;
-  if (current.latest) publish(current.latest);
-  return () => {
-    if (!current.listeners.delete(publish) || current.listeners.size) return;
-    const idleSince = performance.now();
-    current.idleSince = idleSince;
-    window.setTimeout(() => {
-      if (current.idleSince !== idleSince) return;
-      browserMarkets.delete(key);
-      current.stop();
-    }, BROWSER_MARKET_IDLE_MS);
-  };
+ if(typeof window==="undefined"||typeof WebSocket==="undefined")return ()=>{};
+ const key=JSON.stringify([feed.venue,feed.base,feed.symbol,feed.exchangeSymbol,feed.quote]);
+ return browserMarkets.subscribe(key,publish=>openVenueMarket(feed,publish),listener);
 }
 
 /**
@@ -269,7 +239,7 @@ function openVenueMarket(
     }else if(!ws){void open();}
   };
   const onTick=()=>{
-    if(stopped)return;
+    if(stopped||!visible())return;
     const now = Date.now();
     if (online && now - receivedAt > 30_000) {
       stopWithError("FEED_IDLE");
