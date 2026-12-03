@@ -78,6 +78,7 @@ const VetoChartsProspectiveMemory = lazy(() =>
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
+import "./veto-intelligence-signature.css";
 import "./veto-charts-final-evidence-default.css";
 
 export type ContextTab = "overview" | "structure" | "context" | "scenarios" | "evidence" | "ask";
