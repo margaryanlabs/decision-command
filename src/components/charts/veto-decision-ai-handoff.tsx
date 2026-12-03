@@ -6,7 +6,7 @@ import { chartsProductSite } from "@/lib/veto-charts-public-seo";
  * The destination independently authenticates any restricted AI capability.
  */
 export function VetoDecisionAiHandoff({symbol,ru}:{symbol:unknown;ru:boolean}) {
-  const href=decisionAiAssetHref(symbol);
+  const href=decisionAiAssetHref(symbol, ru ? "ru" : "en");
   if (!href || !decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])) return null;
   return <details className="pcc-ai-handoff" data-pcc-ai-handoff>
     <summary>{ru?"Продолжить анализ актива в VETO AI":"Continue asset analysis in VETO AI"}</summary>
