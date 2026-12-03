@@ -25,21 +25,27 @@ export function projectRendererEvidence<I extends NativeChartInterval>(
   context: RendererEvidenceContext<I>,
   includeExtended = false,
 ) {
-  const observed = new Map(rows.filter(row => row.closeTime < context.asOf)
-    .map(row => [row.closeTime, row.openTime]));
+  const observedRows = new Map(rows.filter(row => row.closeTime < context.asOf)
+    .map(row => [row.closeTime, row]));
+  const observed = new Map([...observedRows].map(([time,row])=>[time,row.openTime]));
   const projected: RendererEvidence<I>[] = [];
   const unsupportedIds: string[] = [];
   const withheldIds: string[] = [];
   const validPrice = (price: number) => Number.isFinite(price) && price > 0;
   for (const object of objects) {
     if (object.symbol !== context.symbol || object.interval !== context.interval ||
-        object.source !== context.source || !Number.isFinite(object.confirmedAt) ||
+        object.source !== context.source || object.asOf !== context.asOf ||
+        !Number.isSafeInteger(context.asOf) || !Number.isSafeInteger(object.confirmedAt) ||
         object.confirmedAt >= context.asOf ||
         !observed.has(object.confirmedAt) || !validPrice(object.price) ||
         !object.anchors.length ||
-        !object.anchors.every(anchor => observed.has(anchor.time) &&
-          observed.has(anchor.confirmedAt) && anchor.confirmedAt <= object.confirmedAt &&
-          validPrice(anchor.price)) ||
+        !object.anchors.every(anchor => {
+          const row=observedRows.get(anchor.time);
+          return !!row && observed.has(anchor.confirmedAt) &&
+            anchor.time<=anchor.confirmedAt && anchor.confirmedAt<=object.confirmedAt &&
+            validPrice(anchor.price) && [row.high,row.low,row.close].includes(anchor.price) &&
+            object.candleRefs.includes(anchor.time) && object.candleRefs.includes(anchor.confirmedAt);
+        }) ||
         !object.candleRefs.length || !object.candleRefs.every(time => observed.has(time))) {
       withheldIds.push(object.id);
       continue;
@@ -92,7 +98,13 @@ export function projectRendererLayers<I extends NativeChartInterval>(
   const base = projectRendererEvidence(rows, objects, context, true);
   const withheldIds = [...base.withheldIds];
   for (const o of base.projected) {
-    if (o.confirmedAt > visibleLastCloseTime) { withheldIds.push(o.id); continue; }
+    // A confirmed object may still carry later evidence or a later breach.
+    // An ordinary historical pan is not a point-in-time recomputation.
+    if (o.confirmedAt > visibleLastCloseTime ||
+        o.candleRefs.some(time=>time>visibleLastCloseTime) ||
+        (o.kind==="trendline"&&o.state==="BROKEN"&&o.endTime>visibleLastCloseTime)) {
+      withheldIds.push(o.id); continue;
+    }
     const common = { id: o.id, confirmedAt: o.confirmedAt };
     if (o.kind.endsWith("zone")) {
       const band = o.band && o.band.every(p => Number.isFinite(p) && p > 0) &&
