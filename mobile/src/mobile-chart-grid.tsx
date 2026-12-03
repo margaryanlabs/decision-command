@@ -7,7 +7,7 @@ export function MobileChartGrid({native,count,expanded,children}:GridProps){
 }
 type PrimaryProps={native:boolean;active:number;expanded:number|null;onActivate:()=>void;children:ReactNode};
 export function MobileChartPrimary({native,active,expanded,onActivate,children}:PrimaryProps){
- return <div className="vcd-workspace-primary" data-native-chart-primary={native?"true":undefined} data-vcd-pane-index="0" data-vcd-pane-active={active===0} data-vcd-pane-expanded={expanded===0} data-vcd-pane-inactive={active!==0} data-vcd-pane-excluded={expanded!==null&&expanded!==0} onPointerDown={onActivate}>{children}</div>;
+ return <div className="vcd-workspace-primary" data-native-chart-primary={native?"true":undefined} data-vcd-pane-index="0" data-vcd-pane-active={active===0} data-vcd-pane-expanded={expanded===0} data-vcd-pane-inactive={active!==0} data-vcd-pane-excluded={expanded!==null&&expanded!==0} onPointerDown={onActivate} onFocusCapture={onActivate}>{children}</div>;
 }
 type RailProps={native:boolean;ru:boolean;hidden:boolean;expanded:boolean;onToggle:()=>void;onHide:()=>void;onReopen:()=>void;children:ReactNode};
 /** UI only; tools and committed drawing history remain in the original controller. */
