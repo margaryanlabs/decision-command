@@ -27,21 +27,24 @@ export function projectEyeContext(raw,projection,now){
 
 // QRE: read-only co-location of AC, AA and MA. Shared candles are one source,
 // not independent confirmations. MA remains a separate current reference.
-export function projectIntelligenceFusion(context,projection,eye,now){
+// Prepare the closed-candle evidence once for a mounted view. The returned
+// projection rechecks clock/expiry on every read; Ask still rebuilds from source.
+export function prepareIntelligenceFusion(context,projection){
  const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
- if(projection?.status!=="READY_LOCAL"||!context||!Number.isSafeInteger(now))return unavailable("CONTEXT");
+ const reject=reason=>()=>unavailable(reason);
+ if(projection?.status!=="READY_LOCAL"||!context)return reject("CONTEXT");
  const scope=projection.scope,cutoff=scope?.anchor_close_ms;
- if(!Number.isSafeInteger(cutoff)||cutoff<1e12||cutoff>4102444800000||!scope)return unavailable("SLICE");
+ if(!Number.isSafeInteger(cutoff)||cutoff<1e12||cutoff>4102444800000||!scope)return reject("SLICE");
  const symbol=scope.venue==="hyperliquid"?scope.instrument:
    scope.venue==="binance"?"BINANCE:"+(scope.market_type==="spot"?"SPOT":"USDM")+":"+scope.instrument:null;
  if(!symbol||context.symbol!==symbol||context.interval!==scope.timeframe||context.replaying!==scope.replay||
-   context.asOf!==cutoff||cutoff>now||context.result?.status!=="READY"||
+   context.asOf!==cutoff||context.result?.status!=="READY"||
    context.result.lastCloseTime!==cutoff-1||context.result.rows?.at(-1)?.closeTime!==cutoff-1||
-   !Array.isArray(context.objects)||!Array.isArray(context.result.rows))return unavailable("SLICE");
+   !Array.isArray(context.objects)||!Array.isArray(context.result.rows))return reject("SLICE");
  const times=new Set();
  let previous=0;
  for(const row of context.result.rows){
-  if(!row||!Number.isSafeInteger(row.closeTime)||row.closeTime<=previous||row.closeTime>=cutoff)return unavailable("SLICE");
+  if(!row||!Number.isSafeInteger(row.closeTime)||row.closeTime<=previous||row.closeTime>=cutoff)return reject("SLICE");
   times.add(row.closeTime);previous=row.closeTime;
  }
  const ids=new Map();
@@ -55,13 +58,24 @@ export function projectIntelligenceFusion(context,projection,eye,now){
    Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0));
  const direction=["UP","DOWN","RANGE"].includes(context.result.direction)?context.result.direction:null;
  const structure=context.structure?.status==="READY"?context.structure:null;
- const ma=scope.replay?null:projectEyeContext(eye,projection,now);
- return Object.freeze({status:"LOCAL_REFERENCE",cutoff,
-   ac:Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
-     objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:objects.filter(o=>o.kind===kind).length})))}),
-   aa:Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null}),
-   ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
-   sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
+ const counts=new Map();
+ for(const o of objects)counts.set(o.kind,(counts.get(o.kind)??0)+1);
+ const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
+   objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
+ const aa=Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null});
+ // Capture only the validated time/replay identity for EYE. No retained rows,
+ // user drawings or cross-session cache are needed by the clock projection.
+ const eyeScope=Object.freeze({status:"READY_LOCAL",scope:Object.freeze({replay:scope.replay,anchor_close_ms:cutoff})});
+ return (eye,now)=>{
+   if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
+   if(cutoff>now)return unavailable("SLICE");
+   const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+     sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
+ };
+}
+export function projectIntelligenceFusion(context,projection,eye,now){
+ return prepareIntelligenceFusion(context,projection)(eye,now);
 }
 
 
