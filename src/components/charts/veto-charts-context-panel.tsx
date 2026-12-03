@@ -1,3 +1,4 @@
+import {takeArchiveRequest} from "@/domain/veto-archive-request-scope.mjs";
 import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {createPortal} from "react-dom";
@@ -204,7 +205,7 @@ export function VetoChartsContextPanel({
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; fusionOwner?: string }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string }>>([]);
   const nextTurnId=useRef(0);
   const previousRevealTurns=useRef(turns);
   const [revealId,setRevealId]=useState<number|null>(null);
@@ -260,19 +261,25 @@ export function VetoChartsContextPanel({
   // Server archive receipts belong to the context where they were requested.
   // Abort on market, interval, focus, viewport or Replay transitions.
   useLayoutEffect(() => {
-    activeContextKeyRef.current = key;
+    const active=open&&space==="charts"&&tab==="ask";
+    activeContextKeyRef.current = active?key:null;
+    // Private receipts do not survive an owner, context or Ask-surface transition.
+    setTurns(old=>old.some(turn=>turn.archive)?old.filter(turn=>!turn.archive):old);
     return () => {
       // Distinguish a changed/unmounted workspace from a 15-second timeout
       // even when both abort the same request before its finally executes.
       activeContextKeyRef.current = null;
-      for (const controller of pendingArchiveControllers.current) controller.abort();
+      const retired=[...pendingArchiveControllers.current];
       pendingArchiveControllers.current.clear();
+      for (const controller of retired) controller.abort();
+      archiveAuthUnsubscribe.current?.();
+      archiveAuthUnsubscribe.current=null;
     };
-  }, [key]);
+  }, [key,copilotOwnerKey,open,space,tab]);
   // A transcript turn is evidence for one exact chart context: live answers
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
-  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey) && (!turn.archive||turn.archiveOwner===copilotOwnerKey));
   // An explicit Ask action brings the new answer into view. Keep keyboard
   // focus for composer submissions; tool/prompt actions focus the answer.
   // No automatic focus or scroll on background updates.
@@ -523,6 +530,7 @@ export function VetoChartsContextPanel({
       setTurns((old) => [...old.slice(-7), { id, phase:"LOCAL", question: q, answer: baseline }]);
       return;
     }
+    if(activeContextKeyRef.current!==key)return;
     const pending: EvidenceReply = {
       ...baseline,
       conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
@@ -530,7 +538,7 @@ export function VetoChartsContextPanel({
       evidenceIds: [],
       action: null,
     };
-    setTurns((old) => [...old.slice(-7), { id, phase:"PENDING", question: q, answer: pending, archive: true }]);
+    setTurns((old) => [...old.slice(-7), { id, phase:"PENDING", question: q, answer: pending, archive: true, archiveOwner: copilotOwnerKey }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
     let timedOut = false;
@@ -571,14 +579,15 @@ export function VetoChartsContextPanel({
         if (!archiveAuthUnsubscribe.current) {
           const {data:{subscription}} = client.auth.onAuthStateChange((event) => {
             if (event === "INITIAL_SESSION") return;
-            for (const pendingController of pendingArchiveControllers.current) pendingController.abort();
+            const retired=[...pendingArchiveControllers.current];
             pendingArchiveControllers.current.clear();
+            for (const pendingController of retired) pendingController.abort();
             setTurns(old => old.filter(turn => !turn.archive));
           });
           archiveAuthUnsubscribe.current = () => subscription.unsubscribe();
         }
         const before = await Promise.race([client.auth.getUser(), canceled]);
-        if (before.error || !before.data.user || controller.signal.aborted) return;
+        if (before.error || !before.data.user || before.data.user.id!==copilotOwnerKey || controller.signal.aborted) return;
         const session = await Promise.race([client.auth.getSession(), canceled]);
         if (controller.signal.aborted || session.error ||
             session.data.session?.user.id !== before.data.user.id) return;
@@ -673,12 +682,11 @@ export function VetoChartsContextPanel({
         }
       } finally {
         window.clearTimeout(deadline);
-        pendingArchiveControllers.current.delete(controller);
+        const mayPublish=takeArchiveRequest(pendingArchiveControllers.current,controller,timedOut);
         // Context navigation/unmount always wins over timeout, including a
         // race where the deadline fired before the chart was switched.
         // Never publish an old market's timeout or receipt in the new context.
-        setTurns((old) => activeContextKeyRef.current !== key ||
-            (controller.signal.aborted && !timedOut)
+        setTurns((old) => activeContextKeyRef.current !== key || !mayPublish
           ? old.filter((entry) => entry.answer !== pending)
           : old.map((entry) =>
             entry.answer === pending ? { ...entry, answer, phase:archiveReceived&&!timedOut?"RECEIVED":"UNAVAILABLE" } : entry));
