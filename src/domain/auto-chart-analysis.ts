@@ -52,6 +52,8 @@ export type AutoChartResult = {
   atr14: number | null;
   /** Wilder RSI(14), on the same admitted closed prefix. */
   rsi14: number | null;
+  /** Optional on legacy snapshots; absent evidence must not become a regime. */
+  volatility?: AutoChartVolatility | null;
   ema20: Array<number | null>;
   ema50: Array<number | null>;
   supports: AutoChartLevel[];
@@ -68,6 +70,57 @@ export type AutoChartResult = {
   } | null;
 };
 const validPrice = (v: number) => Number.isFinite(v) && v > 0;
+
+/** Non-annualized realized volatility over two disjoint 20-return windows.
+ * Descriptive policy only: no directional forecast, liquidity or trade authority. */
+export type AutoChartVolatility = {
+  windowBars: 20;
+  intervalMs: number;
+  lastCloseTime: number;
+  normalizedAtr14Pct: number;
+  realized20Pct: number;
+  previousRealized20Pct: number;
+  ratio: number | null;
+  regime: "EXPANDING" | "COMPRESSING" | "STABLE" | "FLAT" | "FROM_FLAT";
+};
+export function measureAutoChartVolatility(
+  rows: readonly Candle[], span: number, now: number, atr14: number
+): AutoChartVolatility | null {
+  if (!Number.isSafeInteger(span) || span <= 0 || !Number.isFinite(now) ||
+      !Number.isFinite(atr14) || atr14 < 0 || rows.length < 41) return null;
+  const tail = rows.slice(-41);
+  const last = tail.at(-1)!;
+  if (now - last.closeTime > span * 2 + 90_000) return null;
+  const returns: number[] = [];
+  for (let i = 0; i < tail.length; i++) {
+    const bar = tail[i]!, prev = tail[i - 1];
+    if (!Number.isSafeInteger(bar.openTime) || !Number.isSafeInteger(bar.closeTime) ||
+        bar.closeTime < bar.openTime + span - 1 || bar.closeTime > bar.openTime + span ||
+        bar.closeTime >= now || !validPrice(bar.close) ||
+        (prev && bar.openTime - prev.openTime !== span)) return null;
+    if (prev) {
+      const difference = bar.close - prev.close;
+      const value = Math.abs(difference) <= prev.close * 0.5
+        ? Math.log1p(difference / prev.close)
+        : Math.log(bar.close) - Math.log(prev.close);
+      if (!Number.isFinite(value)) return null;
+      returns.push(value);
+    }
+  }
+  const realized = (values: number[]) => Math.hypot(...values) * 100;
+  const previousRealized20Pct = realized(returns.slice(0, 20));
+  const realized20Pct = realized(returns.slice(20));
+  const normalizedAtr14Pct = (atr14 / last.close) * 100;
+  if (![previousRealized20Pct, realized20Pct, normalizedAtr14Pct].every(Number.isFinite)) return null;
+  const rawRatio = previousRealized20Pct > 0 ? realized20Pct / previousRealized20Pct : null;
+  const ratio = rawRatio !== null && Number.isFinite(rawRatio) ? rawRatio : null;
+  // Explicit descriptive policy: >=1.5x or <=2/3x versus previous window.
+  const regime: AutoChartVolatility["regime"] = previousRealized20Pct === 0
+    ? realized20Pct === 0 ? "FLAT" : "FROM_FLAT"
+    : rawRatio! >= 1.5 ? "EXPANDING" : rawRatio! <= 2 / 3 ? "COMPRESSING" : "STABLE";
+  return {windowBars:20,intervalMs:span,lastCloseTime:last.closeTime,
+    normalizedAtr14Pct,realized20Pct,previousRealized20Pct,ratio,regime};
+}
 
 /** No fabricated, future, duplicate or malformed exchange bars. */
 export function settledAutoChartHistory(
@@ -259,6 +312,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     direction: null,
     atr14: null,
     rsi14: null,
+    volatility: null,
     ema20: [],
     ema50: [],
     supports: [],
@@ -352,6 +406,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     direction,
     atr14,
     rsi14,
+    volatility: measureAutoChartVolatility(rows,span,now,atr14),
     ema20,
     ema50,
     supports,
