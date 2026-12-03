@@ -625,3 +625,17 @@
 .app[data-visible=false] .dialogue-turn>.signature-answer,.app .pane-slot[hidden] .dialogue-turn>.signature-answer{animation:none!important}
 @media(prefers-reduced-motion:reduce){.app .dialogue-turn>.signature-answer{animation:none!important}}
 @media(max-height:540px){.app .live-dialogue [data-veto-welcome=true]{gap:6px;padding-block:4px}.app .live-dialogue [data-veto-welcome=true] .signature-core{width:52px;height:52px}.app .live-dialogue [data-veto-welcome=true] .signature-core [data-veto-mark]{width:36px;height:36px}}
+
+/* MOBILE-P0.20: compact evidence inspector, preserving all original citation indices. */
+.app .live-dialogue .evidence-inspector-head{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-surface);background:var(--bg);min-width:0}
+.app .live-dialogue .evidence-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .live-dialogue .evidence-status-grid>div{display:grid;gap:3px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-control)}
+.app .live-dialogue .evidence-status-grid small{font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .live-dialogue .evidence-status-grid strong{font-size:18px;font-variant-numeric:tabular-nums}
+.app .live-dialogue .evidence-inspector-head label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--font-caption);color:var(--muted)}
+.app .live-dialogue .evidence-inspector-head select{min-width:0;max-width:100%;min-height:44px;font-size:var(--font-caption)}
+.app .live-dialogue .evidence-list [data-evidence-state=observed]{color:var(--success)}
+.app .live-dialogue .evidence-list [data-evidence-state=historical]{color:var(--warning)}
+.app .live-dialogue .evidence-list :is([data-evidence-state=unknown],[data-evidence-state=unavailable]){color:var(--muted)}
+.app .live-dialogue .answer-table-scroll{scrollbar-width:thin}
+.app .live-dialogue .answer-table-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
