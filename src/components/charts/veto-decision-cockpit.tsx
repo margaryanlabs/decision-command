@@ -1,11 +1,11 @@
-import { useLayoutEffect,useRef,useState } from "react";
+import { useLayoutEffect,useMemo,useRef,useState } from "react";
 import {chartVenueForSymbol} from "@/domain/chart-venue-capabilities";
 import {createPortal} from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
-import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
+import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,challengeChartScenario,scenarioChallengeLabel,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
 import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
@@ -55,6 +55,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
   const orderedCases = displayChartScenarios(candidates.filter(item=>isScenarioAtClosedSnapshot(item,last)),sliceKey);
+  const scenarioReviews=useMemo(()=>new Map(candidates.filter(item=>item.state==="CONDITIONAL").map(item=>[item.id,challengeChartScenario(context,item)])),[context,candidates]);
   const primary = orderedCases.find(item => item.category === "PRIMARY");
   const readout = cockpitReadout({
     available, replaying: context.replaying, spot,
@@ -160,13 +161,18 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           </div>}
         </div>;
   const scenarioCards=(available||recoveryLayout) && <div className="vdc-cases" data-vcd-scenario-cards={recoveryLayout?"true":undefined}>
-          {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => <article key={item.id} data-scenario-category={item.category}>
+          {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => {const review=scenarioReviews.get(item.id);return <article key={item.id} data-scenario-category={item.category}>
             <div className="vdc-row"><b>{recoveryLayout?(item.category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])):item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
               {recoveryLayout?<small>{item.direction==="ABOVE"?pick(["Выше","Above"]):pick(["Ниже","Below"])}</small>:primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
             <p className={recoveryLayout?"vcd-case-condition":undefined}>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} </small>}<span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.confirmationOperator??"—"):(item.direction === "ABOVE" ? "↑" : "↓")} {formatVetoPrice(item.trigger)}</span> · {pick(["2 закрытия", "2 closes"])}</p>
             <p className={recoveryLayout?"vcd-case-invalidation":undefined}>{pick(["Отмена", "Invalidation"])} · <span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.invalidation!=null?`${chartScenarioDisplayConditions(item)!.invalidationOperator} ${formatVetoPrice(chartScenarioDisplayConditions(item)!.invalidation)}`:pick(["Граница не установлена","Boundary unavailable"])):formatVetoPrice(item.invalidation)}</span></p>
             {recoveryLayout&&<small data-cockpit-condition-authority>{pick(["Гипотеза · не торговый допуск","Hypothesis · no trade authorization"])}</small>}
             {recoveryLayout&&<p data-cockpit-horizon>{pick(["Горизонт наблюдения", "Observation horizon"])} · {item.horizonBars} {pick(["закрытых свечей", "closed bars"])}</p>}
+            {review&&<details data-scenario-challenge={review.state}>
+              <summary>{pick(["Проверка гипотезы","Scenario challenge"])} · {review.issues.length}</summary>
+              {review.issues.length>0?<ul>{review.issues.map(issue=><li key={issue}>{scenarioChallengeLabel(issue,ru)}</li>)}</ul>:<small>{pick(["Противоречий по этим правилам не найдено; подтверждения сделки нет.","No conflict under these rules; no trade confirmation."])}</small>}
+              {review.alternative&&<small>{pick(["Альтернативное условие","Alternative condition"])} · {review.alternative.direction==="ABOVE"?">":"<"} {formatVetoPrice(review.alternative.trigger)} · {pick(["2 закрытия","2 closes"])}</small>}
+            </details>}
             <div className="vdc-actions">
               <button type="button" onClick={() => onScenario(item)}>{pick(["Показать на графике", "Show on chart"])}</button>
               {item.evidenceObjectId && <button type="button" onClick={() => onEvidence(item.evidenceObjectId!)}>{pick(["Основание", "Evidence"])}</button>}
@@ -180,7 +186,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               }}>{currentTrack?.scenario.id===item.id?pick(["Под наблюдением", "Tracking"]):pick(["Отслеживать", "Track setup"])}</button>}
               {recoveryLayout&&onWatch&&!context.replaying&&<small className="vdc-observation-scope">{pick(["Отслеживание — в этой вкладке. Настройка наблюдения — отдельное условие.", "Track observes in this tab. Watch opens a separate condition setup."])}</small>}
             </div>
-          </article>)}
+          </article>;})}
           {recoveryLayout&&(!available||orderedCases.length===0)&&<p className="vdc-empty-conditions" role="status">{pick(["Подтверждённых условий пока нет.","No verified conditions available."])}</p>}
           {available&&context.result.direction === "RANGE" && <article>
             <b>{pick(["Диапазон", "Range"])}</b>
