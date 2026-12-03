@@ -187,3 +187,26 @@ test("provider-native fixed analysis reuses canonical math and preserves legacy 
   assert.equal(analyzeNativeFixedChart([],"hyperliquid","6h",Date.now()).status,"INSUFFICIENT");
   assert.equal(analyzeNativeFixedChart([],"binance-spot","1M",Date.now()).status,"INSUFFICIENT");
 });
+
+
+test("nonrepresentable analytics must not publish READY evidence",async()=>{
+ const {analyzeNativeFixedChart}=await import("../src/domain/auto-chart-analysis.ts");
+ const end=Math.floor(now/SPAN)*SPAN;
+ const candles=Array.from({length:90},(_,i)=>({openTime:end-(90-i)*SPAN,closeTime:end-(89-i)*SPAN-1,open:1e308,high:1e308,low:1e308,close:1e308,volume:1,trades:1}));
+ const extreme=analyzeNativeFixedChart(candles,"hyperliquid","1h",end);
+ assert.equal(extreme.status,"INSUFFICIENT");
+ assert.equal(extreme.rows.length,90);
+ assert.equal(extreme.direction,null);
+ assert.equal(extreme.atr14,null);
+ assert.deepEqual(extreme.ema20,[]);
+ assert.deepEqual(extreme.supports,[]);
+ assert.deepEqual(extreme.fibonacci,[]);
+ const ordinary=candles.map(c=>({...c,open:100,high:100,low:100,close:100}));
+ const normal=analyzeNativeFixedChart(ordinary,"hyperliquid","1h",end);
+ assert.equal(normal.status,"READY");
+ assert.equal(normal.direction,"RANGE");
+ assert.equal(normal.atr14,0);
+ assert.equal(normal.rsi14,50);
+ const alternating=candles.map((c,i)=>({...c,open:i%2?1e307:1,close:i%2?1e307:1,high:i%2?1e307:1,low:i%2?1e307:1}));
+ assert.equal(analyzeNativeFixedChart(alternating,"hyperliquid","1h",end).status,"INSUFFICIENT");
+});
