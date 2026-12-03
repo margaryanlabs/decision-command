@@ -1,3 +1,5 @@
+import {FinancialCheckpoint} from "./financial-checkpoint.jsx";
+import {projectFinancialCheckpoint} from "./financial-checkpoint.mjs";
 import {HypothesisDraftReview} from "./hypothesis-draft-review.jsx";
 import {readRegime,readScenario,readReasoning} from "./shared/veto-ai-research-visuals.ts";
 import {type Asset,type Reply} from "./shared/veto-ai-dialogue.ts";
@@ -6,11 +8,13 @@ const structures:Record<string,[string,string]>={HIGHER_HIGH_HIGHER_LOW:["Higher
 const vols:Record<string,[string,string]>={BASELINE_ZERO:["Near-zero baseline","База близка к нулю"],EXPANDING:["Expanding","Расширяется"],CONTRACTING:["Contracting","Сужается"],COMPARABLE:["Comparable","Сопоставима"]};
 export function ResearchVisuals({reply,asset,ru,archived}:{reply:Reply;asset:Asset;ru:boolean;archived:boolean}){
  const market=reply.evidence.find(e=>e.tool==="market")?.payload,challenge=reply.evidence.find(e=>e.tool==="challenge")?.payload;
+ const memory=reply.evidence.find(e=>e.tool==="memory")?.payload;
+ const checkpoint=projectFinancialCheckpoint(memory,market,asset);
  const r=readRegime(market,asset),s=readScenario(challenge,market,asset),reason=readReasoning(challenge,market,asset);
  const tr=(en:string,rus:string)=>ru?rus:en,loc=ru?1:0,fmt=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:7}).format(v);
  const pct=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2,minimumFractionDigits:2}).format(v);
  const direction=(d:string)=>d==="UP"?tr("Up","Рост"):d==="DOWN"?tr("Down","Снижение"):tr("Flat","Без направления");
- if(!r&&!s&&!reason)return null;
+ if(!r&&!s&&!reason&&!checkpoint&&!memory)return null;
  const scale=r?Math.max(r.current,r.previous):0;
  return <section className="vai-research-visuals">
   {(archived||market?.["state"]==="HISTORICAL_STALE"||challenge?.["state"]==="HISTORICAL_STALE")&&<small>{tr("Historical research, not refreshed","Историческое исследование, без обновления")}</small>}
@@ -34,6 +38,7 @@ export function ResearchVisuals({reply,asset,ru,archived}:{reply:Reply;asset:Ass
    {s.invalidation&&<div className="vai-level-row"><span>{tr("Invalidation","Отмена")}</span><strong>{s.invalidation.operator} {fmt(s.invalidation.price)} USDT</strong></div>}
    {s.alternatives.map(a=><div className="vai-level-row" key={a.direction}><span>{tr("Alternative","Альтернатива")}: {direction(a.direction)}</span><strong>{a.level.operator} {fmt(a.level.price)} USDT</strong></div>)}
    <small>{tr("Hourly close conditions · expires","Условия закрытия часовой свечи · истекает")} {new Date(s.expiresMs).toISOString()}</small><p>{tr("No probability, expected return or risk admission established.","Вероятность, ожидаемая доходность и допуск по риску не установлены.")}</p></section>}
+  {checkpoint?<FinancialCheckpoint view={checkpoint} ru={ru} archived={archived}/>:memory&&<section className="vai-research-card"><h3>Financial Memory</h3><p>{tr("Verified checkpoint view unavailable.","Проверенное отображение снимка недоступно.")}</p></section>}
   {s&&<HypothesisDraftReview key={asset+":"+String(challenge?.["evidence_id"])+":"+String(challenge?.["artifact_id"])+":"+String(archived)} market={market} challenge={challenge} scenario={s} asset={asset} ru={ru} archived={archived}/>}
  </section>;
 }
