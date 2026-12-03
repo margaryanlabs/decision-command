@@ -1,5 +1,5 @@
 /** NVIDIA end-market revenue from the matched quarterly financial statement. */
-const CIK = "1045810";
+export const NVIDIA_SEC_ARCHIVE = "https://www.sec.gov/Archives/edgar/data/1045810/";
 const ACCESSION = /^\d{10}-\d{2}-\d{6}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const DAY = 86_400_000;
@@ -43,14 +43,12 @@ function precedingYear(end: string, prior: string) {
 function filingUrl(quarter: NvidiaQuarter) {
   const directory = quarter.accession.replaceAll("-", "");
   const document = "nvda-" + quarter.end.replaceAll("-", "") + ".htm";
-  return "https://www.sec.gov/Archives/edgar/data/" + CIK + "/" + directory + "/" + document;
+  return NVIDIA_SEC_ARCHIVE + directory + "/" + document;
 }
 
-export function selectNvidia10Q(submissions: unknown, quarter: NvidiaQuarter, now: number) {
+export function readNvidiaRecentSubmissions(submissions: unknown) {
   const issuer = object(submissions);
-  if (!issuer || !["0001045810", CIK].includes(String(issuer["cik"]))
-    || !ACCESSION.test(quarter.accession) || !date(quarter.end) || !date(quarter.filed)
-    || quarter.end > quarter.filed || !stamp(now)) return null;
+  if (!issuer || !["0001045810", "1045810"].includes(String(issuer["cik"]))) return null;
   const recent = object(object(issuer["filings"])?.["recent"]);
   if (!recent) return null;
   const { accessionNumber: acc, form, reportDate, filingDate, acceptanceDateTime, primaryDocument } = recent;
@@ -58,6 +56,23 @@ export function selectNvidia10Q(submissions: unknown, quarter: NvidiaQuarter, no
     || !Array.isArray(form) || !Array.isArray(reportDate) || !Array.isArray(filingDate)
     || !Array.isArray(acceptanceDateTime) || !Array.isArray(primaryDocument)
     || [form, reportDate, filingDate, acceptanceDateTime, primaryDocument].some(a => a.length !== acc.length)) return null;
+  return { acc, form, reportDate, filingDate, acceptanceDateTime, primaryDocument, items: recent["items"] };
+}
+
+export function edgarAcceptedMs(accepted: unknown, now: number): number | null {
+  if (typeof accepted !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(accepted)) return null;
+  const ms = Date.parse(accepted);
+  // The EDGAR acceptance clock is distinct from first public dissemination.
+  return stamp(ms) && stamp(now) && ms <= now
+    && new Date(ms).toISOString().slice(0, 19) === accepted.slice(0, 19) ? ms : null;
+}
+
+export function selectNvidia10Q(submissions: unknown, quarter: NvidiaQuarter, now: number) {
+  if (!ACCESSION.test(quarter.accession) || !date(quarter.end) || !date(quarter.filed)
+    || quarter.end > quarter.filed || !stamp(now)) return null;
+  const recent = readNvidiaRecentSubmissions(submissions);
+  if (!recent) return null;
+  const { acc, form, reportDate, filingDate, acceptanceDateTime, primaryDocument } = recent;
   const indexes = acc.flatMap((value, i) => value === quarter.accession ? [i] : []);
   if (indexes.length !== 1) return null;
   const i = indexes[0]!;
@@ -65,22 +80,18 @@ export function selectNvidia10Q(submissions: unknown, quarter: NvidiaQuarter, no
     || primaryDocument[i] !== "nvda-" + quarter.end.replaceAll("-", "") + ".htm") return null;
   if (form.some((value, j) => value === "10-Q/A" && reportDate[j] === quarter.end && date(filingDate[j])
     && filingDate[j] <= new Date(now).toISOString().slice(0, 10))) return null;
-  const accepted = acceptanceDateTime[i];
-  if (typeof accepted !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(accepted)) return null;
-  const acceptedMs = Date.parse(accepted);
-  // The EDGAR acceptance clock is distinct from first public dissemination.
-  if (!stamp(acceptedMs) || acceptedMs > now || acceptedMs < Date.parse(quarter.end)
-    || new Date(acceptedMs).toISOString().slice(0, 19) !== accepted.slice(0, 19)) return null;
+  const acceptedMs = edgarAcceptedMs(acceptanceDateTime[i], now);
+  if (acceptedMs === null || acceptedMs < Date.parse(quarter.end)) return null;
   return { sourceUrl: filingUrl(quarter), acceptedMs };
 }
 
-const text = (html: string) => html
+export const secCellText = (html: string) => html
   .replace(/<br\s*\/?>/gi, " ").replace(/<[^<>]*>/g, "")
   .replace(/&nbsp;|&#0*160;|&#x0*a0;/gi, " ").replace(/&amp;/gi, "&")
   .replace(/\s+/g, " ").trim();
 
 const headerDate = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? \d{1,2},? \d{4}\b/gi;
-const iso = (value: string) => {
+export const secHeaderIsoDate = (value: string) => {
   const ms = Date.parse(value.replace(".", "") + " UTC");
   if (!Number.isFinite(ms)) return null;
   const d = new Date(ms).toISOString().slice(0, 10);
@@ -99,12 +110,11 @@ function valuesFor(rows: string[][], label: string, columns: number) {
 }
 
 function readTable(table: string, quarter: NvidiaQuarter): EndMarkets | null {
-  const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)].map(match =>
-    [...match[1]!.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].map(cell => text(cell[1]!)).filter(Boolean));
+  const rows = secTableRows(table);
   const start = rows.findIndex(([label]) => /^revenue by end market:?$/i.test(label ?? ""));
   if (start < 0) return null;
   const header = rows.slice(0, start + 1).flat().join(" ");
-  const dates = [...header.matchAll(headerDate)].map(match => iso(match[0]));
+  const dates = [...header.matchAll(headerDate)].map(match => secHeaderIsoDate(match[0]));
   if (!/three months ended/i.test(header) || !/\((?:\$\s*)?in millions\)/i.test(header)
     || (dates.length !== 2 && dates.length !== 4)) return null;
   const [end, priorEnd] = dates;
@@ -124,9 +134,14 @@ function readTable(table: string, quarter: NvidiaQuarter): EndMarkets | null {
   return { current: period(0, end), prior: period(1, priorEnd) };
 }
 
-export function parseNvidiaEndMarkets(html: string, quarter: NvidiaQuarter): EndMarkets | null {
-  if (!html.length || html.length > NVIDIA_10Q_MAX_BYTES) return null;
-  let found: EndMarkets | null = null;
+export function secTableRows(table: string): string[][] {
+  return [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)].map(match =>
+    [...match[1]!.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)]
+      .map(cell => secCellText(cell[1]!)).filter(Boolean));
+}
+
+export function* secHtmlTables(html: string) {
+  if (!html.length || html.length > NVIDIA_10Q_MAX_BYTES) return;
   let depth = 0, begin = 0, nested = false;
   for (const tag of html.matchAll(/<(\/?)table\b[^<>]*>/gi)) {
     if (!tag[1]) {
@@ -140,8 +155,14 @@ export function parseNvidiaEndMarkets(html: string, quarter: NvidiaQuarter): End
     if (depth === 0) continue;
     depth--;
     if (depth > 0 || nested || tag.index - begin > 100_000) continue;
-    const table = html.slice(begin, tag.index);
-    if (!/revenue by end market/i.test(text(table))) continue;
+    yield html.slice(begin, tag.index);
+  }
+}
+
+export function parseNvidiaEndMarkets(html: string, quarter: NvidiaQuarter): EndMarkets | null {
+  let found: EndMarkets | null = null;
+  for (const table of secHtmlTables(html)) {
+    if (!/revenue by end market/i.test(secCellText(table))) continue;
     const data = readTable(table, quarter);
     if (!data) continue;
     if (found) return null;

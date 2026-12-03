@@ -11,6 +11,7 @@ import {projectFinancialContext} from "../domain/veto-financial-context";
 import {researchEquity} from "../domain/veto-equity-research";
 import {researchEarnings} from "../domain/veto-earnings-research";
 import type {NvidiaEndMarketEvidence} from "../domain/veto-nvidia-end-market";
+import type {NvidiaMarginEvidence} from "../domain/veto-nvidia-margin-reconciliation";
 
 function currentCapture(symbol:string,cik:number,content:string,payload:unknown,capturedMs:number){
   const seed=SEC_COMPANIES.find(c=>c.symbol===symbol&&c.cik===cik),asset=ASSETS[symbol];
@@ -109,8 +110,8 @@ export async function secAnnualResearch(symbol:string){
 
 /** Operator gateway only; current capture, not a historical replay. */
 export async function secV3CurrentContext(
- symbol:string, includeNvidiaEndMarkets=false,
-):Promise<(NonNullable<Capture>&{nvidiaEndMarkets?:NvidiaEndMarketEvidence})|null>{
+ symbol:string, includeNvidiaFilingEvidence=false,
+):Promise<(NonNullable<Capture>&{nvidiaEndMarkets?:NvidiaEndMarketEvidence;nvidiaMargin?:NvidiaMarginEvidence})|null>{
  const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
  if(!rights.allowed||
    !SEC_COMPANIES.some(c=>c.symbol===symbol))return null;
@@ -120,7 +121,7 @@ export async function secV3CurrentContext(
   Date.now()-result.capture.context.cutoffMs<0||Date.now()-result.capture.context.cutoffMs>TTL_MS)return null;
  const capture=result.capture;
  const quarter=capture.earnings.quarters[0];
- const userAgent=includeNvidiaEndMarkets&&symbol==="NVDA"&&quarter?secUserAgent():null;
+ const userAgent=includeNvidiaFilingEvidence&&symbol==="NVDA"&&quarter?secUserAgent():null;
  if(!userAgent||!quarter||!rights.reviewId)return capture;
  const stillAllowed=()=>{
   const latest=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
@@ -128,8 +129,9 @@ export async function secV3CurrentContext(
  };
  const reviewId=rights.reviewId;
  const detail=await import("./veto-nvidia-end-market.server")
-  .then(({readNvidiaEndMarkets})=>readNvidiaEndMarkets(quarter,userAgent,reviewId,stillAllowed))
+  .then(({readNvidiaFilingEvidence})=>readNvidiaFilingEvidence(quarter,userAgent,reviewId,stillAllowed))
   .catch(()=>null);
  if(!stillAllowed()||Date.now()-capture.context.cutoffMs<0||Date.now()-capture.context.cutoffMs>TTL_MS)return null;
- return detail?{...capture,nvidiaEndMarkets:detail}:capture;
+ return {...capture,...(detail?.endMarkets?{nvidiaEndMarkets:detail.endMarkets}:{}),
+  ...(detail?.margin?{nvidiaMargin:detail.margin}:{})};
 }

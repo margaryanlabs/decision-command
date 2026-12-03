@@ -2,6 +2,7 @@
 // No consensus, valuation, live price, external model, or historical replay.
 import type {secV3CurrentContext} from "../lib/veto-invest-filings.server";
 import {validNvidiaEndMarketEvidence} from "./veto-nvidia-end-market.ts";
+import {validNvidiaMarginEvidence} from "./veto-nvidia-margin-reconciliation.ts";
 type Capture=NonNullable<Awaited<ReturnType<typeof secV3CurrentContext>>>;
 type Task="COMPANY_FUNDAMENTALS"|"EARNINGS";
 const finite=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:null;
@@ -26,7 +27,10 @@ export function projectFinancialSec(task:Task,symbol:string,instrumentId:string,
  if(finite(r.revenueUsd)===null||r.revenueUsd<=0)return null;
  const detail=capture.nvidiaEndMarkets;
  const endMarkets=symbol==="NVDA"&&validNvidiaEndMarketEvidence(detail,r,now)?{nvidiaEndMarkets:detail}:{};
+ const margin=capture.nvidiaMargin;
+ const reconciliation=symbol==="NVDA"&&validNvidiaMarginEvidence(margin,r,now)?{nvidiaMargin:margin}:{};
  return {...base,period:"QUARTER",start:r.start,end:r.end,filed:r.filed,accession:r.accession,
   actuals:{revenueUsd:r.revenueUsd,netIncomeUsd:finite(r.netIncomeUsd),dilutedEpsUsd:finite(r.dilutedEpsUsd),
-   revenueYoy:finite(r.revenueYoy),grossMarginGaap:finite(r.grossMarginGaap)},...endMarkets};
+   revenueYoy:finite(r.revenueYoy),grossProfitUsd:finite(r.grossProfitUsd),grossMarginGaap:finite(r.grossMarginGaap)},
+  ...endMarkets,...reconciliation};
 }

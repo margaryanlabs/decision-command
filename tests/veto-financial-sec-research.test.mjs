@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {projectFinancialSec} from "../src/domain/veto-financial-sec-research.ts";
 import {parseNvidiaEndMarkets, selectNvidia10Q} from "../src/domain/veto-nvidia-end-market.ts";
 import {buildFinancialAnswer} from "../src/domain/veto-financial-answer.ts";
+import "./veto-nvidia-margin-reconciliation.test.mjs";
 const now=1796240000000,id="equity:XNAS:AAPL",hash="a".repeat(64);
 const row={start:"2025-01-01",end:"2025-12-31",filed:"2026-02-01",accession:"0000000001-26-000001"};
 const identity={instrumentId:id,cutoffMs:now,receiptId:hash,authorizesTrade:false,state:"OBSERVED"};
