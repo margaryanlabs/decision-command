@@ -590,12 +590,16 @@ def dialogue_delete(request:DialogueId,actor:Actor):
 
 @app.post("/v1/dialogue/ask")
 def dialogue_ask(request:DialogueAsk,actor:Actor):
+    return _run_dialogue_ask(request,actor)
+
+
+def _run_dialogue_ask(request:DialogueAsk,actor:UUID,*,strict_latest=False):
     from . import dialogue
     dialogue_enabled()
     if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
     try:
-        combined,existing,reservation=dialogue.reserve(actor,request)
+        combined,existing,reservation=dialogue.reserve(actor,request,strict_latest=True) if strict_latest else dialogue.reserve(actor,request)
     except dialogue.Conflict:
         raise HTTPException(409,"DIALOGUE_CONFLICT") from None
     except ValueError:
@@ -631,6 +635,8 @@ class UnifiedTurnRequest(BaseModel):
     symbol: Annotated[str, Field(min_length=1, max_length=80)] | None = None
     locale: Literal["ru", "en"] = "en"
     conversation_id: UUID | None = None
+    request_id: UUID | None = None
+    consent_to_store: Annotated[bool, Field(strict=True)] = False
 
 
 @app.post("/v1/unified-turn")
@@ -643,6 +649,18 @@ def unified_turn(request: UnifiedTurnRequest, actor: Actor):
         raise HTTPException(400, "SENSITIVE_INPUT")
     try:
         intent = unified_dialogue.Intent(request.intent)
+        if request.consent_to_store or request.request_id is not None:
+            if not request.consent_to_store or request.request_id is None or request.conversation_id is None:
+                raise HTTPException(400, "STORAGE_CONSENT_AND_IDS_REQUIRED")
+            from . import unified_runtime
+            dialogue_enabled()
+            return unified_runtime.persistent_turn(
+                request.question, intent, request.symbol, pilot_symbols=hypothesis_book.SYMBOLS,
+                run_native=lambda symbol, question, previous: _run_dialogue_ask(DialogueAsk(
+                    conversation_id=request.conversation_id, request_id=request.request_id,
+                    symbol=symbol, locale=request.locale, question=question,
+                    include_previous=previous, consent_to_store=True), actor, strict_latest=True),
+                validate_native=dialogue.validate_reply)
         prior = None
         if (request.conversation_id is not None and intent is not unified_dialogue.Intent.GENERAL
                 and unified_dialogue.is_followup(request.question)):

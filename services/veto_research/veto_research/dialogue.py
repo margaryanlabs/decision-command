@@ -56,7 +56,7 @@ def read_conversation(actor, conversation):
     return {"version":"ai-dialogue-v1","conversation_id":conversation,"turns":rows}
 
 
-def reserve(actor, req):
+def reserve(actor, req, *, strict_latest=False):
     with db.session(actor) as conn:
         lock(conn,actor)
         rows = conn.execute("""select request_id,ordinal,symbol,locale,question,include_previous,state,reply
@@ -79,8 +79,15 @@ def reserve(actor, req):
               where actor=%s""",(actor,)).fetchone()["n"]
             if n>=MAX_CONVERSATIONS:
                 raise Conflict("CONVERSATION_LIMIT")
-        previous=next((r["question"] for r in reversed(rows) if r["state"]=="complete"
-                       and r["symbol"]==req.symbol and r["locale"]==req.locale),None) if req.include_previous else None
+        if req.include_previous and strict_latest:
+            from .unified_runtime import strict_prior
+            try:
+                previous=strict_prior(rows,symbol=req.symbol,locale=req.locale,validate_native=validate_reply)
+            except ValueError:
+                raise Conflict("NO_MATCHING_CONTEXT") from None
+        else:
+            previous=next((r["question"] for r in reversed(rows) if r["state"]=="complete"
+                           and r["symbol"]==req.symbol and r["locale"]==req.locale),None) if req.include_previous else None
         if req.include_previous and previous is None:
             raise Conflict("NO_MATCHING_CONTEXT")
         question=combine(req.question,previous)

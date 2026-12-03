@@ -5,12 +5,12 @@ Baseline PR #1044, head 391a2d23e8494408e8d38f2dafb297c5ead895c3. Preserve Nativ
 | ID | Scope (original + addendum) | State |
 |---|---|---|
 | UHI-001 | mode/depth native-first policy | code; not active |
-| UHI-002 | general/financial/auto, history, knowledge gaps | partial; narrow intent, no general generator |
+| UHI-002 | general/financial/auto, history, knowledge gaps | partial; persistent native route integrated, no general generator |
 | UHI-003A | server provisional plan economy, fee allocation, catalog discovery and cost candidate filtering | code; no live catalog receipt |
 | UHI-003B | exact model allowlist, endpoint streaming/tool/structured capability, benchmarks, live server entitlement read | partial; pure admission filter, no attestation store or entitlement bridge |
 | UHI-004 | atomic wallet, grants, welcome, purchased credits, settlement, refunds, idempotency, concurrency, immutable ledger, expiry | partial; proposed wallet + company envelope SQL and issuance candidates, not applied or executed |
 | UHI-005 | approved OpenRouter execution, cost receipts, failover, compression/cache/reuse, budget protection | partial; global hold + dispatch SQL, text/SSE adapters, generation lookup and failover policy, no live wiring |
-| UHI-006 | history, streaming, stop/retry, evidence, voice/documents | partial; internal SSE transport only |
+| UHI-006 | history, streaming, stop/retry, evidence, voice/documents | partial; internal SSE and opt-in native persistence on existing route |
 | UHI-007 | wallet UX, conversion, shared web/mobile/CoPilot, premium response and retention | pending/other teams |
 | UHI-008 | founder revenue, costs, profitability, growth, budget alerts, calibration | pending; pure contribution calculation only |
 | UHI-009 | live 30-step commercial acceptance and rollback | pending |
@@ -35,3 +35,5 @@ See UHI_PHASE_5A_20261203.md for external transport and remaining execution gate
 See UHI_PHASE_5B_20261203.md for dispatch and reconciliation gates.
 
 See UHI_PHASE_5C_6A_20261203.md for streaming and failover gates.
+
+See UHI_PHASE_6B_20261203.md for integration, tests and remaining acceptance.
