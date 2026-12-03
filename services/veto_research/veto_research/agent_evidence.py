@@ -13,6 +13,9 @@ def stamp(value):
 
 
 def check_common(name, payload, cutoff):
+    if name == "macro" and payload["state"] == "OBSERVED" and "as_of_ms" in payload:
+        if payload["as_of_ms"] != cutoff:
+            raise ValueError("macro evidence must use the current request cutoff")
     if name not in COMMON or payload["state"] not in ("OBSERVED", "HISTORICAL_STALE"):
         return
     observed, available = payload["observed_ms"], payload["available_ms"]

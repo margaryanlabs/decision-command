@@ -261,13 +261,14 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
         # The same immutable source must qualify at both times. Read/rebuild once.
         if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
             return {"state":"NOT_CONFIGURED"}
-        current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"])
-        facts={k:{"values":v["values"],"observation_period":v["observation_period"],
-                 "evidence_id":v["evidence_id"],"source":k}
-               for k,v in current["facts"].items()
-               if k!="sec_edgar" or os.getenv("VETO_SEC_SOURCE_APPROVED")=="true"}
+        current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"],
+                        include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true")
+        facts={source:{key:value for key,value in row.items() if key not in ("capture_age_ms","observation_age_days")}
+               for source,row in current["facts"].items()}
         return {"state":"OBSERVED" if facts else "NO_CURRENT_MACRO_CONTEXT",
-                "facts":facts,"artifact_id":artifact,"causal_attribution":False}
+                "facts":facts,"missing":current["missing"],"artifact_id":artifact,
+                "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
+                "as_of_ms":current["as_of_ms"],"causal_attribution":False}
     raise ValueError("unknown tool")
 
 
@@ -381,6 +382,17 @@ def render(sections,evidence,ru):
                 key={"bls_cpi":"yoy_pct","ecb_fx":"usd_per_eur","treasury_yields":"spread_bps","sec_edgar":"annual_change_pct"}[source]
                 unit={"bls_cpi":"%","ecb_fx":" USD/EUR","treasury_yields":" bps","sec_edgar":"%"}[source]
                 out.append(f"{source} · {r['observation_period']}: {values[key]}{unit} [{r['evidence_id']}]")
+            if data.get("missing"):
+                gaps={
+                    "UNAVAILABLE":("снимок отсутствует","snapshot missing"),
+                    "SOURCE_READ_UNAVAILABLE":("архив недоступен","archive unavailable"),
+                    "EVIDENCE_REJECTED":("снимок не прошёл проверку","verification failed"),
+                    "NOT_AVAILABLE_AT_CUTOFF":("снимок ещё не был доступен","unavailable at cutoff"),
+                    "STALE":("снимок устарел","snapshot stale"),
+                }
+                missing=", ".join(f"{source} ({gaps[reason][0 if ru else 1]})"
+                                  for source,reason in data["missing"].items())
+                out.append(("Пропущены источники — " if ru else "Sources omitted — ")+missing+".")
             out.append("Причинная связь не установлена." if ru else "No causal attribution established.")
         elif tool=="microstructure":
             c=data["context"]
@@ -423,8 +435,17 @@ def checked_result(name,result,scope):
     elif name=="macro":
         if not isinstance(result["facts"],dict) or not result["facts"] or not set(result["facts"])<=set(gc.METRICS):
             raise ValueError("invalid macro facts")
-        for row in result["facts"].values():
-            receipt(row["evidence_id"])
+        receipt(result["artifact_id"])
+        created,original,cutoff=(result[k] for k in ("snapshot_created_ms","original_cutoff_ms","as_of_ms"))
+        missing=result["missing"]
+        if (any(type(t) is not int for t in (created,original,cutoff)) or not created<=original<=cutoff
+                or not isinstance(missing,dict) or not set(missing)<=set(gc.METRICS)
+                or missing.keys() & result["facts"].keys() or result["causal_attribution"] is not False):
+            raise ValueError("invalid macro snapshot")
+        for source,row in result["facts"].items():
+            gc.validate_receipt(source,row)
+            if row["captured_ms"]>created:
+                raise ValueError("official source postdates the snapshot")
     elif name=="microstructure":
         from . import microstructure as ms
         c=result["context"]

@@ -174,7 +174,18 @@ def capture(objects, *, include_sec=False, cik=None, tag=None):
     return {"artifact_id":artifact,"sources":list(facts),"failed_sources":list(failures)}
 
 
-def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
+def validate_receipt(source, receipt):
+    if (receipt["source"] != source or receipt["metric"] != METRICS[source]
+            or receipt["quality"] != "VALIDATED_SOURCE_SCHEMA"
+            or receipt["historical_vintage_verified"] is not False
+            or receipt["calculation_reference"] != VERSION
+            or receipt["available_at_ms"] != receipt["captured_ms"]
+            or receipt["evidence_id"] != digest(canonical({k:v for k,v in receipt.items() if k!="evidence_id"}))):
+        raise ValueError("invalid official evidence receipt")
+    _timestamp(receipt["captured_ms"])
+
+
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True):
     """Verify each eligible source once, at both cutoffs when supplied."""
     today=_timestamp(as_of_ms).date()
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
@@ -194,31 +205,39 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
     if not isinstance(facts,dict) or not set(facts)<=set(METRICS):
         raise ValueError("unexpected context facts")
     accepted,missing={},{}
-    for source in (*SOURCES, *(("sec_edgar",) if snap.get("sec_requested") else ())):
+    for source in (*SOURCES, *(("sec_edgar",) if include_sec and snap.get("sec_requested") else ())):
         r=facts.get(source)
         if r is None:
             missing[source]="UNAVAILABLE"
             continue
-        if (r["source"]!=source or r["metric"]!=METRICS[source]
-                or r["quality"]!="VALIDATED_SOURCE_SCHEMA"
-                or r["available_at_ms"]!=r["captured_ms"]
-                or r["evidence_id"]!=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))):
-            raise ValueError("invalid official evidence receipt")
-        _timestamp(r["captured_ms"])
-        age=as_of_ms-r["captured_ms"]
-        period_age=(today-_period_day(r["observation_period"])).days
-        original_age=original-r["captured_ms"]
-        original_period_age=(original_day-_period_day(r["observation_period"])).days
-        if original_age<0 or original_period_age<0 or r["captured_ms"]>snap["created_ms"]:
-            missing[source]="NOT_AVAILABLE_AT_CUTOFF"
-        elif (original_age>MAX_AGE[source][0]*DAY or original_period_age>MAX_AGE[source][1]
-                or age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]):
-            missing[source]="STALE"
-        else:
-            # Rebuild accepted metrics from their exact immutable raw snapshot.
-            # A manifest with a newly computed hash is not itself source proof.
+        try:
+            validate_receipt(source,r)
+            age=as_of_ms-r["captured_ms"]
+            period_day=_period_day(r["observation_period"])
+            period_age=(today-period_day).days
+            original_period_age=(original_day-period_day).days
+            if r["captured_ms"]>snap["created_ms"] or original_period_age<0:
+                missing[source]="NOT_AVAILABLE_AT_CUTOFF"
+                continue
+            if age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]:
+                missing[source]="STALE"
+                continue
+
             limit=sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES
+            if not isinstance(r["raw_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",r["raw_sha256"]):
+                raise ValueError("invalid official raw digest")
+        except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        try:
             source_bytes=objects.get(r["raw_sha256"],max_bytes=limit)
+        except ValueError:
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        except Exception:
+            missing[source]="SOURCE_READ_UNAVAILABLE"
+            continue
+        try:
             if digest(source_bytes)!=r["raw_sha256"]:
                 raise ValueError("official raw checksum mismatch")
             kwargs={}
@@ -228,9 +247,13 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
                 kwargs={"cik":r["values"]["cik"],"tag":r["values"]["concept"]}
             if project(source,source_bytes,r["captured_ms"],**kwargs)!=r:
                 raise ValueError("official metric recomputation mismatch")
-            accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
+        except Exception:
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
     status="READY" if not missing and accepted else "PARTIAL" if accepted else "UNAVAILABLE"
     return {"version":VERSION,"status":status,"as_of_ms":as_of_ms,"artifact_id":artifact_id,
+            "snapshot_created_ms":snap["created_ms"],"original_cutoff_ms":original,
             "facts":accepted,"missing":missing,"causal_attribution":False,
             "limitations":["context only; no causal attribution to crypto moves",
                            "official snapshot vintages are not verified historical releases",
@@ -247,7 +270,8 @@ def configured_context(as_of_ms, objects=None):
     if not artifact_id:
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
     try:
-        return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms)
+        return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms,
+                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true")
     except Exception as exc:
         log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
         return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}
