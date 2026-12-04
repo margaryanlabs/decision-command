@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {closedPlotExtents,validPlotCandle,automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
+import {closedPlotExtents,resolveLivePlotFrame,validPlotCandle,automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
 
 const origin={low:100,high:200};
 test("price axis horizontal drift never detaches AutoScale",()=>{
@@ -61,4 +61,29 @@ test("Closed plot extents retain exact range and volume across immutable source 
   assert.equal(closedPlotExtents([rows[0],{...rows[0],...bad}]),null);
  }
  assert.equal(validPlotCandle(rows[0]),true);
+});
+
+test("Live overlay rejection retains the closed candle frame and independent manual bounds",()=>{
+ const closed={lo:90,hi:120,maxVolume:20};
+ const bar={row:{low:105,high:130,open:115,close:120,volume:50},source:"stream"};
+ const fit=resolveLivePlotFrame(closed,null,null,1,null);
+ assert.deepEqual(fit.range,automaticPriceViewport(90,120,1));
+ assert.equal(fit.liveWithheld,false);
+ const live=resolveLivePlotFrame(closed,bar,140,1,null);
+ assert.equal(live.forming,bar);assert.equal(live.mid,140);assert.equal(live.maxVolume,50);
+ assert.deepEqual(live.range,automaticPriceViewport(90,140,1));
+ for(const patch of [{low:0},{high:NaN},{open:131},{volume:-1},{volume:Infinity}]){
+  const invalid=resolveLivePlotFrame(closed,{...bar,row:{...bar.row,...patch}},null,1,null);
+  assert.equal(invalid.forming,null);assert.equal(invalid.liveWithheld,true);
+  assert.deepEqual(invalid.range,fit.range);assert.equal(invalid.maxVolume,20);
+ }
+ for(const quote of [NaN,Infinity,-1,0,Number.MAX_VALUE]){
+  const invalid=resolveLivePlotFrame(closed,null,quote,1,null);
+  assert.equal(invalid.mid,null);assert.equal(invalid.liveWithheld,true);assert.deepEqual(invalid.range,fit.range);
+ }
+ const manual={low:100,high:110};
+ const fallback=resolveLivePlotFrame(closed,bar,Number.MAX_VALUE,1,manual);
+ assert.deepEqual(fallback.range,manual);assert.equal(fallback.forming,null);assert.equal(fallback.mid,null);
+ assert.equal(resolveLivePlotFrame(closed,null,null,NaN,null),null);
+ assert.deepEqual(resolveLivePlotFrame(closed,null,null,NaN,manual).range,manual);
 });
