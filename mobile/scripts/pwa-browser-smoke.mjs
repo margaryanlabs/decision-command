@@ -125,9 +125,15 @@ try{
  await ai.getByRole('button',{name:'Back to AI',exact:true}).click();
  await draft.waitFor({state:'detached'});
  await ai.getByRole('button',{name:'VETO ID',exact:true}).click();
- const idDetail=page.locator('#mobile-identity-detail');
- await page.waitForFunction(()=>document.getElementById('mobile-identity-detail')?.open===true);
+ const idDetail=page.locator('#mobile-identity-dialog[open]');
+ await idDetail.waitFor();
  assert.equal(await idDetail.getByRole('region',{name:'VETO ID',exact:true}).count(),1);
+ assert.equal(await page.locator('.personal-workspace .identity-panel').count(),0,'no duplicated account form');
+ await idDetail.getByRole('button',{name:'Close',exact:true}).click();
+ await idDetail.waitFor({state:'hidden'});
+ await nav.getByRole('button').nth(4).click();
+ await page.locator('.profile-hero').getByRole('button',{name:'Sign in / Create account',exact:true}).click();
+ await idDetail.waitFor();await page.keyboard.press('Escape');await idDetail.waitFor({state:'hidden'});
  console.log('OWNER_ID_ENTRY PASS (guest navigation, not authenticated acceptance)');
  // Embedded Charts must expose one global navigation and preserve every original section.
  for(const width of [320,390,720]){

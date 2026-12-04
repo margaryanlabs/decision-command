@@ -1228,6 +1228,30 @@
       "callbackAllowlist": "NOT_VERIFIED",
       "googleRealSignIn": "NOT_TESTED",
       "oauthTests": "REGISTERED_NODE_NOT_RUN"
+    },
+    "mobile1Production": {
+      "state": "HOLD",
+      "base": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
+      "ownerVideo": {
+        "name": "1000070485.mp4",
+        "durationSeconds": 97.444744,
+        "review": "49_SAMPLED_FRAMES_2S",
+        "guestAccountOnly": true
+      },
+      "liveDeploy": "dep-dc9b9997lnhs73dfqu7g",
+      "implementedCandidate": [
+        "CHART_VISIBLE_HISTORY_GUARD",
+        "EXPLICIT_AUTOSCALE_RESTORE",
+        "STANDALONE_IDENTITY_MODAL",
+        "ORIGINAL_GOOGLE_MARK"
+      ],
+      "test": {
+        "isolatedChartGroups": 2,
+        "browser": "NOT_RUN"
+      },
+      "domain": "app.vetointelligence.com",
+      "domainState": "PLANNED_NOT_SWITCHED",
+      "commercial": "HOLD"
     }
   }
 }

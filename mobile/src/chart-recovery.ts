@@ -66,17 +66,24 @@ export function sameGestureGeometry(a:GestureGeometry,b:GestureGeometry):boolean
 
 // Owner P0: a positive-price chart must never render an empty manual scale.
 type MobilePriceRange={low:number;high:number};
+// Preserve deliberate price zoom, but do not let a mobile manual scale hide almost all history.
+export function mobileMinimumVisible(rows:readonly MobilePriceRange[]):number{
+ return rows.length?Math.min(rows.length,Math.max(3,Math.ceil(rows.length*.25))):0;
+}
 export function mobileManualRangeAllowed(range:MobilePriceRange|null,rows:readonly MobilePriceRange[]):boolean{
- return !!range&&Number.isFinite(range.low)&&Number.isFinite(range.high)&&range.low>0&&range.high>range.low&&visibleClosedCandles(rows,range.low,range.high)>0;
+ return !!range&&rows.length>0&&Number.isFinite(range.low)&&Number.isFinite(range.high)&&range.low>0&&range.high>range.low&&Number.isFinite(range.high-range.low)&&visibleClosedCandles(rows,range.low,range.high)>=mobileMinimumVisible(rows);
 }
 export function mobileSafePriceRange(automatic:MobilePriceRange,manual:MobilePriceRange|null,rows:readonly MobilePriceRange[]):MobilePriceRange{
  if(manual&&mobileManualRangeAllowed(manual,rows))return manual;
  let observedLow=Infinity,observedHigh=-Infinity;
  for(const row of rows){if(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.low>0&&row.high>=row.low){observedLow=Math.min(observedLow,row.low);observedHigh=Math.max(observedHigh,row.high)}}
+ if(!Number.isFinite(observedLow)||!Number.isFinite(observedHigh))return automatic;
+ // AutoScale owns all observed closed rows, not merely one intersecting candle.
  const positive={low:Math.max(automatic.low,observedLow*.01),high:automatic.high};
- if(mobileManualRangeAllowed(positive,rows))return positive;
- if(Number.isFinite(observedLow)&&Number.isFinite(observedHigh))return {low:observedLow*.99,high:observedHigh*1.01};
- return automatic;
+ if(Number.isFinite(positive.low)&&Number.isFinite(positive.high)&&positive.low<=observedLow&&positive.high>=observedHigh&&positive.high>positive.low)return positive;
+ const spread=Math.max(observedHigh-observedLow,observedHigh*.003);
+ const padding=spread*.10;
+ return {low:Math.max(observedLow*.01,observedLow-padding),high:observedHigh+padding};
 }
 
 // An inspector owns Escape before the chart workspace or application back handler.

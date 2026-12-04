@@ -129,3 +129,6 @@ Added explicit registration mode using existing consumer Auth. Existing login ne
 
 ## Mobile release recovery — Google and browser navigation
 Render dep-dc9b6ep7lnhs73dfkdm0 compiled and passed guest AI/ID, sheet, chart focus, CoPilot, Multi-Chart, Observer; failed strict selector at research Back. All three research navigation selectors scoped to visible research room, no assertions removed. Added same-project Google PKCE flow restricted to exact Render origin, code exchange and original owner/server verification, memory-only session with verifier in sessionStorage. Three real Node regression cases registered; real Google provider and exact Supabase allowlist not verified, no dashboard config changed. Full deploy and real account acceptance pending. No main web production changes.
+
+## Mobile 1.0 CEO addendum — tranche A
+See MOBILE_1_0_OWNER_AUDIT_20261204.md for timestamped findings, dependencies, 21 gates and domain rollback. Source candidate adds closed-history scale guard, explicit Auto restore, dedicated VETO ID modal and original web Google mark. 2 adapted JS chart groups passed; browser/physical/auth not run. Existing live remains 876ef50; no deployment or infrastructure changes. HOLD.

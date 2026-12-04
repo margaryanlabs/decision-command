@@ -807,3 +807,18 @@
 .app .identity-mode button[aria-pressed=true]{background:var(--surface);border-color:var(--brand-border)}
 
 .app .identity-google{display:flex;justify-content:center;align-items:center;background:#F5F5F6;color:#17171A;border:1px solid #D6D6DA;border-radius:12px;font-weight:650;min-height:48px}
+
+/* Mobile 1.0 standalone VETO ID, original Google mark, no duplicated account form. */
+.app .mobile-identity-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:var(--bg);color:var(--fg);padding:0;overflow:auto;overscroll-behavior:contain}
+.app .mobile-identity-dialog::backdrop{background:var(--bg)}
+.app .identity-dialog-layout{width:min(100%,460px);min-height:100%;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+.app .identity-dialog-top{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:650;letter-spacing:.12em;font-size:12px}
+.app .identity-dialog-top>svg{width:36px;height:36px;flex-shrink:0}
+.app .identity-dialog-top>button{margin-left:auto;min-width:44px;min-height:44px}
+.app .mobile-identity-dialog .identity-panel{margin:0;padding:12px 0;border:0;background:none;box-shadow:none;gap:16px}
+.app .mobile-identity-dialog .identity-panel h2{font-size:clamp(27px,6vw,40px);letter-spacing:-.035em;line-height:1.15}
+.app .mobile-identity-dialog .identity-google{gap:12px;min-height:48px}
+.app .mobile-identity-dialog .identity-google svg{display:block;width:22px;height:22px}
+.app .identity-guest{background:transparent;color:var(--muted);min-height:44px;border:0}
+.app .mobile-identity-dialog :is(button,a,input):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+@media(min-width:680px) and (min-height:600px){.app .identity-dialog-layout{justify-content:center;min-height:100%;padding-block:32px}}
