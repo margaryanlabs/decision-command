@@ -1,16 +1,25 @@
 // Generated static-only worker. No runtime caching of network responses.
 const CACHE = '__CACHE__';
 const ASSETS = __ASSETS__;
+const DIGESTS = __DIGESTS__;
 const scope=new URL(self.registration.scope);
 const allowed=new Set(ASSETS.map(p=>new URL(p,scope).href));
 const index=new URL('index.html',scope).href;
+const digests=new Map(ASSETS.map(p=>[new URL(p,scope).href,DIGESTS[p]]));
+async function verifiedStatic(href,response){
+ if(!response.ok||response.type==='opaque'||response.redirected||response.headers.has('set-cookie')||/\bprivate\b|\bno-store\b/i.test(response.headers.get('cache-control')??''))return false;
+ const expected=digests.get(href);if(typeof expected!=='string'||!/^[a-f0-9]{64}$/.test(expected))return false;
+ const bytes=await response.clone().arrayBuffer();
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')===expected;
+}
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   try{
    for(const href of allowed){
     const response=await fetch(href,{credentials:'omit',cache:'reload',redirect:'error'});
-    if(!response.ok||response.type==='opaque'||response.redirected||/\bprivate\b|\bno-store\b/i.test(response.headers.get('cache-control')??''))throw Error('STATIC_PRECACHE_FAILED');
+    if(!await verifiedStatic(href,response))throw Error('STATIC_PRECACHE_FAILED');
     await cache.put(href,response);
    }
   }catch(e){await caches.delete(CACHE);throw e}
