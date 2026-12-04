@@ -467,3 +467,28 @@ test("Subtle highlighting never promotes contextual opacity, hidden evidence rem
   if(!base||mode==="off"||mode==="subtle"||tier==="STANDARD")assert.equal(normal,base);
  }
 });
+
+test("Inline conditional badge uses the same occupied rectangles and keeps the trigger unchanged",async()=>{
+ const {layoutChartStructureBadges}=await import("../src/domain/chart-label-layout.ts");
+ const overlaps=(a,b)=>a.x<b.x+b.width+3&&a.x+a.width+3>b.x&&a.y<b.y+b.height+3&&a.y+a.height+3>b.y;
+ for(const width of [124,180,240,320,480,720])for(const height of [40,60,86,140,240,480])for(let seed=0;seed<12;seed++){
+  const plot={x:10,y:20,width,height};
+  const candidate={id:"scenario",x:14,y:20+seed*3,width:Math.min(width-8,320),height:22,selected:true,priority:100};
+  const reserved=Array.from({length:seed},(_,i)=>({x:10+((i*67+seed*5)%width),y:20+((i*23+seed*11)%height),width:48+i%3*15,height:18}));
+  const before=JSON.stringify({candidate,reserved});
+  const placements=layoutChartStructureBadges([candidate],reserved,plot);
+  assert.equal(JSON.stringify({candidate,reserved}),before);
+  assert.deepEqual(placements,layoutChartStructureBadges([candidate],[...reserved].reverse(),plot));
+  for(const p of placements){
+   const box={...p,width:candidate.width,height:candidate.height};
+   assert.ok(box.x>=plot.x&&box.y>=plot.y&&box.x+box.width<=plot.x+plot.width&&box.y+box.height<=plot.y+plot.height);
+   assert.ok(reserved.every(r=>!overlaps(box,r)));
+  }
+ }
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ const inline=canvas.slice(canvas.indexOf("const inlineScenarioBadge=useMemo"),canvas.indexOf("const loadedCloseTimes"));
+ for(const part of ["priceLabelPositions","structureBadgePositions","scenarioBadgePositions","layoutChartStructureBadges","evidencePriceLabelInView"])assert.ok(inline.includes(part));
+ assert.ok(canvas.includes('y1={g.y(visibleScenario.trigger)}'));
+ assert.ok(canvas.includes('x={inlineScenarioBadge.x}'));
+ assert.ok(canvas.includes('y={inlineScenarioBadge.y + 14}'));
+});
