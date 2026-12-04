@@ -7,7 +7,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,challengeChartScenario,scenarioChallengeLabel,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -52,6 +52,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
   const lifecycle=currentTrack&&evaluation?summarizeHypothesisLifecycle(currentTrack,evaluation):null;
+  const autopsy=useMemo(()=>currentTrack?chartSetupAutopsy(currentTrack,context,available):null,[currentTrack,context,available]);
+  const autopsyLabels={INVALIDATED_AFTER_CONFIRMATION:["Отмена после подтверждения","Invalidated after confirmation"],INVALIDATED_BEFORE_CONFIRMATION:["Отмена до подтверждения","Invalidated before confirmation"],EXPIRED_AFTER_CONFIRMATION:["Истечение после подтверждения","Expired after confirmation"],EXPIRED_UNCONFIRMED:["Истечение без подтверждения","Expired without confirmation"]} as const;
   const lifecycleLabels={WAITING:["Ожидание","Waiting"],ACTIVE:["Проверяется","Active"],CHALLENGED:["Оспорена","Challenged"],CONFIRMED:["Условие подтверждено","Condition confirmed"],INVALIDATED:["Опровергнута","Invalidated"],EXPIRED:["Истекла","Expired"],INSUFFICIENT:["Недостаточно данных","Insufficient evidence"]} as const;
   const plan = available && currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
@@ -248,6 +250,14 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           </div>}
           {!evaluation.evidenceIssue&&<ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
             {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>}
+          {autopsy?.status==="RECONSTRUCTED"&&<details data-scenario-autopsy>
+            <summary>{pick(["Разбор завершённой гипотезы","Terminal hypothesis review"])}</summary>
+            <p>{pick(autopsyLabels[autopsy.review.outcome])}</p>
+            <small>{utc(autopsy.review.terminalAt)} · {pick(["Цена закрытия","Closing price"])} {formatVetoPrice(autopsy.review.terminalClose)} · {autopsy.review.observedBars} {pick(["свечей","bars"])}</small>
+            <small>{pick(["Исходный триггер","Original trigger"])} {formatVetoPrice(autopsy.review.trigger)} · {pick(["Граница отмены","Invalidation boundary"])} {formatVetoPrice(autopsy.review.invalidation)}</small>
+            <small>{pick(["Изменение цены от начала","Price change from origin"])} · {autopsy.review.originToTerminalPricePct===null?"—":autopsy.review.originToTerminalPricePct.toFixed(2)+"%"}</small>
+            <p>{pick(["Восстановлено по свечам. Не причина рыночного движения, не P&L и не доказательство исполнения.","Reconstructed from candles. Not a cause of market movement, P&L or proof of execution."])}</p>
+          </details>}
           {excursion && <p data-cockpit-excursion>
             {pick(["Диапазон после подтверждения", "Range after confirmation"])} · {excursion.bars} {pick(["закр. свечей", "closed bars"])} ·
             {" "}MFE +{excursion.favorable.toFixed(2)}% / MAE −{excursion.adverse.toFixed(2)}% ·
