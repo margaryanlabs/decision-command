@@ -125,3 +125,6 @@ test('owner Fold screenshot: negative scale and fully offscreen manual ranges re
  const wide=mobileSafePriceRange({low:-50000,high:150000},null,rows);assert.ok(wide.low>0&&visibleClosedCandles(rows,wide.low,wide.high)>0);
  assert.ok(visibleClosedCandles(rows,...Object.values(mobileSafePriceRange({low:60000,high:62000},null,rows)))>0);
 });
+
+test('Mobile plot budget cannot grow beyond container during fold or overscroll',()=>{assert.equal(embeddedPlotAvailable(500,56,0,0,0,0,0),492);assert.equal(embeddedPlotAvailable(500,56,800,0,0,0,0),0);assert.equal(embeddedPlotAvailable(500,56,100,-1,0,0,0),0);assert.equal(embeddedPlotAvailable(NaN,56,100,0,0,0,0),0)});
+test('Global priority denies duplicate identity, invalid prices and offscreen selection',()=>{const selected=zone('off','support_zone',100,false);const rows=[selected,zone('valid','support_zone',90),zone('duplicate','support_zone',95),zone('duplicate','resistance_zone',99),{...zone('negative','support_zone',99),price:-1}];const result=chartVisualPriority(rows,'off','dense');for(const id of ['off','duplicate','negative'])assert.equal(result.roles.get(id),'hidden');assert.equal(result.roles.get('valid'),'primary')});

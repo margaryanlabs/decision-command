@@ -671,7 +671,7 @@ console.log('MOBILE_PRIMARY_CONTEXT: observed cutoff, historical withholding and
 
 /** R08: exact Global AutoScale kernel; preserve the Mobile controller and gesture policy. */
 const qreViewportSource=join(root,'mobile/.global-source/src/domain/chart-price-viewport.ts');
-if(git(['hash-object',qreViewportSource],{encoding:'utf8'}).trim()!=='2c5352e9365208bcb3be39c406ead5514120e2b0')throw Error('GLOBAL_QRE_VIEWPORT_HASH');
+if(git(['hash-object',qreViewportSource],{encoding:'utf8'}).trim()!=='d7d52e9bfaf4953c5ceddd1695d3a1a8d3725190')throw Error('GLOBAL_QRE_VIEWPORT_HASH');
 cpSync(qreViewportSource,join(dir,'src/domain/chart-price-viewport.ts'));
 let qreViewportCanvas=readFileSync(recoveryCanvasPath,'utf8');
 const qreViewportEdits=[
@@ -681,13 +681,13 @@ const qreViewportEdits=[
 for(const [from,to] of qreViewportEdits){if(qreViewportCanvas.split(from).length!==2)throw Error('GLOBAL_QRE_VIEWPORT_DRIFT: '+from.slice(0,100));qreViewportCanvas=qreViewportCanvas.replace(from,to);}
 for(const [from,to] of [["  const g = useMemo(() => {\n    const window = chartWindow(result.rows, viewport);\n    if (window.rows.length < 2) return null;","  const closedWindow=useMemo(()=>chartWindow(result.rows,viewport),[result.rows,viewport]);\n  const closedExtents=useMemo(()=>closedPlotExtents(closedWindow.rows),[closedWindow]);\n  const g = useMemo(() => {\n    const window=closedWindow;\n    if(!closedExtents)return null;"],["    let lo=Infinity,hi=-Infinity,maxVolume=recoveryLayout?0:1;\n    for(const candle of window.rows){\n      if(candle.low<lo)lo=candle.low;\n      if(candle.high>hi)hi=candle.high;\n      if(candle.volume>maxVolume)maxVolume=candle.volume;\n    }","    let {lo,hi,maxVolume}=closedExtents;\n    if(!recoveryLayout)maxVolume=Math.max(1,maxVolume);"],["const forming = followsMarket && openCandle && openCandle.row.openTime","const forming = followsMarket && openCandle && validPlotCandle(openCandle.row) && openCandle.row.openTime"],["const mid = followsMarket ? liveMidPrice : null;","const mid = followsMarket && typeof liveMidPrice==='number' && Number.isFinite(liveMidPrice) && liveMidPrice>0 ? liveMidPrice : null;"],["}, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);","}, [result.rows, viewport, closedWindow, closedExtents, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);"]]){if(qreViewportCanvas.split(from).length!==2)throw Error('GLOBAL_QRE_EXTENTS_DRIFT: '+from.slice(0,100));qreViewportCanvas=qreViewportCanvas.replace(from,to);}
 writeFileSync(recoveryCanvasPath,qreViewportCanvas);
-console.log('MOBILE_GLOBAL_QRE_VIEWPORT: exact upstream AutoScale f98c7953f7f5a6482e1f664498fca5483dbfe5f1');
+console.log('MOBILE_GLOBAL_QRE_VIEWPORT: exact upstream AutoScale 79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1');
 
 // R09: exact Global visual priority, retain a single price-axis label per price.
 const qrePrioritySource=join(root,'mobile/.global-source/src/domain/chart-visual-priority.ts');
-if(git(['hash-object',qrePrioritySource],{encoding:'utf8'}).trim()!=='8ce32eb5c8823b4ea6a1a4647dff7ac7c2974bce')throw Error('GLOBAL_QRE_PRIORITY_HASH');
+if(git(['hash-object',qrePrioritySource],{encoding:'utf8'}).trim()!=='70652ba49e7108021763a346f74f390441f7261f')throw Error('GLOBAL_QRE_PRIORITY_HASH');
 cpSync(qrePrioritySource,join(dir,'src/domain/chart-visual-priority.ts'));
-console.log('MOBILE_GLOBAL_QRE_HIGHLIGHT: a0bcca590ab6279fa0dfee782e11229c4d483696');
+console.log('MOBILE_GLOBAL_QRE_HIGHLIGHT: 79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1');
 
 // R10: canonical Global Multi-Chart helpers; no change to data ownership.
 for(const [relative,hash] of [["mobile/.global-source/src/domain/chart-workspace.ts","f0ee7386acc4d2af7c611d3127b97cf263d62c68"],["mobile/.global-source/src/domain/chart-mini-plot-range.ts","ee9b68a50529e7346f963f525eb0c119f8d75027"]]){
@@ -774,3 +774,14 @@ console.log('MOBILE_R19_FUSION: 7221b329e003d933f3739522d15c3742cb8e2adf');
 const globalPortfolioSource=join(root,'mobile/.global-source/src/domain/veto-portfolio-what-if.ts');
 if(git(['hash-object',globalPortfolioSource],{encoding:'utf8'}).trim()!=='9ff613082c2267ba93a46ca27ed07fdcd5f11302')throw Error('GLOBAL_PORTFOLIO_SCOPE_HASH');
 cpSync(globalPortfolioSource,join(dir,'src/domain/veto-portfolio-what-if.ts'));
+
+// MFE-021C: exact Global live fallback; retain Mobile manual scale guard.
+let mobileLiveFrameCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const liveFrameEdit=(from,to)=>{if(mobileLiveFrameCanvas.split(from).length!==2)throw Error('MOBILE_LIVE_FRAME_DRIFT: '+from.slice(0,100));mobileLiveFrameCanvas=mobileLiveFrameCanvas.replace(from,to)};
+liveFrameEdit("    let {lo,hi,maxVolume}=closedExtents;\n    if(!recoveryLayout)maxVolume=Math.max(1,maxVolume);",'');
+liveFrameEdit('const forming = followsMarket && openCandle','const formingCandidate = followsMarket && openCandle');
+liveFrameEdit('const mid = followsMarket && typeof liveMidPrice','const midCandidate = followsMarket && typeof liveMidPrice');
+liveFrameEdit("    if (forming) {\n      lo = Math.min(lo, forming.row.low);\n      hi = Math.max(hi, forming.row.high);\n      maxVolume = Math.max(maxVolume, forming.row.volume);\n    }\n    if (mid != null) {\n      lo = Math.min(lo, mid);\n      hi = Math.max(hi, mid);\n    }\n    const automatic=automaticPriceViewport(lo,hi,priceZoom);\n    if(!automatic)return null;\n    const {low,high}=recoveryLayout?mobileSafePriceRange(automatic,manualPriceRange,window.rows):resolvePriceViewport(automatic,null);","    const liveFrame=resolveLivePlotFrame(closedExtents,formingCandidate,midCandidate,priceZoom,null);\n    if(!liveFrame)return null;\n    const forming=liveFrame.forming,mid=liveFrame.mid;\n    const maxVolume=recoveryLayout?liveFrame.maxVolume:Math.max(1,liveFrame.maxVolume);\n    const {low,high}=recoveryLayout?mobileSafePriceRange(liveFrame.range,manualPriceRange,window.rows):liveFrame.range;");
+mobileLiveFrameCanvas='import {resolveLivePlotFrame} from "@/domain/chart-price-viewport";\n'+mobileLiveFrameCanvas;
+writeFileSync(recoveryCanvasPath,mobileLiveFrameCanvas);
+console.log('MOBILE_GLOBAL_LIVE_FRAME: closed candle fallback 79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1');

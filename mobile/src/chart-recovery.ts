@@ -8,7 +8,11 @@ export function visibleClosedCandles(rows:readonly {low:number;high:number}[],lo
  return rows.reduce((n,row)=>n+Number(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.high>=row.low&&row.high>=low&&row.low<=high),0);
 }
 export function embeddedPlotAvailable(mainHeight:number,mainTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number {
- return Math.floor(mainHeight-(plotTop-mainTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+ if(![mainHeight,mainTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||mainHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return 0;
+ const offset=plotTop-mainTop+scrollTop;
+ if(!Number.isFinite(offset))return 0;
+ const remaining=mainHeight-Math.max(0,offset)-dockHeight-footerHeight-paddingBottom-8;
+ return Number.isFinite(remaining)?Math.max(0,Math.floor(remaining)):0;
 }
 
 // Lock automatic-price intent once per pointer stream, not on every sample.

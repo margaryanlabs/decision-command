@@ -29,12 +29,12 @@
     {
       "id": "global-autoscale",
       "department": "VETO Global",
-      "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
-      "state": "PREVIEW_INTEGRATED",
+      "revision": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+      "state": "CANDIDATE",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
-          "sha": "2c5352e9365208bcb3be39c406ead5514120e2b0"
+          "sha": "d7d52e9bfaf4953c5ceddd1695d3a1a8d3725190"
         }
       ],
       "gates": [
@@ -42,11 +42,25 @@
         "physical device"
       ],
       "verification": {
-        "deployment": "dep-dc8ok3gm7kps73e0qku0",
-        "browserCombinations": 280,
-        "apiPreflight": 13,
-        "authenticatedAcceptance": "NOT_TESTED",
-        "realCatalog": "UNAVAILABLE"
+        "isolated": "PASS",
+        "build": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "previousVerification": {
+        "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
+        "files": [
+          {
+            "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
+            "sha": "2c5352e9365208bcb3be39c406ead5514120e2b0"
+          }
+        ],
+        "verification": {
+          "deployment": "dep-dc8ok3gm7kps73e0qku0",
+          "browserCombinations": 280,
+          "apiPreflight": 13,
+          "authenticatedAcceptance": "NOT_TESTED",
+          "realCatalog": "UNAVAILABLE"
+        }
       }
     },
     {
@@ -171,12 +185,12 @@
     {
       "id": "global-visual-priority",
       "department": "VETO Global",
-      "revision": "a0bcca590ab6279fa0dfee782e11229c4d483696",
-      "state": "PREVIEW_INTEGRATED",
+      "revision": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+      "state": "CANDIDATE",
       "files": [
         {
           "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
-          "sha": "8ce32eb5c8823b4ea6a1a4647dff7ac7c2974bce"
+          "sha": "70652ba49e7108021763a346f74f390441f7261f"
         }
       ],
       "gates": [
@@ -184,10 +198,24 @@
         "physical device"
       ],
       "verification": {
-        "deployment": "dep-dc8onjuk1f9s73fh4qbg",
-        "browserCombinations": 280,
-        "apiPreflight": 13,
-        "realCatalog": "UNAVAILABLE"
+        "isolated": "PASS",
+        "build": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "previousVerification": {
+        "revision": "a0bcca590ab6279fa0dfee782e11229c4d483696",
+        "files": [
+          {
+            "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
+            "sha": "8ce32eb5c8823b4ea6a1a4647dff7ac7c2974bce"
+          }
+        ],
+        "verification": {
+          "deployment": "dep-dc8onjuk1f9s73fh4qbg",
+          "browserCombinations": 280,
+          "apiPreflight": 13,
+          "realCatalog": "UNAVAILABLE"
+        }
       }
     },
     {
@@ -931,6 +959,22 @@
           "observer": 7
         },
         "fullBuild": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "integratedQaC": {
+        "state": "HOLD",
+        "reviewedHead": "f7f08137fd1db20430285783885dfb81d2e4f56c",
+        "global": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+        "exactBlobs": {
+          "priceViewport": "d7d52e9bfaf4953c5ceddd1695d3a1a8d3725190",
+          "visualPriority": "70652ba49e7108021763a346f74f390441f7261f"
+        },
+        "unchanged": [
+          "chart-gesture-frames.ts",
+          "chart-mini-plot-range.ts"
+        ],
+        "isolatedGroups": 9,
+        "build": "NOT_RUN",
         "physical": "NOT_TESTED"
       }
     },
