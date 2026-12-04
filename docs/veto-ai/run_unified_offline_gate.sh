@@ -6,6 +6,8 @@ source_root=$(git rev-parse --show-toplevel)
 cd "$source_root"
 actual=$(git rev-parse HEAD)
 [[ "$actual" == "$1" ]] || { echo 'HOLD: checkout revision mismatch' >&2; exit 3; }
+# A correct HEAD alone does not prove the worktree matches the candidate.
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo 'HOLD: tracked checkout changes' >&2; exit 3; }
 mode=$2
 qa_home=$(mktemp -d)
 copilot_checkout="$qa_home/copilot"
@@ -90,6 +92,7 @@ if [[ "$mode" == node ]]; then
     tests/veto-pcc-ai-handoff.test.mjs \
     tests/veto-qre-market-correlation-integrity.test.mjs \
     tests/veto-portfolio-what-if.test.mjs \
+    tests/veto-charts-scenario-watch.test.mjs \
     tests/veto-charts-watch-center.test.mjs \
     tests/veto-copilot-chart-context.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
