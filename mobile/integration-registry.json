@@ -589,6 +589,19 @@
       "staticAssertions": 5,
       "browser": "NOT_TESTED",
       "physical": "NOT_TESTED"
+    },
+    "resourcePolicy": {
+      "state": "ISOLATED_TESTS_PASS",
+      "testedAtRevision": "1fcd3835e67aa6f50cf8cb3a86de4aee5809dcdb",
+      "scope": "foreground preview reachability and EYE freshness clock",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "browser": "NOT_TESTED",
+      "battery": "NOT_MEASURED",
+      "memory": "NOT_MEASURED"
     }
   }
 }

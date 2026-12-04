@@ -10,7 +10,7 @@ export function MarketsWorkspace({ru,onAsset,onCharts,onAi,onResearch,active}){
  const t=(en,rus)=>ru?rus:en;
  const [report,setReport]=useState(null),[context,setContext]=useState(null),[load,setLoad]=useState("idle"),[sourceLoad,setSourceLoad]=useState("idle"),[query,setQuery]=useState(""),[watch,setWatch]=useState(["BTC","ETH","SOL"]),[onlyWatch,setOnlyWatch]=useState(false),[selected,setSelected]=useState("BTC"),[now,setNow]=useState(Date.now());
  const running=useRef(null),generation=useRef(0);
- useEffect(()=>{if(!active)return;const timer=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(timer)},[active]);
+ useEffect(()=>{if(!active)return;setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(timer)},[active]);
  useEffect(()=>{if(!active){generation.current++;running.current?.abort();running.current=null;setLoad(v=>v==="loading"?"idle":v);setSourceLoad(v=>v==="loading"?"idle":v)}return()=>{generation.current++;running.current?.abort();running.current=null}},[active]);
  async function refresh(){
  if(!enabled||!active||running.current)return;
