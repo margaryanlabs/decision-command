@@ -210,3 +210,6 @@ Read-only AAPL/MSFT/NVDA peer comparison candidate under existing default-off SE
 
 ## Mobile 1.0 P0-I4A — hypothetical allocation concentration
 Existing scenario editor now displays base/proposed instrument weight distribution, largest weight, HHI and effective positions using the shared portfolioWhatIf engine with zero shock exclusively for allocation arithmetic. No real ledger/balance, fund look-through, correlation, portfolio risk or trading authority inferred. Draft-only memory unchanged. Three isolated adapter groups passed using injected engine. Full build, integration with actual TS engine and physical acceptance pending. No deployment/new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I4B — stress contribution and attribution
+Shared allocation parser, explicit per-position shock admission, canonical portfolioWhatIf results reconciled to position impact, gross losses/gains, net value, largest negative contributor and return delta in pp. Three isolated test groups passed using original engine source with TS annotations stripped for execution, after correcting exact-equality assertion for floating-point arithmetic. Added tests to native suite; full native Node/JSX build, browser and physical acceptance not run. No actual P&L, ledger, VaR, covariance or trade authority. No deploy/new resources. Commercial HOLD.

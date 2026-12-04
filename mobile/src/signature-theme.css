@@ -995,3 +995,7 @@
 .app .portfolio-weight-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-variant-numeric:tabular-nums}
 .app .portfolio-weight-track{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);height:8px;border-radius:4px;overflow:hidden}
 .app .portfolio-weight-track i{display:block;background:var(--brand);height:100%}
+
+.app .portfolio-stress{margin-top:12px}
+.app .portfolio-stress-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border-top:1px solid var(--line);padding-top:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app .portfolio-stress-position strong:nth-child(2),.app .portfolio-stress-position small:nth-child(4){text-align:end}

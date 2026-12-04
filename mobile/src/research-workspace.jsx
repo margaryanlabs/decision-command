@@ -10,6 +10,7 @@ import {researchInstrument,researchInstrumentLabel,matchesResearchAsset} from "@
 import {VetoInvestValuation} from "@/components/markets/veto-invest-valuation";
 import {ScenarioEditor} from "@/routes/mobile-portfolio-editor";
 import {PortfolioAllocation} from "./portfolio-allocation.jsx";
+import {PortfolioStress} from "./portfolio-stress.jsx";
 import {isPortfolioScenarioSymbol} from "@/domain/veto-portfolio-what-if";
 import "@/components/markets/veto-invest-filings.css";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -21,7 +22,8 @@ const companyKinds=new Set(["equity","depositary_receipt"]);
 const group=(kind)=>companyKinds.has(kind)?"equities":kind==="etf"||kind==="exchange_traded_product"?"funds":kind==="fx_pair"?"fx":kind==="cash_index"?"indices":"references";
 const groups=["all","equities","funds","fx","indices","references"];
 function PortfolioEditor({symbol,onOpen,draft,onDraftChange,ru}){
- return <div className="mobile-original-scenario"><PortfolioAllocation draft={draft} resolve={s=>isPortfolioScenarioSymbol(s)?catalog.find(x=>x.instrument.symbol===s)?.instrument.id:null} ru={ru}/><ScenarioEditor key={symbol??""} draft={draft} onDraftChange={onDraftChange} symbol={isPortfolioScenarioSymbol(symbol)?symbol:undefined} onOpenAsset={value=>{const entry=catalog.find(x=>x.instrument.symbol===value);const destination=entry&&instrumentRoom(entry.instrument.kind);if(destination)onOpen(destination,value)}}/></div>
+ const resolve=s=>isPortfolioScenarioSymbol(s)?catalog.find(x=>x.instrument.symbol===s)?.instrument.id:null;
+ return <div className="mobile-original-scenario"><PortfolioAllocation draft={draft} resolve={resolve} ru={ru}/><ScenarioEditor key={symbol??""} draft={draft} onDraftChange={onDraftChange} symbol={isPortfolioScenarioSymbol(symbol)?symbol:undefined} onOpenAsset={value=>{const entry=catalog.find(x=>x.instrument.symbol===value);const destination=entry&&instrumentRoom(entry.instrument.kind);if(destination)onOpen(destination,value)}}/><PortfolioStress draft={draft} resolve={resolve} ru={ru}/></div>
 }
 export function ResearchWorkspace({room,ru,onBack,onOpen,onAsset,onCharts,onAi,onResearch,active,draft,onDraftChange,onClearDraft}){
  const t=(en,r)=>ru?r:en;
