@@ -89,8 +89,8 @@ def metrics(left, right, end, hours):
     av,bv=(math.fsum(x*x for x in seq) for seq in (ac,bc))
     corr=None if min(av,bv)<=1e-24 else max(-1.0,min(1.0,math.fsum(x*y for x,y in zip(ac,bc))/math.sqrt(av*bv)))
     ra,rb=(100*(s[-1]/s[0]-1) for s in (a,b))
-    if not all(math.isfinite(x) for x in (ra,rb,ra-rb)):
-        raise ValueError("nonfinite return")
+    if not all(math.isfinite(x) for x in (ra,rb,ra-rb)) or min(ra,rb)<=-100:
+        raise ValueError("invalid positive-price return")
     return {"hours":hours,"samples":hours,"start_ms":end-hours*STEP,"end_ms":end,
             "left_return_pct":ra,"right_return_pct":rb,"relative_return_pp":ra-rb,"correlation":corr,
             "direction_agreement":sum((x>0 and y>0) or (x<0 and y<0) or (x==0 and y==0) for x,y in zip(ar,br))/hours}
@@ -106,7 +106,8 @@ def build(anchor, end, cutoff, series):
             continue
         try:
             left,right=series[anchor],series[peer]
-            if any(x["observed_ms"]!=end or not end<=x["available_ms"]<=cutoff for x in (left,right)):
+            if any(type(x["observed_ms"]) is not int or type(x["available_ms"]) is not int
+                   or x["observed_ms"]!=end or not end<=x["available_ms"]<=cutoff for x in (left,right)):
                 raise ValueError("unsynchronized observation")
             if left["evidence_id"]==right["evidence_id"]:
                 raise ValueError("duplicate evidence")
@@ -116,6 +117,12 @@ def build(anchor, end, cutoff, series):
                           "right_available_ms":right["available_ms"],"windows":rows})
         except (KeyError,ValueError,TypeError,ArithmeticError):
             missing[peer]="NO_SYNCHRONIZED_EVIDENCE"
+    # Distinct admitted peers cannot share one evidence identity. Quarantine
+    # every conflicting pair; never select the first peer by iteration order.
+    for pair in pairs[:]:
+        if sum(p["right_evidence_id"]==pair["right_evidence_id"] for p in pairs)>1:
+            missing[pair["right"]]="NO_SYNCHRONIZED_EVIDENCE"
+    pairs=[pair for pair in pairs if pair["right"] not in missing]
     return {"version":"cross-market-v1","anchor":anchor,"observed_ms":end,"as_of_ms":cutoff,
             "venue":"binance_us","market_type":"spot","quote":"USDT","timeframe":"1h",
             "status":"READY" if len(pairs)==2 else "PARTIAL" if pairs else "UNAVAILABLE",

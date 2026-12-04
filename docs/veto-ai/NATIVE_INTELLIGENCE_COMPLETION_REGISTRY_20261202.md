@@ -219,6 +219,10 @@ The existing public world projection now tracks distinct candidate instrument id
 
 Deep Research reports now distinguish current section coverage from coverage of the three core macro sources (BLS CPI, ECB FX, US Treasury). Missing or historical-only data cannot count as current source coverage, and optional SEC coverage does not inflate the count. The existing section manifest and fingerprint contract remain unchanged. The new dependency-free coverage helper and its three isolated unittest tests passed on Python 3.13.5, with matching Git blob hashes 48c77405b87ac4f2f8c58a7e557ce1b2976b732a and 2c3ca4fd37927a98fd51031bcc709c54612192e5. The report integration regression was added but not run; full repository, hosted and client acceptance remain pending.
 
+### AI-NATIVE-019/020/021 synchronized cross-asset calculation admission
+
+The native BTC/ETH/SOL Binance.US Spot cross-market builder now rejects noninteger evidence clocks and extreme positive-price returns rounded to minus 100 percent, consistent with the downstream reasoning boundary. When two otherwise admissible peer pairs share a receipt identity both are quarantined rather than choosing a winner by iteration order. An independent valid pair remains available when another peer fails its own validation. Existing 24h/48h metrics, low-variance abstention and no-causality/no-trade contract remain unchanged. Focused Python 3.13.5 unittest run: 10/10 tests passed (6 original and 4 new), with nine failed subcases on the parent. Local Git hashes: parent module 53c163d1f138164678c112a40d84d8ad230d70ed, original test 30c81b92ded69a534db3a1eb1310f139b24d7382, candidate module 2377247dfbe72fa8ecdc2a633f6279639d6a6bb1, new test 23ffc02cd5383587ae322dec26fc86210d302076. Full integration, portfolio-specific risk work and live acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
