@@ -5,6 +5,10 @@ from psycopg.types.json import Jsonb
 
 MAX_CONVERSATIONS = 40
 MAX_TURNS = 20
+EVIDENCE_TOOLS = frozenset(("market", "challenge", "macro", "memory", "sentinel", "microstructure"))
+EVIDENCE_STATES = frozenset(("OBSERVED", "HISTORICAL_STALE", "UNAVAILABLE",
+    "NO_VERIFIED_OBSERVATION", "NO_MEMORY", "NO_MACRO_CONTEXT", "NO_CURRENT_MACRO_CONTEXT",
+    "NOT_CONFIGURED", "NO_WATCHES", "NO_MICROSTRUCTURE"))
 
 
 class Conflict(ValueError):
@@ -26,12 +30,23 @@ def combine(question, previous):
 def validate_reply(reply):
     if (not isinstance(reply, dict) or reply.get("version") != "contextual-agent-v1"
         or reply.get("decision") != "WAIT" or reply.get("grants_execution_authority") is not False
-        or reply.get("mode") != "RULE_BASED" or reply.get("llm_calls_attempted") != 0
+        or reply.get("mode") != "RULE_BASED" or type(reply.get("llm_calls_attempted")) is not int
+        or reply["llm_calls_attempted"] != 0
         or reply.get("quality_claim") != "NOT_ESTABLISHED"
         or not isinstance(reply.get("answer"), str) or not reply["answer"].strip()
         or not isinstance(reply.get("evidence"), list)
         or len(json.dumps(reply, ensure_ascii=False, allow_nan=False).encode()) > 500_000):
         raise ValueError("INVALID_REPLY")
+    # Validate the shared envelope, not source authenticity or factual correctness.
+    seen = set()
+    for row in reply["evidence"]:
+        if (not isinstance(row, dict) or set(row) != {"tool", "payload"}
+                or not isinstance(row["tool"], str) or row["tool"] not in EVIDENCE_TOOLS
+                or row["tool"] in seen or not isinstance(row["payload"], dict)
+                or not isinstance(row["payload"].get("state"), str)
+                or row["payload"]["state"] not in EVIDENCE_STATES):
+            raise ValueError("INVALID_REPLY")
+        seen.add(row["tool"])
     return reply
 
 
