@@ -25,18 +25,42 @@ self.addEventListener('install',event=>{
   }catch(e){await caches.delete(CACHE);throw e}
  })());
 });
-self.addEventListener('message',event=>{if(event.data?.type==='VETO_APPLY_UPDATE')self.skipWaiting()});
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='VETO_APPLY_UPDATE')return;
+ event.waitUntil((async()=>{
+  const source=event.source;
+  try{
+   const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(client=>{
+    const u=new URL(client.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname);
+   });
+   // Do not force-reload another window with an unsaved private session.
+   if(windows.length!==1||!source?.id||windows[0].id!==source.id){source?.postMessage({type:'VETO_UPDATE_BLOCKED',reason:'OTHER_WINDOWS'});return}
+   await self.skipWaiting();
+  }catch{source?.postMessage({type:'VETO_UPDATE_BLOCKED',reason:'UNAVAILABLE'})}
+ })());
+});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('veto-mobile-shell-')&&key!==CACHE)await caches.delete(key);
  await self.clients.claim();
 })()));
+async function readShell(href){
+ try{
+  const cached=await (await caches.open(CACHE)).match(href);
+  if(cached)return cached;
+  // A missing cache entry may be recovered only from the exact same release.
+  // Never forward navigation credentials or silently substitute another build.
+  const response=await fetch(href,{credentials:'omit',cache:'no-store',redirect:'error'});
+  if(await verifiedStatic(href,response))return response;
+ }catch{}
+ return new Response('VETO application files are unavailable for this release. Reconnect and reopen VETO.',{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
+}
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url);
  if(r.method!=='GET'||u.origin!==scope.origin||u.search||u.hash||r.headers.has('authorization'))return;
  if(r.mode==='navigate'&&(u.href===scope.href||u.href===index)){
   // Keep HTML and hashed assets on one release until an update is explicitly accepted.
-  event.respondWith((async()=>{const cached=await (await caches.open(CACHE)).match(index);return cached||fetch(r,{cache:'no-store'})})());return;
+  event.respondWith(readShell(index));return;
  }
  if(!allowed.has(u.href))return;
- event.respondWith((async()=>{const cached=await (await caches.open(CACHE)).match(u.href);return cached||fetch(r)})());
+ event.respondWith(readShell(u.href));
 });
