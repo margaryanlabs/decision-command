@@ -410,7 +410,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         ru={ru} waiting={status==="loading"} sourceFailed={status==="unavailable"} replaying={false}
         scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
         onCandleReplay={noop} replayAvailable={false} focused={false} theme={theme} recoveryLayout
-        workspacePane workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
+        workspacePane workspaceExpanded={expandedPane===paneIndex} workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
         onTimeCursor={publishCursor} linkedTimeCursor={externalCursor}/>
     </div>}
     {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research="true" hidden={activePane!==paneIndex} onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
