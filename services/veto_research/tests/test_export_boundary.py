@@ -6,7 +6,11 @@ NOW = 1800000000000
 
 
 def fixture():
-    payload = {"schema": "public-financial-explanation-v1", "decision": "WAIT", "as_of_ms": NOW}
+    payload = {"schema": "public-financial-explanation-v1", "decision": "WAIT", "as_of_ms": NOW,
+               "locale": "en", "symbol": "BTCUSDT", "observed_ms": NOW, "evidence_id": "a"*64,
+               "facts": {"direction_1h": "UP", "direction_4h": "UP", "direction_24h": "UP"},
+               "contradictions": [], "conclusion": "DIRECTIONAL_OBSERVATION_ONLY",
+               "limitations": ["VALIDATED_EDGE", "CALIBRATED_PROBABILITY", "EXECUTION_COSTS", "RISK_MANDATE", "CAUSAL_EVIDENCE"]}
     plan = {"provider": "OPENAI", "model_id": "test-model", "payload_hash": digest(payload),
             "expires_ms": NOW + 60000, "max_cost_microusd": 1000, "max_output_tokens": 256,
             "max_calls": 1, "automatic_fallback": False, "purpose": "EXPLANATION_ONLY"}
@@ -50,3 +54,25 @@ class HandoffTests(unittest.TestCase):
                        {"grants_execution_authority": True}, {"llm_calls_attempted": False},
                        {"external_plan": None}, {"native": None}):
             self.assertIsNone(verify_handoff({**fixture(), **change}, NOW, 1000))
+
+    def test_rehashed_private_or_malformed_payload_rejected(self):
+        for change in ({"question": "private"}, {"locale": "other"}, {"symbol": "OTHER"},
+                       {"evidence_id": "bad"}, {"observed_ms": NOW-7200000},
+                       {"facts": {"direction_1h": "UP", "direction_4h": "UP", "direction_24h": "UP", "private": "x"}},
+                       {"limitations": []}, {"conclusion": "BUY"}, {"contradictions": ["HOURLY_VS_DAILY"]}):
+            r = fixture()
+            r["native"]["payload"].update(change)
+            r["native"]["payload_hash"] = r["external_plan"]["payload_hash"] = digest(r["native"]["payload"])
+            r["plan_hash"] = digest(r["external_plan"])
+            with self.subTest(change=change):
+                self.assertIsNone(verify_handoff(r, NOW, 1000))
+
+    def test_consistent_regime_conflict_is_admitted(self):
+        r = fixture()
+        p = r["native"]["payload"]
+        p["facts"]["regime"] = "TREND_DOWN"
+        p["contradictions"] = ["REGIME_VS_DAILY"]
+        p["conclusion"] = "DIRECTION_CONFLICT"
+        r["native"]["payload_hash"] = r["external_plan"]["payload_hash"] = digest(p)
+        r["plan_hash"] = digest(r["external_plan"])
+        self.assertIsNotNone(verify_handoff(r, NOW, 1000))
