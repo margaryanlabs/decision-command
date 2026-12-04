@@ -178,7 +178,9 @@ export function reviewChartPositionDraft(args:{
   if(p){
     if(p.inputs.estimatedRoundTripCostPct===null)reasons.push("COSTS_UNSPECIFIED");
     if(p.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED"))reasons.push("RISK_LIMIT_EXCEEDED");
-    if(p.estimatedNetTargetProfitUsd!==null&&p.estimatedNetTargetProfitUsd<=0)reasons.push("NET_TARGET_NONPOSITIVE");
+    // Monetary values are rounded for presentation, not policy. The forward
+    // preview already flags the exact net profit before rounding to cents.
+    if(p.warnings.includes("TARGET_PROFIT_NONPOSITIVE_AFTER_ASSUMED_COSTS"))reasons.push("NET_TARGET_NONPOSITIVE");
   }
   if(args.buyingPowerCap===null||!Number.isFinite(args.buyingPowerCap)||args.buyingPowerCap<=0)
     reasons.push("BUYING_POWER_UNKNOWN");
