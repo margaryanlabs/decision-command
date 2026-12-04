@@ -1,9 +1,12 @@
 import { answerChartQuestion, classifyChartQuestion } from "./veto-charts-assistant.ts";
+import { advanceScenarioWatch, createScenarioWatch, isScenarioWatch } from "./veto-charts-scenario-watch.ts";
+import type { Candle } from "../data/market/market-intelligence.ts";
 import { computeDecisionDelta } from "./veto-charts-decision-delta.ts";
 import { buildChartScenarios, challengeChartScenario, scenarioChallengeLabel } from "./chart-scenarios.ts";
 import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 import {
   chartContextKey,
+  legacyLevelRef,
   type ChartContext,
   type ChartIntelligenceObject,
   type ChartUIAction,
@@ -260,11 +263,107 @@ export type EvidenceReply = {
   snapshot: { symbol: string; interval: string; asOf: number; status: string };
 };
 
+/** Account and market identity are deliberately independent of candle revisions. */
+export function pinnedLevelScope(context:Pick<ChartContext,"symbol"|"interval"|"replaying">,owner:string):string{
+ return JSON.stringify([owner,context.symbol,context.interval,context.replaying,chartCandleSourceForSymbol(context.symbol)]);
+}
+export const selectedLevelQuestion = (ru: boolean) =>
+  ru ? "Пробит ли закреплённый уровень?" : "Has the pinned level been broken?";
+
+export function isSelectedLevelBreakoutQuestion(question: string) {
+  return /(?:проверь|подтвердился ли|есть ли)\s+пробо[йя]\s+(?:(?:этого|выбранного|закреплённого|закрепленного)\s+)?уровня|пробит ли (?:(?:этот|выбранный|закреплённый|закрепленный) )?уровень|уровень (?:уже )?пробит/iu.test(question) ||
+    /\b(?:has (?:the (?:selected|pinned)|this) level been broken|did price break (?:the (?:selected|pinned)|this) level|check (?:the )?breakout (?:of|at) (?:the (?:selected|pinned)|this) level)\b/iu.test(question);
+}
+
+const candleValues = (bar: Candle) =>
+  [bar.openTime, bar.closeTime, bar.open, bar.high, bar.low, bar.close, bar.volume, bar.trades].join("|");
+
+export function pinChartLevel(context: ChartContext) {
+  const { lastCloseTime, rows, status, supports, resistances } = context.result;
+  const origin = rows.at(-1);
+  if (context.replaying || status !== "READY" || !origin || origin.closeTime !== lastCloseTime ||
+    context.asOf !== lastCloseTime + 1 || context.asOf > 8.64e15) return null;
+  const selected = context.objects.filter(object => object.id === context.selectedObjectId);
+  const object = selected[0];
+  const source = chartCandleSourceForSymbol(context.symbol);
+  if (selected.length !== 1 || !object ||
+    (object.kind !== "support_zone" && object.kind !== "resistance_zone") ||
+    (object.state !== "ACTIVE" && object.state !== "CONFIRMED") ||
+    object.symbol !== context.symbol || object.interval !== context.interval ||
+    object.source !== source || object.asOf !== context.asOf ||
+    !Number.isSafeInteger(object.confirmedAt) || object.confirmedAt > lastCloseTime ||
+    !object.anchors.length || object.anchors.some(anchor =>
+      !Number.isSafeInteger(anchor.time) || !Number.isSafeInteger(anchor.confirmedAt) ||
+      anchor.time > anchor.confirmedAt || anchor.confirmedAt > object.confirmedAt)) return null;
+  const candidates = object.kind === "support_zone" ? supports : resistances;
+  const matching = candidates.filter(level => level.price === object.price && legacyLevelRef(level) === object.legacyRef);
+  if (matching.length !== 1 || !matching[0]) return null;
+  const watch = createScenarioWatch({
+    id: object.id, symbol: context.symbol, interval: context.interval, level: matching[0],
+    confirmationBars: 2, createdAt: context.asOf, anchorCloseTime: lastCloseTime,
+  });
+  return watch && { watch, source, originValues: candleValues(origin) };
+}
+
+export type PinnedChartLevel = NonNullable<ReturnType<typeof pinChartLevel>>;
+
+function selectedLevelBreakout(context: ChartContext, ru: boolean, pinned: PinnedChartLevel | null) {
+  const unavailable = (conclusion: string) => ({ conclusion, evidence: [], evidenceIds: [] });
+  if (context.replaying)
+    return unavailable(ru ? "Закрепление уровня доступно на текущем графике." : "Pinning a level is available on the live chart.");
+  if (!pinned || pinned.watch.symbol !== context.symbol || pinned.watch.interval !== context.interval ||
+    pinned.source !== chartCandleSourceForSymbol(context.symbol) ||
+    (context.selectedObjectId !== null && context.selectedObjectId !== pinned.watch.id)) {
+    return unavailable(ru ? "Закрепите выбранную зону поддержки или сопротивления в Ask VETO."
+      : "Pin the selected support or resistance zone in Ask VETO.");
+  }
+  const { watch } = pinned;
+  if(!isScenarioWatch(watch)||watch.status!=="WATCHING"||watch.confirmationBars!==2||watch.lastEvaluatedAt!==watch.anchorCloseTime||watch.consecutiveCloses!==0)return unavailable(ru?"Исходное наблюдение недействительно.":"The original observation is invalid.");
+  const { lastCloseTime, rows } = context.result;
+  const origin = rows.filter(row => row.closeTime === watch.anchorCloseTime);
+  if (lastCloseTime === null || context.asOf !== lastCloseTime + 1 || context.asOf > 8.64e15 ||
+    lastCloseTime < watch.anchorCloseTime || origin.length !== 1 || !origin[0] ||
+    candleValues(origin[0]) !== pinned.originValues)
+    return unavailable(ru ? "Свеча, на которой закреплён уровень, недоступна или изменена."
+      : "The candle at which the level was pinned is missing or has been revised.");
+
+  const closed = rows.filter(row => row.closeTime < context.asOf);
+  const observed = advanceScenarioWatch(watch, closed);
+  if (observed.status === "DATA_GAP" ||
+    (observed.status === "WATCHING" && observed.lastEvaluatedAt !== lastCloseTime)) {
+    return unavailable(ru ? "В данных после закрепления есть пропуск или расхождение."
+      : "The candles after pinning contain a gap or conflicting data.");
+  }
+  const evidence = [
+    (ru ? "Закреплённый порог" : "Pinned threshold") + " · " +
+      (watch.levelKind === "resistance" ? ">" : "<") + " " + watch.threshold,
+    (ru ? "Закреплён по закрытию" : "Pinned at candle close") + " · " +
+      new Date(watch.anchorCloseTime + 1).toISOString(),
+  ];
+  const timestamps = observed.confirmingBars.length > 0 ? observed.confirmingBars :
+    observed.lastEvaluatedAt > watch.anchorCloseTime ? [observed.lastEvaluatedAt] : [];
+  for (const time of timestamps) {
+    const candle = closed.find(row => row.closeTime === time);
+    if (!candle) return unavailable(ru ? "Свеча для проверки недоступна." : "A required candle is missing.");
+    evidence.push(new Date(time + 1).toISOString() + " · " + candle.close);
+  }
+  const conclusion = observed.status === "CONFIRMED"
+    ? (ru ? "Два закрытия подряд за закреплённым уровнем." : "Two consecutive closes beyond the pinned level.")
+    : observed.consecutiveCloses === 1
+      ? (ru ? "Одно закрытие за уровнем. Для подтверждения нужно ещё одно." : "One close beyond the level. A second close is needed.")
+      : (ru ? "После закрепления двух закрытий за уровнем пока нет." : "The pinned level is still awaiting two closes beyond it.");
+  const linked = context.objects.some(object => object.id === watch.id && object.price === watch.threshold &&
+    object.symbol === watch.symbol && object.interval === watch.interval && object.source === pinned.source &&
+    object.asOf === context.asOf);
+  return { conclusion, evidence, evidenceIds: linked ? [watch.id] : [] };
+}
+
 /** Honest deterministic fallback. No provider calls and no LLM impersonation. */
 export function askChartEvidence(
   question: string,
   context: ChartContext,
   ru: boolean,
+  pinnedLevel: PinnedChartLevel | null = null,
 ): EvidenceReply {
   const intent = classifyChartQuestion(question);
   const contextKey = chartContextKey(context);
@@ -289,6 +388,15 @@ export function askChartEvidence(
       conclusion: ru ? "Анализ нельзя подтвердить." : "Analysis cannot be verified.",
       evidence: [context.result.status],
     };
+  if (isSelectedLevelBreakoutQuestion(question)) {
+    return {
+      ...base,
+      ...selectedLevelBreakout(context, ru, pinnedLevel),
+      tool: "get_object_evidence",
+      limitations: ru ? "Проверяются закрытия после закрепления, на этом рынке и таймфрейме. Сохранённые сценарии доступны в Decision Cockpit."
+        : "Checks closes after pinning on this market and timeframe. Saved scenarios are available in Decision Cockpit.",
+    };
+  }
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   if (/видим.*окн|visible.*window|на экране|on screen/iu.test(question))
     return {
