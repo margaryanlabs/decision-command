@@ -19,7 +19,7 @@ def valid_public_payload(payload, now_ms):
             or not isinstance(payload["evidence_id"], str) or not re.fullmatch(r"[a-f0-9]{64}", payload["evidence_id"])
             or type(payload["observed_ms"]) is not int or type(payload["as_of_ms"]) is not int
             or not 10**12 <= payload["observed_ms"] <= payload["as_of_ms"] <= now_ms
-            or payload["observed_ms"] % 3600000 or payload["as_of_ms"] >= payload["observed_ms"] + 7200000
+            or payload["observed_ms"] % 3600000 or now_ms >= payload["observed_ms"] + 7200000
             or payload["limitations"] != LIMITATIONS):
         return False
     facts = payload["facts"]
