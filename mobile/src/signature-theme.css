@@ -793,3 +793,11 @@
 .app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector .v20-candle-heading button{min-height:44px;min-width:44px;color:var(--fg)}
 .app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector :is(.v20-candle-footer button,.v21-open-level-evidence){min-height:44px}
 .app .embedded-terminal .v17-price-canvas[data-vcd-rail-mode=hidden]{--vcd-rail-width:0px}
+
+/* Extended read-only intervals use the same Mobile surface and touch targets. */
+.app .embedded-terminal [data-native-research-shell=true]{min-width:0;max-width:100%}
+.app .embedded-terminal [data-native-extended-research=true]{min-width:0;max-width:100%;color:var(--fg);background:var(--bg)}
+.app .embedded-terminal [data-native-extended-research=true] :is(.vcp-extended-header,.vcp-extended-controls){flex-wrap:wrap;min-width:0;max-width:100%;gap:8px}
+.app .embedded-terminal [data-native-extended-research=true] :is(.vcp-extended-header,.vcp-extended-controls) :is(button,select,summary){min-height:44px;max-width:100%;color:var(--fg)}
+.app .embedded-terminal [data-native-extended-research=true] .vcp-extended-header small{color:var(--muted);overflow-wrap:anywhere}
+.app .embedded-terminal [data-native-extended-research=true] p[role=note]{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}

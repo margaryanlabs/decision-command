@@ -421,6 +421,25 @@ try{
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // Extended research requires a verified real catalog; opt-in only, no fabricated source.
+ if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){
+  const picker=multi.getByRole('button',{name:'All supported timeframes',exact:true});
+  const summary=multi.locator('.vcp-timeframe-menu summary').first();
+  await summary.waitFor();await summary.click();
+  await multi.locator('[data-vcp-research-timeframe="8h"]:visible').click();
+  const research=multi.locator('[data-native-extended-research=true][data-vcp-extended-research="8h"]');
+  await research.waitFor({timeout:25000});
+  assert.equal(await research.getAttribute('data-research-trade-authorized'),'false');
+  assert.equal(await page.locator('.app>nav').count(),1);
+  await nav.getByRole('button').nth(3).click();
+  await research.waitFor({state:'detached'});
+  await nav.getByRole('button').nth(2).click();await research.waitFor({timeout:25000});
+  await research.locator('.vcp-timeframe-menu summary').click();
+  await research.locator('[data-vcp-timeframe-option="4h"]:visible').click();
+  await research.waitFor({state:'detached'});
+  await multi.locator('[data-native-chart-command-surface=true]').waitFor({timeout:25000});
+  console.log('MOBILE_EXTENDED_TIMEFRAME PASS 8h read-only owner lifecycle and return to 4h');
+ }
  // Opt-in actual browser measurements. Never infer a device SLA from headless Chromium.
  if(process.env.VETO_MOBILE_CHART_PERF_QA==='true'){
   const {runChartPerformanceBenchmark}=await import('./chart-performance-benchmark.mjs');

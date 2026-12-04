@@ -1014,6 +1014,26 @@
         "browser": "NOT_RUN",
         "physical": "NOT_TESTED",
         "performance": "NOT_MEASURED"
+      },
+      "integratedQaF": {
+        "state": "HOLD",
+        "reviewedHead": "6f45ba557707dbfb1e7cbe3de14ce93deaa23e4d",
+        "ci": {
+          "run": 47322205990,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "EXTENDED_RESEARCH_SESSION_ARCHIVE",
+          "EXTENDED_RESEARCH_OFFSCREEN_UNMOUNT",
+          "EXTENDED_RESEARCH_MOBILE_PRESENTATION"
+        ],
+        "isolatedGroups": 3,
+        "pinnedAnchors": 8,
+        "primary8h": "READ_ONLY_EXTENDED_RESEARCH_MOBILE_ADAPTER",
+        "fullUnifiedTerminal": "NOT_IMPLEMENTED",
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED"
       }
     },
     "continuation": [
