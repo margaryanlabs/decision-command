@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive,
-  VETO_WATCH_STORAGE_KEY, VETO_WATCH_ARCHIVE_LIMIT, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
+  watchArchiveKey, VETO_WATCH_ARCHIVE_LIMIT, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel, projectWatchEvidence } from "@/domain/veto-charts-watch-center";
@@ -11,7 +11,6 @@ import {
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
-const STORAGE_KEY = VETO_WATCH_STORAGE_KEY;
 const LIMIT = VETO_WATCH_ARCHIVE_LIMIT;
 const fmt = formatVetoPrice;
 const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
@@ -27,8 +26,11 @@ export type WatchPrefill = {
   price: number;
 };
 
-export function VetoChartsScenarioWatch({
-  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill,
+export function VetoChartsScenarioWatch(props:Parameters<typeof ScopedScenarioWatch>[0]){
+  return <ScopedScenarioWatch key={watchArchiveKey(props.owner)} {...props}/>;
+}
+function ScopedScenarioWatch({
+  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill, owner,
 }: {
   symbol: string;
   interval: AutoChartInterval;
@@ -39,7 +41,9 @@ export function VetoChartsScenarioWatch({
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onWatchEvents: (confirmed: ScenarioWatch[]) => void;
   watchPrefill: WatchPrefill | null;
+  owner:string|null;
 }) {
+  const STORAGE_KEY=watchArchiveKey(owner);
   const [watches, setWatches] = useState<ScenarioWatch[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
