@@ -6,3 +6,7 @@
 .notification-availability{display:grid;gap:8px;padding:10px 0}
 .notification-availability>div{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .notification-availability small{color:var(--muted)}
+
+.activity-clear-confirm{display:grid;gap:8px;border:1px solid var(--line);border-radius:var(--radius-control);padding:10px;margin:8px 0}
+.activity-clear-confirm p{margin:0;font-size:13px}
+.activity-clear-confirm button{min-height:44px}

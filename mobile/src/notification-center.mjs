@@ -17,3 +17,19 @@ export function observerChartTarget(row){
 export function notificationReadState(result){
  return ['signed-out','restricted','busy','cancelled','superseded','unavailable'].includes(result?.state)?result.state:'unavailable';
 }
+
+export const MAX_INBOX_CURSOR_DEPTH=40;
+export function admittedInboxPage(page,unread,stack){
+ if(typeof unread!=='boolean'||!Array.isArray(stack)||stack.length>MAX_INBOX_CURSOR_DEPTH||!inboxPageSummary(page)||unread&&page.rows.some(r=>r.readAt!==null))return null;
+ if(page.hasOlder&&page.rows.length!==25)return null;
+ const ids=new Set();for(const c of stack){if(!c||typeof c.id!=='string'||!c.id||c.id.length>128||!Number.isSafeInteger(c.close)||c.close<=0||ids.has(c.id))return null;ids.add(c.id)}
+ const last=stack.at(-1);
+ if(page.rows.some(r=>!r||typeof r.id!=='string'||!r.id||!Number.isSafeInteger(r.close)||r.close<=0||ids.has(r.id)||last&&r.close>last.close))return null;
+ return page;
+}
+export function scopedInboxPage(entry,epoch,admitted){return admitted===true&&Number.isSafeInteger(epoch)&&entry?.epoch===epoch?entry.page:null}
+export function olderInboxCursor(page,stack){
+ if(!Array.isArray(stack)||stack.length>=MAX_INBOX_CURSOR_DEPTH||!page?.hasOlder||!Array.isArray(page.rows)||!page.rows.length)return null;
+ const r=page.rows.at(-1);if(typeof r.id!=='string'||!Number.isSafeInteger(r.close)||stack.some(c=>c.id===r.id))return null;
+ return [...stack,{close:r.close,id:r.id}];
+}

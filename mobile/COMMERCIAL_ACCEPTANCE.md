@@ -219,3 +219,6 @@ Expose validated metadata-only recent edited Invest/Portfolio rooms, most recent
 
 ## Mobile 1.0 P0-I5B — Decision Memory outcome continuity
 Read-only owner-epoch projection with synchronous current-session guard, bounded 20s request deadline and cancellation, exact server outcome filters, receipt recording and assessment dates, and explicit descriptive-only limitations. Eleven isolated groups passed (nine existing, two new; mock review/transport, abort and clone substitute). Server writes, canonical lifecycle reevaluation, full native suite/build, browser and two-account device acceptance not tested. No feature flag activation, deployment or paid resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I5C — activity inbox continuity
+Owner-epoch guard on admitted inbox pages; exact unread filter and cursor admission, repeated cursor rejection, 40-page-transition depth bound, foreground deadline/cancel and explicit local activity clear confirmation. Existing server read-only contract retained. Thirteen isolated exact JS groups passed (11 existing, two new; test harness object equality corrected for key ordering). Real pagination, account isolation, full JSX/native build and physical acceptance not tested. No server writes, new alerts, push activation or deployment. Commercial HOLD.
