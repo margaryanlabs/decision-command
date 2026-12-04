@@ -325,6 +325,12 @@ QA clarification: the immediately preceding roster helper entry's 5/5 local exec
 
 Reproduced the previously withdrawn isolated roster helper result using actual container Python 3.13.5 execution: `python -m unittest discover -s tests -v`, 5/5 passed. The two locally tested files match Git blobs `dc3ef195705f8f69988f59b381876b4c951ba8fb` and `6ad8d2b880fa5987b2713bf51d7a2027cfc10743` at candidate `b0ef29fe20e853bac19d7a5f220d56f46d649885`. This re-establishes only the five isolated helper tests; full evaluator integration, independent holdout, live competitor comparison and all release gates remain pending. No requirement status changed. No production deployment.
 
+### AI-NATIVE-060/065/066 reproduction and explanation export schema (2026-12-04)
+
+Actual container Python 3.13.5 run on four exact source/test blobs at cfbac7ba8f9b48578161a8eb988064fdfc1b9e2d: 10/10 isolated tests passed (5 Research Passport and 5 handoff). Source/test blobs respectively f15688b2b7c53cc0ccd61fd25ba7b56f52a1f1b7 / d4becf53201baa7faa26a2a7a7441a523b326e6b and b503d895e0ad333305ac1efd80310d9671d1a2ea / 1c08cc14c12b38a532bf5e9216592df8cc8672de. This supersedes the earlier withdrawal of those isolated test counts only.
+
+New regression reproduced nine failed subcases on the old export verifier: correctly rehashed extra/private fields, malformed scope, evidence identity, stale observation, invalid facts, missing limitations and inconsistent conclusions were admitted. The existing export verifier now enforces the exact public financial explanation schema emitted by model_gateway.py, permitted pilot symbols and locales, closed hourly observation boundary, finite freshness window, enumerated facts and limitations, and recomputed conflicts/conclusion. A positive regime-conflict control remains admitted. Actual container run of the updated combined suites: 12/12 passed (7 export and 5 passport); committed source/test blobs match local git hash-object results 579039bbaa674c674a76c697293bd888892ab0a3 / 3316bf1f3949648d38fa548c2ae275568189aee8 at e3412ac847ae9402115a83980ef61d5254be94a6. These are isolated synthetic unit tests; full gateway, authenticated consent, source replay, atomic budget reservation, provider integration, live client and production acceptance remain pending. No requirement state promotion, external call, deploy or new cost.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
