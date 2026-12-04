@@ -170,9 +170,29 @@ language sql security definer set search_path='' as $balance$
  ), verified_term as (
   select t.term from current_term t
   join public.vc_billing_orders o on o.order_id=t.term->>'order_id'
+  join public.vc_billing_memberships m on m.user_id=o.user_id
   where o.user_id=p_actor and o.status='finished' and o.provider='NOWPAYMENTS'
+  and o.plan_code=t.term->>'plan' and o.billing_cycle='monthly'
+  and o.price_currency='usd' and o.price_usd_cents=case o.plan_code when 'PLUS' then 1900 when 'PRO' then 4900 else -1 end
+  and o.provider_payment_id ~ '^[1-9][0-9]{0,31}$'
+  and o.pay_currency in ('usdttrc20','usdterc20','btc','eth')
+  and case when o.pay_amount ~ '^(0|[1-9][0-9]{0,31})([.][0-9]{1,18})?$'
+       then o.pay_amount::numeric>0 else false end
+  and o.completed_at<=o.paid_period_from and o.completed_at<=statement_timestamp()
+  and o.paid_period_from=(t.term->>'starts_at')::timestamptz
+  and o.paid_period_until=(t.term->>'ends_at')::timestamptz
+  and o.paid_period_from<=statement_timestamp() and o.paid_period_until>statement_timestamp()
+  and o.paid_period_until-o.paid_period_from<=interval '32 days'
+  and m.plan_code=o.plan_code and m.billing_cycle='monthly'
+  and m.status in ('active','cancel_at_period_end')
+  and m.active_from<=o.paid_period_from and m.active_until>=o.paid_period_until
+  and not exists(select 1 from public.vc_billing_orders x where x.user_id=p_actor
+    and x.order_id<>o.order_id and x.plan_code=o.plan_code and x.billing_cycle='monthly'
+    and x.status='finished' and x.paid_period_from<=statement_timestamp()
+    and x.paid_period_until>statement_timestamp())
   and exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
-    and e.provider_payment_id=o.provider_payment_id and e.state='finished')
+    and e.provider_payment_id=o.provider_payment_id and e.state='finished'
+    and e.payload_sha256 ~ '^[a-f0-9]{64}$')
   and not exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
     and e.provider_payment_id=o.provider_payment_id and e.state='refunded')
  )
