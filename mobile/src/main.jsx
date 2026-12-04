@@ -89,7 +89,7 @@ function App(){
  const visibleTab=tab=>welcome==="done"&&layout.visible&&paneShown(tab)&&!(sheetActive&&tab==="ai"&&effectiveSheetSize==="peek");
  const marketsActive=visibleTab("markets");
  useEffect(()=>{if(marketsActive)setMarketsVisited(true)},[marketsActive]);
- const [market,setMarket]=useState(initialMarket);
+ const [marketEntry,setMarketEntry]=useState(null);
  const admission=aiAdmission(import.meta.env.VITE_MOBILE_AI_ENABLED==="true",identity.status);
  const canUseAi=admission==="authorized";
  const [personalEntry,setPersonalEntry]=useState(null),[activation,setActivation]=useState(null);
@@ -103,6 +103,9 @@ function App(){
 
  const scopeKey=workspaceScope(identity.sessionEpoch,identity.status.state,canUseAi),scopeRef=useRef(scopeKey);
  scopeRef.current=scopeKey;
+ const initialScopedMarket=()=>({...initialMarket(),snapshotEpoch:identity.sessionEpoch});
+ const market=scopedValue(marketEntry,scopeKey,initialScopedMarket);
+ function setMarket(update){setMarketEntry(old=>updateScoped(old,scopeKey,scopeRef.current,update,initialScopedMarket))}
  const chat=scopedValue(chatEntry,scopeKey,initialChat),sessionActivity=scopedValue(activityEntry,scopeKey,()=>[]);
  const researchDrafts=scopedValue(researchDraftEntry,scopeKey,()=>[]);
  const resumeSummary=returnSummary(sessionActivity,{verified:identity.status.state==="verified",authorized:canUseAi,current:identity.isCurrentSession(),scope:scopeKey,entryScope:activityEntry?.scope??scopeKey});
@@ -119,7 +122,7 @@ function App(){
  function setChat(update){setChatEntry(old=>updateScoped(old,scopeKey,scopeRef.current,update,initialChat))}
  function setSessionActivity(update){setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,typeof update==="function"?update:()=>update,()=>[]))}
  useEffect(()=>{setResearchDraftEntry(old=>old?.scope===scopeKey?old:null);setChatEntry(old=>old?.scope===scopeKey?old:null);setActivityEntry(old=>old?.scope===scopeKey?old:null);setChartEntry(old=>old?.scope===scopeKey?old:null);setSeedEntry(old=>old?.scope===scopeKey?old:null);setPinEntry(old=>old?.scope===scopeKey?old:null);setModeEntry(old=>old?.scope===scopeKey?old:null);setHistory(false);setQuery("");roomReturn.current=null;setRoomStack([]);setTerminalMarket(null);setSheetSize(null);setState(v=>({...v,secondary:null,leftPane:v.active}));contextSession.setMode("FOLLOW");contextSession.setActive(null);contextSession.cancel()},[scopeKey,contextSession]);
- useEffect(()=>{setMarket(v=>v.snapshotEpoch===identity.sessionEpoch&&canUseAi?v:{...clearSnapshots(v),snapshotEpoch:identity.sessionEpoch})},[canUseAi,identity.sessionEpoch]);
+ useEffect(()=>{setMarketEntry(old=>old?.scope===scopeKey?old:null)},[scopeKey]);
  function chooseMarketAsset(symbol){setMarket(v=>selectMarket(v,symbol))}
  function chooseAsset(symbol){chooseMarketAsset(symbol);setChat(v=>setContext(v,symbol.replace(/USDT$/,""),null))}
  function receiveSnapshot(symbol,reply,archived,reference=null){if(!canUseAi||!identity.isCurrentSession()||scopeRef.current!==scopeKey)return;
@@ -129,8 +132,8 @@ function App(){
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.dataset.vetoAppearance=light?"light":"dark";document.querySelector('meta[name="theme-color"]')?.setAttribute("content",light?"#F5F5F6":"#0A0A0C");try{localStorage.setItem("veto-intelligence-appearance",light?"light":"dark")}catch{}},[lang,light]);
  useEffect(()=>{const sync=e=>setLight(e.detail==="light");window.addEventListener("veto:appearance-change",sync);return()=>window.removeEventListener("veto:appearance-change",sync)},[]);
  const receiveChartContext=useCallback(value=>{if(scopeRef.current!==scopeKey)return;const next=chartContext(value);setChartEntry(old=>updateScoped(old,scopeKey,scopeRef.current,previous=>sameChartContext(previous,next)?previous:next,()=>null))},[scopeKey]);
- const receiveWatchEvents=useCallback(rows=>{if(!Array.isArray(rows)||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>watchReceipt(w,now))),()=>[]))},[scopeKey]);
  const observerChartVisible=useRef(false);observerChartVisible.current=visibleTab("charts");
+ const receiveWatchEvents=useCallback(rows=>{if(!admitForegroundObserver(rows,observerChartVisible.current,document.visibilityState==="visible")||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>watchReceipt(w,now))),()=>[]))},[scopeKey]);
  const receiveObserverEvents=useCallback(rows=>{if(!admitForegroundObserver(rows,observerChartVisible.current,document.visibilityState==="visible")||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>observerReceipt(w,now))),()=>[]))},[scopeKey]);
  const observer=observerStatus({online,visible:visibleTab("charts"),chartState:chartSelection?.state});
  function openCopilot(){roomReturn.current=null;setRoomStack([]);setSettings(false);setSheetSize("half");setState(v=>copilotWorkspace(v,true))}
@@ -144,10 +147,10 @@ function App(){
  useEffect(()=>{if(copilotSeed?.followBinding&&!admittedSeed)setCopilotSeed(old=>old?.id===copilotSeed.id?null:old)},[copilotSeed,admittedSeed,scopeKey]);
  const validateSeed=seed=>scopeRef.current===scopeKey&&visibleSessionDraft(seed,identity.sessionEpoch)===seed&&admittedFollowDraft(seed,rawChartSelection,contextMode)===seed;
  const contextReceipt=canUseAi&&market.snapshotEpoch===identity.sessionEpoch?copilotReceipt(currentScope,market):null;
- function prepareResearchDraft(draft,followChart=null,pointOnly=false){const original=sessionDraft(draft,identity.sessionEpoch,crypto.randomUUID());const seed=followChart?bindFollowDraft(original,followChart,pointOnly):original;if(!seed)return;if(!canUseAi){chooseAsset(seed.symbol);setChat(v=>editChat(setContext(newChat(v),seed.symbol.replace(/USDT$/,""),null),seed.question));}else setCopilotSeed(seed);}
+ function prepareResearchDraft(draft,followChart=null,pointOnly=false){if(scopeRef.current!==scopeKey||canUseAi&&!identity.isCurrentSession())return false;const original=sessionDraft(draft,identity.sessionEpoch,crypto.randomUUID());const seed=followChart?bindFollowDraft(original,followChart,pointOnly):original;if(!seed)return false;if(!canUseAi){chooseAsset(seed.symbol);setChat(v=>editChat(setContext(newChat(v),seed.symbol.replace(/USDT$/,""),null),seed.question));}else setCopilotSeed(seed);return true;}
  function prepareCopilot(){const chart=contextMode==="FOLLOW"?currentChartReference(rawChartSelection):null;const reference=contextMode==="FOLLOW"?mobileCopilotScope(chart):contextMode==="PIN"?pinnedScope:null;prepareResearchDraft(localComparisonDraft(reference,lang==="ru"),chart);}
- function preparePointAsk(){const reference=currentChartReference(rawChartSelection),scope=mobileCopilotScope(reference);if(contextMode!=="FOLLOW"||!scope)return;const draft=pointDraft(reference,localComparisonDraft(scope,lang==="ru"),lang==="ru");if(!draft)return;prepareResearchDraft(draft,reference,true);openCopilot();}
- function prepareEyeResearch(draft){if(!draft)return;const event=eyeReferenceReceipt(draft);if(!event)return;setSessionActivity(old=>appendActivity(old,[event]));changeContextMode("INDEPENDENT");prepareResearchDraft(draft);choose("ai");}
+ function preparePointAsk(){const reference=currentChartReference(rawChartSelection),scope=mobileCopilotScope(reference);if(contextMode!=="FOLLOW"||!scope)return;const draft=pointDraft(reference,localComparisonDraft(scope,lang==="ru"),lang==="ru");if(!draft)return;if(prepareResearchDraft(draft,reference,true))openCopilot();}
+ function prepareEyeResearch(draft){if(scopeRef.current!==scopeKey||canUseAi&&!identity.isCurrentSession())return;const event=eyeReferenceReceipt(draft);if(!event||!sessionDraft(draft,identity.sessionEpoch,"admission"))return;changeContextMode("INDEPENDENT");if(!prepareResearchDraft(draft))return;setSessionActivity(old=>appendActivity(old,[event]));choose("ai");}
  function terminalNavigate(path){if(path==="/decision-memory"){choose("you");requestAnimationFrame(()=>{const memory=document.getElementById("mobile-decision-memory");if(memory){memory.setAttribute("open","");memory.scrollIntoView({block:"nearest"})}});return}if(path==="/eye"||path==="/eye-lite"){openRoom("eye");return}if(path==="/markets"){choose("markets");return}if(path==="/invest"){openRoom("invest");return}if(path.startsWith("/portfolio")){openRoom("portfolio");return}if(path==="/veto-ai"||path==="/ai"){openCopilot();return}if(["/account","/login","/register","/auth"].includes(path)){choose("you");return}setNavigationNotice(lang==="ru"?"Этот раздел пока не подключён в приложении.":"This section is not yet connected inside the app.")}
  const copilotCard=showCopilotContext({paired:sheetActive||(!room&&splitActive&&paneShown("charts")&&paneShown("ai")),mode:contextMode,pinned:pinnedScope})&&<details className="copilot-context" aria-label="VETO CoPilot"><summary className="copilot-context-chip"><strong>{currentScope?`${currentScope.base}/${currentScope.quote} · ${currentScope.timeframe}`:"CoPilot"}</strong><small>{lang==="ru"?"Контекст графика":"Chart context"} · {contextMode==="PIN"?(lang==="ru"?"Закреплён":"Pinned"):contextMode==="INDEPENDENT"?(lang==="ru"?"Независимо":"Independent"):(lang==="ru"?"Следовать":"Follow")}</small></summary>
  <div className="copilot-mode-head"><strong>VETO CoPilot</strong><small>{lang==="ru"?"Контекст исследования":"Research context"}</small></div>

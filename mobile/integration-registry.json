@@ -910,6 +910,28 @@
         "fullNode": "NOT_RUN",
         "browser": "NOT_RUN",
         "production": "UNCHANGED"
+      },
+      "integratedQaB": {
+        "state": "HOLD",
+        "reviewedHead": "8a4e4b4159fbe0ad45c643bb9f5cf389637801da",
+        "ci": {
+          "run": 47316466690,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "corrections": [
+          "MARKET_SELECTION_AND_SNAPSHOT_SCOPE",
+          "FOREGROUND_WATCH_ADMISSION",
+          "STRICT_DRAFT_INPUT_AND_EPOCH",
+          "EYE_AND_POINT_HANDOFF_ADMISSION"
+        ],
+        "isolatedGroups": {
+          "bridge": 5,
+          "continuity": 12,
+          "observer": 7
+        },
+        "fullBuild": "NOT_RUN",
+        "physical": "NOT_TESTED"
       }
     },
     "continuation": [
