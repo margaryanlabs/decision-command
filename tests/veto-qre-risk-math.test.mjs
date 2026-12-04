@@ -49,3 +49,24 @@ test("scenario plans reject malformed geometry and withhold invalid target level
  const short=chartSetupPlan({scenario:{direction:"BELOW",trigger:100,invalidation:105},targets:[{price:85,evidenceId:"s"},{price:0,evidenceId:"zero"}]},{...evaluation,confirmed:{close:95}});
  assert.deepEqual(short.targets,[{price:85,evidenceId:"s",rewardRisk:1}]);
 });
+
+test("Draft net-profit policy uses exact economics even when display rounds to zero",()=>{
+ const input={side:"LONG",entry:100,stop:99,target:100.0001,positionUsd:100,accountEquityUsd:1000,estimatedRoundTripCostPct:0};
+ const run=cost=>{
+  const p=tradeRiskPreview({...input,estimatedRoundTripCostPct:cost});
+  return {p,review:reviewChartPositionDraft({ready:true,preview:p,buyingPowerCap:1000})};
+ };
+ const positive=run(0);
+ assert.equal(positive.p.estimatedNetTargetProfitUsd,0);
+ assert.ok(positive.p.netRiskRewardRatioUnrounded>0);
+ assert.equal(positive.review.reasons.includes("NET_TARGET_NONPOSITIVE"),false);
+ assert.equal(positive.review.state,"MODEL_REVIEW_ONLY");
+ const negative=run(.0002);
+ assert.ok(negative.p.netRiskRewardRatioUnrounded<0);
+ assert.ok(negative.review.reasons.includes("NET_TARGET_NONPOSITIVE"));
+ assert.equal(negative.review.state,"WAIT");
+ assert.equal(negative.review.tradeAuthorized,false);
+ const zero=tradeRiskPreview({...input,target:101,estimatedRoundTripCostPct:1});
+ assert.equal(zero.netRiskRewardRatioUnrounded,0);
+ assert.ok(reviewChartPositionDraft({ready:true,preview:zero,buyingPowerCap:1000}).reasons.includes("NET_TARGET_NONPOSITIVE"));
+});
