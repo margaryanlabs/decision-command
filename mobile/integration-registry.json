@@ -822,8 +822,8 @@
       {
         "id": "MFE-015",
         "area": "Premium upgrade",
-        "state": "BLOCKED_HYBRID",
-        "remaining": "Wallet, 80% notice, packs, upgrade, renewal; shared server only"
+        "state": "PARTIAL",
+        "remaining": "Default-off comparison preview of proposed CEO AI plans and trial, read-only server wallet, explicit separation from Charts. No current AI entitlement, 80% usage warning, reset, packs, checkout or renewal until authoritative Hybrid lifecycle and usage contract."
       },
       {
         "id": "MFE-016",
@@ -939,6 +939,16 @@
       "unread": "PAGE_ONLY",
       "push": "NOT_CONNECTED",
       "commercial": "AWAITING_HYBRID",
+      "browser": "NOT_RUN"
+    },
+    "premium": {
+      "state": "DEFAULT_OFF_PROPOSAL_UI",
+      "upstream": "713ad54380b0c0e839827d83197ceb83c15c92c7",
+      "clientFlag": "VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED",
+      "wallet": "EXISTING_READ_ONLY",
+      "usage": "NOT_REPORTED",
+      "authority": "NONE",
+      "checkout": "NOT_CONNECTED",
       "browser": "NOT_RUN"
     }
   }
