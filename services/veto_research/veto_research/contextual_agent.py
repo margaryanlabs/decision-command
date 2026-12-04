@@ -657,28 +657,18 @@ def deep_research_requested(question,scope):
 
 def deep_research_manifest(evidence,scope,cutoff):
     """Structured receipt over reconciled evidence; not independent validation."""
-    from .agent_evidence import stamp
-    if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
-        raise ValueError("invalid research plan or cutoff")
-    states={item["tool"]:item["payload"]["state"] for item in evidence}
-    observed=sum(state=="OBSERVED" for state in states.values())
-    historical=sum(state=="HISTORICAL_STALE" for state in states.values())
-    unavailable=len(states)-observed-historical
-    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
-                                  "as_of_ms":cutoff,"evidence":evidence}))
-    return {"version":"deep-research-v1","symbol":scope["symbol"],"interval":scope["interval"],
-            "locale":scope["locale"],"as_of_ms":cutoff,"evidence_fingerprint":fingerprint,
-            "status":"COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE",
-            "sections":[{"tool":tool,"state":state} for tool,state in states.items()],
-            "observed":observed,"historical":historical,"unavailable":unavailable}
+    from .research_passport import build_manifest
+    return build_manifest(evidence,scope,cutoff)
 
 
 def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     """Summarize reconciled evidence; section coverage is not source independence."""
     from .research_coverage import macro_coverage_line
     from .native_council import render as render_native_council
+    from .research_passport import verify_manifest
+    manifest=(deep_research_manifest(evidence,scope,cutoff) if manifest is None
+              else verify_manifest(manifest,evidence,scope,cutoff))
     macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
-    manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
     ru=scope["locale"]=="ru"
     states={item["tool"]:item["state"] for item in manifest["sections"]}
     observed,historical,unavailable=(manifest[k] for k in ("observed","historical","unavailable"))

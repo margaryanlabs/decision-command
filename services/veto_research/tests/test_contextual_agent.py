@@ -825,6 +825,14 @@ class AgentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.deep_research_report(evidence[::-1],SCOPE,NOW)
 
+    def test_deep_research_rejects_inconsistent_precomputed_manifest(self):
+        evidence=[{"tool":name,"payload":{"state":"UNAVAILABLE"}} for name in a.PUBLIC_TOOLS]
+        manifest=a.deep_research_manifest(evidence,SCOPE,NOW)
+        for change in ({"observed":4},{"evidence_fingerprint":"a"*64},{"as_of_ms":NOW+1}):
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,"manifest mismatch"):
+                a.deep_research_report(evidence,SCOPE,NOW,manifest={**manifest,**change})
+        self.assertIn("0/4 current",a.deep_research_report(evidence,SCOPE,NOW,manifest=manifest))
+
     def test_deep_research_discloses_macro_sources_separately_from_sections(self):
         evidence=[{"tool":name,"payload":{"state":"OBSERVED"}} for name in a.PUBLIC_TOOLS]
         macro=next(item["payload"] for item in evidence if item["tool"]=="macro")

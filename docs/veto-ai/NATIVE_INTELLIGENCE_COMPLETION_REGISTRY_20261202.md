@@ -291,6 +291,12 @@ The existing Claim Verifier now rejects malformed filing inventories before esta
 
 Earlier claimed local test executions in the portfolio simulation, hypothesis replay, Research Council, lifecycle, research checkpoint, watch admission, Personal Edge, typed action, Point & Ask, device voice, voice dialogue, voice commands and document intake entries lack independently available execution logs in the current conversation. Their reported pass/fail counts and local test-hash verification claims are withdrawn pending reproducible execution. The committed code and regression files remain; the entries describe implementation intent, not verified acceptance. This correction supersedes the test assertions in those entries. The Claim Verifier run above has actual execution evidence.
 
+### AI-NATIVE-060 canonical Research Passport validation
+
+Extracted the existing deep-research-v1 manifest builder into a deterministic, dependency-free module with explicit pilot scope, ordered four-section inventory, recognized state and cutoff validation. Preserved the existing manifest field names and canonical SHA-256 input. When a precomputed manifest is passed to the report renderer, the renderer now recomputes it from the reconciled evidence and rejects any mismatch, including altered coverage counts, status, scope or fingerprint. This validates internal consistency, not source authenticity, independent corroboration or full financial methodology. Actual container execution: Python 3.13.5, python -m unittest discover -s tests -v, 5/5 tests passed. Exact local git hash-object outputs: helper f15688b2b7c53cc0ccd61fd25ba7b56f52a1f1b7 and test d4becf53201baa7faa26a2a7a7441a523b326e6b. Report-level regression added but not executed; full API/client, export and hosted acceptance remain pending. No production deployment.
+
+QA correction: the immediately preceding SEC claim boundary entry also reports an isolated 3/3 test run without an available execution log. That count and its local hash-verification assertion are withdrawn pending reproducible execution. The code change is committed, not acceptance-tested. The Research Passport 5/5 result above has a real container execution log.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
