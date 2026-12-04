@@ -48,7 +48,7 @@ export async function checkChartsPaidCapability(
    return {status:"UNAVAILABLE",requiredPlan};
   const nowMs=Date.now();
   const webTier=resolveChartsOwnerTier(ownerId,active.data,legacy.data,nowMs);
-  const useStars=preferChartsStarsAccess(webTier,active.data?.active_until??legacy.data?.active_until,stars);
+  const useStars=stars!==null&&resolveChartsOwnerTier(ownerId,stars,null,nowMs)!=="FREE"&&preferChartsStarsAccess(webTier,active.data?.active_until??legacy.data?.active_until,stars);
   const access=decideChartsCapability({ownerId,
    membership:useStars?stars:active.data,legacy:legacy.data,capability,nowMs});
   return {status:access.decision==="ALLOW"?"GRANTED":access.decision,
