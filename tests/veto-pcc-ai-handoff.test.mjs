@@ -1,11 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {parsePccAiContextRequest,projectPccAiDecisionContext} from "../src/domain/veto-pcc-ai-context.ts";
 import {decisionAiAssetHref,decisionAiNavigationAvailable} from "../src/domain/veto-pcc-ai-handoff.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("only exact public assets survive the account-to-AI handoff",()=>{
- for(const s of ["BTC","ETH","SOL"])assert.equal(decisionAiAssetHref(s),"/veto-ai?symbol="+s);
+ for(const s of ["BTC","ETH","SOL"]){
+  assert.equal(decisionAiAssetHref(s),"/veto-ai?symbol="+s);
+  assert.equal(decisionAiAssetHref(s,"ru"),"/veto-ai?symbol="+s+"&lang=ru");
+ }
+ for(const locale of [null,"hy","ru&owner=private",{}])assert.equal(decisionAiAssetHref("BTC",locale),null);
  for(const s of [null,undefined,42,{},["BTC"],"btc","BTCUSDT","BTC&receipt_id=abc","BTC?owner=abc","//evil.example","SOL%26secret=x"," BTC","ETH\n"])assert.equal(decisionAiAssetHref(s),null);
 });
 test("no private context or authority crosses the navigation boundary",()=>{
@@ -16,7 +21,8 @@ test("no private context or authority crosses the navigation boundary",()=>{
  assert.match(ui,/Personal AI context remains closed/);
  assert.match(ui,/href=\{href\}/);
  assert.doesNotMatch(ui,/fetch\(|\.rpc\(|localStorage|sessionStorage|receiptId|ownerId|access_token/);
- assert.match(memory,/readOnly && ownerId && <VetoDecisionAiHandoff symbol=\{r.symbol\}/);
+ assert.ok(memory.includes('((readOnly && ownerId) || (!readOnly && context && !context.replaying)) && <VetoDecisionAiHandoff symbol={r.symbol}'));
+ assert.match(ui,/decisionAiAssetHref\(symbol, ru \? "ru" : "en"\)/);
  assert.match(memory,/latest && ownerId && <VetoDecisionAiHandoff symbol=\{latest.symbol\}/);
 });
 
@@ -87,7 +93,21 @@ test("PCC local memory action is operator gated and never forwarded",()=>{
  const start=gateway.indexOf('if(input?.["action"]==="pcc_decision_context")');
  const end=gateway.indexOf("const envelope=parseSynapseEnvelope(input)",start);
  assert.ok(gate>=0&&start>gate&&end>start);
- const local=gateway.slice(start,end);
+ // Locate the exact AST branch: unrelated financial and chart routes may
+ // legitimately fetch their own evidence before the generic envelope.
+ const source=ts.createSourceFile("api.veto-synapse.ts",gateway,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
+ const matches=[];
+ function visit(node){
+  if(ts.isIfStatement(node)&&node.getStart(source)===start)matches.push(node);
+  ts.forEachChild(node,visit);
+ }
+ visit(source);
+ assert.equal(matches.length,1);
+ const action=matches[0];
+ assert.ok(ts.isBlock(action.thenStatement)&&!action.elseStatement);
+ assert.ok(action.getEnd()<end);
+ assert.ok(ts.isReturnStatement(action.thenStatement.statements.at(-1)));
+ const local=gateway.slice(action.getStart(source),action.getEnd());
  assert.match(local,/if\(!isOperator\)return reply\("OPERATOR_REQUIRED",403\)/);
  assert.ok(local.indexOf('if(!isOperator)')<local.indexOf('await import('));
  assert.match(local,/Object.keys\(input\).length!==2/);

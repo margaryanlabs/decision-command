@@ -91,7 +91,7 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
       </>}</div></article>;
 });
 
-export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode;embedded?:boolean}){
+export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  useEffect(()=>{
@@ -265,7 +265,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setVetoAppearancePreference(theme==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
-  {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{restrictedWorkspace}</section>:
+  {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{typeof restrictedWorkspace==="function"?restrictedWorkspace(asset):restrictedWorkspace}</section>:
   <div className="vai-layout">
    <aside className="vai-side"><button type="button" onClick={reset} disabled={busy||access!=="authorized"}>＋ {tr("New conversation","Новый диалог")}</button>
     <p>{save?tr("Saved conversation","Сохранённый диалог"):tr("Current session","Текущая сессия")}</p><p>{tr("Session-only unless you opt in to storage.","Без сохранения — только текущая сессия.")}</p>

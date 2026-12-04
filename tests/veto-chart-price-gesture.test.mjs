@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
+import {closedPlotExtents,resolveLivePlotFrame,validPlotCandle,automaticPriceViewport,validPriceViewport,resolvePriceViewport,priceAxisDragViewport,priceGestureTarget,panPriceViewport,pinchPriceViewport,zoomPriceViewport} from "../src/domain/chart-price-viewport.ts";
 
 const origin={low:100,high:200};
 test("price axis horizontal drift never detaches AutoScale",()=>{
@@ -32,4 +32,79 @@ test("genuine pan and pinch targets retain original calculations",()=>{
  assert.deepEqual(priceGestureTarget(origin,pan,false),{low:110,high:210});
  assert.deepEqual(priceGestureTarget(origin,pinch,false),{low:125,high:175});
  assert.deepEqual(origin,{low:100,high:200});
+});
+
+
+test("AutoScale fits ordinary and flat observed price ranges",()=>{
+ const range=automaticPriceViewport(100,200,1);
+ assert.deepEqual(range,{low:90,high:210});
+ const flat=automaticPriceViewport(100,100,1);
+ assert.ok(validPriceViewport(flat)&&flat.low<100&&flat.high>100);
+ const tiny=automaticPriceViewport(.00000001,.00000002,1);
+ assert.ok(validPriceViewport(tiny)&&tiny.low<.00000001&&tiny.high>.00000002);
+ assert.deepEqual(resolvePriceViewport(range,origin),origin);
+});
+test("AutoScale refuses invalid geometry and avoids midpoint overflow",()=>{
+ for(const args of [[NaN,200,1],[100,Infinity,1],[0,200,1],[200,100,1],[100,200,0],[100,200,Infinity],[1,Number.MAX_VALUE,4],[Number.MIN_VALUE,Number.MIN_VALUE,1]])assert.equal(automaticPriceViewport(...args),null);
+ const large=automaticPriceViewport(9e307,1e308,1);
+ assert.ok(validPriceViewport(large)&&large.low<9e307&&large.high>1e308);
+});
+
+
+test("Closed plot extents retain exact range and volume across immutable source slices",()=>{
+ const rows=Object.freeze([Object.freeze({low:90,high:110,open:100,close:105,volume:0}),Object.freeze({low:95,high:120,open:105,close:100,volume:.5})]);
+ assert.deepEqual(closedPlotExtents(rows),{lo:90,hi:120,maxVolume:.5});
+ assert.deepEqual(closedPlotExtents(rows.map(r=>({...r,volume:0}))),{lo:90,hi:120,maxVolume:0});
+ assert.equal(closedPlotExtents(rows.slice(0,1)),null);
+ for(const bad of [{low:0},{high:NaN},{open:121},{close:89},{volume:-1},{volume:Infinity}]){
+  assert.equal(validPlotCandle({...rows[0],...bad}),false);
+  assert.equal(closedPlotExtents([rows[0],{...rows[0],...bad}]),null);
+ }
+ assert.equal(validPlotCandle(rows[0]),true);
+});
+
+test("Live overlay rejection retains the closed candle frame and independent manual bounds",()=>{
+ const closed={lo:90,hi:120,maxVolume:20};
+ const bar={row:{low:105,high:130,open:115,close:120,volume:50},source:"stream"};
+ const fit=resolveLivePlotFrame(closed,null,null,1,null);
+ assert.deepEqual(fit.range,automaticPriceViewport(90,120,1));
+ assert.equal(fit.liveWithheld,false);
+ const live=resolveLivePlotFrame(closed,bar,140,1,null);
+ assert.equal(live.forming,bar);assert.equal(live.mid,140);assert.equal(live.maxVolume,50);
+ assert.deepEqual(live.range,automaticPriceViewport(90,140,1));
+ for(const patch of [{low:0},{high:NaN},{open:131},{volume:-1},{volume:Infinity}]){
+  const invalid=resolveLivePlotFrame(closed,{...bar,row:{...bar.row,...patch}},null,1,null);
+  assert.equal(invalid.forming,null);assert.equal(invalid.liveWithheld,true);
+  assert.deepEqual(invalid.range,fit.range);assert.equal(invalid.maxVolume,20);
+ }
+ for(const quote of [NaN,Infinity,-1,0,Number.MAX_VALUE]){
+  const invalid=resolveLivePlotFrame(closed,null,quote,1,null);
+  assert.equal(invalid.mid,null);assert.equal(invalid.liveWithheld,true);assert.deepEqual(invalid.range,fit.range);
+ }
+ const manual={low:100,high:110};
+ const fallback=resolveLivePlotFrame(closed,bar,Number.MAX_VALUE,1,manual);
+ assert.deepEqual(fallback.range,manual);assert.equal(fallback.forming,null);assert.equal(fallback.mid,null);
+ assert.equal(resolveLivePlotFrame(closed,null,null,NaN,null),null);
+ assert.deepEqual(resolveLivePlotFrame(closed,null,null,NaN,manual).range,manual);
+});
+
+test("Price ticks survive narrow high-offset and subnormal viewports without duplicate labels",async()=>{
+ const {premiumPriceTicks,premiumPriceTickLabels}=await import("../src/domain/chart-premium-axis.ts");
+ assert.deepEqual(premiumPriceTicks(100,200,260),[100,120,140,160,180,200]);
+ for(const [lo,hi,height] of [[1e16,1e16+2,520],[1e308,1e308+2e292,520],[Number.MIN_VALUE,2*Number.MIN_VALUE,520],[-1e-300,1e-300,260],[100,101,10]]){
+  const ticks=premiumPriceTicks(lo,hi,height);
+  assert.ok(ticks.length>=2&&ticks.length<=11);
+  assert.ok(ticks.every((v,i)=>Number.isFinite(v)&&v>=lo&&v<=hi&&(i===0||v>ticks[i-1])));
+  assert.equal(new Set(premiumPriceTickLabels(ticks,()=> "same")).size,ticks.length);
+ }
+ for(const args of [[0,0,400],[0,Infinity,400],[0,1,0],[-Number.MAX_VALUE,Number.MAX_VALUE,400]])
+  assert.deepEqual(premiumPriceTicks(...args),[]);
+});
+test("Bounded plot height never grows above its container on a translated or clipped frame",async()=>{
+ const {availableChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ assert.equal(availableChartHeight(660,56,200,0,48,36,12),412);
+ assert.equal(availableChartHeight(660,56,160,40,48,36,12),412);
+ assert.equal(availableChartHeight(660,56,-100,0,48,36,12),556);
+ assert.equal(availableChartHeight(660,56,900,0,48,36,12),0);
+ assert.equal(availableChartHeight(660,-Number.MAX_VALUE,Number.MAX_VALUE,0,0,0,0),null);
 });

@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument } from "@/domain/veto-global-instrument-registry";
+import { isPortfolioScenarioSymbol } from "@/domain/veto-portfolio-what-if";
 import {
   LEDGER_CURRENCIES, LEDGER_HEADER, LEDGER_MAX_INPUT, LedgerError, PORTFOLIO_PERFORMANCE_TRANSFER,
   convertLedgerToPerformance, summarizePortfolioLedger,
@@ -86,6 +87,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   }
 
   function save() {
+    setNotice("");
     setError(null);
     try {
       window.localStorage.setItem(storageKey, JSON.stringify({ base, csv: committed }));
@@ -116,12 +118,15 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   }
 
   function forgetSaved(){
+    setNotice("");
+    setError(null);
     try{window.localStorage.removeItem(storageKey);setConfirmForget(false);setError(null);setNotice(tr("Saved browser copy removed. The open ledger is unchanged.","Сохранённая копия браузера удалена. Открытый журнал не изменён."));}
     catch{setError(new LedgerError("STORAGE_UNAVAILABLE"));}
   }
 
   async function openPerformance() {
     if (performance?.status !== "ready") return;
+    setNotice("");
     setError(null);
     try {
       window.sessionStorage.setItem(PORTFOLIO_PERFORMANCE_TRANSFER, JSON.stringify({
@@ -187,8 +192,8 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
     </div>
     <small>{tr("Optional browser storage, not a private account vault. Anyone with access to this browser profile may read the saved copy. Imported currencies are converted at each supplied rate.",
       "Сохранение в браузере по выбору, не защищённое хранилище аккаунта. Копию может прочитать любой с доступом к профилю браузера. Валюты переводятся по указанному курсу каждой операции.")}</small>
-    {notice && <p role="status">{notice}</p>}
-    {error && <p className="veto-portfolio-ledger__error" role="alert">
+    {notice && !error && <p role="status" data-veto-feedback="notice">{notice}</p>}
+    {error && <p className="veto-portfolio-ledger__error" role="alert" data-veto-feedback="error">
       {error.row && tr("CSV row ", "Строка CSV ") + error.row + " · "}
       {messages[error.code]?.[ru ? 1 : 0] ?? messages["INVALID_IMPORT"]?.[ru ? 1 : 0]}
     </p>}
@@ -288,6 +293,9 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
             <div>
               <Link to="/asset/$symbol" params={{ symbol: listing.symbol }}>{listing.symbol}</Link>
               <small>{listing.venue} · {listing.currency}</small>
+              {isPortfolioScenarioSymbol(listing.symbol) && <Link to="/portfolio-scenarios" search={{symbol:listing.symbol}}>
+                {tr("What-If · ticker only", "Сценарий · только тикер")}
+              </Link>}
             </div>
             <dl>
               <div><dt>{tr("Quantity", "Количество")}</dt><dd>{units.format(position.quantity)}</dd></div>

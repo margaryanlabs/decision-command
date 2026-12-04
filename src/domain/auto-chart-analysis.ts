@@ -48,8 +48,14 @@ export type AutoChartResult = {
   /** @deprecated Legacy twenty-bar return. Do not label as one candle. */
   lastChangePct: number | null;
   direction: AutoChartDirection | null;
+  /** Wilder ATR(14), on the admitted closed prefix; same study as the chart. */
   atr14: number | null;
+  /** Wilder RSI(14), on the same admitted closed prefix. */
   rsi14: number | null;
+  /** Optional on legacy snapshots; absent evidence must not become a regime. */
+  volatility?: AutoChartVolatility | null;
+  volumeActivity?: AutoChartVolumeActivity | null;
+  priceVolume?: AutoChartPriceVolume | null;
   ema20: Array<number | null>;
   ema50: Array<number | null>;
   supports: AutoChartLevel[];
@@ -66,6 +72,137 @@ export type AutoChartResult = {
   } | null;
 };
 const validPrice = (v: number) => Number.isFinite(v) && v > 0;
+
+/** Non-annualized realized volatility over two disjoint 20-return windows.
+ * Descriptive policy only: no directional forecast, liquidity or trade authority. */
+export type AutoChartVolatility = {
+  windowBars: 20;
+  intervalMs: number;
+  lastCloseTime: number;
+  normalizedAtr14Pct: number;
+  realized20Pct: number;
+  previousRealized20Pct: number;
+  ratio: number | null;
+  regime: "EXPANDING" | "COMPRESSING" | "STABLE" | "FLAT" | "FROM_FLAT";
+};
+export function measureAutoChartVolatility(
+  rows: readonly Candle[], span: number, now: number, atr14: number
+): AutoChartVolatility | null {
+  if (!Number.isSafeInteger(span) || span <= 0 || !Number.isFinite(now) ||
+      !Number.isFinite(atr14) || atr14 < 0 || rows.length < 41) return null;
+  const tail = rows.slice(-41);
+  const last = tail.at(-1)!;
+  if (now - last.closeTime > span * 2 + 90_000) return null;
+  const returns: number[] = [];
+  for (let i = 0; i < tail.length; i++) {
+    const bar = tail[i]!, prev = tail[i - 1];
+    if (!Number.isSafeInteger(bar.openTime) || !Number.isSafeInteger(bar.closeTime) ||
+        bar.closeTime < bar.openTime + span - 1 || bar.closeTime > bar.openTime + span ||
+        bar.closeTime >= now || !validPrice(bar.close) ||
+        (prev && bar.openTime - prev.openTime !== span)) return null;
+    if (prev) {
+      const difference = bar.close - prev.close;
+      const value = Math.abs(difference) <= prev.close * 0.5
+        ? Math.log1p(difference / prev.close)
+        : Math.log(bar.close) - Math.log(prev.close);
+      if (!Number.isFinite(value)) return null;
+      returns.push(value);
+    }
+  }
+  const realized = (values: number[]) => Math.hypot(...values) * 100;
+  const previousRealized20Pct = realized(returns.slice(0, 20));
+  const realized20Pct = realized(returns.slice(20));
+  const normalizedAtr14Pct = (atr14 / last.close) * 100;
+  if (![previousRealized20Pct, realized20Pct, normalizedAtr14Pct].every(Number.isFinite)) return null;
+  const rawRatio = previousRealized20Pct > 0 ? realized20Pct / previousRealized20Pct : null;
+  const ratio = rawRatio !== null && Number.isFinite(rawRatio) ? rawRatio : null;
+  // Explicit descriptive policy: >=1.5x or <=2/3x versus previous window.
+  const regime: AutoChartVolatility["regime"] = previousRealized20Pct === 0
+    ? realized20Pct === 0 ? "FLAT" : "FROM_FLAT"
+    : rawRatio! >= 1.5 ? "EXPANDING" : rawRatio! <= 2 / 3 ? "COMPRESSING" : "STABLE";
+  return {windowBars:20,intervalMs:span,lastCloseTime:last.closeTime,
+    normalizedAtr14Pct,realized20Pct,previousRealized20Pct,ratio,regime};
+}
+
+/** Closed base-volume activity; not executable depth, spread or trade direction. */
+export type AutoChartVolumeActivity = {
+  baselineBars: 20;
+  intervalMs: number;
+  lastCloseTime: number;
+  lastBaseVolume: number;
+  priorMeanBaseVolume: number;
+  relativeVolume: number | null;
+  activity: "ELEVATED" | "LOW" | "TYPICAL" | "NO_ACTIVITY" | "FROM_ZERO";
+};
+export function measureAutoChartVolumeActivity(
+  rows: readonly Candle[], span: number, now: number
+): AutoChartVolumeActivity | null {
+  if (!Number.isSafeInteger(span) || span <= 0 || !Number.isSafeInteger(now) ||
+      now <= 0 || rows.length < 21) return null;
+  const tail = rows.slice(-21);
+  const last = tail.at(-1)!;
+  if (!last || now - last.closeTime > span * 2 + 90_000) return null;
+  let mean = 0;
+  for (let i = 0; i < tail.length; i++) {
+    const bar = tail[i]!, prev = tail[i - 1];
+    if (!bar || !Number.isSafeInteger(bar.openTime) || !Number.isSafeInteger(bar.closeTime) ||
+        bar.openTime < 0 || bar.closeTime < bar.openTime + span - 1 ||
+        bar.closeTime > bar.openTime + span || bar.closeTime >= now ||
+        !Number.isFinite(bar.volume) || bar.volume < 0 ||
+        (prev && bar.openTime - prev.openTime !== span)) return null;
+    if (i < 20) mean += (bar.volume - mean) / (i + 1);
+  }
+  // Baseline excludes the newest bar; no division by zero or fabricated ratios.
+  const rawRatio = mean > 0 ? last.volume / mean : null;
+  const relativeVolume = rawRatio !== null && Number.isFinite(rawRatio) ? rawRatio : null;
+  const activity: AutoChartVolumeActivity["activity"] = mean === 0
+    ? last.volume === 0 ? "NO_ACTIVITY" : "FROM_ZERO"
+    : last.volume === 0 ? "NO_ACTIVITY"
+    : rawRatio! >= 2 ? "ELEVATED" : rawRatio! <= 0.5 ? "LOW" : "TYPICAL";
+  return {baselineBars:20,intervalMs:span,lastCloseTime:last.closeTime,
+    lastBaseVolume:last.volume,priorMeanBaseVolume:mean,relativeVolume,activity};
+}
+
+/** Price versus close-direction-signed base volume on the same 20 settled returns.
+ * This is an OBV-style proxy, NOT aggressor flow, CVD, liquidity or prediction. */
+export type AutoChartPriceVolume = {
+  windowBars:20;
+  intervalMs:number;
+  lastCloseTime:number;
+  priceChangePct:number;
+  signedVolumeShare:number|null;
+  state:"ALIGNED"|"OPPOSED"|"NEUTRAL"|"NO_VOLUME";
+};
+export function measureAutoChartPriceVolume(
+  rows:readonly Candle[],span:number,now:number
+):AutoChartPriceVolume|null {
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(now)||now<=0||rows.length<21)return null;
+  const tail=rows.slice(-21),last=tail.at(-1)!;
+  if(!last||now-last.closeTime>span*2+90_000)return null;
+  for(let i=0;i<tail.length;i++){
+    const bar=tail[i]!,prev=tail[i-1];
+    if(!bar||!Number.isSafeInteger(bar.openTime)||!Number.isSafeInteger(bar.closeTime)||
+      bar.openTime<0||bar.closeTime<bar.openTime+span-1||bar.closeTime>bar.openTime+span||
+      bar.closeTime>=now||!validPrice(bar.close)||!Number.isFinite(bar.volume)||bar.volume<0||
+      (prev&&bar.openTime-prev.openTime!==span))return null;
+  }
+  const first=tail[0]!.close;
+  const priceChangePct=((last.close-first)/first)*100;
+  if(!Number.isFinite(priceChangePct))return null;
+  const maxVolume=Math.max(...tail.slice(1).map(bar=>bar.volume));
+  let signed=0,total=0;
+  if(maxVolume>0)for(let i=1;i<tail.length;i++){
+    const bar=tail[i]!,weight=bar.volume/maxVolume;
+    total+=weight;
+    signed+=Math.sign(bar.close-tail[i-1]!.close)*weight;
+  }
+  const signedVolumeShare=total>0?Math.max(-1,Math.min(1,signed/total)):null;
+  // Explicit research-only deadbands: 0.2% net price move and 10% signed share.
+  const state:AutoChartPriceVolume["state"]=signedVolumeShare===null?"NO_VOLUME":
+    Math.abs(priceChangePct)<0.2||Math.abs(signedVolumeShare)<0.1?"NEUTRAL":
+    Math.sign(priceChangePct)===Math.sign(signedVolumeShare)?"ALIGNED":"OPPOSED";
+  return {windowBars:20,intervalMs:span,lastCloseTime:last.closeTime,priceChangePct,signedVolumeShare,state};
+}
 
 /** No fabricated, future, duplicate or malformed exchange bars. */
 export function settledAutoChartHistory(
@@ -159,35 +296,6 @@ function closedChartCandlesBySpan(rows:readonly Candle[],span:number,now:number)
   return sorted.slice(Math.max(0, start)).slice(-240);
 }
 
-function averageTrueRange(rows: readonly Candle[], period = 14): number | null {
-  if (rows.length < period + 1) return null;
-  let total = 0;
-  for (let i = rows.length - period; i < rows.length; i++) {
-    const c = rows[i]!,
-      prev = rows[i - 1]!;
-    total += Math.max(c.high - c.low, Math.abs(c.high - prev.close), Math.abs(c.low - prev.close));
-  }
-  return total / period;
-}
-function rsiWilder(rows: readonly Candle[], period = 14): number | null {
-  if (rows.length < period + 1) return null;
-  let gains = 0,
-    losses = 0;
-  for (let i = 1; i <= period; i++) {
-    const change = rows[i]!.close - rows[i - 1]!.close;
-    gains += Math.max(change, 0);
-    losses += Math.max(-change, 0);
-  }
-  gains /= period;
-  losses /= period;
-  for (let i = period + 1; i < rows.length; i++) {
-    const change = rows[i]!.close - rows[i - 1]!.close;
-    gains = (gains * (period - 1) + Math.max(change, 0)) / period;
-    losses = (losses * (period - 1) + Math.max(-change, 0)) / period;
-  }
-  if (losses === 0) return gains === 0 ? 50 : 100;
-  return 100 - 100 / (1 + gains / losses);
-}
 function confirmedPivots(
   rows: readonly Candle[],
   kind: "high" | "low",
@@ -216,20 +324,20 @@ function clusterLevels(
   last: number,
   tolerance: number,
 ): AutoChartLevel[] {
-  type Group = { sum: number; points: AutoChartPivot[] };
+  type Group = { mean: number; points: AutoChartPivot[] };
   const groups: Group[] = [];
   for (const pivot of pivots) {
     if (kind === "support" ? pivot.price >= last : pivot.price <= last) continue;
-    const match = groups.find((g) => Math.abs(g.sum / g.points.length - pivot.price) <= tolerance);
+    const match = groups.find((g) => Math.abs(g.mean - pivot.price) <= tolerance);
     if (match) {
-      match.sum += pivot.price;
+      match.mean += (pivot.price-match.mean)/(match.points.length+1);
       match.points.push(pivot);
-    } else groups.push({ sum: pivot.price, points: [pivot] });
+    } else groups.push({ mean: pivot.price, points: [pivot] });
   }
   return groups
     .map((g) => ({
       kind,
-      price: g.sum / g.points.length,
+      price: g.mean,
       touches: g.points.length,
       firstTime: Math.min(...g.points.map((p) => p.time)),
       lastTime: Math.max(...g.points.map((p) => p.time)),
@@ -286,6 +394,9 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     direction: null,
     atr14: null,
     rsi14: null,
+    volatility: null,
+    volumeActivity: null,
+    priceVolume: null,
     ema20: [],
     ema50: [],
     supports: [],
@@ -298,22 +409,32 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
   const ema20 = calculateChartStudy(rows, span, { id: "ema", period: 20 })[0]!,
     ema50 = calculateChartStudy(rows, span, { id: "ema", period: 50 })[0]!;
-  const atr14 = averageTrueRange(rows);
-  const rsi14 = rsiWilder(rows);
+  // Match the displayed Wilder studies on this exact admitted closed slice.
+  // Historical structure thresholds retain their separate prefix-local rule.
+  const atr14 = calculateChartStudy(rows, span, {id:"atr",period:14})[0]?.at(-1) ?? null;
+  const rsi14 = calculateChartStudy(rows, span, {id:"rsi",period:14})[0]?.at(-1) ?? null;
   const ref = rows[rows.length - 21]!.close;
   const previousClose = rows[rows.length - 2]!.close;
   // These THREE returns describe different intervals. The regime engine uses
   // the twenty-bar change; the terminal labels the last bar's open → close.
   const boundedReturn = (from: number, to: number): number | null => {
-    const change = (to / from - 1) * 100;
+    const change = ((to-from)/from)*100;
     return Number.isFinite(change) ? change : null;
   };
   const closeToOpenPct = boundedReturn(last.open, last.close);
   const closeToPrevClosePct = boundedReturn(previousClose, last.close);
   const regimeReturn20BarsPct = boundedReturn(ref, last.close);
-  const delta = regimeReturn20BarsPct ?? 0;
-  const fast = ema20.at(-1)!,
-    slow = ema50.at(-1)!;
+  const fast = ema20.at(-1), slow = ema50.at(-1);
+  // Input validation alone cannot prove that intermediate floating-point
+  // arithmetic was representable. Never publish READY directional evidence
+  // from an overflowed EMA seed, range sum or return.
+  if(fast==null||slow==null||atr14===null||rsi14===null||
+    closeToOpenPct===null||closeToPrevClosePct===null||regimeReturn20BarsPct===null||
+    ![fast,slow,atr14,rsi14].every(Number.isFinite)||
+    fast<=0||slow<=0||atr14<0||rsi14<0||rsi14>100||
+    !ema20.every(v=>v===null||Number.isFinite(v)&&v>0)||
+    !ema50.every(v=>v===null||Number.isFinite(v)&&v>0))return empty;
+  const delta = regimeReturn20BarsPct;
   const floor = Math.max(0.2, ((atr14 ?? 0) / last.close) * 100 * 0.4);
   const direction: AutoChartDirection =
     fast != null && slow != null && fast > slow && delta > floor
@@ -324,8 +445,10 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   const confirmedHighs = confirmedPivots(rows, "high");
   const confirmedLows = confirmedPivots(rows, "low");
   const tolerance = Math.max(last.close * 0.003, (atr14 ?? 0) * 0.6);
+  if(!Number.isFinite(floor)||!Number.isFinite(tolerance))return empty;
   const supports = clusterLevels(confirmedLows, "support", last.close, tolerance);
   const resistances = clusterLevels(confirmedHighs, "resistance", last.close, tolerance);
+  if(![...supports,...resistances].every(level=>validPrice(level.price)))return empty;
   // Measured retracements require TWO confirmed, chronologically ordered swings.
   // Recent unconfirmed highs/lows cannot move a Fibonacci anchor.
   const pivots = [
@@ -354,6 +477,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
         price: swing.endPrice + (swing.startPrice - swing.endPrice) * ratio,
       }))
     : [];
+  if(!fib.every(level=>validPrice(level.price)))return empty;
   return {
     status: now - last.closeTime > span * 2 + 90_000 ? "STALE" : "READY",
     rows,
@@ -366,6 +490,9 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
     direction,
     atr14,
     rsi14,
+    volatility: measureAutoChartVolatility(rows,span,now,atr14),
+    volumeActivity: measureAutoChartVolumeActivity(rows,span,now),
+    priceVolume: measureAutoChartPriceVolume(rows,span,now),
     ema20,
     ema50,
     supports,

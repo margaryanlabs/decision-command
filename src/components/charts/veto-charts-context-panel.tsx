@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
+import {takeArchiveRequest} from "@/domain/veto-archive-request-scope.mjs";
+import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {createPortal} from "react-dom";
 import {
   Activity,
@@ -18,12 +21,12 @@ import {
 } from "lucide-react";
 import {
   askChartEvidence,
+  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, reviewPinnedChartLevel, capturePinnedEvidence, comparePinnedEvidence, type PinnedEvidenceReceipt, type PinnedEvidenceChange, type PinnedChartLevel,
   describeChartObject,
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
 import {
-  chartContextKey,
-  chartSliceKey,
+  chartContextKeys,
   chartObjectLabel,
   type ChartContext,
   type ChartIntelligenceObject,
@@ -31,6 +34,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+import {answerIntelligenceFusion,isFusionQuestion} from "@/domain/veto-copilot-eye-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
@@ -76,8 +80,9 @@ const VetoChartsProspectiveMemory = lazy(() =>
 // Only a user asking about authenticated *recorded* history needs it;
 // ordinary Ask VETO answers remain fully local and source-backed.
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
-import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
+import { resolveChartScenarioWatchPrefill, canEvaluateLocalChartWatch } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
+import "./veto-intelligence-signature.css";
 import "./veto-charts-final-evidence-default.css";
 
 export type ContextTab = "overview" | "structure" | "context" | "scenarios" | "evidence" | "ask";
@@ -181,10 +186,10 @@ export function VetoChartsContextPanel({
       document.removeEventListener("visibilitychange", tick);
     };
   }, [open, space, context.replaying]);
-  const eventStudy =
+  const eventStudy = useMemo(() =>
     selected && context.result.status === "READY"
       ? buildChartEventStudy(selected, context.result.rows)
-      : null;
+      : null, [selected,context.result.status,context.result.rows]);
   const reviewForObject = (object: ChartIntelligenceObject) =>
     evaluateVetoChartObjectReview({
       interval: context.interval,
@@ -200,9 +205,78 @@ export function VetoChartsContextPanel({
   const displayObjectState = (object: ChartIntelligenceObject) =>
     chartObjectReviewStatusLabel(object.state, reviewForObject(object).state, ru);
   const [input, setInput] = useState("");
+  const pinScope=pinnedLevelScope(context,copilotOwnerKey);
+  const [pinSession,setPinSession]=useState<{scope:string;level:PinnedChartLevel}|null>(null);
+  const pinnedLevel=pinSession?.scope===pinScope?pinSession.level:null;
+  useLayoutEffect(()=>{setPinSession(old=>old?.scope===pinScope?old:null);},[pinScope]);
+  const pinContext=useMemo(()=>({symbol:context.symbol,interval:context.interval,replaying:context.replaying}),[context.symbol,context.interval,context.replaying]);
+  const pinStorageKey=pinnedArchiveKey(pinContext,copilotOwnerKey);
+  const [pinArchive,setPinArchive]=useState<{scope:string;raw:string|null;level:PinnedChartLevel|null;state:"READY"|"BLOCKED"}|null>(null);
+  const activePinArchive=pinArchive?.scope===pinScope?pinArchive:null;
+  useLayoutEffect(()=>{
+    if(!pinStorageKey){setPinArchive(null);return;}
+    try{
+      const saved=readPinnedArchive(window.localStorage,pinContext,copilotOwnerKey);
+      if(saved.ok){
+        setPinArchive({scope:pinScope,raw:saved.raw,level:saved.level,state:"READY"});
+        if(saved.level)setPinSession({scope:pinScope,level:saved.level});
+      }else setPinArchive({scope:pinScope,raw:null,level:null,state:"BLOCKED"});
+    }catch{setPinArchive({scope:pinScope,raw:null,level:null,state:"BLOCKED"});}
+    const changed=(event:StorageEvent)=>{
+      if(event.key!==pinStorageKey&&event.key!==null)return;
+      // sessionStorage events (including clear()) must not invalidate a localStorage pin.
+      // If access is revoked, fail closed instead of continuing with a stale saved pin.
+      try{if(event.storageArea!==window.localStorage)return;}catch{/* block below */}
+      setPinArchive(old=>old?.scope===pinScope?{...old,state:"BLOCKED"}:old);
+      setPinSession(old=>old?.scope===pinScope?null:old);
+    };
+    window.addEventListener("storage",changed);
+    return()=>window.removeEventListener("storage",changed);
+  },[pinScope,pinStorageKey,pinContext,copilotOwnerKey]);
+  function persistPin(level:PinnedChartLevel|null){
+    if(!pinStorageKey||activePinArchive?.state!=="READY")return;
+    if(level&&level!==pinnedLevel)return;
+    try{
+      const result=writePinnedArchive(window.localStorage,pinContext,copilotOwnerKey,activePinArchive.raw,level);
+      if(result.ok){
+        setPinArchive({scope:pinScope,raw:result.raw,level,state:"READY"});
+        if(!level)setPinSession(null);
+      }else{
+        setPinArchive({...activePinArchive,state:"BLOCKED"});
+        setPinSession(old=>old?.scope===pinScope?null:old);
+      }
+    }catch{
+      setPinArchive({...activePinArchive,state:"BLOCKED"});
+      setPinSession(old=>old?.scope===pinScope?null:old);
+    }
+  }
+  const livePinReady=open&&space==="charts"&&tab==="ask"&&!context.replaying&&canEvaluateLocalChartWatch(context.result,context.interval,reviewClock);
+  const levelToPin=livePinReady&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
+  const pinReview=useMemo(()=>pinnedLevel&&open&&space==="charts"&&tab==="ask"?reviewPinnedChartLevel(context,pinnedLevel,reviewClock):null,[context,pinnedLevel,reviewClock,open,space,tab]);
+  const receipt=useMemo(()=>pinReview?capturePinnedEvidence(context,pinnedLevel,reviewClock,copilotOwnerKey):null,[pinReview,context,pinnedLevel,reviewClock,copilotOwnerKey]);
+  const previousPinReceipt=useRef<{scope:string;level:PinnedChartLevel;last:PinnedEvidenceReceipt|null;unavailable:boolean}|null>(null);
+  const [pinChange,setPinChange]=useState<{scope:string;level:PinnedChartLevel;change:PinnedEvidenceChange}|null>(null);
+  useLayoutEffect(()=>{
+    if(!pinnedLevel){previousPinReceipt.current=null;setPinChange(null);return;}
+    const previous=previousPinReceipt.current;
+    const same=previous?.scope===pinScope&&previous.level===pinnedLevel;
+    if(!pinReview){
+      if(!same){previousPinReceipt.current=null;setPinChange(null);}
+      return;
+    }
+    const last=same?previous.last:null;
+    const change=comparePinnedEvidence(last,receipt,same&&previous.unavailable);
+    // Retain the last valid receipt across outages and backwards clocks.
+    previousPinReceipt.current={scope:pinScope,level:pinnedLevel,last:receipt&&change!=="CLOCK_REGRESSION"?receipt:last,unavailable:!receipt};
+    setPinChange(old=>old?.scope===pinScope&&old.level===pinnedLevel&&change==="UNCHANGED"?old:{scope:pinScope,level:pinnedLevel,change});
+  },[pinScope,pinnedLevel,pinReview,receipt]);
+  const activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel?pinChange.change:null;
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
+  const nextTurnId=useRef(0);
+  const previousRevealTurns=useRef(turns);
+  const [revealId,setRevealId]=useState<number|null>(null);
   const archiveAuthUnsubscribe = useRef<(() => void) | null>(null);
   useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
@@ -219,6 +293,8 @@ export function VetoChartsContextPanel({
   const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const askTranscriptRef=useRef<HTMLDivElement>(null);
+  const revealAskAnswer=useRef<"focus"|"scroll"|null>(null);
   // Parent callbacks may be recreated when live market data refreshes. A
   // stable ref prevents dialog focus/scroll from resetting on each render.
   const onCloseRef = useRef(onClose);
@@ -246,25 +322,79 @@ export function VetoChartsContextPanel({
           : "peek",
     );
   };
-  const key = chartContextKey(context);
-  const activeSliceKey = chartSliceKey(context);
+  const {contextKey:key,sliceKey:activeSliceKey} = chartContextKeys(context);
+  const fusionReference=useRef<{key:string;owner:string;raw:unknown}|null>(null);
+  const onFusionReference=useCallback((raw:unknown)=>{fusionReference.current=raw===null?null:{key,owner:copilotOwnerKey,raw};},[key,copilotOwnerKey]);
+  useLayoutEffect(()=>{setTurns(old=>old.filter(turn=>turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey));},[copilotOwnerKey]);
   // Server archive receipts belong to the context where they were requested.
   // Abort on market, interval, focus, viewport or Replay transitions.
   useLayoutEffect(() => {
-    activeContextKeyRef.current = key;
+    const active=open&&space==="charts"&&tab==="ask";
+    activeContextKeyRef.current = active?key:null;
+    // Private receipts do not survive an owner, context or Ask-surface transition.
+    setTurns(old=>old.some(turn=>turn.archive)?old.filter(turn=>!turn.archive):old);
     return () => {
       // Distinguish a changed/unmounted workspace from a 15-second timeout
       // even when both abort the same request before its finally executes.
       activeContextKeyRef.current = null;
-      for (const controller of pendingArchiveControllers.current) controller.abort();
+      const retired=[...pendingArchiveControllers.current];
       pendingArchiveControllers.current.clear();
+      for (const controller of retired) controller.abort();
+      archiveAuthUnsubscribe.current?.();
+      archiveAuthUnsubscribe.current=null;
     };
-  }, [key]);
+  }, [key,copilotOwnerKey,open,space,tab]);
   // A transcript turn is evidence for one exact chart context: live answers
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
-  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
+  useLayoutEffect(()=>{setTurns(old=>old.some(turn=>turn.pinScope!==undefined&&turn.pinScope!==pinScope)?old.filter(turn=>turn.pinScope===undefined||turn.pinScope===pinScope):old);},[pinScope]);
+  const visibleTurns = turns.filter((turn) => (turn.pinScope===undefined||turn.pinScope===pinScope) && turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey) && (!turn.archive||turn.archiveOwner===copilotOwnerKey));
+  // An explicit Ask action brings the new answer into view. Keep keyboard
+  // focus for composer submissions; tool/prompt actions focus the answer.
+  // No automatic focus or scroll on background updates.
+  useLayoutEffect(()=>{
+    const reveal=revealAskAnswer.current;
+    if(!reveal)return;
+    revealAskAnswer.current=null;
+    if(!open||space!=="charts"||tab!=="ask")return;
+    const answer=askTranscriptRef.current?.querySelector<HTMLElement>("article:last-child");
+    if(reveal==="focus")answer?.focus({preventScroll:true});
+    answer?.scrollIntoView({block:"nearest",behavior:"auto"});
+  },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
+  const volatility = ready ? context.result.volatility : null;
+  const volumeActivity = ready ? context.result.volumeActivity : null;
+  const priceVolume = ready ? context.result.priceVolume : null;
+  const priceVolumeLabel = priceVolume ? ({
+    ALIGNED: ru ? "Согласованы" : "Aligned",
+    OPPOSED: ru ? "Расходятся" : "Opposed",
+    NEUTRAL: ru ? "Нейтрально" : "Neutral",
+    NO_VOLUME: ru ? "Нет объёма" : "No volume",
+  }[priceVolume.state]) : null;
+  const volumeActivityLabel = volumeActivity ? ({
+    ELEVATED: ru ? "Повышенный объём" : "Elevated volume",
+    LOW: ru ? "Низкий объём" : "Low volume",
+    TYPICAL: ru ? "Обычный объём" : "Typical volume",
+    NO_ACTIVITY: ru ? "Нулевой объём" : "Zero volume",
+    FROM_ZERO: ru ? "Появление объёма" : "Activity from zero",
+  }[volumeActivity.activity]) : null;
+  const volatilityLabel = volatility ? ({
+    EXPANDING: ru ? "Расширение" : "Expansion",
+    COMPRESSING: ru ? "Сжатие" : "Compression",
+    STABLE: ru ? "Стабильная" : "Stable",
+    FLAT: ru ? "Без изменений" : "Flat",
+    FROM_FLAT: ru ? "Выход из нулевой волатильности" : "From flat",
+  }[volatility.regime]) : null;
+  useLayoutEffect(()=>{
+    const id=nextEvidenceReveal(previousRevealTurns.current,turns,{contextKey:key,owner:copilotOwnerKey,visible:open&&space==="charts"&&tab==="ask",ready,replaying:context.replaying});
+    previousRevealTurns.current=turns;
+    setRevealId(id);
+  },[turns,key,copilotOwnerKey,open,space,tab,ready,context.replaying]);
+  useEffect(()=>{
+    if(revealId===null)return;
+    const timer=window.setTimeout(()=>setRevealId(null),200);
+    return()=>window.clearTimeout(timer);
+  },[revealId]);
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
     // A seeded historical question is valid for one exact candle prefix. Clear
@@ -457,28 +587,46 @@ export function VetoChartsContextPanel({
       setStorage("failed");
     }
   }
-  function submit(question: string) {
+  function submitAndReveal(question:string,reveal:"focus"|"scroll"){
+    if(!question.trim())return;
+    revealAskAnswer.current=reveal;
+    submit(question);
+  }
+  function submit(question: string, level=pinnedLevel) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
     // A sent Time Capsule suggestion must not erase a subsequent manually
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
-    const baseline = askChartEvidence(q, context, ru);
+    const baseline = askChartEvidence(q, context, ru, level, Date.now());
+    const id=++nextTurnId.current;
+    if(isSelectedLevelBreakoutQuestion(q)){
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:baseline,pinScope,fusionOwner:copilotOwnerKey}]);
+      return;
+    }
+    if(isFusionQuestion(q)){
+      const ref=fusionReference.current;
+      const eye=ref?.key===key&&ref.owner===copilotOwnerKey?ref.raw:null;
+      const report=answerIntelligenceFusion(context,copilotProjection??{status:"UNVERIFIED_SLICE"},eye,Date.now(),ru);
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:{...baseline,...report,action:null,evidenceIds:[]},fusionOwner:copilotOwnerKey}]);
+      return;
+    }
     // The server archive is queried as of *now*. During Replay its receipts
     // and retrospective outcomes may postdate the historical candle cursor.
     // Abstain before any network call, even if symbol/timeframe match.
     const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
     if (replayGuard) {
-      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
+      setTurns((old) => [...old.slice(-7), { id, phase:"LOCAL", question: q, answer: replayGuard }]);
       return;
     }
     // Live recorded-history questions may consult authenticated receipts;
     // ordinary evidence questions stay entirely within the active chart slice.
     if (!isRecordedChartHistoryQuestion(q)) {
-      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      setTurns((old) => [...old.slice(-7), { id, phase:"LOCAL", question: q, answer: baseline }]);
       return;
     }
+    if(activeContextKeyRef.current!==key)return;
     const pending: EvidenceReply = {
       ...baseline,
       conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
@@ -486,10 +634,11 @@ export function VetoChartsContextPanel({
       evidenceIds: [],
       action: null,
     };
-    setTurns((old) => [...old.slice(-7), { question: q, answer: pending, archive: true }]);
+    setTurns((old) => [...old.slice(-7), { id, phase:"PENDING", question: q, answer: pending, archive: true, archiveOwner: copilotOwnerKey }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
     let timedOut = false;
+    let archiveReceived=false;
     // AbortSignal is not guaranteed to be honored by auth transports or a
     // stalled response.json(). Race each asynchronous step against the same
     // hard deadline so the composer never spins indefinitely.
@@ -526,14 +675,15 @@ export function VetoChartsContextPanel({
         if (!archiveAuthUnsubscribe.current) {
           const {data:{subscription}} = client.auth.onAuthStateChange((event) => {
             if (event === "INITIAL_SESSION") return;
-            for (const pendingController of pendingArchiveControllers.current) pendingController.abort();
+            const retired=[...pendingArchiveControllers.current];
             pendingArchiveControllers.current.clear();
+            for (const pendingController of retired) pendingController.abort();
             setTurns(old => old.filter(turn => !turn.archive));
           });
           archiveAuthUnsubscribe.current = () => subscription.unsubscribe();
         }
         const before = await Promise.race([client.auth.getUser(), canceled]);
-        if (before.error || !before.data.user || controller.signal.aborted) return;
+        if (before.error || !before.data.user || before.data.user.id!==copilotOwnerKey || controller.signal.aborted) return;
         const session = await Promise.race([client.auth.getSession(), canceled]);
         if (controller.signal.aborted || session.error ||
             session.data.session?.user.id !== before.data.user.id) return;
@@ -612,6 +762,7 @@ export function VetoChartsContextPanel({
                 ? "Показаны только последние 20 серверных записей, а не полный архив. Сопоставление режимов, торговая доходность и калибровка не валидированы. Исходы означают выполнение условий, не прибыль. LLM не подключена."
                 : "Only the 20 latest server records were searched, not the full archive. Regime similarity, returns and calibration are unvalidated. Outcomes are rule conditions, not profits. LLM is not connected.",
             };
+            archiveReceived=true;
           }
         }
       } catch {
@@ -627,15 +778,14 @@ export function VetoChartsContextPanel({
         }
       } finally {
         window.clearTimeout(deadline);
-        pendingArchiveControllers.current.delete(controller);
+        const mayPublish=takeArchiveRequest(pendingArchiveControllers.current,controller,timedOut);
         // Context navigation/unmount always wins over timeout, including a
         // race where the deadline fired before the chart was switched.
         // Never publish an old market's timeout or receipt in the new context.
-        setTurns((old) => activeContextKeyRef.current !== key ||
-            (controller.signal.aborted && !timedOut)
+        setTurns((old) => activeContextKeyRef.current !== key || !mayPublish
           ? old.filter((entry) => entry.answer !== pending)
           : old.map((entry) =>
-            entry.answer === pending ? { ...entry, answer } : entry));
+            entry.answer === pending ? { ...entry, answer, phase:archiveReceived&&!timedOut?"RECEIVED":"UNAVAILABLE" } : entry));
       }
     })();
   }
@@ -726,6 +876,7 @@ export function VetoChartsContextPanel({
             onSelect={onSelect}
           />);
   const scenarioWatch=(<VetoChartsScenarioWatch
+            owner={copilotOwnerKey}
             watchPrefill={watchPrefill}
             onWatchEvents={onWatchEvents}
             ru={ru}
@@ -1118,6 +1269,32 @@ export function VetoChartsContextPanel({
                 <dd>{context.result.rows.length}</dd>
               </div>
             </dl>
+            {volatility && <details data-vcd-volatility-evidence="true">
+              <summary>{ru ? "Волатильность" : "Volatility"} · {volatilityLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>NATR 14</dt><dd>{fmt(volatility.normalizedAtr14Pct)}%</dd></div>
+                <div><dt>{ru ? "RV 20 свечей" : "RV 20 bars"}</dt><dd>{fmt(volatility.realized20Pct)}%</dd></div>
+                <div><dt>{ru ? "Пред. 20 свечей" : "Previous 20 bars"}</dt><dd>{fmt(volatility.previousRealized20Pct)}%</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Два непересекающихся окна закрытых доходностей. RV не годовая; расширение ≥1,5×, сжатие ≤2/3×. Описание, не прогноз." : "Two disjoint closed-return windows. RV is not annualized; expansion ≥1.5×, compression ≤2/3×. Descriptive, not predictive."}</p>
+            </details>}
+            {volumeActivity && <details data-vcd-volume-evidence="true">
+              <summary>{ru ? "Объём" : "Volume"} · {volumeActivityLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>RVOL 20</dt><dd>{volumeActivity.relativeVolume === null ? "—" : fmt(volumeActivity.relativeVolume)+"×"}</dd></div>
+                <div><dt>{ru ? "Объём свечи" : "Bar volume"}</dt><dd>{fmt(volumeActivity.lastBaseVolume)}</dd></div>
+                <div><dt>{ru ? "Среднее 20" : "Prior 20 mean"}</dt><dd>{fmt(volumeActivity.priorMeanBaseVolume)}</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Базовый объём закрытой свечи относительно предыдущих 20. Повышенный ≥2×, низкий ≤0,5×. Не глубина стакана и не торговый сигнал." : "Closed bar base volume versus prior 20 bars. Elevated ≥2×, low ≤0.5×. Not order-book depth or a trading signal."}</p>
+            </details>}
+            {priceVolume && <details data-vcd-price-volume={priceVolume.state}>
+              <summary>{ru ? "Цена и объём" : "Price and volume"} · {priceVolumeLabel}</summary>
+              <dl className="v10-context-metrics">
+                <div><dt>{ru ? "Цена · 20 свечей" : "Price · 20 bars"}</dt><dd>{fmt(priceVolume.priceChangePct)}%</dd></div>
+                <div><dt>{ru ? "Знаковая доля объёма" : "Signed volume share"}</dt><dd>{priceVolume.signedVolumeShare===null?"—":fmt(priceVolume.signedVolumeShare*100)+"%"}</dd></div>
+              </dl>
+              <p className="v10-note">{ru ? "Знак объёма определяется изменением закрытия. Это приближение OBV, а не CVD, поток агрессивных ордеров или прогноз. Пороги: 0,2% цены и 10% доли." : "Volume sign follows close direction. OBV-style proxy, not CVD, aggressor flow or prediction. Deadbands: 0.2% price and 10% share."}</p>
+            </details>}
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
             </div>
@@ -1519,20 +1696,13 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
-              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
-              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
-              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
+            {open&&copilotProjection&&<details className="vsi-tool-group" data-vsi-tool-group="ai">
+              <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
+              </div>
             </details>}
-            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver context={context} projection={copilotProjection} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
-            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}
@@ -1570,10 +1740,31 @@ export function VetoChartsContextPanel({
               <VetoCopilotAction key={key+":selected-highlight"} raw={{type:"highlight",objectId:selected.id,contextKey:key}} context={context} ru={ru} onAction={onAction}/>
               {selected.kind==="structure_event"&&<VetoCopilotAction key={key+":selected-event"} raw={{type:"event_study",objectId:selected.id,phase:"at",contextKey:key}} context={context} ru={ru} onAction={onAction}/>}
             </Suspense>}
-            <p className="v46-ask-suggestions-label">
+            <details className="vsi-tool-group vsi-quick-questions" data-vsi-tool-group="quick">
+            <summary className="v46-ask-suggestions-label">
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
-            </p>
+            </summary>
             <div className="v10-prompts">
+              {levelToPin&&<button type="button" onClick={()=>{
+                if(!canEvaluateLocalChartWatch(context.result,context.interval,Date.now()))return;
+                setPinSession({scope:pinScope,level:levelToPin});
+                revealAskAnswer.current="focus";
+                submit(selectedLevelQuestion(ru),levelToPin);
+              }}>{ru?"Закрепить уровень для проверки":"Pin level for review"}</button>}
+              {pinReview&&<small role="status" data-pinned-observer-state={pinReview.state}>{ru?"Локальная проверка · ":"Session review · "}{({WAITING:ru?"Ожидание":"Waiting",ONE_CLOSE:ru?"Одно закрытие":"One close",CONFIRMED:ru?"Условие выполнено":"Condition met",STALE:ru?"Срез устарел":"Stale snapshot",UNAVAILABLE:ru?"Доказательства недоступны":"Evidence unavailable"} as const)[pinReview.state]}{pinReview.confirmedAt!==null?" · "+new Date(pinReview.confirmedAt+1).toISOString():""} · {activePinArchive?.state==="READY"&&activePinArchive.level===pinnedLevel?(ru?"Сохранено в этом браузере":"Saved in this browser"):(ru?"Не сохранено":"Not saved")}</small>}
+              {pinReview&&activePinChange&&<small data-pinned-evidence-change={activePinChange} role="status">{ru?"История проверки · ":"Review history · "}{({
+                FIRST_CHECK:ru?"Первичная проверка":"First check",UNCHANGED:ru?"Без изменений":"Unchanged",EXTENDED:ru?"Новые проверенные свечи":"Additional verified candles",
+                STATE_CHANGED:ru?"Условие изменилось":"Condition changed",REVISED:ru?"Ранее проверенные данные изменились":"Previously checked data changed",
+                CLOCK_REGRESSION:ru?"Срез старше предыдущего":"Snapshot older than previous",UNAVAILABLE:ru?"Проверка недоступна":"Review unavailable",
+                RECOVERED:ru?"Доказательства снова доступны":"Evidence available again",DIFFERENT_HYPOTHESIS:ru?"Другая гипотеза":"Different hypothesis"
+              } as const)[activePinChange]} · {ru?"Только текущая сессия":"Session only"}</small>}
+              {pinnedLevel&&!context.replaying&&<>
+                <button type="button" disabled={!ready||(selected!=null&&selected.id!==pinnedLevel.watch.id)} onClick={()=>submitAndReveal(selectedLevelQuestion(ru),"focus")}>{selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}</button>
+                <button type="button" onClick={()=>setPinSession(null)}>{ru?"Снять закрепление":"Unpin level"}</button>
+                {activePinArchive?.state==="READY"&&activePinArchive.level!==pinnedLevel&&<button type="button" onClick={()=>persistPin(pinnedLevel)}>{activePinArchive.level?(ru?"Заменить сохранённую гипотезу":"Replace saved hypothesis"):(ru?"Сохранить гипотезу":"Save hypothesis")}</button>}
+              </>}
+              {activePinArchive?.state==="READY"&&activePinArchive.level&&<button type="button" onClick={()=>persistPin(null)}>{ru?"Удалить сохранённую гипотезу":"Delete saved hypothesis"}</button>}
+              {activePinArchive?.state==="BLOCKED"&&<small role="alert">{ru?"Хранилище недоступно или изменилось в другой вкладке. Перезагрузите страницу; прежние записи не перезаписаны.":"Storage unavailable or changed in another tab. Reload; previous records were not overwritten."}</small>}
               {(ru
                 ? [
                     "Почему это построение?",
@@ -1596,12 +1787,32 @@ export function VetoChartsContextPanel({
                     "What did VETO record before?",
                   ]
               ).map((q) => (
-                <button type="button" key={q} onClick={() => submit(q)}>
+                <button type="button" key={q} onClick={() => submitAndReveal(q,"focus")}>
                   {q}
                 </button>
               ))}
             </div>
-            <div className="v10-transcript" aria-live="polite">
+            </details>
+            <form
+              className="v10-composer"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                submitAndReveal(input,"scroll");
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={350}
+                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
+                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
+              />
+              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
+                onPointerDown={(event) => event.preventDefault()}>
+                <ArrowUpRight size={19} />
+              </button>
+            </form>
+            <div className="v10-transcript vsi-native-transcript" ref={askTranscriptRef} aria-live="polite">
               {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
@@ -1609,10 +1820,12 @@ export function VetoChartsContextPanel({
                     : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
                 </p>
               )}
-              {visibleTurns.map((turn, i) => (
-                <article key={i}>
+              {visibleTurns.map((turn) => (
+                <article key={turn.id} tabIndex={-1} data-vsi-turn-phase={turn.phase} data-vsi-reveal={revealId===turn.id?"true":undefined} aria-busy={turn.phase==="PENDING"}>
                   <div className="v10-question">{turn.question}</div>
+                  <div className="vsi-answer-state"><span aria-hidden="true"/>{turn.phase==="PENDING"?(ru?"Запрос архива":"Archive request"):turn.phase==="RECEIVED"?(ru?"Ответ архива получен":"Archive response received"):turn.phase==="UNAVAILABLE"?(ru?"Архив недоступен":"Archive unavailable"):(ru?"Локальный ответ":"Local answer")}</div>
                   <strong>{turn.answer.conclusion}</strong>
+                  {turn.phase!=="PENDING"&&<>
                   <h4>{ru ? "Доказательства" : "Evidence"}</h4>
                   {turn.answer.evidence.map((line, j) => (
                     <p key={j}>{line}</p>
@@ -1644,7 +1857,7 @@ export function VetoChartsContextPanel({
                         : "Previous slice; actions disabled."}
                     </small>
                   ) : (
-                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+i} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
+                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+turn.id} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
                       <button
                         type="button"
                         className="v10-action"
@@ -1655,6 +1868,7 @@ export function VetoChartsContextPanel({
                       </button>
                     ))
                   )}
+                  </>}
                   <small>
                     {turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval} ·{" "}
                     {date(turn.answer.snapshot.asOf, ru)} · {turn.answer.tool}
@@ -1662,25 +1876,44 @@ export function VetoChartsContextPanel({
                 </article>
               ))}
             </div>
-            <form
-              className="v10-composer"
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                submit(input);
-              }}
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                maxLength={350}
-                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
-                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
-              />
-              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
-                onPointerDown={(event) => event.preventDefault()}>
-                <ArrowUpRight size={19} />
-              </button>
-            </form>
+
+            {open&&copilotProjection&&<section className="vsi-tools" aria-label={ru?"Инструменты CoPilot":"CoPilot tools"}>
+              <h3>{ru?"Инструменты CoPilot":"CoPilot tools"}</h3>
+            <details className="vsi-tool-group" data-vsi-tool-group="evidence">
+              <summary><span>{ru?"Объединённые доказательства":"Combined evidence"}</span><small>{ru?"AC · AA · MA / EYE":"AC · AA · MA / EYE"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext key={copilotOwnerKey+":"+key} projection={copilotProjection} context={context} ru={ru} onReference={onFusionReference} onAskFusion={()=>submitAndReveal(ru?"Объединённые доказательства AC + AA + MA":"Explain combined evidence AC + AA + MA","focus")}/></Suspense>}
+              </div>
+            </details>
+            <details className="vsi-tool-group" data-vsi-tool-group="research">
+              <summary><span>{ru?"Исследование и сценарии":"Research & scenarios"}</span><small>{ru?"Сессия · сценарии · слепые зоны":"Session · scenarios · blind spots"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+              </div>
+            </details>
+            <details className="vsi-tool-group" data-vsi-tool-group="observer">
+              <summary><span>{ru?"Observer и наблюдения":"Observer & watches"}</span><small>{ru?"Локальные сессии продолжаются в свёрнутом виде":"Active local sessions continue while collapsed"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent key={copilotOwnerKey} projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
+              </div>
+            </details>
+              {!context.replaying&&copilotProjection.status==="READY_LOCAL"&&<>
+            <details className="vsi-tool-group" data-vsi-tool-group="archive">
+              <summary><span>{ru?"Отдельные исследования":"Independent research"}</span><small>{ru?"Council · Strategy Lab":"Council · Strategy Lab"}</small></summary>
+              <div className="vsi-tool-content">
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
+              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
+              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
+            </details>}
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
+              </div>
+            </details>
+              </>}
+            </section>}
           </>
         )}
       </div>

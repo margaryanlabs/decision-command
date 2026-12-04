@@ -68,7 +68,18 @@ export function toggleV60Layer(source:{mode:ChartMode;layers:readonly ChartLayer
   const enabled=source.layers.includes(layer);
   return {
     mode:source.mode==="clean"?"intelligence" as const:source.mode,
-    selectedId:!enabled&&layer==="fibonacci"?fibonacciId:selectedLayer===layer?null:source.selectedId,
+    selectedId:!enabled&&layer==="fibonacci"&&fibonacciId?fibonacciId:enabled&&selectedLayer===layer?null:source.selectedId,
     layers:enabled?source.layers.filter(item=>item!==layer):[...source.layers,layer],
   };
+}
+
+/** Resolve inspector selection only against a unique, currently enabled
+ * registry object. Persisted IDs are preferences, not evidence receipts. */
+export function resolveV60Selection<T extends {id:string}>(objects:readonly T[],
+ source:{mode:ChartMode;layers:readonly ChartLayer[];selectedId:string|null},layerOf:(object:T)=>ChartLayer):T|null{
+ if(source.mode==="clean"||!source.selectedId)return null;
+ const matching=objects.filter(object=>object.id===source.selectedId);
+ if(matching.length!==1)return null;
+ const object=matching[0]!;
+ return source.layers.includes(layerOf(object))?object:null;
 }

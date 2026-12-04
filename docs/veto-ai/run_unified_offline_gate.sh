@@ -6,6 +6,8 @@ source_root=$(git rev-parse --show-toplevel)
 cd "$source_root"
 actual=$(git rev-parse HEAD)
 [[ "$actual" == "$1" ]] || { echo 'HOLD: checkout revision mismatch' >&2; exit 3; }
+# A correct HEAD alone does not prove the worktree matches the candidate.
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo 'HOLD: tracked checkout changes' >&2; exit 3; }
 mode=$2
 qa_home=$(mktemp -d)
 copilot_checkout="$qa_home/copilot"
@@ -55,6 +57,47 @@ if [[ "$mode" == node ]]; then
   run node mobile/scripts/api-preflight.mjs --strict --compare-render || live_status=$?
   printf 'UNIFIED_LIVE_DIAGNOSTIC sha=%s exit=%s commercial_release=HOLD\n' "$actual" "$live_status"
   step npm_ci npm ci --no-audit --no-fund
+  # Explicit integrated regression suite for all QRE candidate changes.
+  # Never treat targeted source checks as a full Node acceptance result.
+  step qre_integrated_regressions node --experimental-strip-types --test \
+    tests/auto-chart-analysis.test.mjs \
+    tests/veto-ai-workspace.test.mjs \
+    tests/veto-synapse-gateway.test.mjs \
+    tests/veto-server-context-review.test.mjs \
+    tests/veto-appearance.test.mjs \
+    tests/veto-chart-comparison-polish.test.mjs \
+    tests/veto-chart-decision-cockpit.test.mjs \
+    tests/veto-chart-engine-comparison.test.mjs \
+    tests/veto-chart-price-gesture.test.mjs \
+    tests/veto-charts-structure.test.mjs \
+    tests/veto-charts-v81-renderer-comparison.test.mjs \
+    tests/veto-charts-v83-manual-drawing-touch.test.mjs \
+    tests/veto-charts-v84-precision-gestures.test.mjs \
+    tests/veto-qre-layout-frames.test.mjs \
+    tests/veto-qre-market-stream-pool.test.mjs \
+    tests/veto-qre-intelligence-signature.test.mjs \
+    tests/veto-qre-evidence-reveal.test.mjs \
+    tests/veto-qre-cross-product-design.test.mjs \
+    tests/veto-qre-archive-request-scope.test.mjs \
+    tests/veto-qre-market-open-epoch.test.mjs \
+    tests/veto-copilot-risk-guardian.test.mjs \
+    tests/veto-qre-risk-math.test.mjs \
+    tests/veto-multivenue-flow.test.mjs \
+    tests/veto-copilot-eye-context.test.mjs \
+    tests/veto-qre-context-key-performance.test.mjs \
+    tests/veto-copilot-research-session.test.mjs \
+    tests/veto-copilot-decision-report.test.mjs \
+    tests/veto-copilot-modes-contract.test.mjs \
+    tests/veto-eye-event-reaction.test.mjs \
+    tests/veto-pcc-ai-handoff.test.mjs \
+    tests/veto-qre-market-correlation-integrity.test.mjs \
+    tests/veto-portfolio-what-if.test.mjs \
+    tests/veto-charts-assistant.test.mjs \
+    tests/veto-charts-scenario-watch.test.mjs \
+    tests/veto-charts-watch-center.test.mjs \
+    tests/veto-watch-archive.test.mjs \
+    tests/veto-pinned-hypothesis-archive.test.mjs \
+    tests/veto-copilot-chart-context.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
   run_copilot || copilot_status=$?

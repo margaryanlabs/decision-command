@@ -1,22 +1,35 @@
 /** Presentation-only, bounded axis ticks. Source market values are unchanged. */
 export function premiumPriceTicks(low:number,high:number,plotHeight:number):number[]{
  if(![low,high,plotHeight].every(Number.isFinite)||high<=low||plotHeight<=0)return [];
+ const spread=high-low;
+ if(!Number.isFinite(spread)||spread<=0)return [];
  const target=Math.max(2,Math.min(8,Math.floor(plotHeight/52)));
- const raw=(high-low)/target;
+ // A valid narrow viewport can have an unsafe absolute tick ordinal.
+ // Use local interpolation only when the ordinary decimal grid cannot
+ // represent at least two distinct ticks. Never round away source bounds.
+ const fallback=()=>{
+   const values:number[]=[];
+   for(let i=0;i<=target;i++){
+     const price=i===0?low:i===target?high:low+spread*(i/target);
+     if(Number.isFinite(price)&&price>=low&&price<=high&&(values.length===0||price>values[values.length-1]!))values.push(price);
+   }
+   return values;
+ };
+ const raw=spread/target;
  const power=10**Math.floor(Math.log10(raw));
- if(!Number.isFinite(power)||power<=0)return [];
+ if(!Number.isFinite(power)||power<=0)return fallback();
  const ratio=raw/power;
  const step=([1,2,2.5,5,10].find(value=>value>=ratio)??10)*power;
- if(!Number.isFinite(step)||step<=0)return [];
+ if(!Number.isFinite(step)||step<=0)return fallback();
  const first=Math.ceil(low/step);
- if(!Number.isSafeInteger(first))return [];
+ if(!Number.isSafeInteger(first)||!Number.isSafeInteger(first+target+2))return fallback();
  const ticks:number[]=[];
  for(let i=0;i<=target+2;i++){
    const price=Number(((first+i)*step).toPrecision(15));
    if(price>high)break;
-   if(price>=low&&Number.isFinite(price)&&price!==ticks.at(-1))ticks.push(price);
+   if(price>=low&&Number.isFinite(price)&&(ticks.length===0||price>ticks[ticks.length-1]!))ticks.push(price);
  }
- return ticks;
+ return ticks.length>=2?ticks:fallback();
 }
 export function premiumTimeTickIndices(start:number,end:number,plotWidth:number):number[]{
  if(![start,end,plotWidth].every(Number.isFinite)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||plotWidth<=0)return [];

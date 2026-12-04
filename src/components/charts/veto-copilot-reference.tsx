@@ -18,14 +18,14 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
  const allowed=scope!==null&&snapshot.status==="READY_LOCAL"&&snapshot.remote==="REFERENCE_ONLY"&&snapshot.focus?.kind!=="CANDLE";
  const candle=snapshot.status==="READY_LOCAL"&&snapshot.focus?.kind==="CANDLE"?snapshot.focus:null;
  const [explain,setExplain]=useState(false);
- async function request(){
+ async function request(review=false){
   const projected=copilotReferenceRequest(snapshot,true);
   if(!projected||active.current)return;
   dispose();
   const controller=new AbortController();active.current=controller;owner.current=controller;
   const current=()=>active.current===controller&&!controller.signal.aborted;
   setState({kind:"pending"});
-  const timeout=window.setTimeout(()=>{if(current()){dispose();setState({kind:"unavailable"});}},15000);
+  const timeout=window.setTimeout(()=>{if(current()){dispose();setState({kind:"unavailable"});}},review?35000:15000);
   try{
    const {vetoChartsSupabase}=await import("@/lib/veto-charts-identity");
    if(!current())return;
@@ -42,7 +42,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
    });
    if(!current()){sub.data.subscription.unsubscribe();return;}
    unsubscribe.current=()=>sub.data.subscription.unsubscribe();
-   const reply=await requestChartIntelligence(session.access_token,{...projected,version:"chart-intelligence-v1",request_id:crypto.randomUUID()},controller.signal);
+   const reply=await requestChartIntelligence(session.access_token,{...projected,version:"chart-intelligence-v1",request_id:crypto.randomUUID()},controller.signal,review);
    if(current())setState({kind:"received",reply});
   }catch{if(current())setState({kind:"unavailable"});}
   finally{window.clearTimeout(timeout);if(active.current===controller){active.current=null;}}
@@ -62,6 +62,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
     {snapshot.status==="INVALID_SELECTION"&&<p role="status">{tr("The selected evidence is no longer valid for the current chart. Select it again to continue.","Выбранное доказательство больше не соответствует текущему графику. Выберите его снова, чтобы продолжить.")}</p>}
     <small>{allowed?tr("Optional independent Binance.US spot 1H reference. Not analysis of this chart or selected object.","Дополнительный независимый обзор Binance.US Spot 1H. Не анализ текущего графика или выбранного объекта."):tr("Remote reference unavailable for this context. Native Ask remains available.","Удалённый обзор недоступен для этого контекста. Локальный Ask остаётся доступным.")}</small>
     {allowed&&<button type="button" disabled={state.kind==="pending"} onClick={()=>void request()}>{tr("Request reference (authorized access)","Запросить обзор (с авторизацией)")}</button>}
+    {allowed&&<button type="button" disabled={state.kind==="pending"} onClick={()=>void request(true)}>{tr("Server evidence review (operator pilot)","Серверный обзор доказательств (пилот оператора)")}</button>}
     {state.kind==="pending"&&<button type="button" onClick={()=>{dispose();setState({kind:"cancelled"});}}>{tr("Cancel","Отменить")}</button>}
     <div role="status" aria-live="polite">
      {state.kind==="pending"&&tr("Requesting reference…","Запрашиваю обзор…")}
@@ -69,6 +70,12 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
      {state.kind==="unavailable"&&tr("Reference unavailable or access restricted.","Обзор недоступен или доступ ограничен.")}
      {state.kind==="cancelled"&&tr("Request cancelled.","Запрос отменён.")}
      {state.kind==="received"&&<><small>{tr("Server status: ","Статус сервера: ")}{state.reply.status}</small>{state.reply.status==="REFERENCE_ONLY"&&state.reply.evidence&&<small style={{display:"block",overflowWrap:"anywhere"}}>{tr("Reference observation: ","Наблюдение: ")}{new Date(state.reply.evidence.observed_ms).toISOString()} · {state.reply.evidence.id}</small>}</>}
+     {state.kind==="received"&&state.reply.serverReview&&<section data-server-context-review>
+       <strong>{tr("Server evidence review","Серверный обзор доказательств")} · {state.reply.serverReview.status}</strong>
+       <small>{tr("Independent Binance.US spot reference. Local AC/AA objects were not transmitted.","Независимый обзор Binance.US Spot. Локальные объекты AC/AA не передавались.")}</small>
+       <small>{tr("Official EYE publications in current reference: ","Официальные публикации EYE в текущем обзоре: ")}{state.reply.serverReview.officialEyeCount??"—"}</small>
+       <small>{tr("Rule-based review; no historical join, causality, LLM or trade permission.","Обзор по правилам; без исторического объединения, причинности, LLM или допуска сделки.")}</small>
+     </section>}
     </div>
    </div>
  </section>;

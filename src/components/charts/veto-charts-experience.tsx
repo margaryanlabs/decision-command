@@ -81,7 +81,7 @@ import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
 import { buildVetoLensPassport } from "@/domain/veto-charts-v70-lens-passport";
 import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
-import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, V60_LAYER_OPTIONS, toggleV60Layer, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, V60_LAYER_OPTIONS, toggleV60Layer, resolveV60Selection, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -382,11 +382,12 @@ export function VetoChartsExperience() {
     if(!memberExperienceEnabled)return;
     const auth=vetoChartsSupabase();
     if(!auth)return;
-    let mounted=true;
+    let mounted=true,authChanged=false;
     void auth.auth.getUser().then(({data,error})=>{
-      if(mounted)setMemberOwnerId(error ? null : data.user?.id ?? null);
-    }).catch(()=>{if(mounted)setMemberOwnerId(null);});
+      if(mounted&&!authChanged)setMemberOwnerId(error ? null : data.user?.id ?? null);
+    }).catch(()=>{if(mounted&&!authChanged)setMemberOwnerId(null);});
     const {data:{subscription}}=auth.auth.onAuthStateChange((_event,session)=>{
+      authChanged=true;
       if(mounted)setMemberOwnerId(session?.user?.id ?? null);
     });
     return()=>{mounted=false;subscription.unsubscribe();};
@@ -597,7 +598,11 @@ export function VetoChartsExperience() {
   },[designRecovery]);
   const settingsNames:Record<SettingsCategory,readonly [string,string]>={appearance:["Внешний вид","Appearance"],scales:["Шкалы и сетка","Scales & Grid"],layout:["Компоновка","Layout"],indicators:["Индикаторы","Indicators"],layers:["Слои AutoCharts","AutoCharts Layers"],drawings:["Инструменты рисования","Drawing Tools"],navigation:["Навигация и жесты","Navigation & Gestures"],workspace:["Рабочая область","Workspace"],export:["Экспорт","Export"]};
   const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
-    [focus, setFocus] = useState(false);
+    [focus, setFocusState] = useState(false);
+  // Keep the synchronous intent separate from the asynchronous browser API.
+  const focusIntent=useRef(false);
+  const ownedFullscreen=useRef(false);
+  const setFocus=useCallback((next:boolean)=>{focusIntent.current=next;setFocusState(next);},[]);
   useEffect(()=>{if(focus||replay||extendedResearch){setActiveWorkspacePane(0);setExpandedWorkspacePane(null);setWorkspaceCursorState(null);}},[focus,!!replay,extendedResearch]);
   const [decisionBeside, setDecisionBeside] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
@@ -605,7 +610,12 @@ export function VetoChartsExperience() {
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   useEffect(()=>{if(designRecovery&&assetOpen){setLensOpen(false);setLensExpanded(false);setAnalysisFullscreen(false);}},[designRecovery,assetOpen]);
-  const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
+  const [noticeSession,setNoticeSession]=useState<{owner:string|null;items:ScenarioWatch[]}>({owner:memberOwnerId,items:[]});
+  const watchNotice=noticeSession.owner===memberOwnerId?noticeSession.items:[];
+  const setWatchNotice=useCallback((update:(items:ScenarioWatch[])=>ScenarioWatch[])=>{
+    setNoticeSession(old=>({owner:memberOwnerId,items:update(old.owner===memberOwnerId?old.items:[])}));
+  },[memberOwnerId]);
+  useLayoutEffect(()=>{setNoticeSession(old=>old.owner===memberOwnerId?old:{owner:memberOwnerId,items:[]});},[memberOwnerId]);
   const [watchFocusNonce, setWatchFocusNonce] = useState(0);
   const [watchFollowRequest, setWatchFollowRequest] = useState<{
     nonce: number; scenario: ChartScenario;
@@ -616,7 +626,7 @@ export function VetoChartsExperience() {
       const fresh = confirmed.filter(watch => !known.has(watch.id));
       return fresh.length ? [...previous, ...fresh] : previous;
     });
-  }, []);
+  }, [setWatchNotice]);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
   const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">("dark");
@@ -664,6 +674,17 @@ export function VetoChartsExperience() {
     };
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const exitOwnedFullscreen=useCallback(()=>{
+    if(workspaceRef.current&&document.fullscreenElement===workspaceRef.current)
+      void document.exitFullscreen().catch(()=>{});
+  },[]);
+  // Every route out of chart focus (including navigation and Replay) must
+  // release only our own native fullscreen, never another component's.
+  useEffect(()=>{if(!focus)exitOwnedFullscreen();},[focus,exitOwnedFullscreen]);
+  useEffect(()=>{
+    const root=workspaceRef.current;
+    return()=>{if(root&&document.fullscreenElement===root)void document.exitFullscreen().catch(()=>{});};
+  },[]);
   // The Android keyboard can shrink the visual viewport without changing
   // the layout viewport. Bound auxiliary surfaces, never resize the plot.
   useEffect(()=>{
@@ -743,9 +764,9 @@ export function VetoChartsExperience() {
       if(moreOpen){event.preventDefault();setMoreOpen(false);requestAnimationFrame(()=>{const trigger=document.querySelector<HTMLButtonElement>('[data-vcd-more-directory]');if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});else moreTriggerRef.current?.focus({preventScroll:true});});return;}
       // Escape closes the active professional section, not the drawing rail.
       // Do not mutate the market, viewport, saved drawings or Replay.
-      if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"||(panelOpen&&window.matchMedia("(max-width:900px)").matches))){
+      if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"||designDesktop!==null||(panelOpen&&window.matchMedia("(max-width:900px)").matches))){
         event.preventDefault();
-        const section=designSection;
+        const section=designDesktop??designSection;
         closePanel();setTimelineOpen(false);setHelixPanelOpen(false);setHelixMarker(null);setPositionPlanKey(null);
         requestAnimationFrame(()=>{
           const mobileChart=workspaceRef.current?.querySelector<HTMLButtonElement>('.vcd-mobile-dock button[data-vcd-section="chart"]');
@@ -760,18 +781,25 @@ export function VetoChartsExperience() {
       setFocus(false);
       setMoreOpen(false);
     };
-    const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
+    const fullscreen = () => {
+      const own=!!workspaceRef.current&&document.fullscreenElement===workspaceRef.current;
+      const wasOwned=ownedFullscreen.current;
+      ownedFullscreen.current=own;
+      if(own&&!focusIntent.current){exitOwnedFullscreen();return;}
+      if(wasOwned&&!own)setFocus(false);
+      // Unrelated fullscreen events must not close mobile in-app focus.
+    };
     document.addEventListener("keydown", escape);
     document.addEventListener("fullscreenchange", fullscreen);
     return () => {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection,designDesktop,setFocus,exitOwnedFullscreen]);
   const toggleFocus = async () => {
-    if (focus) {
+    if (focusIntent.current) {
       setFocus(false);
-      if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+      exitOwnedFullscreen();
     } else {
       setFocus(true);
       setPanelOpen(false);
@@ -780,6 +808,7 @@ export function VetoChartsExperience() {
       if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;
       try {
         await workspaceRef.current?.requestFullscreen?.();
+        if(!focusIntent.current)exitOwnedFullscreen();
       } catch {
         /* in-app focus */
       }
@@ -1222,8 +1251,13 @@ export function VetoChartsExperience() {
   const marketCapabilities=chartVenueCapabilities({
     symbol,verifiedMarket:selectedIdentityReady,result,objects,requestedSource:candleSource,
   });
-  const selected = objects.find((o) => o.id === view.selectedId) ?? null;
+  const selected = useMemo(()=>resolveV60Selection(objects,view,chartObjectLayer),[objects,view.mode,view.layers,view.selectedId]);
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
+  // A settled replacement snapshot may invalidate a stored ID. Do not
+  // resurrect it on a later refresh, or clear it during an initial load.
+  useEffect(()=>{
+    if(result.status==="READY"&&view.selectedId&&!selected){setView({selectedId:null});setLensOpen(false);setLensExpanded(false);}
+  },[result.status,view.selectedId,selected,setView]);
   const displayedWindow = chartWindow(result.rows, view.viewport);
   const nativePrimaryActive=primaryCanvasCandidateAllowed({professional:professionalPreview,native:nativePreview,requested:nativePrimaryRequested,ready:result.status==="READY",hasVisibleBars:displayedWindow.rows.length>0,verifiedMarket:selectedIdentityReady,sourceTrusted:!liveSourceUntrusted,focused:focus,perfProbe});
   const restoreSvg=()=>{setNativePrimaryRequested(false);setNativePrimaryError(true);};
@@ -1397,16 +1431,8 @@ export function VetoChartsExperience() {
     if(!designRecovery || !timelineOpen)return;
     setDesignSection("more");setDesignDesktop("more");
   },[designRecovery,timelineOpen]);
-  useEffect(()=>{
-    if(!designRecovery||designSection==="chart")return;
-    const handler=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen&&!timeframeOpen){
-        event.preventDefault();setDesignSection("chart");setDesignDesktop(null);setTimelineOpen(false);
-      }
-    };
-    document.addEventListener("keydown",handler);
-    return()=>document.removeEventListener("keydown",handler);
-  },[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]);
+  // The shared Escape handler owns section closing and focus restoration.
+  // Do not register a second listener that can bypass active overlay priority.
   const openTab = (next: ContextTab) => {
     if (researchOnlySelected) {
       setResearchDock(next==="ask"?"ask":"scenarios");
@@ -1969,8 +1995,9 @@ export function VetoChartsExperience() {
     })),
     {id:"workspace-chart",group:"workspace",labelRu:"График",labelEn:"Chart",
       keywords:"main candles terminal основной рынок",featured:true,
-      active:!panelOpen && !timelineOpen,execute:()=> {
-        setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);
+      active:!panelOpen && !timelineOpen&&(!designRecovery||designSection==="chart"),execute:()=> {
+        if(designRecovery&&!researchActive&&!researchOnlySelected)designNavigate("chart");
+        else navigateDock("chart");
       }},
     {id:"workspace-analysis",group:"workspace",labelRu:"Аналитика",
       labelEn:"Market analysis",keywords:"обзор structure intelligence",
@@ -2068,7 +2095,7 @@ export function VetoChartsExperience() {
   const researchActive=professionalPreview&&extendedResearch!==null&&extendedView!==null&&extendedKey!==null;
   function exitExtendedResearch(){
     setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);setExtendedResearch(null);setReload(n=>n+1);setDesignSection("chart");setDesignDesktop(null);
-    setFocus(false);if(document.fullscreenElement===workspaceRef.current)void document.exitFullscreen().catch(()=>{});
+    setFocus(false);exitOwnedFullscreen();
   }
   function chooseExtendedMarket(next:string){
     if(!extendedResearch||!extendedView||next===symbol||!isChartMarketCoin(next)||
@@ -2133,8 +2160,8 @@ export function VetoChartsExperience() {
     if(name!=="decisions")setPositionPlanKey(null);
     setDesignSection(name);
     setDesignDesktop(name==="chart"?null:name);
-    if(name!=="chart")setDesignSize("half");
-    if(name==="intelligence"){setSpace("charts");setTab("overview");setPanelOpen(true);setInspectorCollapsed(false);setFocus(false);}
+    if(name!=="chart"){setDesignSize("half");setFocus(false);}
+    if(name==="intelligence"){setSpace("charts");setTab("overview");setPanelOpen(true);setInspectorCollapsed(false);}
     // No market, timeframe, view, drawings, selected scenario or replay mutation.
   };
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
@@ -3129,6 +3156,7 @@ export function VetoChartsExperience() {
                   recoveryLayout={designActive}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
+                  workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}
                   workspaceCompact={designActive&&!replay&&!focus&&workspace.size===4&&expandedWorkspacePane===null}
                   rendererMode={perfProbe?rendererMode:"batch"}
                   performanceScope={perfProbe&&selectedIdentityReady&&!liveSourceUntrusted&&!replay?JSON.stringify([symbol,interval,candleSource,workspace.size,!!focus,expandedWorkspacePane,view.mode,view.layers,view.studies,magnet]):undefined}
@@ -3906,8 +3934,9 @@ export function VetoChartsExperience() {
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
             copilotStrategyReview={copilotReview}
+            copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
-            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
+            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}

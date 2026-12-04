@@ -7,7 +7,11 @@ import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 type SavedObservation = { id: string; track: TrackedChartSetup };
 const receiptDate = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
-export function VetoCockpitObservations({ owner, market, timeframe, track, ru, onRestore }: {
+export function VetoCockpitObservations(props:Parameters<typeof ScopedCockpitObservations>[0]){
+ const journalKey=JSON.stringify([props.owner,props.market,props.timeframe]);
+ return <ScopedCockpitObservations key={journalKey} {...props}/>;
+}
+function ScopedCockpitObservations({ owner, market, timeframe, track, ru, onRestore }: {
   owner: string;
   market: string;
   timeframe: string;
@@ -24,6 +28,7 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
     const auth = client?.auth.onAuthStateChange((_event, session) => {
       if (session?.user.id === owner) return;
       pending.current?.abort();
+      pending.current=null;
       setSaved(null);
       setBusy(false);
       setNotice(null);
@@ -35,7 +40,7 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
     };
   }, [client, owner]);
 
-  async function run(operation: "load" | "save" | "remove", id?: string) {
+  async function run(operation: "load" | "save" | "remove" | "restore", id?: string) {
     if (!client || pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -44,11 +49,17 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
     setNotice(null);
     try {
       const before = await client.auth.getUser();
-      if (before.error || before.data.user?.id !== owner || signal.aborted) return;
+      if (signal.aborted || pending.current!==controller) return;
+      if (before.error || before.data.user?.id !== owner) {setSaved(null);setNotice("unavailable");return;}
+      if(operation==="restore"){
+        const item=saved?.find(row=>row.id===id);
+        if(!item||item.track.symbol!==market||item.track.interval!==timeframe)throw Error("INVALID_OBSERVATION");
+        onRestore(item.track);return;
+      }
       let result: typeof notice = null;
       if (operation === "save") {
         const snapshot = track && serializeCockpitObservation(track);
-        if (!snapshot) throw Error("INVALID_OBSERVATION");
+        if (!snapshot||snapshot.symbol!==market||snapshot.interval!==timeframe) throw Error("INVALID_OBSERVATION");
         const write = await client.from("vc_cockpit_observations").insert({
           owner_user_id: owner, market, timeframe, origin_ms: snapshot.origin, direction: snapshot.scenario.direction, snapshot,
         }).abortSignal(signal);
@@ -67,14 +78,15 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
         .order("origin_ms", { ascending: false }).order("id").limit(20).abortSignal(signal);
       if (read.error) throw read.error;
       const after = await client.auth.getUser();
-      if (after.error || after.data.user?.id !== owner || signal.aborted) return;
+      if(signal.aborted||pending.current!==controller)return;
+      if(after.error||after.data.user?.id!==owner){setSaved(null);setNotice("unavailable");return;}
       setSaved(read.data.flatMap(row => {
         const value = restoreCockpitObservation(row.snapshot, market, timeframe);
         return value && typeof row.id === "string" ? [{ id: row.id, track: value }] : [];
       }));
       setNotice(result);
     } catch {
-      if (!controller.signal.aborted) setNotice("unavailable");
+      if (!controller.signal.aborted && pending.current===controller) setNotice("unavailable");
     } finally {
       if (pending.current === controller) {
         pending.current = null;
@@ -108,7 +120,7 @@ export function VetoCockpitObservations({ owner, market, timeframe, track, ru, o
       <span><time dateTime={new Date(item.origin + 1).toISOString()}>{receiptDate(item.origin + 1)}</time>
         {item.scenario.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.scenario.trigger)}</span>
       <div className="vdc-actions">
-        <button type="button" disabled={busy} onClick={() => onRestore(item)}>{ru ? "Восстановить" : "Restore"}</button>
+        <button type="button" disabled={busy} onClick={() => void run("restore",id)}>{ru ? "Восстановить" : "Restore"}</button>
         <button type="button" disabled={busy} onClick={() => void run("remove", id)}
           aria-label={(ru ? "Удалить наблюдение " : "Remove observation ") + receiptDate(item.origin + 1)}>
           {ru ? "Удалить" : "Remove"}

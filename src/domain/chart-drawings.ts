@@ -20,6 +20,14 @@ export function isDrawingKind(value: unknown): value is DrawingKind {
 }
 
 export type DrawingPoint = { time: number; price: number };
+/** An unfinished two-anchor drawing is scoped to the active tool and observed data.
+ * Losing permission or changing tools retires only the draft, never saved history. */
+export function currentDrawingDraft(draft:{tool:DrawingTool;point:DrawingPoint}|null,tool:DrawingTool,editable:boolean,canAdd:boolean,replaying:boolean,observed:ReadonlySet<number>):DrawingPoint|null{
+ if(!draft||tool==="cursor"||draft.tool!==tool||DRAWING_TOOLS[tool].anchors!==2||!editable||!canAdd||replaying)return null;
+ const point=draft.point;
+ return Number.isSafeInteger(point.time)&&observed.has(point.time)&&Number.isFinite(point.price)&&point.price>0?point:null;
+}
+
 export type ManualChartDrawing = {
   id: string;
   origin: "USER";
@@ -89,7 +97,11 @@ export function translateManualDrawing(drawing:ManualChartDrawing,timeDelta:numb
  const dt=drawing.kind==="horizontal"?0:timeDelta;
  const dp=drawing.kind==="vertical"?0:priceDelta;
  const points=drawing.points.map(point=>({time:point.time+dt,price:point.price+dp}));
- if(points.some((point,index)=>!loadedCloseTimes.has(drawing.points[index]!.time)||!Number.isSafeInteger(point.time)||!loadedCloseTimes.has(point.time)||!Number.isFinite(point.price)||point.price<=0))return null;
+ // A horizontal level is a price-only annotation. Its original observed
+ // timestamp is preserved even after the rolling history has retired it.
+ // Every other tool still requires both source and destination candles.
+ if(points.some((point,index)=>!Number.isSafeInteger(point.time)||point.time<=0||!Number.isFinite(point.price)||point.price<=0||
+   (drawing.kind!=="horizontal"&&(!loadedCloseTimes.has(drawing.points[index]!.time)||!loadedCloseTimes.has(point.time)))))return null;
  if(new Set(points.map(point=>point.time)).size!==points.length)return null;
  return {...drawing,points};
 }
@@ -242,15 +254,21 @@ export function drawingSegments(
   plot: { left: number; right: number; top: number; bottom: number;
     x: (time: number) => number; y: (price: number) => number },
 ): Array<{ x1: number; x2: number; y1: number; y2: number; label?: string }> {
+  if(points.length!==DRAWING_TOOLS[kind]?.anchors||
+     !points.every(p=>Number.isSafeInteger(p.time)&&p.time>0&&Number.isFinite(p.price)&&p.price>0)||
+     ![plot.left,plot.right,plot.top,plot.bottom].every(Number.isFinite)||
+     plot.right<=plot.left||plot.bottom<=plot.top)return [];
   const a = points[0]!;
   const x1 = plot.x(a.time);
   const y1 = plot.y(a.price);
+  if(!Number.isFinite(y1)||(kind!=="horizontal"&&!Number.isFinite(x1)))return [];
   if (kind === "horizontal") return [{ x1: plot.left, x2: plot.right, y1, y2: y1 }];
   if (kind === "horizontal-ray") return [{ x1, x2: plot.right, y1, y2: y1 }];
   if (kind === "vertical") return [{ x1, x2: x1, y1: plot.top, y2: plot.bottom }];
   const b = points[1]!;
   const x2 = plot.x(b.time);
   const y2 = plot.y(b.price);
+  if(![x2,y2].every(Number.isFinite))return [];
   if (kind === "rectangle" || kind === "price-range") return [
     { x1, x2, y1, y2: y1 }, { x1, x2, y1: y2, y2 },
     { x1, x2: x1, y1, y2 }, { x1: x2, x2, y1, y2 },
@@ -258,7 +276,7 @@ export function drawingSegments(
   if (kind === "fibonacci") return [0, .236, .382, .5, .618, .786, 1].map(ratio => {
     const y = plot.y(b.price + (a.price - b.price) * ratio);
     return { x1: Math.min(x1, x2), x2: Math.max(x1, x2), y1: y, y2: y, label: ratio * 100 + "%" };
-  });
+  }).filter(segment=>Number.isFinite(segment.y1));
   const slope = (y2 - y1) / (x2 - x1);
   if (kind === "ray" && Number.isFinite(slope)) {
     const end = x2 >= x1 ? plot.right : plot.left;
@@ -308,13 +326,14 @@ export type SharedDrawingAction=
 export function applyDrawingHistoryAction(current:DrawingHistory,symbol:string,interval:string,observed:ReadonlySet<number>,action:SharedDrawingAction,research=false):DrawingHistory{
  if(!isChartMarketCoin(symbol)||(research?!supportsResearchDrawingHistory(interval):!supportsSharedDrawingHistory(interval)))return current;
  const scoped=(d:ManualChartDrawing)=>d.symbol===symbol&&d.interval===interval;
- if(!current.present.every(scoped))return current;
+ if(!current.present.every(scoped)||!(research?validResearchDrawingStore(current.present,symbol,interval):isSupportedManualDrawingStore(current.present)))return current;
  let next=current;
  switch(action.kind){
   case "create":{
    const d=action.drawing;
    if(!(research?isResearchManualChartDrawing(d):isManualChartDrawing(d))||!scoped(d)||d.hidden||d.locked||current.present.some(o=>o.id===d.id)||!d.points.every(p=>observed.has(p.time)))return current;
-   next=commitDrawingHistory(current,[...current.present,d]);break;
+   // Own the committed anchors; caller-side edits cannot rewrite Undo history.
+   next=commitDrawingHistory(current,[...current.present,{...d,points:d.points.map(p=>({...p}))}]);break;
   }
   case "anchor":{
    const old=current.present.find(d=>d.id===action.id);

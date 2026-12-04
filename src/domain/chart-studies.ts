@@ -81,7 +81,7 @@ function wilderSeries(values: StudyValues, period: number) {
   let seed = 0;
   let count = 0;
   return values.map(value => {
-    if (value === null) {
+    if (value === null || !Number.isFinite(value)) {
       seed = 0;
       prior = null;
       count = 0;
@@ -91,11 +91,22 @@ function wilderSeries(values: StudyValues, period: number) {
       prior += (value - prior) / period;
       return prior;
     }
-    seed += value;
+    // Wilder seeds are means of nonnegative magnitudes. Online mean avoids
+    // overflowing a finite ATR/RSI/ADX seed through an intermediate sum.
     count++;
-    if (count === period) prior = seed / period;
+    seed += (value - seed) / count;
+    if (count === period) prior = seed;
     return prior;
   });
+}
+
+/** Convex interpolation without overflowing a difference of opposite signs. */
+function blendStudyValues(a:number,b:number,w:number):number{
+  return Math.sign(a)===Math.sign(b)||a===0||b===0
+    ? a+(b-a)*w : a*(1-w)+b*w;
+}
+function finiteStudyValue(v:number):number|null{
+  return Number.isFinite(v)?v:null;
 }
 
 function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], period: number): StudyValues[] {
@@ -107,14 +118,15 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
     let seed = 0;
     let count = 0;
     const signal = line.map(value => {
-      if (value === null) { ema = null; seed = 0; count = 0; return null; }
+      if (value === null || !Number.isFinite(value)) { ema = null; seed = 0; count = 0; return null; }
       if (ema === null) {
-        seed += value;
-        if (++count === period) ema = seed / period;
-      } else ema += 2 * (value - ema) / (period + 1);
+        count++;
+        seed = blendStudyValues(seed,value,1/count);
+        if (count === period) ema = seed;
+      } else ema = blendStudyValues(ema,value,2/(period+1));
       return ema;
     });
-    return [line, signal, line.map((value, i) => value == null || signal[i] == null ? null : value - signal[i]!)];
+    return [line, signal, line.map((value, i) => value == null || signal[i] == null ? null : finiteStudyValue(value - signal[i]!))];
   }
   if (id === "stoch-rsi") {
     const rsi = paneStudy(rows, step, "rsi", period)[0]!;
@@ -146,17 +158,20 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
     })];
   }
   if (id === "volume-ma") {
-    let sum = 0;
     let start = 0;
     return [rows.map((row, i) => {
       const previous = rows[i - 1];
-      if (!previous || row.openTime - previous.openTime !== step) {
-        sum = 0;
-        start = i;
+      if (!Number.isFinite(row.volume) || row.volume < 0) {
+        start = i + 1;
+        return null;
       }
-      sum += row.volume;
-      if (i - start >= period) sum -= rows[i - period]!.volume;
-      return i - start + 1 >= period ? sum / period : null;
+      if (!previous || row.openTime - previous.openTime !== step) start = i;
+      if (i - start + 1 < period) return null;
+      // Bounded window mean: no overflowing rolling sum or poisoned future bars.
+      let mean = 0;
+      for (let j = 0; j < period; j++)
+        mean += (rows[i - period + 1 + j]!.volume - mean) / (j + 1);
+      return Number.isFinite(mean) ? mean : null;
     })];
   }
   const moves = rows.map((row, index) => {
@@ -189,7 +204,7 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
     return upward ? (up > down && up > 0 ? up : 0) : (down > up && down > 0 ? down : 0);
   }), period).map((value, i) => {
     const range = atr[i];
-    return range == null || value === null ? null : range === 0 ? 0 : 100 * value / range;
+    return range == null || value === null ? null : range === 0 ? 0 : (value / range) * 100;
   });
   const plus = directional(true);
   const minus = directional(false);
@@ -242,9 +257,13 @@ export function calculateChartStudy(
         rising = false;
         return null;
       }
-      const mid = (row.high + row.low) / 2;
+      const mid = row.low + (row.high - row.low) / 2;
       const upper = mid + 3 * range;
       const lower = mid - 3 * range;
+      if (![mid,upper,lower].every(Number.isFinite)) {
+        upperBand=null;lowerBand=null;rising=false;
+        return null;
+      }
       upperBand = upperBand === null || upper < upperBand || previous.close > upperBand ? upper : upperBand;
       lowerBand = lowerBand === null || lower > lowerBand || previous.close < lowerBand ? lower : lowerBand;
       rising = rising ? row.close >= lowerBand : row.close > upperBand;
@@ -253,8 +272,9 @@ export function calculateChartStudy(
   }
 
   let start = 0;
-  let weighted = 0;
+  let weightedMean = 0;
   let weight = 0;
+  let volumeScale = 0;
   let ema: number | null = null;
   let anchorIntact = false;
   let sessionIntact = false;
@@ -275,63 +295,85 @@ export function calculateChartStudy(
     if (volumeAverage) {
       if (anchored && row.closeTime === anchorCloseTime) {
         anchorIntact = true;
-        weighted = 0;
+        weightedMean = 0;
         weight = 0;
+        volumeScale = 0;
       } else if (!anchored && row.openTime === day * 86_400_000) {
         sessionIntact = true;
-        weighted = 0;
+        weightedMean = 0;
         weight = 0;
+        volumeScale = 0;
       }
       if (anchored ? anchorIntact : sessionIntact) {
-        weight += row.volume;
-        weighted += ((row.high + row.low + row.close) / 3) * row.volume;
-        if (weight > 0) mid = weighted / weight;
+        if (![row.high,row.low,row.close].every(v=>Number.isFinite(v)&&v>0) ||
+            row.high<row.close||row.low>row.close||!Number.isFinite(row.volume)||row.volume<0) {
+          anchorIntact=false;
+          sessionIntact=false;
+        } else {
+          // A normalized cumulative weight avoids both price*volume overflow
+          // and overflow of the cumulative base volume itself.
+          if(row.volume>volumeScale){
+            weight*=volumeScale/row.volume;
+            volumeScale=row.volume;
+          }
+          const w=volumeScale>0?row.volume/volumeScale:0;
+          if(w>0){
+            const price=row.low+(row.high-row.low)/3+(row.close-row.low)/3;
+            const next=weight+w;
+            weightedMean+=(price-weightedMean)*(w/next);
+            weight=next;
+          }
+          if(weight>0&&Number.isFinite(weightedMean))mid=weightedMean;
+        }
       }
+    } else if (!Number.isFinite(row.close)||row.close<=0) {
+      start=i+1;
+      ema=null;
     } else if (i - start + 1 >= period) {
       if (id === "ema" && ema !== null) {
-        mid = ema + (2 / (period + 1)) * (row.close - ema);
+        mid = blendStudyValues(ema,row.close,2/(period+1));
       } else {
         const window = rows.slice(i - period + 1, i + 1);
-        const sum = window.reduce((total, bar) => total + bar.close, 0);
-        mid = sum / period;
-        if (id === "wma")
-          mid =
-            window.reduce(
-              (total, bar, index) => total + bar.close * (index + 1),
-              0,
-            ) /
-            ((period * (period + 1)) / 2);
+        let mean=0;
+        for(let j=0;j<window.length;j++){
+          const w=id==="wma"?2/(j+2):1/(j+1);
+          mean=blendStudyValues(mean,window[j]!.close,w);
+        }
+        mid=mean;
         if (id === "vwma") {
-          const volume = window.reduce((total, bar) => total + bar.volume, 0);
-          mid =
-            volume > 0
-              ? window.reduce(
-                  (total, bar) => total + bar.close * bar.volume,
-                  0,
-                ) / volume
-              : null;
+          const scale=Math.max(...window.map(bar=>bar.volume));
+          mid=null;
+          if(scale>0&&Number.isFinite(scale)&&window.every(bar=>Number.isFinite(bar.volume)&&bar.volume>=0&&Number.isFinite(bar.close)&&bar.close>0)){
+            let total=0,mean=0;
+            for(const bar of window){
+              const w=bar.volume/scale;
+              if(w===0)continue;
+              total+=w;
+              mean+=(bar.close-mean)*(w/total);
+            }
+            if(total>0&&Number.isFinite(mean))mid=mean;
+          }
         }
         if (id === "bollinger") {
           const mean = mid!;
-          const deviation = Math.sqrt(
-            window.reduce((total, bar) => total + (bar.close - mean) ** 2, 0) /
-              period,
-          );
-          hi = mean + 2 * deviation;
-          lo = mean - 2 * deviation;
+          // hypot scales its inputs, avoiding the overflowing squared sum.
+          // Divide before accumulating to keep a representable deviation finite.
+          const deviation = Math.hypot(...window.map(bar=>(bar.close-mean)/Math.sqrt(period)));
+          hi = finiteStudyValue(mean + 2 * deviation);
+          lo = finiteStudyValue(mean - 2 * deviation);
         }
         if (id === "donchian") {
           hi = Math.max(...window.map((bar) => bar.high));
           lo = Math.min(...window.map((bar) => bar.low));
-          mid = (hi + lo) / 2;
+          mid = lo + (hi - lo) / 2;
         }
       }
       if (id === "ema") ema = mid;
     }
-    middle.push(mid);
+    middle.push(mid===null?null:finiteStudyValue(mid));
     if (bands) {
-      upper.push(hi);
-      lower.push(lo);
+      upper.push(hi===null?null:finiteStudyValue(hi));
+      lower.push(lo===null?null:finiteStudyValue(lo));
     }
   }
   return bands ? [middle, upper, lower] : [middle];

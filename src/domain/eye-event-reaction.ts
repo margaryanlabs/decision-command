@@ -23,8 +23,8 @@ const allowedBasis=(value:unknown):value is EyeHeadlineTimeBasis=>
 function parseMinute(raw:unknown,now:number):MinuteBar|null{
   const x=obj(raw),t=num(x["t"]),T=num(x["T"]),o=num(x["o"]),h=num(x["h"]),
     l=num(x["l"]),c=num(x["c"]);
-  if(!Number.isSafeInteger(t)||!Number.isSafeInteger(T)||T!==t+MINUTE-1||
-    T>now||t<now-52*3600000||t>now||
+  if(!Number.isSafeInteger(t)||!Number.isSafeInteger(T)||T!==t+MINUTE-1||t%MINUTE!==0||
+    t<now-52*3600000||t>now||
     ![o,h,l,c].every(x=>Number.isFinite(x)&&x>0)||
     h<Math.max(o,c,l)||l>Math.min(o,c,h))return null;
   return {t,T,c};
@@ -49,17 +49,18 @@ export function measureEyeEventStudy(
 ):EyeEventStudy {
   const unavailable=()=>emptyEyeEventStudy(symbol,eventId,eventAt,timestampBasis);
   if(!Array.isArray(raw)||raw.length<2||raw.length>200||
-    !Number.isSafeInteger(eventAt)||!Number.isSafeInteger(now)||
+    !Number.isSafeInteger(eventAt)||eventAt<=0||!Number.isSafeInteger(now)||now<=0||
     now-eventAt>48*3600000||now-eventAt<0||
     !allowedBasis(timestampBasis))return unavailable();
   const bars=new Map<number,MinuteBar>();
+  const seen=new Set<number>();
   for(const rawBar of raw){
-    const x=obj(rawBar),t=num(x["t"]),T=num(x["T"]);
-    // The venue may return a currently open minute: exclude it.
-    if(Number.isSafeInteger(t)&&Number.isSafeInteger(T)&&T===t+MINUTE-1&&
-      t<=now&&T>now&&T-now<=MINUTE)continue;
     const row=parseMinute(rawBar,now);
-    if(!row||bars.has(row.t))return unavailable();
+    if(!row||seen.has(row.t))return unavailable();
+    seen.add(row.t);
+    // Inclusive venue close timestamp is finalized only on the next millisecond.
+    // Validate even the open row before excluding it from measured evidence.
+    if(row.T>=now)continue;
     bars.set(row.t,row);
   }
   // Latest fully closed minute *before* the source timestamp.
@@ -97,19 +98,20 @@ export function verifyEyeEventStudy(
 ):EyeEventStudy|null{
   const x=obj(raw);
   const eventTime=x["eventAt"];
+  if(!Number.isSafeInteger(now)||now<=0)return null;
   if(x["source"]!=="Hyperliquid"||x["instrumentType"]!=="PERPETUAL"||
     x["symbol"]!==symbol||x["eventId"]!==eventId||
     (expectedEventAt!==undefined&&eventTime!==expectedEventAt)||
     (expectedTimeBasis!==undefined&&x["timestampBasis"]!==expectedTimeBasis)||
     x["methodology"]!==METHOD||!allowedBasis(x["timestampBasis"])||
-    typeof eventTime!=="number"||!Number.isSafeInteger(eventTime)||eventTime>now+MINUTE||
+    typeof eventTime!=="number"||!Number.isSafeInteger(eventTime)||eventTime<=0||eventTime>now+MINUTE||
     !["OBSERVED","PARTIAL","NOT_MEASURED"].includes(String(x["status"]))||
     !Array.isArray(x["windows"])||x["windows"].length!==2)return null;
   const at=x["observedAt"];
   if(x["status"]==="NOT_MEASURED"){
     if(at!==0)return null;
   }else if(typeof at!=="number"||!Number.isSafeInteger(at)||
-    now-at>180000||at>now+MINUTE)return null;
+    now-at>180000||at>now+MINUTE||at<eventTime||at-eventTime>48*3600000)return null;
   const expectedAnchor=Math.floor(eventTime/MINUTE)*MINUTE-1;
   let complete=0,partial=0;
   for(const [i,minutes] of horizons.entries()){
@@ -119,18 +121,18 @@ export function verifyEyeEventStudy(
     for(const [value,time] of [["beforePct","beforeCloseAt"],["afterPct","afterCloseAt"]] as const){
       const amount=w[value],timestamp=w[time],has=amount!==null;
       if(has!==(timestamp!==null))return null;
-      if(has&&(typeof amount!=="number"||!Number.isFinite(amount)||
-        typeof timestamp!=="number"||!Number.isSafeInteger(timestamp)||timestamp>now))
+      if(has&&(typeof amount!=="number"||!Number.isFinite(amount)||amount< -100||
+        typeof timestamp!=="number"||!Number.isSafeInteger(timestamp)||timestamp>=now))
         return null;
     }
     const measured=Number(w["beforePct"]!==null)+Number(w["afterPct"]!==null);
     const anchor=w["anchorCloseAt"];
     if(measured>0&&(typeof anchor!=="number"||
-      !Number.isSafeInteger(anchor)||anchor!==expectedAnchor||anchor>now||
-      typeof at!=="number"||anchor>at))return null;
+      !Number.isSafeInteger(anchor)||anchor!==expectedAnchor||anchor>=now||
+      typeof at!=="number"||anchor>=at))return null;
     if(w["beforePct"]!==null&&w["beforeCloseAt"]!==expectedAnchor-minutes*MINUTE)return null;
     if(w["afterPct"]!==null&&(w["afterCloseAt"]!==expectedAnchor+minutes*MINUTE||
-      typeof at!=="number"||expectedAnchor+minutes*MINUTE>at))return null;
+      typeof at!=="number"||expectedAnchor+minutes*MINUTE>=at))return null;
     if(measured===0&&w["anchorCloseAt"]!==null)return null;
     if(w["status"]!==(measured===2?"COMPLETE":measured===1?"PARTIAL":"NOT_MEASURED"))
       return null;

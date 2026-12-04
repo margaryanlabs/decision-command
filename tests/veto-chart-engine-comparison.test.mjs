@@ -1549,3 +1549,30 @@ test("viewport geometry handles 1k, 3k and 10k+ timestamp fixtures without slici
    }
  }
 });
+
+
+test("AutoCharts projection binds anchor prices, receipt clocks and historical evidence",async()=>{
+ const {projectRendererEvidence,projectRendererLayers}=await import("../src/domain/chart-renderer-evidence.ts");
+ const {result}=buildEngineComparison(rows,asOf);
+ const source=result.rows;
+ const a=source[10],b=source[13],later=source[20];
+ const context={symbol:"BTC",interval:"1h",source:"Hyperliquid/candleSnapshot",asOf};
+ const object={id:"synthetic-zone",kind:"support_zone",...context,confirmedAt:b.closeTime,
+  price:a.low,endPrice:a.low,endTime:result.lastCloseTime,band:null,state:"ACTIVE",
+  anchors:[{time:a.closeTime,confirmedAt:b.closeTime,price:a.low,index:10}],candleRefs:[a.closeTime,b.closeTime]};
+ const project=o=>projectRendererEvidence(source,[o],context,true);
+ assert.equal(project(object).projected.length,1);
+ for(const corrupt of [
+  {...object,asOf:asOf+1},
+  {...object,anchors:[{...object.anchors[0],price:a.low/2}]},
+  {...object,anchors:[{...object.anchors[0],confirmedAt:source[9].closeTime}],candleRefs:[a.closeTime,source[9].closeTime]},
+  {...object,candleRefs:[a.closeTime]},
+  {...object,candleRefs:[b.closeTime]},
+ ])assert.deepEqual(project(corrupt).withheldIds,[object.id]);
+ const layers=(o,cutoff)=>projectRendererLayers(result,[o],context,cutoff);
+ assert.equal(layers(object,b.closeTime).layers.length,1);
+ assert.deepEqual(layers({...object,candleRefs:[...object.candleRefs,later.closeTime]},b.closeTime).withheldIds,[object.id]);
+ const broken={...object,kind:"trendline",state:"BROKEN",endTime:later.closeTime,endPrice:later.close};
+ assert.deepEqual(layers(broken,b.closeTime).withheldIds,[object.id]);
+ assert.equal(layers(broken,later.closeTime).layers.length,1);
+});

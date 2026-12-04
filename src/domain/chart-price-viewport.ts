@@ -17,6 +17,50 @@ export function zoomPriceViewport(origin:PriceViewport,factor:number,anchorFract
  const next={low:anchor-span*(1-fraction),high:anchor+span*fraction};
  return validPriceViewport(next)?next:origin;
 }
+type PlotCandle={low:number;high:number;open:number;close:number;volume:number};
+/** Validate once per immutable visible closed slice, not per quote or resize. */
+export function validPlotCandle(row:PlotCandle):boolean{
+ return Number.isFinite(row.low)&&Number.isFinite(row.high)&&Number.isFinite(row.open)&&Number.isFinite(row.close)&&Number.isFinite(row.volume)&&row.low>0&&row.high>=row.low&&row.open>=row.low&&row.open<=row.high&&row.close>=row.low&&row.close<=row.high&&row.volume>=0;
+}
+export function closedPlotExtents(rows:readonly PlotCandle[]):{lo:number;hi:number;maxVolume:number}|null{
+ if(rows.length<2)return null;
+ let lo=Infinity,hi=-Infinity,maxVolume=0;
+ for(const row of rows){
+  if(!validPlotCandle(row))return null;
+  if(row.low<lo)lo=row.low;
+  if(row.high>hi)hi=row.high;
+  if(row.volume>maxVolume)maxVolume=row.volume;
+ }
+ return {lo,hi,maxVolume};
+}
+
+/** Fit positive observed prices without overflowing intermediate sums. */
+export function automaticPriceViewport(lo:number,hi:number,zoom:number):PriceViewport|null{
+ if(![lo,hi,zoom].every(Number.isFinite)||lo<=0||hi<lo||zoom<=0)return null;
+ const span=Math.max((hi-lo)*1.2,hi*.003)*zoom;
+ const center=lo+(hi-lo)/2;
+ const next={low:center-span/2,high:center+span/2};
+ return validPriceViewport(next)?next:null;
+}
+
+/** Closed candles own the plot. A malformed optional live overlay must
+ * never blank the verified history. If live expansion cannot be represented,
+ * withhold both live overlays for that frame and retain the closed fit. */
+export function resolveLivePlotFrame<T extends {row:PlotCandle}>(closed:{lo:number;hi:number;maxVolume:number},
+  forming:T|null,mid:number|null,zoom:number,manual:PriceViewport|null){
+ const closedAuto=automaticPriceViewport(closed.lo,closed.hi,zoom);
+ const acceptedManual=validPriceViewport(manual)?manual:null;
+ if(!closedAuto&&!acceptedManual)return null;
+ const bar=forming&&validPlotCandle(forming.row)?forming:null;
+ const quote=mid!==null&&Number.isFinite(mid)&&mid>0?mid:null;
+ const lo=Math.min(closed.lo,bar?.row.low??closed.lo,quote??closed.lo);
+ const hi=Math.max(closed.hi,bar?.row.high??closed.hi,quote??closed.hi);
+ const liveAuto=automaticPriceViewport(lo,hi,zoom);
+ if(!liveAuto)return {range:acceptedManual??closedAuto!,forming:null,mid:null,maxVolume:closed.maxVolume,liveWithheld:forming!==null||mid!==null};
+ return {range:acceptedManual??liveAuto,forming:bar,mid:quote,maxVolume:Math.max(closed.maxVolume,bar?.row.volume??0),
+  liveWithheld:(forming!==null&&!bar)||(mid!==null&&quote===null)};
+}
+
 export function resolvePriceViewport(auto:PriceViewport,manual:PriceViewport|null):PriceViewport{
  return validPriceViewport(manual)?manual:auto;
 }
@@ -62,7 +106,12 @@ export function visibleClosedCandles(rows:readonly PriceViewport[],range:PriceVi
  * never increase the allocated plot size. All inputs are CSS pixels. */
 export function availableChartHeight(containerHeight:number,containerTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number|null{
  if(![containerHeight,containerTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||containerHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return null;
- return Math.floor(containerHeight-(plotTop-containerTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+ const offset=plotTop-containerTop+scrollTop;
+ if(!Number.isFinite(offset))return null;
+ // A partially clipped or transiently translated plot must not allocate
+ // more than the container's entire content height.
+ const height=containerHeight-Math.max(0,offset)-dockHeight-footerHeight-paddingBottom-8;
+ return Number.isFinite(height)?Math.max(0,Math.floor(height)):null;
 }
 
 /** Decide by bounds, not object identity. A manual gesture may deliberately
@@ -88,4 +137,13 @@ export function stableChartViewport(previous:ChartViewportSize|null,width:number
  if(editing&&(layoutHeight-visualHeight>100||(previous?.width===width&&previous.height-visualHeight>100)))return null;
  if(previous?.width===width&&previous.height===visualHeight)return previous;
  return {width,height:visualHeight};
+}
+
+/** Focus and expanded panes use the measured available height, independent
+ * of plot width. A short viewport deliberately permits scrolling rather
+ * than shrinking the candle area below the usable minimum. */
+export function expandedChartHeight(viewportHeight:number,available:number|null):number{
+ const viewport=Number.isFinite(viewportHeight)&&viewportHeight>0?viewportHeight:800;
+ const measured=available!==null&&Number.isFinite(available)?available:viewport-160;
+ return Math.max(180,Math.floor(Math.min(viewport,measured)));
 }

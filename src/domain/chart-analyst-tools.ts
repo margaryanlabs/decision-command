@@ -1,9 +1,13 @@
 import { answerChartQuestion, classifyChartQuestion } from "./veto-charts-assistant.ts";
+import { advanceScenarioWatch, createScenarioWatch, isScenarioWatch } from "./veto-charts-scenario-watch.ts";
+import type { Candle } from "../data/market/market-intelligence.ts";
+import { canEvaluateLocalChartWatch } from "./veto-charts-watch-center.ts";
 import { computeDecisionDelta } from "./veto-charts-decision-delta.ts";
-import { buildChartScenarios } from "./chart-scenarios.ts";
+import { buildChartScenarios, challengeChartScenario, scenarioChallengeLabel } from "./chart-scenarios.ts";
 import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 import {
   chartContextKey,
+  legacyLevelRef,
   type ChartContext,
   type ChartIntelligenceObject,
   type ChartUIAction,
@@ -260,11 +264,175 @@ export type EvidenceReply = {
   snapshot: { symbol: string; interval: string; asOf: number; status: string };
 };
 
+/** Account and market identity are deliberately independent of candle revisions. */
+export function pinnedLevelScope(context:Pick<ChartContext,"symbol"|"interval"|"replaying">,owner:string):string{
+ return JSON.stringify([owner,context.symbol,context.interval,context.replaying,chartCandleSourceForSymbol(context.symbol)]);
+}
+export const selectedLevelQuestion = (ru: boolean) =>
+  ru ? "Пробит ли закреплённый уровень?" : "Has the pinned level been broken?";
+
+export function isSelectedLevelBreakoutQuestion(question: string) {
+  return /(?:проверь|подтвердился ли|есть ли)\s+пробо[йя]\s+(?:(?:этого|выбранного|закреплённого|закрепленного)\s+)?уровня|пробит ли (?:(?:этот|выбранный|закреплённый|закрепленный) )?уровень|уровень (?:уже )?пробит/iu.test(question) ||
+    /\b(?:has (?:the (?:selected|pinned)|this) level been broken|did price break (?:the (?:selected|pinned)|this) level|check (?:the )?breakout (?:of|at) (?:the (?:selected|pinned)|this) level)\b/iu.test(question);
+}
+
+const candleValues = (bar: Candle) =>
+  [bar.openTime, bar.closeTime, bar.open, bar.high, bar.low, bar.close, bar.volume, bar.trades].join("|");
+
+export function pinChartLevel(context: ChartContext) {
+  const { lastCloseTime, rows, status, supports, resistances } = context.result;
+  const origin = rows.at(-1);
+  if (context.replaying || status !== "READY" || !origin || origin.closeTime !== lastCloseTime ||
+    context.asOf !== lastCloseTime + 1 || context.asOf > 8.64e15) return null;
+  const selected = context.objects.filter(object => object.id === context.selectedObjectId);
+  const object = selected[0];
+  const source = chartCandleSourceForSymbol(context.symbol);
+  if (selected.length !== 1 || !object ||
+    (object.kind !== "support_zone" && object.kind !== "resistance_zone") ||
+    (object.state !== "ACTIVE" && object.state !== "CONFIRMED") ||
+    object.symbol !== context.symbol || object.interval !== context.interval ||
+    object.source !== source || object.asOf !== context.asOf ||
+    !Number.isSafeInteger(object.confirmedAt) || object.confirmedAt > lastCloseTime ||
+    !object.anchors.length || object.anchors.some(anchor =>
+      !Number.isSafeInteger(anchor.time) || !Number.isSafeInteger(anchor.confirmedAt) ||
+      anchor.time > anchor.confirmedAt || anchor.confirmedAt > object.confirmedAt)) return null;
+  const candidates = object.kind === "support_zone" ? supports : resistances;
+  const matching = candidates.filter(level => level.price === object.price && legacyLevelRef(level) === object.legacyRef);
+  if (matching.length !== 1 || !matching[0]) return null;
+  const watch = createScenarioWatch({
+    id: object.id, symbol: context.symbol, interval: context.interval, level: matching[0],
+    confirmationBars: 2, createdAt: context.asOf, anchorCloseTime: lastCloseTime,
+  });
+  return watch && { watch, source, originValues: candleValues(origin) };
+}
+
+export type PinnedChartLevel = NonNullable<ReturnType<typeof pinChartLevel>>;
+
+type PinnedReconstruction = {ok:false;reason:"SCOPE"|"INVALID"|"ORIGIN"|"GAP"} |
+  {ok:true;watch:PinnedChartLevel["watch"];observed:PinnedChartLevel["watch"];closed:readonly Candle[]};
+
+/** Replay the original, unadvanced hypothesis against the supplied snapshot.
+ * Never use the previously displayed conclusion as evidence. */
+function reconstructPinnedLevel(context:ChartContext,pinned:PinnedChartLevel|null):PinnedReconstruction{
+  if(context.replaying||context.result.status!=="READY"||!pinned||
+    pinned.watch.symbol!==context.symbol||pinned.watch.interval!==context.interval||
+    pinned.source!==chartCandleSourceForSymbol(context.symbol)||
+    (context.selectedObjectId!==null&&context.selectedObjectId!==pinned.watch.id))
+    return {ok:false,reason:"SCOPE"};
+  const {watch}=pinned;
+  if(!isScenarioWatch(watch)||watch.status!=="WATCHING"||watch.confirmationBars!==2||
+    watch.lastEvaluatedAt!==watch.anchorCloseTime||watch.consecutiveCloses!==0)
+    return {ok:false,reason:"INVALID"};
+  const {lastCloseTime,rows}=context.result;
+  const origin=rows.filter(row=>row.closeTime===watch.anchorCloseTime);
+  if(lastCloseTime===null||context.asOf!==lastCloseTime+1||context.asOf>8.64e15||
+    lastCloseTime<watch.anchorCloseTime||origin.length!==1||!origin[0]||
+    candleValues(origin[0])!==pinned.originValues)
+    return {ok:false,reason:"ORIGIN"};
+  const closed=rows.filter(row=>row.closeTime<context.asOf);
+  const observed=advanceScenarioWatch(watch,closed);
+  if(observed.status==="DATA_GAP"||
+    (observed.status==="WATCHING"&&observed.lastEvaluatedAt!==lastCloseTime))
+    return {ok:false,reason:"GAP"};
+  return {ok:true,watch,observed,closed};
+}
+
+/** Session-only Observer projection. A stale READY snapshot cannot report a
+ * current confirmation. The terminal timestamp describes condition history,
+ * not a guarantee that the breakout still holds or a trading instruction. */
+export function reviewPinnedChartLevel(context:ChartContext,pinned:PinnedChartLevel|null,now:number){
+  const unavailable=(state:"UNAVAILABLE"|"STALE")=>({state,observedAt:null,lastEvaluatedAt:null,
+    confirmedAt:null,confirmingBars:[] as readonly number[],persisted:false as const,authorizesTrade:false as const});
+  if(!pinned||context.replaying||context.result.status!=="READY")return unavailable("UNAVAILABLE");
+  if(!canEvaluateLocalChartWatch(context.result,context.interval,now))return unavailable("STALE");
+  const reviewed=reconstructPinnedLevel(context,pinned);
+  if(!reviewed.ok)return unavailable("UNAVAILABLE");
+  const {observed}=reviewed;
+  return {state:observed.status==="CONFIRMED"?"CONFIRMED" as const:observed.consecutiveCloses===1?"ONE_CLOSE" as const:"WAITING" as const,
+    observedAt:context.asOf,lastEvaluatedAt:observed.lastEvaluatedAt,confirmedAt:observed.confirmedAt,
+    confirmingBars:Object.freeze([...observed.confirmingBars]),persisted:false as const,authorizesTrade:false as const};
+}
+
+export type PinnedEvidenceReceipt = Readonly<{
+  identity:string;cutoff:number;state:"WAITING"|"ONE_CLOSE"|"CONFIRMED";
+  confirmedAt:number|null;bars:readonly Readonly<{time:number;values:string}>[];
+}>;
+export type PinnedEvidenceChange = "FIRST_CHECK"|"UNCHANGED"|"EXTENDED"|"STATE_CHANGED"|"REVISED"|"CLOCK_REGRESSION"|"UNAVAILABLE"|"RECOVERED"|"DIFFERENT_HYPOTHESIS";
+
+/** Exact session receipt, bounded to evaluated candles. No persisted verdict,
+ * hash authentication or inference about prices after the terminal condition. */
+export function capturePinnedEvidence(context:ChartContext,pinned:PinnedChartLevel|null,now:number,owner:string):PinnedEvidenceReceipt|null{
+  if(!pinned||!canEvaluateLocalChartWatch(context.result,context.interval,now))return null;
+  const r=reconstructPinnedLevel(context,pinned);
+  if(!r.ok)return null;
+  const bars=r.closed.filter(row=>row.closeTime>=r.watch.anchorCloseTime&&row.closeTime<=r.observed.lastEvaluatedAt);
+  if(!bars.length||bars.length>2048)return null;
+  const span=bars[1]?bars[1].closeTime-bars[0]!.closeTime:null;
+  if(bars[0]!.closeTime!==r.watch.anchorCloseTime||bars.at(-1)?.closeTime!==r.observed.lastEvaluatedAt||
+    bars.some((bar,i)=>i>0&&bar.closeTime-bars[i-1]!.closeTime!==span))return null;
+  return Object.freeze({identity:JSON.stringify([pinnedLevelScope(context,owner),r.watch.id,r.watch.levelKind,r.watch.threshold,r.watch.createdAt,r.watch.confirmationBars,pinned.originValues]),
+    cutoff:context.asOf,state:r.observed.status==="CONFIRMED"?"CONFIRMED":r.observed.consecutiveCloses===1?"ONE_CLOSE":"WAITING",
+    confirmedAt:r.observed.confirmedAt,bars:Object.freeze(bars.map(bar=>Object.freeze({time:bar.closeTime,values:candleValues(bar)})))});
+}
+export function comparePinnedEvidence(previous:PinnedEvidenceReceipt|null,current:PinnedEvidenceReceipt|null,wasUnavailable=false):PinnedEvidenceChange{
+  if(!current)return "UNAVAILABLE";
+  if(!previous)return "FIRST_CHECK";
+  if(previous.identity!==current.identity)return "DIFFERENT_HYPOTHESIS";
+  if(current.cutoff<previous.cutoff)return "CLOCK_REGRESSION";
+  const byTime=new Map(current.bars.map(bar=>[bar.time,bar.values]));
+  if(previous.bars.some(bar=>byTime.get(bar.time)!==bar.values))return "REVISED";
+  if(previous.state!==current.state||previous.confirmedAt!==current.confirmedAt)return "STATE_CHANGED";
+  if(wasUnavailable)return "RECOVERED";
+  return current.bars.length>previous.bars.length?"EXTENDED":"UNCHANGED";
+}
+
+function selectedLevelBreakout(context: ChartContext, ru: boolean, pinned: PinnedChartLevel | null, now?:number) {
+  const unavailable = (conclusion: string) => ({ conclusion, evidence: [], evidenceIds: [] });
+  if (context.replaying)
+    return unavailable(ru ? "Закрепление уровня доступно на текущем графике." : "Pinning a level is available on the live chart.");
+  if(now!==undefined&&pinned&&!canEvaluateLocalChartWatch(context.result,context.interval,now))
+    return unavailable(ru?"Срез графика устарел или недоступен. Обновите закрытые свечи.":"The chart snapshot is stale or unavailable. Refresh closed candles.");
+  const reviewed=reconstructPinnedLevel(context,pinned);
+  if(!reviewed.ok){
+    switch(reviewed.reason){
+      case "INVALID":return unavailable(ru?"Исходное наблюдение недействительно.":"The original observation is invalid.");
+      case "ORIGIN":return unavailable(ru?"Свеча, на которой закреплён уровень, недоступна или изменена.":"The candle at which the level was pinned is missing or has been revised.");
+      case "GAP":return unavailable(ru?"В данных после закрепления есть пропуск или расхождение.":"The candles after pinning contain a gap or conflicting data.");
+      default:return unavailable(ru?"Закрепите выбранную зону поддержки или сопротивления в Ask VETO.":"Pin the selected support or resistance zone in Ask VETO.");
+    }
+  }
+  const {watch,observed,closed}=reviewed;
+  const evidence = [
+    (ru ? "Закреплённый порог" : "Pinned threshold") + " · " +
+      (watch.levelKind === "resistance" ? ">" : "<") + " " + watch.threshold,
+    (ru ? "Закреплён по закрытию" : "Pinned at candle close") + " · " +
+      new Date(watch.anchorCloseTime + 1).toISOString(),
+  ];
+  const timestamps = observed.confirmingBars.length > 0 ? observed.confirmingBars :
+    observed.lastEvaluatedAt > watch.anchorCloseTime ? [observed.lastEvaluatedAt] : [];
+  for (const time of timestamps) {
+    const candle = closed.find(row => row.closeTime === time);
+    if (!candle) return unavailable(ru ? "Свеча для проверки недоступна." : "A required candle is missing.");
+    evidence.push(new Date(time + 1).toISOString() + " · " + candle.close);
+  }
+  const conclusion = observed.status === "CONFIRMED"
+    ? (ru ? "Два закрытия подряд за закреплённым уровнем." : "Two consecutive closes beyond the pinned level.")
+    : observed.consecutiveCloses === 1
+      ? (ru ? "Одно закрытие за уровнем. Для подтверждения нужно ещё одно." : "One close beyond the level. A second close is needed.")
+      : (ru ? "После закрепления двух закрытий за уровнем пока нет." : "The pinned level is still awaiting two closes beyond it.");
+  const linked = context.objects.some(object => object.id === watch.id && object.price === watch.threshold &&
+    object.symbol === watch.symbol && object.interval === watch.interval && object.source === chartCandleSourceForSymbol(context.symbol) &&
+    object.asOf === context.asOf);
+  return { conclusion, evidence, evidenceIds: linked ? [watch.id] : [] };
+}
+
 /** Honest deterministic fallback. No provider calls and no LLM impersonation. */
 export function askChartEvidence(
   question: string,
   context: ChartContext,
   ru: boolean,
+  pinnedLevel: PinnedChartLevel | null = null,
+  observedAt?:number,
 ): EvidenceReply {
   const intent = classifyChartQuestion(question);
   const contextKey = chartContextKey(context);
@@ -289,6 +457,15 @@ export function askChartEvidence(
       conclusion: ru ? "Анализ нельзя подтвердить." : "Analysis cannot be verified.",
       evidence: [context.result.status],
     };
+  if (isSelectedLevelBreakoutQuestion(question)) {
+    return {
+      ...base,
+      ...selectedLevelBreakout(context, ru, pinnedLevel, observedAt),
+      tool: "get_object_evidence",
+      limitations: ru ? "Проверяются закрытия после закрепления, на этом рынке и таймфрейме. Сохранённые сценарии доступны в Decision Cockpit."
+        : "Checks closes after pinning on this market and timeframe. Saved scenarios are available in Decision Cockpit.",
+    };
+  }
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   if (/видим.*окн|visible.*window|на экране|on screen/iu.test(question))
     return {
@@ -368,24 +545,27 @@ export function askChartEvidence(
         : active
           ? [active]
           : scenarios;
+    const reviewed=relevant.map(s=>({s,challenge:challengeChartScenario(context,s)}));
     return {
       ...base,
       tool: "get_scenarios",
-      conclusion: relevant.length
+      conclusion: reviewed.some(r=>r.challenge.state!=="UNAVAILABLE")
         ? ru
           ? "Проверяемые условия сценария, без вероятностей."
           : "Verifiable scenario conditions; no probabilities."
         : ru
           ? "Подтверждённых границ недостаточно."
           : "Confirmed boundaries are unavailable.",
-      evidence: relevant.map((s) => {
+      evidence: reviewed.flatMap(({s,challenge}) => {
         const side = s.direction === "ABOVE" ? ">" : "<";
         const opposite = s.direction === "ABOVE" ? "<" : ">";
-        return `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
+        const condition = `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
+        const notes=challenge.issues.map(issue=>(ru?"Проверка гипотезы: ":"Scenario challenge: ")+scenarioChallengeLabel(issue,ru));
+        return challenge.state==="UNAVAILABLE"?notes:[condition,...notes];
       }),
       evidenceIds: [
         ...new Set(
-          relevant
+          reviewed.filter(r=>r.challenge.state!=="UNAVAILABLE").map(r=>r.s)
             .flatMap((s) => [s.evidenceObjectId, s.opposingEvidenceObjectId])
             .filter((id): id is string => id != null),
         ),

@@ -31,7 +31,7 @@ export function layoutChartPriceLabels(
     ? Math.max(12, Math.min(32, Math.round(separation))) : 19;
   const minY = Math.ceil(plotTop + 12);
   const maxY = Math.floor(plotBottom - 10);
-  if (maxY < minY) return [];
+  if (!Number.isSafeInteger(minY)||!Number.isSafeInteger(maxY)||maxY < minY) return [];
 
   const ordered = candidates
     .filter((item) =>
@@ -54,17 +54,18 @@ export function layoutChartPriceLabels(
     seen.add(item.id);
     const ideal = Math.max(minY, Math.min(maxY, Math.round(item.idealY)));
     let location: number | null = null;
-    const maxDistance = maxY - minY;
-    // Nearest available pixel, stable tie-break toward the upper side.
-    for (let distance = 0; distance <= maxDistance && location === null; distance++) {
-      for (const candidateY of distance
-        ? [ideal - distance, ideal + distance] : [ideal]) {
-        if (candidateY < minY || candidateY > maxY) continue;
-        if (placed.every((label) => Math.abs(label.y - candidateY) >= gap)) {
-          location = candidateY;
-          break;
-        }
-      }
+    // Every free interval starts or ends at a plot boundary or exactly
+    // gap pixels from an occupied baseline. Testing those edges and the
+    // ideal point gives the same nearest legal integer without a pixel scan.
+    const choices=[ideal,minY,maxY,...placed.flatMap(label=>[label.y-gap,label.y+gap])];
+    let bestDistance=Infinity;
+    for(const y of choices){
+      if(!Number.isSafeInteger(y)||y<minY||y>maxY)continue;
+      const distance=Math.abs(y-ideal);
+      if(distance>bestDistance||(distance===bestDistance&&location!==null&&y>=location))continue;
+      if(placed.some(label=>Math.abs(label.y-y)<gap))continue;
+      location=y;
+      bestDistance=distance;
     }
     if (location !== null) {
       placed.push({
@@ -116,7 +117,7 @@ export function layoutChartStructureBadges(
   plot: ChartScreenRect,
 ): ChartStructureBadgePlacement[] {
   if (![plot.x, plot.y, plot.width, plot.height].every(Number.isFinite) ||
-      plot.width < 80 || plot.height < 30) return [];
+      plot.width < 80 || plot.height < 30 || !Number.isFinite(plot.x+plot.width)||!Number.isFinite(plot.y+plot.height)) return [];
   const obstacles = reserved.filter((r) =>
     [r.x, r.y, r.width, r.height].every(Number.isFinite) &&
     r.width > 0 && r.height > 0);

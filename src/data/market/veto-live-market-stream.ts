@@ -58,7 +58,7 @@ export function connectVetoLiveMarket(
     pingAt=null;
     if(!old)return;
     old.onopen=null;old.onclose=null;old.onmessage=null;old.onerror=null;
-    old.close();
+    try{old.close();}catch{/* already closed */}
   };
   const resetFlow=()=>{
     tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];flowPrints=[];depthFrames=[];
@@ -226,6 +226,7 @@ export function connectVetoLiveMarket(
     publish();
   };
   const tick=()=>{
+    if(stopped||!isVisible()||!navigator.onLine)return;
     const now=Date.now();
     if(socket && isVisible() && navigator.onLine){
       if((!connected && now-openedAt>=CONNECT_TIMEOUT_MS) ||
@@ -256,7 +257,7 @@ export function connectVetoLiveMarket(
     window.removeEventListener("online",visibility);
     window.removeEventListener("offline",visibility);
     if(reconnect!==null)window.clearTimeout(reconnect);
-    clearConnection();
+    clearConnection();resetFlow();history=[];seen.clear();seenQueue.length=0;
   };
 }
 

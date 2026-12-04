@@ -98,3 +98,57 @@ test("structure panel never calls raw ACTIVE a live revalidated signal",()=>{
  assert.doesNotMatch(section,/#(?:ef9d8e|ffbcad|f78b78|eea090|e59b85)/i);
  assert.match(section,/#681A2B/);
 });
+
+
+test("structure is independent of pivot ordering and identical duplicate receipts",()=>{
+ const base=result();
+ const canonical=analyzeChartStructure(base);
+ const altered={...base,confirmedHighs:[...base.confirmedHighs.toReversed(),{...base.confirmedHighs[0]}],
+  confirmedLows:[...base.confirmedLows.toReversed(),{...base.confirmedLows[1]}]};
+ assert.deepEqual(analyzeChartStructure(altered),canonical);
+ assert.deepEqual(altered.confirmedHighs[0],base.confirmedHighs.at(-1));
+});
+test("invalid pivot indexes, foreign timestamps and conflicting versions do not produce structure",()=>{
+ const base=result(),p=base.confirmedHighs[0];
+ const clean=analyzeChartStructure(base);
+ const invalid=[{...p,index:14.5},{...p,time:p.time+1},{...p,price:0},{...p,index:Infinity}];
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[...base.confirmedHighs,...invalid]}),clean);
+ const expected=analyzeChartStructure({...base,confirmedHighs:base.confirmedHighs.slice(1)});
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[...base.confirmedHighs,{...p,price:p.price+1}]}),expected);
+ assert.deepEqual(analyzeChartStructure({...base,confirmedHighs:[{...p,price:p.price+1},...base.confirmedHighs]}),expected);
+});
+test("descending support must never project a nonpositive financial price",()=>{
+ const base=result();
+ const rows=base.rows.map((c,i)=>({...bar(i,50),high:200,low:1}));
+ const lows=[{index:14,price:100,time:rows[14].closeTime},{index:40,price:20,time:rows[40].closeTime}];
+ const x=analyzeChartStructure({...base,rows,latestPrice:50,confirmedLows:lows,confirmedHighs:[]});
+ assert.equal(x.trendlines.length,0);
+ assert.ok(x.events.every(e=>Number.isFinite(e.breakTolerance)));
+});
+
+test("failed upside break is separate point-in-time evidence, never a retroactive BOS revision",()=>{
+ const base=result();
+ const rows=base.rows.map((c,i)=>i===74?bar(i,125):i===76?bar(i,118):i===75?bar(i,121):c);
+ const atBreak=analyzeChartStructure({...base,rows:rows.slice(0,75),latestPrice:125});
+ const after=analyzeChartStructure({...base,rows:rows.slice(0,77),latestPrice:118});
+ const original=atBreak.events.find(e=>e.index===74);
+ assert.ok(original);
+ assert.deepEqual(atBreak.failedBreaks,[]);
+ assert.deepEqual(after.events.find(e=>e.index===74),original);
+ assert.deepEqual(after.failedBreaks,[{direction:"UP",breakIndex:74,breakTime:rows[74].closeTime,index:76,time:rows[76].closeTime,close:118,pivotPrice:119,availableBars:77}]);
+});
+test("failed downside break is reported once at the first closed return through the pivot",()=>{
+ const base=result();
+ const rows=base.rows.map((c,i)=>i===74?bar(i,104):i===75?bar(i,110):c);
+ const x=analyzeChartStructure({...base,rows});
+ assert.equal(x.failedBreaks.filter(e=>e.breakIndex===74).length,1);
+ assert.deepEqual(x.failedBreaks.find(e=>e.breakIndex===74),{direction:"DOWN",breakIndex:74,breakTime:rows[74].closeTime,index:75,time:rows[75].closeTime,close:110,pivotPrice:108,availableBars:76});
+});
+test("touching the pivot or returning after the three-bar observation window is not a failed break",()=>{
+ const base=result();
+ const rows=base.rows.map((c,i)=>i===74?bar(i,125):i>=75&&i<=77?bar(i,119):c);
+ const x=analyzeChartStructure({...base,rows});
+ assert.ok(x.events.some(e=>e.index===74));
+ assert.ok(!x.failedBreaks.some(e=>e.breakIndex===74));
+ assert.deepEqual(analyzeChartStructure({...base,rows,status:"STALE"}).failedBreaks,[]);
+});

@@ -4,7 +4,7 @@
   border:1px solid rgba(184,203,213,.35);border-radius:13px;
   padding:12px;background:rgba(10,17,24,.96);
   color:#eaf2f7;box-shadow:0 18px 35px rgba(0,0,0,.47);
-  font-family:inherit;backdrop-filter:blur(15px);pointer-events:auto;}
+  font-family:inherit;backdrop-filter:blur(15px);pointer-events:none;}
 .v79-perf-head{display:flex;align-items:center;gap:7px;color:#b9d3dc}
 .v79-perf-head strong{font-size:10px;letter-spacing:.07em;flex:1}
 .v79-perf-head button{display:grid;place-items:center;min-width:26px;min-height:26px;
@@ -49,3 +49,9 @@
  background:rgba(23,36,47,.64);border:1px solid rgba(157,192,214,.18);
  font-size:9px;color:#bbd1df}
 .v81-comparison strong{color:#dbf3ff;font-variant-numeric:tabular-nums}
+
+/* Diagnostic text must not intercept chart gestures. Suspend the overlay
+ * while chart settings own the surface; samples and renderer state survive. */
+.v79-perf button{pointer-events:auto}
+.v10-workspace:has([data-vcd-tools="true"].is-expanded) .v79-perf{visibility:hidden;pointer-events:none}
+.v10-workspace:has([data-vcd-tools="true"].is-expanded) .v79-perf button{pointer-events:none}

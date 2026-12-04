@@ -11,7 +11,11 @@ check(m.includes('else setPinned(null)')&&m.includes('if(next!=="INDEPENDENT")se
 check(m.includes('replaying?<p role="status">'),"independent blocked in replay");
 check(m.includes('<VetoAiDialogue ru={ru} initialAsset={asset} embedded/>'),"reuse existing dialogue");
 check(!m.includes('fetch(')&&!m.includes('localStorage'),"no second transport or storage");
-check(p.includes('key={(context.replaying?"replay":"live")+":"+copilotPointNonce}'),"live/replay remount");
+check(p.includes('key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce}'),"owner, live/replay and point selection remount");
+check(p.includes('copilotOwnerKey="guest"'),"guest context has explicit owner boundary");
+check(p.includes("<VetoCopilotObserver key={copilotOwnerKey}"),"observer session retires on owner change");
+check(p.includes("<VetoCopilotWatchIntent key={copilotOwnerKey}"),"watch draft and server handoff retire on owner change");
+check(p.includes("<VetoCopilotResearchSession key={copilotOwnerKey}"),"research session remains owner scoped");
 check(p.includes('open&&copilotProjection&&'),"open-only mount");
 check(ai.includes('embedded=false')&&ai.includes('const Root=embedded?"section":"main";'),"optional embedding preserves normal route");
 check(ai.includes('external_planner:false')&&ai.includes('consent_to_store:true'),"existing dialogue constraints remain");

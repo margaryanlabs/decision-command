@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {nextEvidenceReveal} from "../src/domain/veto-evidence-reveal.mjs";
+const scope={contextKey:"btc",owner:"a",visible:true,ready:true,replaying:false};
+const turn=(id,phase="LOCAL",evidence=["closed candle"],contextKey="btc",fusionOwner="a")=>({id,phase,answer:{contextKey,evidence},fusionOwner});
+test("only newly available evidence can reveal; no repeated animation on hover, locale, or rerender",()=>{
+ const a=turn(1),b=turn(2),p=turn(3,"PENDING",[]),r=turn(3,"RECEIVED");
+ assert.equal(nextEvidenceReveal([],[a],scope),1);
+ assert.equal(nextEvidenceReveal([a],[a,b],scope),2);
+ assert.equal(nextEvidenceReveal([a,b],[a,b],scope),null);
+ assert.equal(nextEvidenceReveal([a,b],[b],scope),null);
+ assert.equal(nextEvidenceReveal([b],[b,p],scope),null);
+ assert.equal(nextEvidenceReveal([b,p],[b,r],scope),3);
+ assert.equal(nextEvidenceReveal([b,r],[b,r],scope),null);
+ assert.equal(nextEvidenceReveal([p],[turn(3,"UNAVAILABLE",[])],scope),null);
+ assert.equal(nextEvidenceReveal([p],[turn(3,"RECEIVED",[])],scope),null);
+ assert.equal(nextEvidenceReveal([],[r],scope),null);
+ assert.equal(nextEvidenceReveal([],[turn(4,"LOCAL",[])],scope),null);
+ assert.equal(nextEvidenceReveal([],[turn(5,"UNAVAILABLE")],scope),null);
+ assert.equal(nextEvidenceReveal([],[turn(5,"PENDING")],scope),null);
+});
+test("reveal is scoped to the visible current ready owner and excludes Replay",()=>{
+ const a=turn(1),b=turn(2,"LOCAL",["e"],"eth"),c=turn(3,"LOCAL",["e"],"btc","b");
+ for(const override of [{visible:false},{ready:false},{replaying:true},{owner:"b"},{contextKey:"eth"}])
+  assert.equal(nextEvidenceReveal([],[a],{...scope,...override}),null);
+ assert.equal(nextEvidenceReveal([],[a,b,c],scope),1);
+ assert.equal(nextEvidenceReveal([a],[a],{...scope,visible:true}),null);
+ assert.equal(nextEvidenceReveal([],[{...a,fusionOwner:undefined}],scope),1);
+ const rows=Array.from({length:8},(_,i)=>turn(i+1));
+ assert.equal(nextEvidenceReveal(rows,[...rows.slice(1),turn(9)],scope),9);
+});
+test("transcript binds stable IDs and real receipt admission, with reduced-motion support",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx"),css=read("src/components/charts/veto-intelligence-signature.css");
+ assert.ok(panel.includes("const id=++nextTurnId.current"));
+ assert.ok(panel.includes('phase:"PENDING", question: q, answer: pending, archive: true'));
+ assert.ok(panel.includes('phase:archiveReceived&&!timedOut?"RECEIVED":"UNAVAILABLE"'));
+ assert.ok(panel.indexOf("archiveReceived=true;")>panel.indexOf("const observedOutcomes = historical.flatMap"));
+ assert.ok(panel.includes('key={turn.id} tabIndex={-1}'));
+ assert.ok(panel.includes('aria-busy={turn.phase==="PENDING"}'));
+ assert.ok(panel.includes('turn.phase!=="PENDING"&&<>'));
+ assert.ok(panel.includes("nextEvidenceReveal(previousRevealTurns.current,turns"));
+ assert.ok(panel.includes("previousRevealTurns.current=turns"));
+ assert.ok(panel.includes("window.setTimeout(()=>setRevealId(null),200)"));
+ assert.ok(panel.includes("return()=>window.clearTimeout(timer)"));
+ assert.ok(css.includes('article[data-vsi-reveal="true"]>strong'));
+ assert.ok(css.includes('animation:vsi-answer-reveal var(--veto-ds-research-motion,160ms)'));
+ assert.ok(css.includes('prefers-reduced-motion:reduce'));
+});

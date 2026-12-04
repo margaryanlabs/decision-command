@@ -1,8 +1,10 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
-import { AUTO_CHART_INTERVALS, analyzeAutoChart, type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { AUTO_CHART_INTERVALS, analyzeNativeFixedChart, type AutoChartInterval, type AutoChartVolatility, type AutoChartVolumeActivity } from "./auto-chart-analysis.ts";
 import { type ChartContext, type ChartCandleSource } from "./chart-intelligence.ts";
 import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import { type ChartScenario } from "./chart-scenarios.ts";
+import { analyzeChartStructure } from "./veto-charts-structure.ts";
+import type {ChartCandleVenue} from "./chart-native-intervals.ts";
 
 export type SetupState = "WATCHING" | "CONFIRMING" | "CONFIRMED" | "INVALIDATED" | "EXPIRED" | "DATA_UNAVAILABLE";
 type SetupEvent = { at: number; state: SetupState; reason: "ORIGIN" | "FIRST_CLOSE" | "BREAK_FAILED" | "TWO_CLOSES" | "OPPOSITE_LEVEL" | "HORIZON" };
@@ -64,7 +66,7 @@ type Evaluation = {
   state: SetupState;
   events: SetupEvent[];
   confirmed: Candle | null;
-  evidenceIssue: "REVISED" | "GAP" | "SOURCE" | null;
+  evidenceIssue: "REVISED" | "GAP" | "SOURCE" | "INVALID_BAR" | null;
 };
 
 /** Evaluate against the original hypothesis and a closed prefix for the exact market. */
@@ -75,9 +77,22 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
   if (!ready || context.replaying || context.symbol !== track.symbol || context.interval !== track.interval ||
       context.result.status !== "READY" || chartCandleSourceForSymbol(context.symbol) !== track.source)
     return unavailable("SOURCE");
+  const span = AUTO_CHART_INTERVALS[track.interval];
+  const last = context.result.lastCloseTime;
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(track.origin)||
+    !Number.isSafeInteger(context.asOf)||last===null||!Number.isSafeInteger(last)||
+    context.asOf!==last+1||last<track.origin||(last-track.origin)%span!==0||
+    (track.origin+1)%span!==0)return unavailable("SOURCE");
+  const validBar=(b:Candle)=>Number.isSafeInteger(b.openTime)&&b.openTime>0&&
+    Number.isSafeInteger(b.closeTime)&&b.closeTime===b.openTime+span-1&&b.openTime%span===0&&
+    [b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&
+    b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&
+    Number.isFinite(b.volume)&&b.volume>=0&&Number.isSafeInteger(b.trades)&&b.trades>=0;
   const candles = new Map<number, Candle>();
   for (const bar of context.result.rows) {
+    if(!bar||!Number.isSafeInteger(bar.closeTime))return unavailable("INVALID_BAR");
     if (bar.closeTime >= context.asOf) continue;
+    if(!validBar(bar))return unavailable("INVALID_BAR");
     const prior = candles.get(bar.closeTime);
     if (prior && barKey(prior) !== barKey(bar)) return unavailable("REVISED");
     candles.set(bar.closeTime, bar);
@@ -87,13 +102,12 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
     if (!bar) return unavailable("GAP");
     if (barKey(bar) !== original) return unavailable("REVISED");
   }
-  const span = AUTO_CHART_INTERVALS[track.interval];
+  if(!candles.has(last))return unavailable("GAP");
   const long = track.scenario.direction === "ABOVE";
   const trigger = track.scenario.trigger!;
   const invalidation = track.scenario.invalidation;
   let state: SetupState = "WATCHING";
   let confirmed: Candle | null = null;
-  const last = context.result.lastCloseTime!;
   const transition = (bar: Candle, next: SetupState, reason: SetupEvent["reason"]) => {
     events.push({ at: bar.closeTime + 1, state: next, reason });
     return next;
@@ -121,8 +135,92 @@ export function evaluateChartSetup(track: TrackedChartSetup, context: ChartConte
   return { state, events, confirmed, evidenceIssue: null };
 }
 
+/** Read-only lifecycle projection from re-evaluated events, not a stored outcome.
+ * A failed first break is a challenge, not terminal invalidation. */
+export function summarizeHypothesisLifecycle(track:TrackedChartSetup,evaluation:Evaluation){
+  const unavailable=evaluation.evidenceIssue!==null||evaluation.state==="DATA_UNAVAILABLE";
+  const failedBreaks=unavailable?null:evaluation.events.filter(e=>e.reason==="BREAK_FAILED").length;
+  const firstConfirmation=unavailable?null:evaluation.events.find(e=>e.reason==="TWO_CLOSES")?.at??null;
+  const lastEvent=unavailable?null:evaluation.events.at(-1)??null;
+  const state:"INSUFFICIENT"|"INVALIDATED"|"EXPIRED"|"CONFIRMED"|"ACTIVE"|"CHALLENGED"|"WAITING"=unavailable?"INSUFFICIENT":evaluation.state==="INVALIDATED"?"INVALIDATED":
+    evaluation.state==="EXPIRED"?"EXPIRED":evaluation.state==="CONFIRMED"?"CONFIRMED":
+    evaluation.state==="CONFIRMING"?"ACTIVE":failedBreaks!==null&&failedBreaks>0?"CHALLENGED":"WAITING";
+  return {state,failedBreaks,firstConfirmation,lastEvent,origin:track.origin+1,
+    evidenceIssue:evaluation.evidenceIssue,authorizesTrade:false as const,historicalPerformanceVerified:false as const};
+}
+
+/** Terminal observation review. Recompute from the original frozen hypothesis
+ * and current closed prefix; never trust a saved outcome or infer causation. */
+export function chartSetupAutopsy(track:TrackedChartSetup,context:ChartContext,ready:boolean){
+  const evaluation=evaluateChartSetup(track,context,ready);
+  const base={symbol:track.symbol,interval:track.interval,origin:track.origin+1,
+    authorizesTrade:false as const,causalAttribution:false as const,realizedPnl:null};
+  if(evaluation.evidenceIssue!==null||evaluation.state==="DATA_UNAVAILABLE")
+    return {...base,status:"INSUFFICIENT" as const,evidenceIssue:evaluation.evidenceIssue,review:null};
+  if(evaluation.state!=="INVALIDATED"&&evaluation.state!=="EXPIRED")
+    return {...base,status:"OPEN" as const,evidenceIssue:null,review:null};
+  const terminal=evaluation.events.at(-1);
+  const first=evaluation.events.find(e=>e.reason==="TWO_CLOSES");
+  const span=AUTO_CHART_INTERVALS[track.interval];
+  const terminalBar=terminal?context.result.rows.find(b=>b.closeTime===terminal.at-1):undefined;
+  const original=context.result.rows.find(b=>b.closeTime===track.origin);
+  if(!terminal||!terminalBar||!original)
+    return {...base,status:"INSUFFICIENT" as const,evidenceIssue:"GAP" as const,review:null};
+  const change=(terminalBar.close-original.close)/original.close*100;
+  const outcome:"INVALIDATED_AFTER_CONFIRMATION"|"INVALIDATED_BEFORE_CONFIRMATION"|"EXPIRED_AFTER_CONFIRMATION"|"EXPIRED_UNCONFIRMED"=evaluation.state==="INVALIDATED"?(first?"INVALIDATED_AFTER_CONFIRMATION":"INVALIDATED_BEFORE_CONFIRMATION"):
+    first?"EXPIRED_AFTER_CONFIRMATION":"EXPIRED_UNCONFIRMED";
+  return {...base,status:"RECONSTRUCTED" as const,evidenceIssue:null,review:{
+    outcome,terminalAt:terminal.at,terminalClose:terminalBar.close,
+    terminalReason:terminal.reason,observedBars:(terminalBar.closeTime-track.origin)/span,
+    trigger:track.scenario.trigger,invalidation:track.scenario.invalidation,
+    firstConfirmationAt:first?.at??null,
+    failedBreaks:evaluation.events.filter(e=>e.reason==="BREAK_FAILED").length,
+    originToTerminalPricePct:Number.isFinite(change)?change:null,
+  }};
+}
+
+/** Session-only memory receipt. Capture the actually evaluated candle prefix,
+ * not a claimed previous outcome. A revision is not a new market event. */
+export function captureHypothesisRevision(track:TrackedChartSetup,context:ChartContext,ready:boolean){
+  const evaluation=evaluateChartSetup(track,context,ready);
+  const identity=JSON.stringify([track.symbol,track.interval,track.source,track.origin,
+    track.scenario.id,track.scenario.contextKey,track.scenario.direction,track.scenario.trigger,
+    track.scenario.invalidation,track.scenario.horizonBars,track.scenario.algorithmVersion,
+    track.scenario.evidenceObjectId,track.scenario.opposingEvidenceObjectId,
+    [...track.frozen].sort((a,b)=>a[0]-b[0]),track.targets.map(t=>[t.evidenceId,t.price]).sort()]);
+  const lifecycle=summarizeHypothesisLifecycle(track,evaluation);
+  const end=evaluation.state==="INVALIDATED"||evaluation.state==="EXPIRED"
+    ?evaluation.events.at(-1)!.at-1:context.asOf-1;
+  const evidence=evaluation.evidenceIssue===null
+    ?[...new Map(context.result.rows.filter(b=>b.closeTime>track.origin&&b.closeTime<=end)
+      .map(b=>[b.closeTime,barKey(b)])).entries()].sort((a,b)=>a[0]-b[0]):[];
+  return {identity,cutoff:context.asOf,state:lifecycle.state,evidenceIssue:evaluation.evidenceIssue,
+    evidence,authorizesTrade:false as const};
+}
+export type HypothesisRevisionReceipt=ReturnType<typeof captureHypothesisRevision>;
+export function compareHypothesisRevisions(previous:HypothesisRevisionReceipt,current:HypothesisRevisionReceipt){
+  const base={previousState:previous.state,currentState:current.state,previousCutoff:previous.cutoff,
+    currentCutoff:current.cutoff,authorizesTrade:false as const,persisted:false as const};
+  if(previous.identity!==current.identity)return {...base,kind:"DIFFERENT_HYPOTHESIS" as const,changedBars:[] as number[]};
+  if(!Number.isSafeInteger(previous.cutoff)||!Number.isSafeInteger(current.cutoff)||current.cutoff<previous.cutoff)
+    return {...base,kind:"CLOCK_REGRESSION" as const,changedBars:[] as number[]};
+  if(current.evidenceIssue!==null)return {...base,kind:current.evidenceIssue==="REVISED"?"EVIDENCE_CONFLICT" as const:"INSUFFICIENT" as const,changedBars:[] as number[]};
+  if(previous.evidenceIssue!==null)return {...base,kind:"RECOVERED" as const,changedBars:[] as number[]};
+  const currentBars=new Map(current.evidence);
+  const changedBars=previous.evidence.filter(([t,key])=>currentBars.has(t)&&currentBars.get(t)!==key).map(([t])=>t);
+  // Check common evidence first. If a correction changes the terminal point,
+  // do not count the omitted tail as a new market event.
+  if(changedBars.length)return {...base,kind:"EVIDENCE_REVISED" as const,changedBars};
+  if(previous.evidence.some(([t])=>!currentBars.has(t)))return {...base,kind:"INSUFFICIENT" as const,changedBars:[] as number[]};
+  const kind=previous.state!==current.state?"STATE_CHANGED" as const:
+    current.evidence.length>previous.evidence.length?"EVIDENCE_EXTENDED" as const:"UNCHANGED" as const;
+  return {...base,kind,changedBars:[] as number[]};
+}
+
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
-  if (evaluation.state !== "CONFIRMED" || !evaluation.confirmed || track.scenario.invalidation == null) return null;
+  if (evaluation.state !== "CONFIRMED" || evaluation.evidenceIssue !== null || !evaluation.confirmed || track.scenario.invalidation == null) return null;
+  if(track.scenario.direction!=="ABOVE"&&track.scenario.direction!=="BELOW")return null;
+  if(![track.scenario.trigger,evaluation.confirmed.close,track.scenario.invalidation].every(price=>typeof price==="number"&&Number.isFinite(price)&&price>0))return null;
   const closed = evaluation.confirmed;
   const trigger = track.scenario.trigger!;
   const long = track.scenario.direction === "ABOVE";
@@ -130,21 +228,106 @@ export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation)
   const worst = entry[long ? 1 : 0];
   const stop = track.scenario.invalidation;
   const risk = Math.abs(worst - stop);
-  if (!(risk > 0 && (long ? stop < entry[0] : stop > entry[1]))) return null;
-  const targets = [...new Map(track.targets.filter(target => long ? target.price > worst : target.price < worst)
+  const stopPct=risk/worst*100;
+  if (!(Number.isFinite(risk)&&risk > 0 && Number.isFinite(stopPct) && stopPct>0 && (long ? stop < entry[0] : stop > entry[1]))) return null;
+  const targets = [...new Map(track.targets.filter(target => Number.isFinite(target.price)&&target.price>0&&typeof target.evidenceId==="string"&&target.evidenceId.length>0&&(long ? target.price > worst : target.price < worst)&&Number.isFinite(Math.abs(target.price-worst)/risk))
     .sort((a, b) => Math.abs(a.price - worst) - Math.abs(b.price - worst))
     .map(target => [target.price, target.evidenceId] as const)).entries()].slice(0, 3)
     .map(([price, evidenceId]) => ({ price, evidenceId, rewardRisk: Math.abs(price - worst) / risk }));
-  return { entry, worst, stop, risk, stopPct: risk / worst * 100, targets };
+  return { entry, worst, stop, risk, stopPct, targets };
 }
 
-export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number) {
-  const result = analyzeAutoChart(rows, interval, asOf);
-  return result.status === "READY" && result.lastCloseTime != null &&
-    result.lastCloseTime + AUTO_CHART_INTERVALS[interval] > asOf - 5_000
-    ? { direction: result.direction, close: result.lastCloseTime + 1, support: result.supports[0]?.price ?? null,
-        resistance: result.resistances[0]?.price ?? null, atr: result.atr14, rsi: result.rsi14 }
-    : null;
+/** Compare only a current, settled native interval. Close is the exclusive
+ * boundary used in the existing MTF receipt, not the exchange's inclusive T. */
+export function cockpitTimeframeCurrent(close:number,interval:AutoChartInterval,now:number):boolean{
+  const span=AUTO_CHART_INTERVALS[interval];
+  if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(close)||close<=0||
+    !Number.isSafeInteger(now)||now<close||close%span!==0)return false;
+  return close>=Math.floor((now-2000)/span)*span;
+}
+export function cockpitMtfScope(symbol:string,interval:AutoChartInterval,sliceKey:string,spot:boolean,owner:string|null):string{
+  return JSON.stringify([symbol,interval,sliceKey,spot,owner]);
+}
+export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInterval, asOf: number, venue:ChartCandleVenue="hyperliquid") {
+  if(!Array.isArray(rows)||!Number.isSafeInteger(asOf)||asOf<=0)return null;
+  // Use the same strict fixed-duration geometry and OHLCV admission as the
+  // native chart. A forming or later candle cannot influence a closed prefix.
+  // Malformed timestamps are not silently discarded as future observations.
+  const prefix=rows.filter(row=>!row||!Number.isSafeInteger(row.closeTime)||row.closeTime<asOf);
+  const result = analyzeNativeFixedChart(prefix,venue,interval,asOf);
+  if (result.status !== "READY" || result.lastCloseTime == null ||
+      !cockpitTimeframeCurrent(result.lastCloseTime+1,interval,asOf)) return null;
+  const structure = analyzeChartStructure(result);
+  const latestEvent = structure.events.at(-1);
+  const latestFailure = structure.failedBreaks?.at(-1);
+  return { direction: result.direction, close: result.lastCloseTime + 1,
+    support: result.supports[0]?.price ?? null, resistance: result.resistances[0]?.price ?? null,
+    atr: result.atr14, rsi: result.rsi14,
+    volatility: result.volatility ?? null, volumeActivity: result.volumeActivity ?? null,
+    swingState: structure.latestSwingState === "UNAVAILABLE" ? null : structure.latestSwingState,
+    latestEvent: latestEvent ? { kind: latestEvent.kind, time: latestEvent.time } : null,
+    latestFailure: latestFailure ? { direction: latestFailure.direction, time: latestFailure.time } : null,
+  };
+}
+
+export const COCKPIT_MTF_INTERVALS = ["5m", "15m", "1h", "4h", "1d"] as const;
+type MtfDirection = "UP" | "DOWN" | "RANGE";
+export function summarizeCockpitTimeframes(frames: readonly {
+  interval: AutoChartInterval;
+  view: { direction: MtfDirection | null } | null;
+}[]) {
+  const counts = { UP: 0, DOWN: 0, RANGE: 0 };
+  for (const interval of COCKPIT_MTF_INTERVALS) {
+    const matches = frames.filter(frame => frame.interval === interval);
+    // Duplicate receipts are ambiguous, not additional votes.
+    const direction = matches.length === 1 ? matches[0]?.view?.direction : null;
+    if (direction === "UP" || direction === "DOWN" || direction === "RANGE") counts[direction]++;
+  }
+  const total = COCKPIT_MTF_INTERVALS.length;
+  const covered = counts.UP + counts.DOWN + counts.RANGE;
+  const state: "CONFLICT"|"INCOMPLETE"|"ALIGNED_UP"|"ALIGNED_DOWN"|"RANGE"|"MIXED" = counts.UP && counts.DOWN ? "CONFLICT"
+    : covered !== total ? "INCOMPLETE"
+    : counts.UP === total ? "ALIGNED_UP"
+    : counts.DOWN === total ? "ALIGNED_DOWN"
+    : counts.RANGE === total ? "RANGE"
+    : "MIXED";
+  return { state, covered, total, counts };
+}
+
+/** Descriptive breadth, never an independent vote or a comparison of absolute RV
+ * across unequal horizons. Each regime compares only its own timeframe baseline. */
+export function summarizeCockpitActivity(frames: readonly {
+  interval: AutoChartInterval;
+  view: { close: number; volatility?: AutoChartVolatility | null; volumeActivity?: AutoChartVolumeActivity | null } | null;
+}[], now:number) {
+  const volatility = { EXPANDING:0, COMPRESSING:0, STABLE:0, FLAT:0, FROM_FLAT:0 };
+  const volume = { ELEVATED:0, LOW:0, TYPICAL:0, NO_ACTIVITY:0, FROM_ZERO:0 };
+  const finite = (v:unknown): v is number => typeof v==="number"&&Number.isFinite(v)&&v>=0;
+  for (const interval of COCKPIT_MTF_INTERVALS) {
+    const matches=frames.filter(f=>f.interval===interval);
+    const view=matches.length===1?matches[0]?.view:null;
+    if(!view||!cockpitTimeframeCurrent(view.close,interval,now))continue;
+    const span=AUTO_CHART_INTERVALS[interval],v=view.volatility,a=view.volumeActivity;
+    const same=(x:{intervalMs:number;lastCloseTime:number})=>x.intervalMs===span&&x.lastCloseTime===view.close-1;
+    if(v&&same(v)&&v.windowBars===20&&finite(v.realized20Pct)&&finite(v.previousRealized20Pct)&&finite(v.normalizedAtr14Pct)){
+      const raw=v.previousRealized20Pct>0?v.realized20Pct/v.previousRealized20Pct:null;
+      const ratio=raw!==null&&Number.isFinite(raw)?raw:null;
+      const expected=v.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):raw!>=1.5?"EXPANDING":raw!<=2/3?"COMPRESSING":"STABLE";
+      if(v.regime===expected&&v.ratio===ratio)volatility[expected]++;
+    }
+    if(a&&same(a)&&a.baselineBars===20&&finite(a.lastBaseVolume)&&finite(a.priorMeanBaseVolume)){
+      const raw=a.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
+      const ratio=raw!==null&&Number.isFinite(raw)?raw:null;
+      const expected=a.lastBaseVolume===0?"NO_ACTIVITY":a.priorMeanBaseVolume===0?"FROM_ZERO":raw!>=2?"ELEVATED":raw!<=0.5?"LOW":"TYPICAL";
+      if(a.activity===expected&&a.relativeVolume===ratio)volume[expected]++;
+    }
+  }
+  const volatilityCovered=Object.values(volatility).reduce((a,b)=>a+b,0);
+  const volumeCovered=Object.values(volume).reduce((a,b)=>a+b,0);
+  return {total:COCKPIT_MTF_INTERVALS.length,volatilityCovered,volumeCovered,volatility,volume,
+    volatilityState:volatility.EXPANDING&&volatility.COMPRESSING?"MIXED":volatilityCovered!==COCKPIT_MTF_INTERVALS.length?"INCOMPLETE":
+      volatility.EXPANDING===COCKPIT_MTF_INTERVALS.length?"ALL_EXPANDING":volatility.COMPRESSING===COCKPIT_MTF_INTERVALS.length?"ALL_COMPRESSING":"DIVERSE_OR_STABLE",
+    independentConfirmation:false as const,authorizesTrade:false as const};
 }
 
 /** Observed price excursion from the confirmation close, on subsequent settled bars. */

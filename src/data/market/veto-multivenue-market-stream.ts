@@ -1,3 +1,5 @@
+import {createMarketOpenEpoch} from "./veto-market-open-epoch.mjs";
+import {createMarketStreamPool} from "./veto-market-stream-pool.mjs";
 import { binanceSpotSnapshotTopic, createBinanceSpotSession } from "./veto-binance-spot-depth.ts";
 import {
   CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS,
@@ -20,45 +22,14 @@ export function emptyVetoMultiVenueMarket(feed:VetoVenueFeed):VetoMultiVenueStat
 }
 
 type MarketListener = (state: VetoMultiVenueState) => void;
-type BrowserMarketSubscription = {
-  listeners: Set<MarketListener>;
-  latest: VetoMultiVenueState | null;
-  idleSince: number | null;
-  stop: () => void;
-};
-const browserMarkets = new Map<string, BrowserMarketSubscription>();
-const BROWSER_MARKET_IDLE_MS = 1_500;
-
+const browserMarkets=createMarketStreamPool<VetoMultiVenueState>({
+ schedule:(callback,delay)=>window.setTimeout(callback,delay),
+ cancel:id=>window.clearTimeout(id),
+});
 export function connectVetoMultiVenueMarket(feed: VetoVenueFeed, listener: MarketListener): () => void {
-  if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
-  const key = feed.venue + ":" + feed.base;
-  let stream = browserMarkets.get(key);
-  if (!stream) {
-    const created: BrowserMarketSubscription = {
-      listeners: new Set(), latest: null, idleSince: null, stop: () => {},
-    };
-    browserMarkets.set(key, created);
-    created.stop = openVenueMarket(feed, state => {
-      created.latest = state;
-      for (const subscriber of created.listeners) subscriber(state);
-    });
-    stream = created;
-  }
-  const current = stream;
-  const publish = (state: VetoMultiVenueState) => listener(state);
-  current.listeners.add(publish);
-  current.idleSince = null;
-  if (current.latest) publish(current.latest);
-  return () => {
-    if (!current.listeners.delete(publish) || current.listeners.size) return;
-    const idleSince = performance.now();
-    current.idleSince = idleSince;
-    window.setTimeout(() => {
-      if (current.idleSince !== idleSince) return;
-      browserMarkets.delete(key);
-      current.stop();
-    }, BROWSER_MARKET_IDLE_MS);
-  };
+ if(typeof window==="undefined"||typeof WebSocket==="undefined")return ()=>{};
+ const key=JSON.stringify([feed.venue,feed.base,feed.symbol,feed.exchangeSymbol,feed.quote]);
+ return browserMarkets.subscribe(key,publish=>openVenueMarket(feed,publish),listener);
 }
 
 /**
@@ -76,7 +47,8 @@ function openVenueMarket(
     return connectVetoLiveMarket(feed.base,feed.quote,state=>{
       listener({...state,venue:feed.venue,quality:feed.quality,issue:null});
     });
-  let stopped=false,opening=false,ws:WebSocket|null=null,tapeSocket:WebSocket|null=null,retry:number|null=null;
+  const openEpoch=createMarketOpenEpoch();
+  let stopped=false,ws:WebSocket|null=null,tapeSocket:WebSocket|null=null,retry:number|null=null;
   let connectDeadline:number|null=null;
   let spotSession:ReturnType<typeof createBinanceSpotSession>|null=null;
   let tick:number|null=null,aborter:AbortController|null=null;
@@ -146,14 +118,16 @@ function openVenueMarket(
   };
   const contractMultiplier=async():Promise<number>=>{
     if(feed.venue!=="okx-swap")return 1;
-    aborter=new AbortController();
+    const controller=new AbortController();
+    aborter=controller;
     const url="https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId="+
       encodeURIComponent(feed.exchangeSymbol);
-    const timeout=window.setTimeout(()=>aborter?.abort(),7_000);
+    const timeout=window.setTimeout(()=>controller.abort(),7_000);
     try {
-      const r=await fetch(url,{signal:aborter.signal,cache:"no-store"});
+      const r=await fetch(url,{signal:controller.signal,cache:"no-store"});
       if(!r.ok)throw Error("SOURCE_HTTP_"+r.status);
       const j:unknown=await r.json();
+      if(controller.signal.aborted)throw Error("METADATA_ABORTED");
       if(!j||typeof j!=="object"||Array.isArray(j))throw Error("BAD_METADATA");
       const data=(j as {data?:unknown;code?:unknown});
       if(data.code!=="0"||!Array.isArray(data.data)||data.data.length!==1)throw Error("BAD_METADATA");
@@ -165,7 +139,7 @@ function openVenueMarket(
       const val=Number(row["ctVal"]);
       if(!Number.isFinite(val)||val<=0)throw Error("CONTRACT_UNIT_NOT_VERIFIED");
       return val;
-    } finally {window.clearTimeout(timeout);aborter=null;}
+    } finally {window.clearTimeout(timeout);if(aborter===controller)aborter=null;}
   };
   function onMessage(event:MessageEvent){
     if(typeof event.data!=="string"||event.data.length>600_000){stopWithError("FRAME_TOO_LARGE");return;}
@@ -219,11 +193,12 @@ function openVenueMarket(
   }
 
   async function open(){
-    if(stopped||opening||ws||!visible()||!feed.wsUrl)return;
-    opening=true;
+    if(stopped||ws||!visible()||!feed.wsUrl)return;
+    const attempt=openEpoch.begin();
+    if(attempt===null)return;
     try {
       const multiplier=await contractMultiplier();
-      if(stopped||!visible())return;
+      if(stopped||!visible()||!openEpoch.isCurrent(attempt))return;
       clearObserved();
       reducer=createVenueFlowReducer(feed,multiplier);
       spotSession=feed.venue==="binance-spot" ? createBinanceSpotSession(feed, true) : null;
@@ -257,19 +232,20 @@ function openVenueMarket(
         socket.onclose=()=>{if(ws===primary&&!stopped)stopWithError("WEBSOCKET_DISCONNECTED");};
       }
     } catch {
-      if(!stopped)stopWithError("VENUE_OR_CONTRACT_METADATA_UNAVAILABLE");
+      if(!stopped&&visible()&&openEpoch.isCurrent(attempt))stopWithError("VENUE_OR_CONTRACT_METADATA_UNAVAILABLE");
     } finally {
-      opening=false;
+      openEpoch.finish(attempt);
     }
   }
   const onState=()=>{
     if(!visible()){
       if(retry!==null){window.clearTimeout(retry);retry=null;}
-      aborter?.abort();close();clearObserved();publish();
+      openEpoch.retire();
+      aborter?.abort();aborter=null;close();clearObserved();publish();
     }else if(!ws){void open();}
   };
   const onTick=()=>{
-    if(stopped)return;
+    if(stopped||!visible())return;
     const now = Date.now();
     if (online && now - receivedAt > 30_000) {
       stopWithError("FEED_IDLE");
@@ -306,7 +282,8 @@ function openVenueMarket(
     window.removeEventListener("online",onState);window.removeEventListener("offline",onState);
     if(retry!==null)window.clearTimeout(retry);
     if(tick!==null)window.clearInterval(tick);
-    aborter?.abort();close();clearObserved();
+    openEpoch.retire();
+    aborter?.abort();aborter=null;close();clearObserved();
   };
 }
 

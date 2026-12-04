@@ -225,8 +225,18 @@ export function auditConfirmedScenarioWatch(
   watch: ScenarioWatch,
   closedBars: readonly Candle[],
 ): WatchCurrentEvidenceAudit {
-  if (watch.status !== "CONFIRMED" ||
-      watch.confirmingBars.length !== watch.confirmationBars) return "UNAVAILABLE";
+  const span=AUTO_CHART_INTERVALS[watch.interval];
+  if (watch.status !== "CONFIRMED" || watch.source!=="LOCAL_ONLY" ||
+      !Number.isFinite(span) || ![1,2].includes(watch.confirmationBars) ||
+      !["support","resistance"].includes(watch.levelKind) ||
+      !Number.isFinite(watch.threshold) || watch.threshold<=0 ||
+      !isFreshScenarioWatchAnchor(watch.interval,watch.anchorCloseTime,watch.createdAt) ||
+      !Array.isArray(watch.confirmingBars) || watch.confirmingBars.length !== watch.confirmationBars ||
+      watch.consecutiveCloses!==watch.confirmationBars ||
+      watch.confirmedAt!==watch.confirmingBars.at(-1) || watch.lastEvaluatedAt!==watch.confirmedAt ||
+      !watch.confirmingBars.every((t,i,all)=>Number.isSafeInteger(t)&&t>watch.createdAt&&
+        (t-watch.anchorCloseTime)%span===0&&(i===0||(all[i-1]!==undefined&&t-(all[i-1]!)===span)))) return "UNAVAILABLE";
+  let challenged=false;
   for (const closeTime of watch.confirmingBars) {
     const matches = closedBars.filter(b => b.closeTime === closeTime);
     if (matches.length !== 1 ||
@@ -236,9 +246,10 @@ export function auditConfirmedScenarioWatch(
     const holds = watch.levelKind === "resistance"
       ? observed.close > watch.threshold
       : observed.close < watch.threshold;
-    if (!holds) return "NO_LONGER_MEETS_THRESHOLD";
+    if (!holds) challenged=true;
   }
-  return "STILL_MEETS_THRESHOLD";
+  // An incomplete receipt is unavailable even if an earlier bar contradicts it.
+  return challenged?"NO_LONGER_MEETS_THRESHOLD":"STILL_MEETS_THRESHOLD";
 }
 
 

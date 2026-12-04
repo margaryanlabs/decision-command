@@ -380,22 +380,54 @@ export async function fetchHyperliquidCandleHistory(
   return parsed;
 }
 
+/** Top ten displayed levels per side; quote notional, not guaranteed executable liquidity.
+ * The caller supplies the clock so historical fixtures and live receipts use the same policy. */
+export function measureOrderBookDepth(symbol: string, book: OrderBookSnapshot, now: number) {
+  if (!book || book.symbol !== symbol || !Number.isSafeInteger(now) || now <= 0 ||
+      !Number.isSafeInteger(book.time) || book.time <= 0 ||
+      book.time > now || now - book.time > 30_000 ||
+      !Array.isArray(book.bids) || !Array.isArray(book.asks) ||
+      book.bids.length === 0 || book.asks.length === 0 ||
+      book.bids.length > 100 || book.asks.length > 100) return null;
+  const validSide = (levels: OrderBookLevel[], bid: boolean) => levels.every((level, i) =>
+    level && Number.isFinite(level.price) && level.price > 0 &&
+    Number.isFinite(level.size) && level.size > 0 &&
+    Number.isSafeInteger(level.orders) && level.orders > 0 &&
+    (i === 0 || (bid ? levels[i-1]!.price > level.price : levels[i-1]!.price < level.price)));
+  if (!validSide(book.bids, true) || !validSide(book.asks, false)) return null;
+  const bestBid = book.bids[0]!.price, bestAsk = book.asks[0]!.price;
+  if (bestBid >= bestAsk) return null;
+  const mid = bestBid + (bestAsk - bestBid) / 2;
+  const spreadBps = ((bestAsk - bestBid) / mid) * 10_000;
+  const bidDepth = book.bids.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const askDepth = book.asks.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const totalDepth = bidDepth + askDepth;
+  if (![mid, spreadBps, bidDepth, askDepth, totalDepth].every(Number.isFinite) ||
+      bidDepth <= 0 || askDepth <= 0 || totalDepth <= 0) return null;
+  return {symbol, observedAt:book.time, bestBid, bestAsk, mid, spreadBps, bidDepth, askDepth,
+    totalDepth, orderBookImbalance:(bidDepth - askDepth) / totalDepth,
+    bidLevels:Math.min(book.bids.length,10),askLevels:Math.min(book.asks.length,10),
+    authorizesTrade:false as const};
+}
+
 export async function fetchOrderBook(symbol: string, signal?: AbortSignal): Promise<OrderBookSnapshot> {
   // The existing Hyperliquid book adapter cannot be used as Binance evidence.
   if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_BOOK_NOT_CONNECTED");
   const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol }, signal);
+  if (!book || book.coin !== symbol || !Array.isArray(book.levels) ||
+      book.levels.length !== 2 || !book.levels.every(Array.isArray))
+    throw new Error("INVALID_ORDER_BOOK_SOURCE");
   const parse = (levels: RawBook["levels"][number]) =>
-    levels.map((level) => ({
-      price: Number(level.px),
-      size: Number(level.sz),
-      orders: level.n,
-    }));
-  return {
-    symbol: book.coin,
-    time: book.time,
-    bids: parse(book.levels[0] ?? []),
-    asks: parse(book.levels[1] ?? []),
-  };
+    levels.map((level) => {
+      if (!level || typeof level.px !== "string" || typeof level.sz !== "string" ||
+          !/^[0-9]+(?:\.[0-9]+)?$/.test(level.px) ||
+          !/^[0-9]+(?:\.[0-9]+)?$/.test(level.sz))
+        throw new Error("INVALID_ORDER_BOOK_SOURCE");
+      return {price:Number(level.px),size:Number(level.sz),orders:level.n};
+    });
+  const snapshot = {symbol:book.coin,time:book.time,bids:parse(book.levels[0]!),asks:parse(book.levels[1]!)};
+  if (!measureOrderBookDepth(symbol,snapshot,Date.now())) throw new Error("INVALID_ORDER_BOOK_SOURCE");
+  return snapshot;
 }
 
 function clamp(value: number, min = 0, max = 100) {
@@ -424,15 +456,9 @@ export function computeMicrostructure(
     : 0;
   const realizedVolPct = Math.sqrt(variance) * Math.sqrt(Math.max(1, returns.length));
 
-  const bestBid = book.bids[0]?.price ?? last;
-  const bestAsk = book.asks[0]?.price ?? last;
-  const mid = bestBid > 0 && bestAsk > 0 ? (bestBid + bestAsk) / 2 : last;
-  const spreadBps = mid > 0 ? ((bestAsk - bestBid) / mid) * 10_000 : 0;
-
-  const bidDepth = book.bids.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
-  const askDepth = book.asks.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
-  const totalDepth = bidDepth + askDepth;
-  const orderBookImbalance = totalDepth > 0 ? (bidDepth - askDepth) / totalDepth : 0;
+  const depth = measureOrderBookDepth(symbol,book,Date.now());
+  if (!depth) throw new Error("INVALID_ORDER_BOOK_EVIDENCE");
+  const {spreadBps,totalDepth,orderBookImbalance} = depth;
 
   const momentumScore = Math.round(clamp(50 + trendPct * 7 + orderBookImbalance * 18));
   const volatilityScore = Math.round(clamp(realizedVolPct * 14));

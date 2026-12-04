@@ -68,10 +68,47 @@ export function readChartWorkspace(value: unknown): ChartWorkspace {
   };
 }
 
+/** Reuse an admitted immutable candle slice only on exact equality.
+ * Never discard provider corrections just because the last close time matches.
+ * Scope includes the instrument, interval and requested history limit. */
+export function reuseWorkspaceCandles(previous: Candle[], incoming: Candle[], sameScope:boolean): Candle[]{
+ if(!sameScope||previous.length!==incoming.length)return incoming;
+ for(let i=0;i<incoming.length;i++){
+  const a=previous[i]!,b=incoming[i]!;
+  if(a.openTime!==b.openTime||a.closeTime!==b.closeTime||a.open!==b.open||a.high!==b.high||a.low!==b.low||a.close!==b.close||a.volume!==b.volume||a.trades!==b.trades)return incoming;
+ }
+ return previous;
+}
+
 /** Only link to a bar that contains the source time. Missing or future bars stay unselected. */
 export function workspaceBarAt(rows: readonly Candle[], observedAt: number | null): number {
   if (observedAt === null || !Number.isSafeInteger(observedAt)) return -1;
   return rows.findIndex(bar => bar.openTime <= observedAt && observedAt <= bar.closeTime);
+}
+
+/** Prepare a view-local lookup for an immutable closed-candle array.
+ * Verify chronological, disjoint intervals once. Preserve the original
+ * first-match semantics for malformed or overlapping arrays; never snap gaps.
+ * No global cache, and no new provider request. */
+export function prepareWorkspaceBarLookup(rows:readonly Candle[]):(observedAt:number|null)=>number{
+ let previousClose=-Infinity;
+ for(const row of rows){
+  if(!Number.isSafeInteger(row.openTime)||!Number.isSafeInteger(row.closeTime)||
+    row.openTime>row.closeTime||row.openTime<=previousClose)
+   return observedAt=>workspaceBarAt(rows,observedAt);
+  previousClose=row.closeTime;
+ }
+ return observedAt=>{
+  if(observedAt===null||!Number.isSafeInteger(observedAt))return -1;
+  let lo=0,hi=rows.length-1;
+  while(lo<=hi){
+   const mid=lo+Math.floor((hi-lo)/2),row=rows[mid]!;
+   if(observedAt<row.openTime)hi=mid-1;
+   else if(observedAt>row.closeTime)lo=mid+1;
+   else return mid;
+  }
+  return -1;
+ };
 }
 
 /** A slower pane can only display its completed history as of a linked viewport. */
@@ -111,7 +148,14 @@ export function workspacePaneViewport(pane:WorkspacePane,sharedEnd:number|null):
  const endTime=Number.isFinite(end)?end:null;
  return {count,endTime,futureBars:endTime===null?Math.min(pane.futureBars??0,48,Math.round(count*.6)):0};
 }
-export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport):WorkspacePane{
+export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport,sharedEnd:number|null=null):WorkspacePane{
+ // A zoom-only change on a linked historical cut must not persist that
+ // inherited timestamp as the pane's independent historical preference.
+ const inherited=sharedEnd!==null&&next.endTime===workspacePaneViewport(pane,sharedEnd).endTime;
+ if(inherited){
+  const count=Number.isFinite(next.count)?Math.max(20,Math.min(10000,Math.round(next.count))):pane.viewCount??42;
+  return {...pane,viewCount:count};
+ }
  const span=NATIVE_FIXED_CHART_INTERVALS[pane.interval];
  const end=next.endTime;
  const validEnd=end!==null&&Number.isSafeInteger(end)&&end>=0&&end<253402300799999&&(end+1)%span===0;

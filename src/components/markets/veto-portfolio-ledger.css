@@ -62,3 +62,39 @@
   .veto-portfolio-ledger__history li { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .veto-portfolio-ledger__history strong { overflow-wrap: anywhere; }
 }
+
+/* A position's research link is distinct from the instrument name. */
+.veto-portfolio-ledger__positions li>div>a{display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.veto-portfolio-ledger__positions li>div>a+a,.veto-portfolio-ledger__positions li>div>small+a{font-size:.8rem;margin-top:6px;color:var(--foreground)}
+@media(max-width:760px),(pointer:coarse){.veto-portfolio-ledger__positions li>div>a{display:flex;align-items:center;min-height:44px}}
+
+.veto-portfolio-ledger__panel{border-radius:var(--veto-ds-research-panel-radius,12px)}
+.veto-portfolio-ledger__metrics>div{border-radius:var(--veto-ds-research-control-radius,9px)}
+
+/* QRE: the ledger uses the same interactive contrast contract as research.
+   Do not recolor financial values, valuation results or account status. */
+.veto-portfolio-ledger{
+ --ledger-control-line:var(--veto-ds-research-line-dark,#787780);
+ --ledger-focus:var(--veto-ds-research-focus-dark,#efc9d1);
+}
+html[data-veto-appearance="light"] .veto-portfolio-ledger{
+ --ledger-control-line:var(--veto-ds-research-line-light,#827b83);
+ --ledger-focus:var(--veto-ds-research-focus-light,#681a2b);
+}
+.veto-portfolio-ledger :is(input,select,textarea,button):not(:disabled){
+ border:1px solid var(--ledger-control-line);
+ transition:border-color var(--veto-ds-research-motion,160ms) ease,background-color var(--veto-ds-research-motion,160ms) ease;
+}
+.veto-portfolio-ledger :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+ outline:2px solid var(--ledger-focus);outline-offset:3px;
+}
+.veto-portfolio-ledger__error{border-inline-start-color:var(--ledger-focus)}
+@media(max-width:760px),(pointer:coarse){
+ .veto-portfolio-ledger :is(button,input:not([type=checkbox]):not([type=radio]),select,summary){
+  min-height:var(--veto-ds-research-touch,44px);
+ }
+ .veto-portfolio-ledger :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .veto-portfolio-ledger :is(input,select,textarea,button):not(:disabled){transition:none}
+}

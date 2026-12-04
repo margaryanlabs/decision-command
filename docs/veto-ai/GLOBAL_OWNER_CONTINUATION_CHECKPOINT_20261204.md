@@ -1,0 +1,9 @@
+# VETO Global — owner continuation checkpoint, 2026-12-04
+
+Owner explicitly authorizes a production owner-review deployment of accumulated Global work; commercial launch remains HOLD. No new paid resources, feature activation, migrations or unrelated department changes authorized by this checkpoint.
+
+Development checkpoint: PR #1038, integration/qre-global-rc-20261203, source HEAD 0879f9d209fec538a032ca0e4a59a8991594280b, 347 commits / 124 changed files relative to integration base. Resume **Persistent Evidence Ledger II** after owner review: explicit local persistence, reload restoration, revision inspector, Observer / Financial Memory integration, then authenticated server persistence and cross-product synchronization. Preserve the original 68-section Global master plan, QRE-001–060, AA/AC/MA and all unfinished acceptance items; exact full mapping remains unrecovered. Do not equate code presence or source assertions with deployment or owner acceptance.
+
+Implemented in the last tranche: pin storage conflict retirement, storage-event scoping, bounded historical receipt validation with candle reconstruction, revision ledger and monotonic cutoff. Domain helper only; no UI or server persistence yet. Last checks were eight static source checks, not execution of the new regressions. GitHub Actions run 47337832984 ended startup_failure. Full integrated Node/Python/browser, authenticated RLS, physical Fold/iPhone and owner acceptance remain pending.
+
+Production baseline before requested release: Render veto-charts-live, dep-dc8i1ns9v7es73994km0, SHA b83b375948e61f5ac72742968c36c09b46b4d39d, release/veto-charts-v134-production-candidate-20261111. Candidate is a fast-forward descendant (481 commits ahead, zero behind at inspection); comparison returned at most 300 files. Preserve existing production build gates and prior live deploy; never claim a new revision is live until Render confirms it. No commercial acceptance implied.

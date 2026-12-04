@@ -241,6 +241,43 @@ async function gateway(request: Request, readOnly: boolean) {
         if(!stillAllowed())return reply("UNAVAILABLE",404);
         return result?Response.json(result,{headers}):reply("RESEARCH_UNAVAILABLE",503);
       }
+      // Explicit operator-only server reference synthesis. No browser data is
+      // admitted and no additional external model is contacted.
+      if(input?.["action"]==="chart_context_review"){
+        if(!isOperator)return reply("OPERATOR_REQUIRED",403);
+        if(process.env["VETO_AI_CHART_CONTEXT_REVIEW_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {parseServerContextReviewRequest,buildServerContextReview}=await import("@/domain/veto-ai-chart-integration");
+        const scope=parseServerContextReviewRequest(input["payload"],Date.now());
+        if(!scope)return reply("INVALID_REQUEST",400);
+        if(request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
+        const upstream=await fetch(new URL("/v1/chart-intelligence",origin),{
+          method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"X-Veto-Actor":user.id},
+          body:JSON.stringify(scope),redirect:"error",signal:AbortSignal.any([request.signal,AbortSignal.timeout(10000)])
+        });
+        if(!upstream.ok||!upstream.headers.get("content-type")?.includes("application/json"))return reply("RESEARCH_UNAVAILABLE",503);
+        const raw:unknown=await upstream.json();
+        const baseline=buildServerContextReview(raw,scope,null,Date.now());
+        if(!baseline||request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
+        // Optional EYE official publication metadata only, under the existing
+        // rights review. No provider text or chart causation is returned.
+        const admitted=v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now());
+        let eye:unknown=null;
+        if(admitted.allowed){
+          const [{readEyeOfficialV3Context},{projectEyeWorld}]=await Promise.all([
+            import("@/lib/eye-lite-context.server"),import("@/domain/veto-eye-world-context")
+          ]);
+          const retained=await readEyeOfficialV3Context().catch(()=>null);
+          const current=v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now());
+          if(current.allowed&&current.reviewId===admitted.reviewId&&!request.signal.aborted)
+            eye=projectEyeWorld(scope.base+"USDT",retained,Date.now());
+        }
+        const current=v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now());
+        if(!current.allowed||current.reviewId!==admitted.reviewId)eye=null;
+        if(request.signal.aborted)return reply("RESEARCH_UNAVAILABLE",503);
+        const result=buildServerContextReview(raw,scope,eye,Date.now());
+        return result?Response.json(result,{headers}):reply("RESEARCH_UNAVAILABLE",503);
+      }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;

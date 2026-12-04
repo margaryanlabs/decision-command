@@ -2,16 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive,
-  VETO_WATCH_STORAGE_KEY, VETO_WATCH_ARCHIVE_LIMIT, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
+  watchArchiveKey, VETO_WATCH_ARCHIVE_LIMIT, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
-import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
+import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel, projectWatchEvidence } from "@/domain/veto-charts-watch-center";
 import {
-  advanceScenarioWatchFromSnapshot, auditConfirmedScenarioWatch, createScenarioWatch, isFreshScenarioWatchAnchor,
+  advanceScenarioWatchFromSnapshot, createScenarioWatch, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
-const STORAGE_KEY = VETO_WATCH_STORAGE_KEY;
 const LIMIT = VETO_WATCH_ARCHIVE_LIMIT;
 const fmt = formatVetoPrice;
 const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
@@ -27,8 +26,11 @@ export type WatchPrefill = {
   price: number;
 };
 
-export function VetoChartsScenarioWatch({
-  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill,
+export function VetoChartsScenarioWatch(props:Parameters<typeof ScopedScenarioWatch>[0]){
+  return <ScopedScenarioWatch key={watchArchiveKey(props.owner)} {...props}/>;
+}
+function ScopedScenarioWatch({
+  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill, owner,
 }: {
   symbol: string;
   interval: AutoChartInterval;
@@ -39,7 +41,9 @@ export function VetoChartsScenarioWatch({
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onWatchEvents: (confirmed: ScenarioWatch[]) => void;
   watchPrefill: WatchPrefill | null;
+  owner:string|null;
 }) {
+  const STORAGE_KEY=watchArchiveKey(owner);
   const [watches, setWatches] = useState<ScenarioWatch[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
@@ -461,16 +465,18 @@ export function VetoChartsScenarioWatch({
       {ru ? "Наблюдений пока нет. Выбери уровень и количество закрытий." :
         "No watches yet. Choose a level and a close-confirmation condition."}</div>}
     {active.map(w => {
-      const audit = w.status === "CONFIRMED" && ready
-        ? auditConfirmedScenarioWatch(w, result.rows) : null;
-      const matched = options.find(level =>
-        level.kind === w.levelKind && Math.abs(level.price - w.threshold) <= .000001);
-      return <div className="v6-watch-item" key={w.id}>
+      const evidence=projectWatchEvidence(w,symbol,interval,result,Date.now(),
+        ready&&!storageFailed&&loaded,replaying);
+      const matched=ready&&!storageFailed?resolveWatchSelectedLevel(options,w.levelKind+":"+w.threshold,result.lastCloseTime):null;
+      const evidenceLabels={VERIFIED_CONDITION:ru?"УСЛОВИЕ ПЕРЕПРОВЕРЕНО":"CONDITION RECHECKED",
+        CHALLENGED:ru?"ПОДТВЕРЖДЕНИЕ ОСПОРЕНО":"CONFIRMATION CHALLENGED",
+        UNAVAILABLE:ru?"ПЕРЕПРОВЕРКА НЕДОСТУПНА":"RECHECK UNAVAILABLE",
+        OUT_OF_SCOPE:ru?"ВНЕ КОНТЕКСТА":"OUT OF SCOPE",
+        WATCHING:ru?"НАБЛЮДЕНИЕ":"WATCHING",DATA_GAP:ru?"РАЗРЫВ ИСТОРИИ":"DATA GAP"};
+      return <div className="v6-watch-item" key={w.id} data-watch-evidence={evidence.state}>
         <div className="v6-watch-item-top">
-          <span className={"v6-watch-status "+w.status.toLowerCase()}>
-            {w.status==="CONFIRMED" ? (ru?"УСЛОВИЕ ВЫПОЛНЕНО":"CONDITION MET") :
-              w.status==="DATA_GAP" ? (ru?"РАЗРЫВ ИСТОРИИ":"DATA GAP") :
-              (ru?"НАБЛЮДЕНИЕ":"WATCHING")}
+          <span className={"v6-watch-status "+(evidence.state==="VERIFIED_CONDITION"?"confirmed":evidence.state==="DATA_GAP"||evidence.state==="CHALLENGED"||evidence.state==="UNAVAILABLE"?"data_gap":"watching")}>
+            {evidenceLabels[evidence.state]}
           </span>
           <button type="button" onClick={() => remove(w.id)} disabled={storageFailed}
             aria-label={ru ? "Удалить наблюдение" : "Delete watch"}><Trash2 size={15}/></button>
@@ -482,22 +488,22 @@ export function VetoChartsScenarioWatch({
             (ru ? "2 закрытия подряд" : "2 consecutive closes")}
         </p>
         <div className="v6-watch-progress">
-          <span>{ru?"Непрерывная серия":"Consecutive closes"}</span>
+          <span>{ru?"Сохранённая серия":"Recorded consecutive closes"}</span>
           <b>{w.consecutiveCloses} / {w.confirmationBars}</b>
         </div>
         <small><Clock3 size={12}/>{ru?"Создан после: ":"Created after: "}{stamp(w.anchorCloseTime,ru)}</small>
         {w.status==="CONFIRMED" && w.confirmedAt!=null && <small className="v6-watch-proof">
-          <ShieldCheck size={12}/>{ru?"Последняя подтверждающая свеча: ":"Last confirming candle: "}
+          <ShieldCheck size={12}/>{ru?"Ранее записанное подтверждение: ":"Previously recorded confirmation: "}
           {stamp(w.confirmedAt,ru)}
         </small>}
-        {audit === "NO_LONGER_MEETS_THRESHOLD" && (
+        {evidence.state === "CHALLENGED" && (
           <p className="v6-watch-caution" role="alert">
             {ru
               ? "Внимание: в текущем источнике одна из подтверждающих свечей больше не удовлетворяет условию. Исторический локальный результат требует повторной проверки."
               : "A previously confirming close no longer meets the condition in the current feed. The local historical result needs review."}
           </p>
         )}
-        {audit === "UNAVAILABLE" && (
+        {w.status==="CONFIRMED" && evidence.state === "UNAVAILABLE" && (
           <p className="v6-watch-caution">
             {ru
               ? "Исходные подтверждающие свечи отсутствуют или неоднозначны в загруженной истории; результат сейчас нельзя перепроверить."

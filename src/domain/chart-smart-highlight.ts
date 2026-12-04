@@ -6,7 +6,9 @@ export function chartHighlightTiers(candidates:readonly HighlightCandidate[],mod
  const tiers=new Map<string,HighlightTier>();
  for(const item of candidates)tiers.set(item.id,"STANDARD");
  if(mode==="off"||!Number.isFinite(width)||width<=0)return tiers;
- const ranked=[...candidates].filter(item=>item.id&&Number.isFinite(item.score)&&Number.isFinite(item.confirmedAt)).sort((a,b)=>
+ const counts=new Map<string,number>();
+ for(const item of candidates)counts.set(item.id,(counts.get(item.id)??0)+1);
+ const ranked=candidates.filter(item=>item.id&&counts.get(item.id)===1&&Number.isFinite(item.score)&&Number.isSafeInteger(item.confirmedAt)&&item.confirmedAt>=0).sort((a,b)=>
  Number(!!b.selected)-Number(!!a.selected)||Number(!!b.scenarioFocus)-Number(!!a.scenarioFocus)||Number(!!b.near&&!!b.confluence)-Number(!!a.near&&!!a.confluence)||Number(!!b.near)-Number(!!a.near)||b.score-a.score||b.confirmedAt-a.confirmedAt||a.id.localeCompare(b.id));
  const criticalLimit=mode==="pro"&&width>=380?2:1;
  const importantLimit=mode==="subtle"?1:width<230?2:mode==="pro"&&width>=380?4:3;

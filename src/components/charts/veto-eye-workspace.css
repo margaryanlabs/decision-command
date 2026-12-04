@@ -1,17 +1,17 @@
 /* VETO EYE Professional Workspace. Only the active surface participates in layout. */
 .vel-shell .vel-workspace-panel[hidden]{display:none!important}
-.vel-shell .vel-workspace-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--eye-surface,#171719);border:1px solid var(--eye-line,#39393c);border-radius:12px;margin:0 0 10px;min-width:0}
+.vel-shell .vel-workspace-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--eye-surface,#171719);border:1px solid var(--eye-line,#39393c);border-radius:var(--veto-ds-research-panel-radius,12px);margin:0 0 10px;min-width:0}
 .vel-shell .vel-workspace-nav a{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 6px;text-decoration:none;border-radius:8px;color:var(--eye-muted,#b5b5b8);font-size:12px;font-weight:650;text-align:center}
 .vel-shell .vel-workspace-nav a[aria-current=page]{background:var(--eye-raised,#242426);box-shadow:inset 0 -2px var(--eye-accent,#681a2b);color:var(--eye-text,#f5f5f6)}
 .vel-shell .vel-workspace-shortcuts{display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin;margin:0 0 10px}
 .vel-shell .vel-workspace-shortcuts:empty{display:none}
-.vel-shell .vel-workspace-shortcuts a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--eye-line,#39393c);border-radius:8px;white-space:nowrap;color:var(--eye-text,#f5f5f6);font-size:12px;text-decoration:none}
+.vel-shell .vel-workspace-shortcuts a{display:inline-flex;align-items:center;gap:6px;min-height:var(--veto-ds-research-touch,44px);padding:6px 12px;border:1px solid var(--eye-line,#39393c);border-radius:8px;white-space:nowrap;color:var(--eye-text,#f5f5f6);font-size:12px;text-decoration:none}
 .vel-shell .vel-workspace-nav a:focus-visible,.vel-shell .vel-workspace-shortcuts a:focus-visible{outline:2px solid var(--eye-accent,#681a2b);outline-offset:-2px}
 .vel-shell .vel-world-brief{gap:12px}
 .vel-shell .vel-world-brief-events article{padding:10px 0}
-.vel-shell .vel-brief-more{min-height:44px;margin:6px 0;justify-content:center}
+.vel-shell .vel-brief-more{min-height:var(--veto-ds-research-touch,44px);margin:6px 0;justify-content:center}
 .vel-shell .vel-globe-hub-picker{border-block:1px solid var(--eye-line,#39393c);background:var(--eye-base,#0a0a0c);color:var(--eye-text,#f5f5f6)}
-.vel-shell .vel-globe-hub-picker summary{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;min-height:44px;font-size:12px;cursor:pointer}
+.vel-shell .vel-globe-hub-picker summary{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;min-height:var(--veto-ds-research-touch,44px);font-size:12px;cursor:pointer}
 .vel-shell .vel-globe-hub-picker summary::after{content:"+";font-size:18px}
 .vel-shell .vel-globe-hub-picker[open] summary::after{content:"−"}
 .vel-shell .vel-globe-hub-picker strong{margin-inline-start:auto}
@@ -37,27 +37,27 @@ html[data-veto-appearance="light"] .vel-shell .vel-workspace-nav a[aria-current=
 
 /* News V2: keep the feed above optional explanatory context; inherit theme tokens. */
 .vel-shell .vel-news-context-disclosure{min-width:0;border:1px solid var(--eye-line,#39393c);border-radius:10px}
-.vel-shell .vel-news-context-disclosure>summary{padding:11px 12px;min-height:44px;cursor:pointer;color:var(--eye-text,#f5f5f6);font-size:12px;font-weight:650}
+.vel-shell .vel-news-context-disclosure>summary{padding:11px 12px;min-height:var(--veto-ds-research-touch,44px);cursor:pointer;color:var(--eye-text,#f5f5f6);font-size:12px;font-weight:650}
 .vel-shell .vel-news-context-disclosure[open]>.vel-context-top{padding:0 8px 8px}
 .vel-shell .vel-news-order{align-items:center;flex-wrap:wrap;overflow:visible}
 .vel-shell .vel-news-order button{min-height:36px}
 .vel-shell .vel-news-order small{color:var(--eye-muted,#b5b5b8);font-size:11px;line-height:1.4}
 .vel-shell .vel-news-item>button{gap:4px;padding:9px 10px}
 .vel-shell .vel-news-meta time{white-space:normal;overflow-wrap:anywhere}
-@media(max-width:680px){.vel-shell .vel-news-order button{min-height:44px}.vel-shell .vel-news-order small{flex-basis:100%}.vel-shell .vel-news-item strong{font-size:13px}}
+@media(max-width:680px){.vel-shell .vel-news-order button{min-height:var(--veto-ds-research-touch,44px)}.vel-shell .vel-news-order small{flex-basis:100%}.vel-shell .vel-news-item strong{font-size:13px}}
 
 
 /* Professional Recovery V4: scoped workspace tokens and compact editorial layout. */
 .vel-shell[data-veto-eye-lite="market-intelligence-v6"]{
  --eye-base:#0a0a0c;--eye-surface:#151517;--eye-raised:#222225;
- --eye-line:#36363a;--eye-text:#f5f5f6;--eye-muted:#b5b5bb;--eye-accent:#681a2b;
- --eye-focus:#dc8799;
+ --eye-line:#36363a;--eye-text:#f5f5f6;--eye-muted:#b5b5bb;--eye-accent:var(--veto-ds-research-accent,#681a2b);
+ --eye-focus:var(--veto-ds-research-focus-dark,#efc9d1);
 }
 html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelligence-v6"][data-eye-active-workspace]{
  --eye-base:#fff;--eye-surface:#f7f7f8;--eye-raised:#ededf0;
- --eye-line:#d5d5da;--eye-text:#202024;--eye-muted:#595961;--eye-focus:#681a2b;
+ --eye-line:#d5d5da;--eye-text:#202024;--eye-muted:#595961;--eye-focus:var(--veto-ds-research-focus-light,#681a2b);
 }
-.vel-shell .vel-workspace-nav a{transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
+.vel-shell .vel-workspace-nav a{transition:background-color var(--veto-ds-research-motion,160ms) ease,color var(--veto-ds-research-motion,160ms) ease,box-shadow var(--veto-ds-research-motion,160ms) ease}
 .vel-shell .vel-workspace-nav a[aria-current=page]{box-shadow:inset 0 -3px var(--eye-focus)}
 .vel-shell .vel-workspace-nav a:focus-visible,.vel-shell .vel-workspace-shortcuts a:focus-visible,
 .vel-shell .vel-news-context-disclosure>summary:focus-visible,.vel-shell .vel-news-order button:focus-visible{
@@ -92,4 +92,29 @@ html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelli
 }
 @media(prefers-reduced-motion:reduce){
  .vel-shell .vel-workspace-nav a,.vel-shell .vel-news-order button{transition:none!important}
+}
+
+/* Keep decorative dividers subtle; only interactive boundaries need
+   the shared control contrast. Preserve the existing EYE palette. */
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"]{
+ --eye-control-line:var(--veto-ds-research-line-dark,#787780);
+}
+html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelligence-v6"][data-eye-active-workspace]{
+ --eye-control-line:var(--veto-ds-research-line-light,#827b83);
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-workspace-shortcuts a,.vel-news-order button){
+ border-color:var(--eye-control-line);
+}
+html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelligence-v6"][data-eye-active-workspace] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){
+ border-color:var(--eye-control-line)!important;
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){
+ border-color:var(--eye-control-line);
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button):focus-visible{
+ outline:2px solid var(--eye-focus);outline-offset:2px;
+}
+@media(pointer:coarse),(max-width:760px){
+ .vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){min-height:var(--veto-ds-research-touch,44px)}
+ .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-filter input{font-size:16px}
 }

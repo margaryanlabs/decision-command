@@ -11,8 +11,8 @@ export function reviewGuardian(review,preview,minimumRR){
   if(preview.warnings?.includes("HIGH_LEVERAGE_REQUIRES_ADDITIONAL_REVIEW"))findings.add("HIGH_LEVERAGE_REVIEW");
   if(minimumRR!==null){
    if(typeof minimumRR!=="number"||!Number.isFinite(minimumRR)||minimumRR<=0||minimumRR>100)findings.add("INVALID_RR_POLICY");
-   else if(typeof preview.netRiskRewardRatio!=="number"||!Number.isFinite(preview.netRiskRewardRatio))findings.add("NET_RR_UNAVAILABLE");
-   else if(preview.netRiskRewardRatio<minimumRR)findings.add("NET_RR_BELOW_POLICY");
+   else if(typeof preview.netRiskRewardRatioUnrounded!=="number"||!Number.isFinite(preview.netRiskRewardRatioUnrounded))findings.add("NET_RR_UNAVAILABLE");
+   else if(preview.netRiskRewardRatioUnrounded<minimumRR)findings.add("NET_RR_BELOW_POLICY");
   }
  }
  return Object.freeze({state:findings.size||review.state==="WAIT"?"WAIT":"MODEL_REVIEW_ONLY",findings:Object.freeze([...findings]),tradeAuthorized:false,firewallAdmission:"NOT_REQUESTED"});
