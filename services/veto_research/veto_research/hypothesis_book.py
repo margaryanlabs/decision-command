@@ -66,6 +66,15 @@ def evaluate_path(book, observations, *, published_ms, as_of_ms):
             or expiry != origin+HORIZON*STEP or not origin <= known <= published_ms <= as_of_ms
             or not isinstance(observations,list) or len(observations)>HORIZON):
         raise ValueError("invalid scenario evaluation envelope")
+    # A matching digest establishes content identity, not financial validity.
+    scope, low, high = book.get("scope"), book.get("low"), book.get("high")
+    if (origin % STEP or not identity(book.get("evidence_id"))
+            or not isinstance(scope, dict) or scope.get("instrument") not in SYMBOLS
+            or scope != {"instrument":scope["instrument"],"venue":"binance_us","market_type":"spot","quote":"USDT","timeframe":"1h"}
+            or book.get("primary_direction") not in ("UP", "DOWN", "FLAT")
+            or any(type(v) not in (int, float) or not math.isfinite(v) for v in (low, high))
+            or not 0 < low <= high):
+        raise ValueError("invalid scenario financial semantics")
     def result(state, winner=None, evidence=None):
         return {"book_id":book["book_id"],"state":state,"winner":winner,"evaluated_evidence_id":evidence,
                 "as_of_ms":as_of_ms,"decision":"WAIT","grants_execution_authority":False}
