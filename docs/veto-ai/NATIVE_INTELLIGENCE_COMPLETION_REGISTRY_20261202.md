@@ -457,6 +457,10 @@ Actual isolated container Python 3.13.5 execution in /tmp/veto-native-contract: 
 
 Separate Hybrid contract observation (source inspection, not runtime reproduction): unified_dialogue.dispatch_turn and unified_runtime.persistent_turn classify only a nonempty all-UNAVAILABLE inventory as unavailable; other recognized missing-source states or an empty inventory may be labelled partial. This needs explicit semantics and regression review by UHI owners before integrated routing acceptance. No edits to #1044, no DB or provider operations, no merge or deployment, no status promotion. Full integrated validation remains blocked.
 
+### AI-NATIVE-065–067 challenge reasoning observation binding (2026-12-05)
+
+Actual isolated container execution in /tmp/veto-reconcile-real, Python 3.13.5: python -m unittest discover -s tests -v. Original agent_evidence.py git hash-object matched GitHub blob 8374b856b77a1f8102cfd7e7bcfff18a9195890c at 7f445912ce12d8536709a0f9c822681cc7e0fd73. Four new test methods on original: 1/4 pass, 10 failed subtests and 2 AttributeErrors (parent log /tmp/veto-reconcile-parent.log); candidate: 4/4 pass. Exact locally tested source/test identities match GitHub blobs 69e0bb076389e71f8a416a9cd83f5508fcac1746 and 182c936a41260db565151384b4aff5dd340d3bc1. Source commit f54ef52b330875b85fa678b5cbccee0e790623b7, test commit 39c99c387f7de78774e3723d769148a40ae79fc4. Bind nested financial reasoning to outer admitted evidence ID, instrument context, integer observation timestamp, request cutoff, version and WAIT/no-execution authority. Optional absent reasoning remains valid. The tests use only check_common with a market canonical stub that raises if invoked; no real market data, calculation validation, reconcile_common, full contextual_agent suite, database or Hybrid integration was executed. No status promotion, deployment or provider calls. This is an identity and authority consistency check, not independent evidence authentication or prediction validation.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
