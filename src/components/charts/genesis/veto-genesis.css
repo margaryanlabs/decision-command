@@ -403,7 +403,7 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
   color: var(--genesis-ink);
 }
 .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true"]:not(:fullscreen)
-  :is(.vc87-terminal-name strong,.vl-chart-clock,.vl-market-mode-markers span) { color: var(--genesis-ink); }
+  :is(.vc87-terminal-name strong,.vc87-demo-name,.vl-chart-clock,.vl-market-mode-markers span) { color: var(--genesis-ink); }
 .veto-genesis .genesis-helix .hkg-theatre :is(.hkg-stage-description,.hkg-theatre-bottom) {
   background: #151318;
   color: #eae7ed;

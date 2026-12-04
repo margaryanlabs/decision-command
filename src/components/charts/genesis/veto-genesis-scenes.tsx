@@ -93,7 +93,7 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
           </div>
           {share && <label className="genesis-share">
             {ru ? "Ссылка на выбранное закрытие" : "Link to the selected close"}
-            <input readOnly value={`${window.location.origin}/?case=${step}${ru ? "&lang=ru" : ""}#capabilities`}
+            <input readOnly value={`${window.location.origin}/?case=${step}&lang=${ru ? "ru" : "en"}#capabilities`}
               onFocus={event => event.currentTarget.select()}/>
           </label>}
         </>}

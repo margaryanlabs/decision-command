@@ -5,7 +5,7 @@ Draft PR [#1059](https://github.com/margaryanlabs/decision-command/pull/1059) co
 | § | Original section | Status | Evidence and remaining work |
 |---|---|---|---|
 | 0 | Master Directive | IMPLEMENTED | Work continues on PR #1059. Owner controls production. |
-| 1 | Initial Recovery & Independent Audit | PARTIAL | Reviewed the existing landing and subsequent PR commits. Whole-product physical-device acceptance remains open. |
+| 1 | Initial Recovery & Independent Audit | PARTIAL | Reviewed the existing landing and subsequent PR commits. Verified the exact initial Genesis II SHA with a free Render SSR build and 43 tests. Whole-product physical-device acceptance remains open. |
 | 2 | Creative Independence | VISUALLY ACCEPTED | Owner authorized concept A followed by C, B for technology, and an independent HELIX scene. Final assembly still needs owner review. |
 | 3 | Brand Positioning | IMPLEMENTED | Financial intelligence OS framing and evidence-led headline. |
 | 4 | Original Brand Philosophy | IMPLEMENTED | Evidence, explicit cutoffs, research method and risk are visible in the product narrative. |
@@ -26,7 +26,7 @@ Draft PR [#1059](https://github.com/margaryanlabs/decision-command/pull/1059) co
 | 19 | Invest & Portfolio | PARTIAL | Existing SEC endpoint, filing link and Portfolio scenario engine. Provider success depends on the QA environment. |
 | 20 | Living Intelligence | PARTIAL | An archived close can revise the recorded conclusion. Persistent Financial Memory, Observer and Hypothesis Watch require authorized runtime tests. |
 | 21 | Professional Tools | PARTIAL | Public methodology handoff and a runnable Portfolio scenario. Deeper research tools remain gated by their routes. |
-| 22 | VETO Mobile & Device Continuity | PARTIAL | A share link reopens the same historical close and locale. Native PWA/App Store and signed-in sync acceptance are outstanding. |
+| 22 | VETO Mobile & Device Continuity | PARTIAL | A share link reopens the same historical close and explicit EN/RU locale. Native PWA/App Store and signed-in sync acceptance are outstanding. |
 | 23 | VETO LABS & VETO CORE | IMPLEMENTED | Titanium technology scene and methodology. Product backend claims depend on separately accepted releases. |
 | 24 | Product Naming & Brand Architecture | IMPLEMENTED | VETO EYE name retained, distinct HELIX membership, original VETO and HELIX marks. |
 | 25 | Global Navigation | INTEGRATED | Existing site navigation and known research, chart, AI and account routes. |
@@ -35,11 +35,11 @@ Draft PR [#1059](https://github.com/margaryanlabs/decision-command/pull/1059) co
 | 28 | Signature Motion Design | IMPLEMENTED | Burgundy trace, chart replay and original HELIX geometry with reduced-motion handling. |
 | 29 | Visual Asset Production | IMPLEMENTED | Self-hosted fonts, actual VETO AI capture, original marks and titanium asset. |
 | 30 | Responsive Experience | PARTIAL | EN/RU and legacy translations retained. Physical Fold and iOS acceptance remains open. |
-| 31 | Performance Architecture | PARTIAL | Reserved lazy chart space and language-specific font preload. Hosted p75 LCP, CLS and INP need measurement. |
+| 31 | Performance Architecture | PARTIAL | Reserved lazy chart space, localized font preload and precompressed storefront assets. Hosted p75 LCP, CLS and INP need measurement. |
 | 32 | SEO & International Growth | INTEGRATED | Canonical, alternates, schema and social imagery preserved. Shared case URLs canonicalize to home. Preview can opt into noindex. |
 | 33 | Trust, Security & Transparency | INTEGRATED | Source, time, archive and credit boundaries. FAQ links to source and terms. |
 | 34 | Product Analytics | INTEGRATED | Existing consent-gated event client with fixed actions for pins, case steps, research and handoffs. Funnel collection needs deployed configuration and consented traffic. |
-| 35 | Parallel Development Coordination | PARTIAL | Reviewed Global [#1060](https://github.com/margaryanlabs/decision-command/pull/1060), CORE [#1019](https://github.com/margaryanlabs/decision-command/pull/1019) / [#1020](https://github.com/margaryanlabs/decision-command/pull/1020) and Native equity [#1021](https://github.com/margaryanlabs/decision-command/pull/1021). Product capabilities awaiting acceptance are omitted from commercial copy. |
+| 35 | Parallel Development Coordination | PARTIAL | Reviewed Global [#1060](https://github.com/margaryanlabs/decision-command/pull/1060), CORE [#1019](https://github.com/margaryanlabs/decision-command/pull/1019) / [#1020](https://github.com/margaryanlabs/decision-command/pull/1020) and Native equity [#1021](https://github.com/margaryanlabs/decision-command/pull/1021), Native FX [#1058](https://github.com/margaryanlabs/decision-command/pull/1058), Hybrid [#1044](https://github.com/margaryanlabs/decision-command/pull/1044), and Mobile [#983](https://github.com/margaryanlabs/decision-command/pull/983). Product capabilities awaiting acceptance are omitted from commercial copy. |
 | 36 | Infrastructure & Budget | INTEGRATED | No paid resources or production changes in this PR. |
 | 37 | Creative Production Roadmap | IMPLEMENTED | L01–L17 tracked below. |
 | 38 | Real Visual Quality Assurance | PARTIAL | Browser checks and physical devices have separate acceptance evidence. |
