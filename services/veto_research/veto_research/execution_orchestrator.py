@@ -121,6 +121,7 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     claim_attempted = False
     cancel_attempted = False
     claimed = False
+    claim_denied = False
     observed = None
     settled = False
     saved_answer = None
@@ -128,11 +129,13 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     confirmed_receipt = None
 
     def claim(dispatch, body_hash):
-        nonlocal claim_attempted, claimed
+        nonlocal claim_attempted, claimed, claim_denied
         if claim_attempted or dispatch != d or body_hash != binding.body or not fresh():
             return False
         claim_attempted = True
-        claimed = store.claim(body_hash, approval=True) is True
+        decision = store.claim(body_hash, approval=True)
+        claimed = decision is True
+        claim_denied = decision is False
         return claimed
 
     def bind_generation(dispatch, gid):
@@ -208,8 +211,8 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
             args["record_response"] = record
         result = (execute_stream(**args, bind_generation=bind_generation, emit=emit,
                                  cancelled=cancelled) if approval.streaming else execute(**args))
-        if not claim_attempted:
-            # Release only a known new, never-claimed reservation. SQL also checks state.
+        if not claim_attempted or claim_denied:
+            # A definitive denial is not an ambiguous claim. SQL still guards release.
             cancel_attempted = True
             if store.cancel_ready() != "cancelled_new":
                 return Result("RECONCILIATION_REQUIRED")
@@ -234,7 +237,7 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     except Exception:
         # Lost claim/settlement acknowledgement is not permission to retry POST.
         # A durable claimed row remains available to reconciliation even if this fails.
-        if claim_attempted:
+        if claim_attempted and not claim_denied:
             try:
                 store.uncertain(observed)
             except Exception:
