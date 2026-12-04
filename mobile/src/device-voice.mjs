@@ -23,7 +23,7 @@ export function createDeviceVoice(env,emit,accept){
  function finish(job){if(current!==job)return;current=null;publish("idle")}
  function valid(job){
   if(current!==job)return false;
-  try{if(job.isCurrent()===true)return true}catch{}
+  try{if(job.isCurrent()===true)return current===job}catch{}
   fail(job);return false;
  }
  function listen(locale,isCurrent=()=>true){
