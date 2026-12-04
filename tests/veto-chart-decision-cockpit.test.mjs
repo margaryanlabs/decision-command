@@ -394,3 +394,34 @@ test("Hypothesis memory distinguishes new evidence, same-cutoff corrections and 
  assert.equal(compareHypothesisRevisions(terminal,later).kind,"UNCHANGED");
  assert.equal(later.evidence.length,1);
 });
+
+test("Observation sessions isolate owners, market, timeframe and replay; restore rechecks identity",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const cockpit=read("src/components/charts/veto-decision-cockpit.tsx");
+ const journal=read("src/components/charts/veto-cockpit-observations.tsx");
+ const scope=cockpit.match(/const sessionKey=(JSON.stringify\([^\n]+\));/)[1];
+ const key=new Function("historyOwner","context","spot","return "+scope);
+ const base={symbol:"BTC",interval:"15m",replaying:false,asOf:1000};
+ const initial=key("owner-a",base,false);
+ assert.equal(key("owner-a",{...base,asOf:2000},false),initial);
+ for(const next of [key("owner-b",base,false),key(null,base,false),key("owner-a",{...base,symbol:"ETH"},false),key("owner-a",{...base,interval:"1h"},false),key("owner-a",{...base,replaying:true},false),key("owner-a",base,true)])assert.notEqual(next,initial);
+ assert.ok(cockpit.includes("<ScopedDecisionCockpit key={sessionKey}"));
+ assert.ok(journal.includes("JSON.stringify([props.owner,props.market,props.timeframe])"));
+ assert.ok(journal.includes("<ScopedCockpitObservations key={journalKey}"));
+ assert.ok(journal.includes('onClick={() => void run("restore",id)}'));
+ assert.ok(journal.includes("snapshot.symbol!==market||snapshot.interval!==timeframe"));
+ const begin=journal.indexOf("  async function run("),end=journal.indexOf("  const text =",begin);
+ const code=journal.slice(begin,end).replace('operation: "load" | "save" | "remove" | "restore", id?: string','operation,id').replace("let result: typeof notice","let result");
+ for(const variant of ["valid","foreign","retired","wrong-market","wrong-interval","missing"]){
+  const pending={current:null},restored=[],notices=[],busy=[];
+  const saved=variant==="missing"?[]:[{id:"row",track:{symbol:variant==="wrong-market"?"ETH":"BTC",interval:variant==="wrong-interval"?"1h":"15m"}}];
+  const client={auth:{getUser:async()=>{if(variant==="retired"){pending.current.abort();pending.current=null;}return {data:{user:{id:variant==="foreign"?"owner-b":"owner-a"}}};}}};
+  const run=new Function("client","pending","owner","market","timeframe","saved","setBusy","setNotice","setSaved","onRestore",code+";return run")(client,pending,"owner-a","BTC","15m",saved,v=>busy.push(v),v=>notices.push(v),()=>{},v=>restored.push(v));
+  await run("restore","row");
+  assert.equal(restored.length,variant==="valid"?1:0);
+  assert.equal(pending.current,null);
+  if(variant!=="retired")assert.equal(busy.at(-1),false);
+  if(["foreign","wrong-market","wrong-interval","missing"].includes(variant))assert.equal(notices.at(-1),"unavailable");
+ }
+});
