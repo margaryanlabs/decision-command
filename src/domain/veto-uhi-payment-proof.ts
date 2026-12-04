@@ -31,3 +31,22 @@ export function projectUhiPaymentProof(owner:string, membership:unknown, order:u
  ||from>now||until<=now||until<=from||until-from>32*86400000||from<activeFrom||until>activeUntil)return null;
  return {owner,plan,orderId:id,periodFromMs:from,periodUntilMs:until};
 }
+
+/** Resolve current paid interval even if membership points to a prepaid future
+ * renewal. Require a unique exact current finished order and matched event.
+ * This remains a read-only candidate; never authorizes credit issuance itself.
+ */
+export function resolveUhiCurrentPayment(owner:string,membership:unknown,orders:unknown,events:unknown,now:number):UhiPaymentProof|null{
+ if(!object(membership)||!Array.isArray(orders)||!Array.isArray(events)
+ ||orders.length>2||events.length>4||orders.length!==1)return null;
+ const order=orders[0];
+ if(!object(order)||typeof order.order_id!=="string")return null;
+ const matched=events.filter(e=>object(e)&&e.order_id===order.order_id
+ &&chartsProviderPaymentId(e.provider_payment_id)===chartsProviderPaymentId(order.provider_payment_id));
+ if(!matched.length||matched.some(e=>e.state==="refunded"))return null;
+ const finished=matched.find(e=>e.state==="finished");
+ if(!finished)return null;
+ // Aggregate membership must itself remain current and exact-owner. The
+ // individual paid interval is independently checked by the original proof.
+ return projectUhiPaymentProof(owner,{...membership,source_order_id:order.order_id},order,finished,now);
+}
