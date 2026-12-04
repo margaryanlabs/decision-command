@@ -15,6 +15,8 @@ def evaluate(brief):
         "close", "range_low_24h", "range_high_24h", "last_complete_4h_return_pct", "return_24h_pct"))
     if any(type(v) not in (int, float) or not isfinite(v) for v in (close, low, high, move4, move24)) or not 0 < low <= close <= high:
         raise ValueError("invalid challenge facts")
+    if move4 <= -100 or move24 <= -100:
+        raise ValueError("invalid positive-price return")
     direction = lambda x: "UP" if x > 0 else "DOWN" if x < 0 else "FLAT"
     primary = direction(move24)
     alignment = "ALIGNED" if direction(move4) == primary else "CONFLICT"
@@ -29,7 +31,10 @@ def evaluate(brief):
         expected = (down, up)
     else:
         expected = (None, None)
-    if (hypothesis["confirmation"], hypothesis["invalidation"]) != expected:
+    actual = (hypothesis["confirmation"], hypothesis["invalidation"])
+    if any(c is not None and (not isinstance(c, dict) or type(c.get("threshold")) not in (int, float)) for c in actual):
+        raise ValueError("invalid primary threshold type")
+    if actual != expected:
         raise ValueError("inconsistent primary thresholds")
     alternatives = [{"direction": d, "condition": c, "status": "UNPROVEN"}
                     for d, c in (("UP", up), ("DOWN", down)) if d != primary]

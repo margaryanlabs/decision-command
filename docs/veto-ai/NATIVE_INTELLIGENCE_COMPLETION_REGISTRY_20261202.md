@@ -203,6 +203,10 @@ The existing SEC-linked valuation research adapter now rechecks the report's act
 
 The existing valuation research response now supplies a typed uncertainty projection: bear-to-bull enterprise-value range, base terminal-value share and majority indicator, discount minus terminal growth, sensitivity step and valid/total grid-cell counts, and the range of valid sensitivity values. Invalid scenarios carry no uncertainty projection. The diagnostic is deterministic, not a confidence interval, calibrated probability, price target or trade authorization. It reuses the existing DCF results and adds no new data sources. The focused valuation suite passed 7/7 tests using Node 22.16.0 on source files matched by Git blob hashes; the two new tests failed on the parent implementation. Full build, client rendering, live SEC and hosted integration acceptance remain pending.
 
+### AI-NATIVE-025/026/028 challenge input integrity
+
+The existing deterministic research challenge rejects 4h and 24h returns at or below minus 100 percent in the positive-price spot scope, and rejects nonnumeric threshold types (including booleans which compare equal to integers in Python). Existing WAIT, no execution authority and no probability semantics remain unchanged. Three focused unittest tests passed locally against Git-blob-matched candidate source; eight subcases failed on the parent. The conservative return guard also withholds values rounded to minus 100 percent in floating-point arithmetic. Full integration, live archive and hosted acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
