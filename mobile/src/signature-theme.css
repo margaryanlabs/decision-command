@@ -903,3 +903,8 @@
 .app .copilot-sheet-controls>.icon-button{height:40px;width:40px}
 .app .copilot-sheet-bar[data-keyboard-expanded=true] .copilot-sheet-controls>strong{border-bottom:1px dashed var(--brand)}
 @media(max-width:360px){.app .copilot-sheet-controls strong{font-size:10px;white-space:normal;min-width:0}.app .copilot-sheet-controls>div button{padding-inline:4px}.app .copilot-sheet-controls>.icon-button{width:36px}}
+
+.app .live-dialogue .bound-chart-draft{display:grid;gap:5px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
+.app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand)}
+.app .live-dialogue .bound-chart-draft small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+.app .live-dialogue .bound-chart-draft button{min-height:44px;justify-self:start;white-space:normal}

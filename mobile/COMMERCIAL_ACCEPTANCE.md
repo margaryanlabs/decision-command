@@ -177,3 +177,6 @@ Compared Hybrid draft #1044 head fa16d4dff40f3ff487fba688ee747b4d986f4ed3. Exist
 
 ## Mobile 1.0 P0-H1 — CoPilot preferred and effective sheet stops
 Separated requested Peek/Half/Full from keyboard-effective full size, preserving requested preference on keyboard dismissal. Controls expose preferred and effective states, drag operates on captured preferred stop, invalid/cancelled pointer capture does not resize. Compact controls remain inside existing 60px Peek. Six isolated exact-policy groups passed (four existing, two new). No full JSX/browser/Fold acceptance, no deploy or new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-H2A — applied FOLLOW draft freshness
+Retain consumed FOLLOW seed in composer until successful send, explicit clear, archive switch or guarded new dialogue. Validate same owner epoch, target symbol and current original chart binding in render and immediately before sending. Stale references block submission; no silent rebinding or automatic request. Disable suggestion replacement while bound; explicit chart-draft clear is available. Six isolated exact-policy groups passed (four existing, two new). No full JSX/build, real chart pointer/session/browser or physical acceptance. No deployment or new resources. Commercial HOLD.
