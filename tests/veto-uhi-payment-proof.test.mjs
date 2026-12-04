@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {projectUhiPaymentProof} from "../src/domain/veto-uhi-payment-proof.ts";
+import {projectUhiPaymentProof,resolveUhiCurrentPayment} from "../src/domain/veto-uhi-payment-proof.ts";
 const owner="12345678-1234-4123-8123-123456789abc";
 const other="12345678-1234-4123-8123-123456789abd";
 const id="vc_pro_monthly_12345678-1234-4123-8123-123456789abe";
@@ -31,4 +31,20 @@ test("denies expired, future or unsupported lifecycle",()=>{
 });
 test("cancel at period end preserves valid current proof",()=>{
  assert.equal(projectUhiPaymentProof(owner,{...m,status:"cancel_at_period_end"},o,e,now)?.plan,"PRO");
+});
+
+test("prepaid future renewal does not hide current period",()=>{
+ const futureId="vc_pro_monthly_12345678-1234-4123-8123-123456789abf";
+ const membership={...m,source_order_id:futureId,active_until:"2027-02-01T00:00:00Z"};
+ assert.equal(resolveUhiCurrentPayment(owner,membership,[o],[e],now)?.orderId,id);
+});
+test("overlapping current orders and refund events fail closed",()=>{
+ assert.equal(resolveUhiCurrentPayment(owner,m,[o,{...o}],[e],now),null);
+ assert.equal(resolveUhiCurrentPayment(owner,m,[o],[e,{...e,state:"refunded"}],now),null);
+ assert.equal(resolveUhiCurrentPayment(owner,m,[o],[{...e,state:"confirmed"}],now),null);
+});
+test("current candidate never bypasses owner or membership status",()=>{
+ assert.equal(resolveUhiCurrentPayment(other,m,[o],[e],now),null);
+ assert.equal(resolveUhiCurrentPayment(owner,{...m,status:"revoked"},[o],[e],now),null);
+ assert.equal(resolveUhiCurrentPayment(owner,m,[o],[e],Date.parse(until)),null);
 });
