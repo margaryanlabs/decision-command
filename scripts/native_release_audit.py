@@ -11,21 +11,23 @@ def audit_registry(markdown):
         raise ValueError("registry text required")
     requirements, acceptance = {}, {}
     matrix = False
+    matrix_seen = False
     for line in markdown.splitlines():
         if line == "## Acceptance matrix from the master plan":
-            if matrix:
+            if matrix_seen:
                 raise ValueError("duplicate acceptance matrix")
-            matrix = True
+            matrix = matrix_seen = True
             continue
         if matrix and line.startswith("## "):
-            break
+            matrix = False
+            continue
         match = re.match(r"^\|\s*(AI-NATIVE-\d{3}|\d+)\s*\|", line)
         if not match:
             continue
         key = match.group(1)
         if not matrix and not key.startswith("AI-NATIVE-"):
             continue
-        if matrix and key.startswith("AI-NATIVE-"):
+        if matrix_seen and key.startswith("AI-NATIVE-"):
             raise ValueError("misplaced requirement")
         fields = [part.strip() for part in line.strip().strip("|").split("|")]
         target, states, size = (acceptance, ACCEPTANCE_STATES, 60) if matrix else (requirements, REQUIREMENT_STATES, 80)
