@@ -105,3 +105,23 @@ test("V86 mobile stylesheet restores the hidden account action",()=>{
   assert.match(chart,/import "\.\/veto-charts-v86-entry\.css";/);
   assert.doesNotMatch(css,/service_role|SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("Genesis AI replay is explicit about archive, runtime and credit boundaries",()=>{
+  const scene=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const route=read("src/routes/veto-ai.tsx");
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  assert.match(scene,/Archived dialogue · not live/);
+  assert.match(scene,/Answers are scripted and data is archived; no AI requests or credits are used/);
+  assert.match(scene,/await import\("@\/domain\/veto-landing-btc-archive"\)/);
+  assert.match(scene,/const bar = episode\?\.closes\[step\]/);
+  assert.match(scene,/if \(step < 2\) \{ setStep\(step \+ 1\)/);
+  assert.match(scene,/else \{ setStep\(0\)/);
+  assert.match(scene,/setLoad\("unavailable"\)/);
+  assert.match(scene,/aria-live="polite" aria-atomic="true"/);
+  assert.match(scene,/\/veto-ai\?symbol=BTC&interval=4h/);
+  assert.match(route,/search\["interval"\]==="4h"/);
+  assert.match(scene,/href="#capabilities"/);
+  assert.match(scene,/genesis_ai_replay_start/);
+  assert.match(css,/\.genesis-replay-facts/);
+  assert.match(css,/\.genesis-ai-replay button:disabled/);
+});
