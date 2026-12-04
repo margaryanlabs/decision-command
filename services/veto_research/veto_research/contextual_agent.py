@@ -591,8 +591,10 @@ def checked_result(name,result,scope):
                 raise ValueError("inconsistent coverage for requested macro sources")
         for source,row in result["facts"].items():
             gc.validate_receipt(source,row)
-            if row["captured_ms"]>created:
-                raise ValueError("official source postdates the snapshot")
+            _,_,reason=gc.receipt_freshness(source,row,created_ms=created,
+                original_cutoff_ms=original,as_of_ms=cutoff)
+            if reason:
+                raise ValueError("official source not admissible at response cutoff: "+reason)
         for source,calc in (("treasury_yields",gc.treasury_comparison),("bls_cpi",gc.cpi_yoy_comparison)):
             field=MACRO_COMPARISON_FIELDS[source]
             if field in result:

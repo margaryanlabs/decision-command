@@ -987,6 +987,37 @@ class AgentTests(unittest.TestCase):
         check.assert_called_once()
         store.assert_called_once()
 
+    def test_macro_response_boundary_rechecks_capture_and_observation_freshness(self):
+        from test_global_context import STAMP, fx
+
+        receipt=a.gc.project("ecb_fx",fx(),STAMP)
+        def reply(row,created,original,cutoff):
+            payload={"state":"OBSERVED","facts":{"ecb_fx":row},"missing":{},
+                     "artifact_id":"a"*64,"snapshot_created_ms":created,
+                     "original_cutoff_ms":original,"as_of_ms":cutoff,
+                     "context_basis":"REQUEST_SNAPSHOT","causal_attribution":False,
+                     "requested_sources":["ecb_fx"]}
+            return a.answer("Convert 100 EUR to USD",SCOPE,lambda _:payload,as_of_ms=cutoff)
+
+        # Exact threshold stays eligible; an extra millisecond does not.
+        edge=STAMP+2*a.gc.DAY
+        self.assertEqual(reply(receipt,STAMP,edge,edge)["evidence"][0]["payload"]["fx_conversion"]["converted_amount"],"111.00")
+        for row,created,cutoff in (
+            (receipt,STAMP,edge+1),
+            (receipt,STAMP-1,STAMP),
+            (receipt,STAMP,STAMP+8*a.gc.DAY),
+        ):
+            with self.subTest(created=created,cutoff=cutoff):
+                self.assertEqual(reply(row,created,cutoff,cutoff)["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+        # Fresh captures can still contain old or not-yet-available observations.
+        for period in ("2026-11-20","2026-11-29"):
+            row=deepcopy(receipt)
+            row["observation_period"]=period
+            row["evidence_id"]=digest(canonical({k:v for k,v in row.items() if k!="evidence_id"}))
+            with self.subTest(period=period):
+                self.assertEqual(reply(row,STAMP,STAMP,STAMP)["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
     def test_macro_approval_required_and_single_join(self):
         observation={"brief":{"context":mb.scope("SOLUSDT"),"evidence":{"id":"a"*64,
             "observation_time_ms":NOW-1000,"ingestion_time_ms":NOW-500},

@@ -191,6 +191,10 @@ The FX parser no longer claims numeric non-currency unit conversions when neithe
 
 The existing EUR/USD intent now resolves explicit English euro(s), US/U.S. dollar(s) and Russian евро / inflected доллар США names to their canonical ISO codes. Bare dollars are not presumed to be USD. The bounded amount parser, approved ECB source, exact arithmetic and unsupported-pair policy are unchanged. Added planner and archive-route regressions. The exact changed FX module passed 34 isolated parser and calculation cases against a synthetic rate fixture. Full Python, Web and hosted integration suites remain unrun for this revision.
 
+### AI-NATIVE-025/027/029 macro response freshness gate
+
+Archive replay and Native response admission now share the existing per-source capture and observation age policy, including original and current cutoffs. A stale, future-dated or late receipt injected at the response boundary is rejected before a derived conversion or macro answer is emitted. Archive replay retains independent-source partial coverage; a malformed assembled response fails closed. Added regressions for exact capture-age limits and stale/future observation dates. These are candidate tests, not a recorded passing suite. Hosted and full integration validation remain outstanding.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
