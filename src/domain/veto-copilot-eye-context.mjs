@@ -147,9 +147,65 @@ const blindSpotLabels={
 export function blindSpotLabel(code,ru){return blindSpotLabels[code]?.[ru?1:0]??code;}
 
 // Verify the observed geometry, not just the object's own provenance labels.
-// This does not independently reconstruct cluster membership, trendline
-// lifecycle, ATR break thresholds, or the ordering of structure events.
-function verifyObjectGeometry(o,rows,indexByTime,span){
+// Cluster membership and Fibonacci swing selection are not rebuilt here.
+// Rebuild the structural producer's pivot chronology and prefix-local
+// thresholds once per closed snapshot. These are simple true-range means,
+// deliberately distinct from the displayed Wilder ATR14.
+function reconstructStructureEvidence(rows,span){
+ const positive=x=>Number.isFinite(x)&&x>0;
+ if(!span||!rows.length||!rows.every((r,i)=>r&&Number.isSafeInteger(r.openTime)&&r.openTime>=0&&
+  r.closeTime===r.openTime+span-1&&(!i||r.openTime-rows[i-1].openTime===span)&&
+  [r.open,r.high,r.low,r.close].every(positive)&&r.low<=Math.min(r.open,r.close)&&r.high>=Math.max(r.open,r.close)))return null;
+ const atrAt=i=>{
+  if(i<14)return rows[i].close*.003;
+  let sum=0;
+  for(let j=i-13;j<=i;j++){const r=rows[j],p=rows[j-1];sum+=Math.max(r.high-r.low,Math.abs(r.high-p.close),Math.abs(r.low-p.close));}
+  return Math.max(sum/14,rows[i].close*.00005);
+ };
+ const highs=[],lows=[];
+ for(let i=3;i<rows.length-3;i++){
+  const r=rows[i],window=rows.slice(i-3,i+4).filter((_,j)=>j!==3);
+  if(window.every(x=>x.high<r.high))highs.push({index:i,price:r.high});
+  if(window.every(x=>x.low>r.low))lows.push({index:i,price:r.low});
+ }
+ const events=[],broken=new Set();
+ let highCursor=0,lowCursor=0,high=null,low=null,lastDirection=null;
+ for(let i=7;i<rows.length;i++){
+  while(highCursor<highs.length&&highs[highCursor].index+3<i)high=highs[highCursor++];
+  while(lowCursor<lows.length&&lows[lowCursor].index+3<i)low=lows[lowCursor++];
+  const tolerance=Math.max(atrAt(i)*.12,rows[i].close*.00005);
+  if(!Number.isFinite(tolerance))continue;
+  for(const [direction,p] of [["UP",high],["DOWN",low]]){
+   if(!p)continue;
+   const key=direction+":"+p.index;
+   if(broken.has(key))continue;
+   const up=direction==="UP",boundary=p.price+(up?tolerance:-tolerance);
+   if(!(up?rows[i-1].close<=boundary&&rows[i].close>boundary:rows[i-1].close>=boundary&&rows[i].close<boundary))continue;
+   broken.add(key);
+   const shift=lastDirection!==null&&lastDirection!==direction;
+   events.push({index:i,pivot:p.index,direction,shift,tolerance});
+   lastDirection=direction;
+  }
+ }
+ const lines=new Map();
+ for(const [side,points] of [["support",lows],["resistance",highs]]){
+  if(points.length<2)continue;
+  const [a,b]=points.slice(-2),separation=b.index-a.index,atr=atrAt(b.index+3);
+  const slope=(b.price-a.price)/separation;
+  if(separation<5||!positive(atr)||!Number.isFinite(slope)||Math.abs(slope)>atr*.7)continue;
+  let end=rows.length-1,state="ACTIVE",consecutive=0;
+  for(let i=b.index+4;i<rows.length;i++){
+   const value=a.price+slope*(i-a.index),breached=side==="support"?rows[i].close<value-atr*.12:rows[i].close>value+atr*.12;
+   consecutive=breached?consecutive+1:0;
+   if(consecutive>=2){end=i;state="BROKEN";break;}
+  }
+  const price=a.price+slope*(end-a.index);
+  if(positive(price))lines.set(side,{first:a.index,second:b.index,end,state,atr,tolerance:atr*.12,slope,price});
+ }
+ return {events:events.slice(-12),lines};
+}
+
+function verifyObjectGeometry(o,rows,indexByTime,span,structure){
  const positive=x=>Number.isFinite(x)&&x>0;
  const near=(a,b)=>positive(a)&&positive(b)&&Math.abs(a-b)<=1e-10*Math.max(a,b);
  if(!span||!Array.isArray(o.anchors)||!Array.isArray(o.candleRefs))return false;
@@ -200,7 +256,10 @@ function verifyObjectGeometry(o,rows,indexByTime,span){
   const [a,b]=anchors,separation=b.index-a.index;
   if(separation<5)return false;
   const slope=(b.price-a.price)/separation,projected=a.price+slope*(indexByTime.get(o.endTime)-a.index);
-  return Number.isFinite(slope)&&o.parameters?.slopePerBar===slope&&near(o.price,projected)&&near(o.endPrice,projected);
+  const expected=structure?.lines.get(o.side);
+  return !!expected&&expected.first===a.index&&expected.second===b.index&&expected.end===indexByTime.get(o.endTime)&&
+   expected.state===o.state&&near(o.parameters?.anchorAtr,expected.atr)&&near(o.parameters?.breachTolerance,expected.tolerance)&&
+   Number.isFinite(slope)&&o.parameters?.slopePerBar===slope&&near(o.price,projected)&&near(o.endPrice,projected);
  }
  if(o.kind==="structure_event"){
   if(anchors.length!==2||!["support","resistance"].includes(o.side))return false;
@@ -212,7 +271,9 @@ function verifyObjectGeometry(o,rows,indexByTime,span){
      !Number.isFinite(tolerance)||tolerance<row.close*.00005)return false;
   const boundary=up?a.price+tolerance:a.price-tolerance;
   const label=o.state==="CANDIDATE"?"SHIFT? ":o.state==="CONFIRMED"?"BOS_":null;
-  return label!==null&&o.label===label+(up?"UP":"DOWN")&&Number.isFinite(boundary)&&
+  const expected=structure?.events.find(e=>e.index===i&&e.pivot===a.index&&e.direction===(up?"UP":"DOWN"));
+  return !!expected&&expected.shift===(o.state==="CANDIDATE")&&near(tolerance,expected.tolerance)&&
+    label!==null&&o.label===label+(up?"UP":"DOWN")&&Number.isFinite(boundary)&&
     (up?previous.close<=boundary&&row.close>boundary:previous.close>=boundary&&row.close<boundary);
  }
  return false;
@@ -247,6 +308,7 @@ export function prepareIntelligenceFusion(context,projection){
  }
  const indexByTime=new Map(context.result.rows.map((row,i)=>[row.closeTime,i]));
  const span={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000}[scope.timeframe];
+ const reconstructed=context.objects.some(o=>o?.kind==="trendline"||o?.kind==="structure_event")?reconstructStructureEvidence(context.result.rows,span):null;
  const ids=new Map();
  for(const o of context.objects){if(o&&typeof o.id==="string")ids.set(o.id,(ids.get(o.id)??0)+1);}
  const kinds=["support_zone","resistance_zone","trendline","swing","structure_event","fibonacci"];
@@ -255,7 +317,7 @@ export function prepareIntelligenceFusion(context,projection){
    ["ACTIVE","CONFIRMED","BROKEN","CANDIDATE"].includes(o.state)&&
    Number.isFinite(o.price)&&o.price>0&&times.has(o.confirmedAt)&&o.confirmedAt<cutoff&&
    Array.isArray(o.candleRefs)&&o.candleRefs.length>0&&o.candleRefs.every(t=>times.has(t)&&t<cutoff)&&
-   Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0)&&verifyObjectGeometry(o,context.result.rows,indexByTime,span));
+   Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0)&&verifyObjectGeometry(o,context.result.rows,indexByTime,span,reconstructed));
  const direction=["UP","DOWN","RANGE"].includes(context.result.direction)?context.result.direction:null;
  const structure=context.structure?.status==="READY"?context.structure:null;
  const counts=new Map();
