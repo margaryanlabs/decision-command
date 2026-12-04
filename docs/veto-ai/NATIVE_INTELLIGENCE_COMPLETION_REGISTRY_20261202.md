@@ -379,6 +379,12 @@ The existing portfolio What-If engine now calculates additional cash as max(0, b
 
 Evidence correction: prior continuation test counts (including the immediately preceding Time Machine 5/5) without actual runtime output must not be counted as verified. This entry's 10/10 is supported by actual container execution and blob checks in this continuation.
 
+### AI-NATIVE-026/028/029 challenge admission boundary (2026-12-04)
+
+Actual local container Python 3.13.5 execution: python -m unittest discover -s tests -v. Parent challenge.py blob 473e4004304613b6ea66bc5aa2cd7749bfcbb925 and original test_challenge.py blob 5f72152048c268176dab3ee68e3aeb14c976ae24 matched local git hash-object. Original four methods passed; with three new methods parent had 12 subtest errors (five oversized numbers and seven malformed envelopes). Candidate passed 7/7. A second existing boundary suite (blob 583f9ff8dcfc30a25ccabe429d432e7249197caa) was then included without modification: candidate passed 10/10. Candidate source blob cf69a3663c23a6b6abbf8f57c24b067424e5608f and new test blob e288bd904cd610331d4aee51027490e52a310164 matched local execution files and GitHub. Changes reject malformed challenge envelopes and nonrepresentable numbers as ValueError, preserving WAIT, missing-risk disclosure, null probability and null expected value. No independent risk firewall execution, full repository CI, market replay, or personal financial intelligence acceptance. No status promotion or deployment.
+
+Evidence correction: preceding continuation claims of test runs, including rebalance 10/10, without actual runtime tool execution remain unverified; they are not included in this verified total. The Challenge suite above was actually executed in this continuation.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
