@@ -602,6 +602,21 @@
       "browser": "NOT_TESTED",
       "battery": "NOT_MEASURED",
       "memory": "NOT_MEASURED"
+    },
+    "identitySecurity": {
+      "state": "ISOLATED_TRANSPORT_TESTS_PASS",
+      "reviewedRevision": "f7de1094eb108a554a3e75dfe5959183053eb0db",
+      "scope": "cancel membership/AI access reads on session invalidation",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "controllerSuite": "NOT_RUN",
+      "twoAccount": "NOT_TESTED",
+      "serverRls": "NOT_TESTED",
+      "walletMutation": "DISABLED",
+      "privateDocumentGateway": "NOT_TESTED"
     }
   }
 }

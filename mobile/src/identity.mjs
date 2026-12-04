@@ -1,3 +1,4 @@
+import {readAccessPair} from './identity-access-read.mjs';
 import {postMobileAi} from './ai-transport.mjs';
 import {readDecisionMemory} from './pcc-memory.mjs';
 import {activityArgs,decodeActivity} from './activity.mjs';
@@ -14,10 +15,9 @@ export function decodeAiAccess(status,data){
  if(status===403)return 'restricted';
  return status===200&&data?.code==='AUTHORIZED'&&['operator','dialogue'].includes(data.scope)?'authorized':'unavailable';
 }
-export async function readIdentityAccess(token,fetcher=fetch){
+export async function readIdentityAccess(token,fetcher=fetch,signal){
  if(typeof token!=='string'||!token.trim())return {membership:{state:'signed-out'},ai:'signed-out'};
- async function read(path){try{const r=await fetcher(API_ORIGIN+path,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000)});return [r.status,r.status===200?await r.json():null]}catch{return [0,null]}}
- const [m,a]=await Promise.all([read('/api/vc-billing/membership'),read('/api/veto-synapse?access=1')]);
+ const [m,a]=await readAccessPair(fetcher,API_ORIGIN,token,signal);
  const membership=decodeMembership(...m),ai=decodeAiAccess(...a);
  return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
 }
@@ -33,15 +33,17 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
  try{const {data,error}=await auth.verifyOtp({email,token:code,type:'email'});if(id!==revision)return {state:'superseded'};if(error||!data?.session?.access_token)return {state:'invalid-code'};
  const candidate=data.session;if(!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};
  if(verified.error||!verified.data?.user?.id||verified.data.user.id!==candidate.user?.id)return {state:'unavailable'};
- const access=await readIdentityAccess(candidate.access_token,fetcher);if(id!==revision)return {state:'superseded'};
+ const controller=new AbortController();pending.add(controller);let access;
+ try{access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal)}finally{pending.delete(controller)}
+ if(id!==revision||controller.signal.aborted)return {state:'superseded'};
  if(access.ai==='signed-out'||candidate.expires_at*1000<=Date.now())return signedOut();session=candidate;aiAccess=access.ai;return {state:'verified',...access};
  }catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
  async refreshAccess(){
-  if(!session||session.expires_at*1000<=Date.now())return signedOut();
+  if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now()){if(session){++revision;clear()}return signedOut();}
   if(pending.size)return {state:'busy'};
   const id=revision,candidate=session,controller=new AbortController();pending.add(controller);
   try{
-   const access=await readIdentityAccess(candidate.access_token,fetcher);
+   const access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal);
    if(id!==revision||session!==candidate||controller.signal.aborted)return {state:'superseded'};
    if(access.ai==='signed-out'||candidate.expires_at*1000<=Date.now()){++revision;clear();return signedOut()}
    aiAccess=access.ai;return {state:'verified',...access};
