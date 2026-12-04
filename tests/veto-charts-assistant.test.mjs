@@ -5,7 +5,7 @@ import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import { buildChartIntelligence } from "../src/domain/chart-intelligence.ts";
 import { answerChartQuestion, classifyChartQuestion, nearestConfirmedLevel } from "../src/domain/veto-charts-assistant.ts";
-import { askChartEvidence, pinChartLevel, selectedLevelQuestion, pinnedLevelScope, reviewPinnedChartLevel } from "../src/domain/chart-analyst-tools.ts";
+import { askChartEvidence, pinChartLevel, selectedLevelQuestion, pinnedLevelScope, reviewPinnedChartLevel, capturePinnedEvidence, comparePinnedEvidence } from "../src/domain/chart-analyst-tools.ts";
 
 const base = {
   status: "READY", latestPrice: 100, lastCloseTime: 1_780_000_000_000,
@@ -240,4 +240,35 @@ test("Session Observer reconstructs original pin and never reports stale snapsho
  assert.ok(panel.includes("reviewPinnedChartLevel(context,pinnedLevel,reviewClock)"));
  assert.ok(panel.includes("askChartEvidence(q, context, ru, level, Date.now())"));
  assert.ok(panel.includes("if(!canEvaluateLocalChartWatch(context.result,context.interval,Date.now()))return;"));
+});
+
+test("Pinned evidence comparison separates extension, changed condition, revisions and lost data",()=>{
+ const {anchor,current,pinned}=levelFixture("resistance_zone",102,103);
+ const first={...current,asOf:current.asOf-hour,result:{...current.result,lastCloseTime:current.result.lastCloseTime-hour,rows:current.result.rows.slice(0,2)}};
+ const capture=c=>capturePinnedEvidence(c,pinned,c.asOf,"owner-a");
+ const initial=capture(anchor),one=capture(first),two=capture(current);
+ assert.ok(initial&&one&&two);
+ assert.equal(initial.bars.length,1);assert.equal(one.bars.length,2);assert.equal(two.bars.length,3);
+ assert.equal(comparePinnedEvidence(null,initial),"FIRST_CHECK");
+ assert.equal(comparePinnedEvidence(initial,initial),"UNCHANGED");
+ assert.equal(comparePinnedEvidence(initial,one),"STATE_CHANGED");
+ assert.equal(comparePinnedEvidence(one,two),"STATE_CHANGED");
+ assert.equal(comparePinnedEvidence(two,one),"CLOCK_REGRESSION");
+ assert.equal(comparePinnedEvidence(two,null),"UNAVAILABLE");
+ assert.equal(comparePinnedEvidence(two,two,true),"RECOVERED");
+ assert.equal(comparePinnedEvidence(two,capturePinnedEvidence(current,pinned,current.asOf,"owner-b")),"DIFFERENT_HYPOTHESIS");
+ const revised={...current,result:{...current.result,rows:current.result.rows.map((r,i)=>i===1?{...r,volume:r.volume+1}:r)}};
+ assert.equal(comparePinnedEvidence(two,capture(revised)),"REVISED");
+ const changed={...current,result:{...current.result,rows:[current.result.rows[0],bar(1,99),bar(2,103)]}};
+ assert.equal(comparePinnedEvidence(two,capture(changed)),"REVISED");
+ const later={...current,asOf:current.asOf+hour,result:{...current.result,lastCloseTime:current.result.lastCloseTime+hour,rows:[...current.result.rows,bar(3,101)]}};
+ assert.equal(comparePinnedEvidence(two,capture(later)),"UNCHANGED");
+ const wait={...first,result:{...first.result,rows:[first.result.rows[0],bar(1,99)]}};
+ assert.equal(comparePinnedEvidence(initial,capture(wait)),"EXTENDED");
+ assert.equal(capturePinnedEvidence(current,pinned,current.result.lastCloseTime+hour,"owner-a"),null);
+ assert.equal(capture({...current,result:{...current.result,rows:[bar(0,101),...current.result.rows.slice(1)]}}),null);
+ assert.ok(Object.isFrozen(two)&&Object.isFrozen(two.bars)&&Object.isFrozen(two.bars[0]));
+ const panel=readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx",import.meta.url),"utf8");
+ assert.ok(panel.includes('last:receipt&&change!=="CLOCK_REGRESSION"?receipt:last'));
+ assert.ok(panel.includes("activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel"));
 });
