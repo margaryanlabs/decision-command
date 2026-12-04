@@ -16,9 +16,9 @@ try{
  const page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
- assert.equal(await page.locator('#veto-launch').count(),0,'bootstrap shell removed on app commit');
  const welcome=page.locator('.first-experience');
- await welcome.waitFor();assert.equal(await welcome.getAttribute('data-first-experience'),'intelligence');
+ await welcome.waitFor();
+ assert.equal(await page.locator('#veto-launch').count(),0,'bootstrap shell removed on app commit');assert.equal(await welcome.getAttribute('data-first-experience'),'intelligence');
  assert.equal(await welcome.locator('h1').count(),1);
  assert.equal(await welcome.locator('.mfe-scene').evaluate(e=>getComputedStyle(e).animationName),'none');
  await welcome.getByRole('button',{name:'Continue',exact:true}).click();
