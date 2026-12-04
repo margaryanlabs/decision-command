@@ -699,5 +699,204 @@
       "generalEngine": "GAP",
       "wallet": "UNCHANGED"
     }
+  },
+  "mobileFirstExperience": {
+    "directive": "CEO Mobile Signature First Experience, Onboarding & Customer Activation Addendum, 2026-12-04",
+    "reviewedRevision": "38529b8914870da648b88e6b67a47fbc831ceb3e",
+    "state": "HOLD",
+    "commercialConfiguration": "PROPOSED_SERVER_OWNED_NOT_ACTIVATED",
+    "trial": {
+      "days": 7,
+      "welcomeCredits": 100,
+      "noCardRequired": true,
+      "afterTrial": "FREE",
+      "plans": [
+        [
+          "FREE",
+          0,
+          50
+        ],
+        [
+          "PLUS",
+          19,
+          3000
+        ],
+        [
+          "PRO",
+          49,
+          9000
+        ],
+        [
+          "RESEARCH",
+          199,
+          35000
+        ]
+      ],
+      "authority": "Hybrid only; no client grant or pricing authority"
+    },
+    "requirements": [
+      {
+        "id": "MFE-001",
+        "area": "Product identity",
+        "state": "SOURCE_PRESENT",
+        "remaining": "Verify PWA and native naming, original philosophy"
+      },
+      {
+        "id": "MFE-002",
+        "area": "Signature design",
+        "state": "PARTIAL",
+        "remaining": "Full screen contrast, typography, motion and physical touch"
+      },
+      {
+        "id": "MFE-003",
+        "area": "App icon and installation",
+        "state": "PARTIAL",
+        "remaining": "Adaptive Android, Apple touch, maskable, shortcuts, real installs"
+      },
+      {
+        "id": "MFE-004",
+        "area": "Signature splash",
+        "state": "OPEN",
+        "remaining": "Actual initialization, no artificial delay, offline and return"
+      },
+      {
+        "id": "MFE-005",
+        "area": "First launch",
+        "state": "CANDIDATE_IMPLEMENTED",
+        "remaining": "Guest onboarding scenes, skip, one-time device marker; browser/physical acceptance"
+      },
+      {
+        "id": "MFE-006",
+        "area": "VETO ID and guest",
+        "state": "PARTIAL",
+        "remaining": "Existing gated OTP, guest and website registration; native registration, secure restoration/recovery, OAuth"
+      },
+      {
+        "id": "MFE-007",
+        "area": "Optional personalization",
+        "state": "OPEN",
+        "remaining": "Owner-scoped interests, experience, objective, skip/edit/delete; no access restriction"
+      },
+      {
+        "id": "MFE-008",
+        "area": "Welcome trial",
+        "state": "BLOCKED_HYBRID",
+        "remaining": "Server eligibility, once-only grant, expiry, no card, free fallback"
+      },
+      {
+        "id": "MFE-009",
+        "area": "AI-first home",
+        "state": "PARTIAL",
+        "remaining": "Existing heading, suggestions and composer; approved general model and return workspace"
+      },
+      {
+        "id": "MFE-010",
+        "area": "First intelligence",
+        "state": "OPEN",
+        "remaining": "Capability-driven suggestions, verified result, 60-second measurement, follow-up/save"
+      },
+      {
+        "id": "MFE-011",
+        "area": "Signature AI",
+        "state": "PARTIAL",
+        "remaining": "Existing evidence/history/retry and gated device features; real streaming/progress and Hybrid models"
+      },
+      {
+        "id": "MFE-012",
+        "area": "Navigation",
+        "state": "PARTIAL",
+        "remaining": "Existing five tabs and dual workspace; device verification"
+      },
+      {
+        "id": "MFE-013",
+        "area": "Return experience",
+        "state": "OPEN",
+        "remaining": "Owner-authorized restore, compact genuine personal context"
+      },
+      {
+        "id": "MFE-014",
+        "area": "Notifications",
+        "state": "PARTIAL",
+        "remaining": "Existing Activity and gated inbox; server events and contextual push consent"
+      },
+      {
+        "id": "MFE-015",
+        "area": "Premium upgrade",
+        "state": "BLOCKED_HYBRID",
+        "remaining": "Wallet, 80% notice, packs, upgrade, renewal; shared server only"
+      },
+      {
+        "id": "MFE-016",
+        "area": "Account/privacy",
+        "state": "PARTIAL",
+        "remaining": "Existing identity and gated account views; export/deletion/security/preferences"
+      },
+      {
+        "id": "MFE-017",
+        "area": "Native details",
+        "state": "PARTIAL",
+        "remaining": "Safe areas, keyboard, back, deep links, offline, native share/haptic, updates and device QA"
+      },
+      {
+        "id": "MFE-018",
+        "area": "Brand naming",
+        "state": "PARTIAL",
+        "remaining": "Central public naming config; EYE unchanged until approval"
+      },
+      {
+        "id": "MFE-019",
+        "area": "Customer journey analytics",
+        "state": "OPEN",
+        "remaining": "Existing analytics integration; privacy-safe real events and retention"
+      },
+      {
+        "id": "MFE-020",
+        "area": "Development coordination",
+        "state": "ACTIVE",
+        "remaining": "No duplicated servers, no web landing, no new paid resources"
+      },
+      {
+        "id": "MFE-021",
+        "area": "Final acceptance",
+        "state": "HOLD",
+        "remaining": "All listed journeys, devices, themes, languages and real performance"
+      },
+      {
+        "id": "MFE-022",
+        "area": "Immediate execution",
+        "state": "ACTIVE",
+        "remaining": "Preserve R18/R19/R20, consolidated existing Preview only after QA"
+      }
+    ],
+    "acceptance": {
+      "devices": [
+        "Fold 5 cover",
+        "Fold 5 unfolded",
+        "Android Chrome",
+        "iPhone Safari",
+        "Tablet",
+        "Desktop PWA"
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "languages": [
+        "ru",
+        "en"
+      ],
+      "browser": "NOT_RUN",
+      "physical": "NOT_TESTED",
+      "owner": "NOT_ACCEPTED"
+    },
+    "continuation": [
+      "R18",
+      "R19",
+      "R20"
+    ],
+    "naming": {
+      "eye": "VETO EYE",
+      "atlas": "PROPOSED_NOT_APPROVED"
+    }
   }
 }

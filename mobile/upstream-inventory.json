@@ -140,8 +140,8 @@
     }
   ],
   "testRegistration": {
-    "trackedTests": 109,
-    "registered": 108,
+    "trackedTests": 111,
+    "registered": 110,
     "originalCopies": {
       "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs": "src/global-market-stream.test.mjs"
     },

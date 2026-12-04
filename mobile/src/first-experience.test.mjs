@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FIRST_EXPERIENCE_KEY,initialWelcome,nextWelcome,finishWelcome} from './first-experience.mjs';
+const memory=()=>{const m=new Map();return {m,getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
+test('first launch shows welcome; malformed marker cannot bypass it',()=>{const s=memory();assert.equal(initialWelcome(s),'intelligence');s.setItem(FIRST_EXPERIENCE_KEY,'true');assert.equal(initialWelcome(s),'intelligence')});
+test('three scenes then access, no automatic transition',()=>{assert.equal(nextWelcome('intelligence'),'markets');assert.equal(nextWelcome('markets'),'continuity');assert.equal(nextWelcome('continuity'),'access');assert.equal(nextWelcome('access'),'access');assert.equal(nextWelcome('done'),'done')});
+test('skip or guest completes device welcome without creating identity or balance',()=>{const s=memory();assert.deepEqual(finishWelcome(s,'guest','disabled'),{stage:'done',tab:'ai'});assert.equal(initialWelcome(s),'done');assert.deepEqual([...s.m],[[FIRST_EXPERIENCE_KEY,'complete']])});
+test('sign in navigates only to existing enabled identity',()=>{const s=memory();for(const state of ['disabled','verified',null])assert.equal(finishWelcome(s,'sign-in',state),null);assert.equal(initialWelcome(s),'intelligence');assert.deepEqual(finishWelcome(s,'sign-in','signed-out'),{stage:'done',tab:'you'})});
+test('storage denied is nonblocking and completion cannot grant trial or account',()=>{const s={getItem(){throw Error('denied')},setItem(){throw Error('denied')}};assert.equal(initialWelcome(s),'intelligence');assert.deepEqual(finishWelcome(s,'guest','signed-out'),{stage:'done',tab:'ai'});assert.equal(finishWelcome(s,'trial','signed-out'),null);assert.equal(finishWelcome(s,'register','signed-out'),null)});
