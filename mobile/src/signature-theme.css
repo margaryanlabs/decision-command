@@ -999,3 +999,9 @@
 .app .portfolio-stress{margin-top:12px}
 .app .portfolio-stress-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border-top:1px solid var(--line);padding-top:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .app .portfolio-stress-position strong:nth-child(2),.app .portfolio-stress-position small:nth-child(4){text-align:end}
+
+.app .pcc-recent-research{display:grid;gap:8px;min-width:0;padding:10px 0;border-top:1px solid var(--line)}
+.app .pcc-recent-research h2{font-size:16px;margin:0}
+.app .pcc-recent-research .product-links button{min-height:52px}
+.app .pcc-recent-research .pcc-actions{display:flex;flex-wrap:wrap;gap:6px}
+.app .pcc-recent-research .pcc-actions button{min-height:44px}

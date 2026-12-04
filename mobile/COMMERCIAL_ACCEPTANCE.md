@@ -213,3 +213,6 @@ Existing scenario editor now displays base/proposed instrument weight distributi
 
 ## Mobile 1.0 P0-I4B — stress contribution and attribution
 Shared allocation parser, explicit per-position shock admission, canonical portfolioWhatIf results reconciled to position impact, gross losses/gains, net value, largest negative contributor and return delta in pp. Three isolated test groups passed using original engine source with TS annotations stripped for execution, after correcting exact-equality assertion for floating-point arithmetic. Added tests to native suite; full native Node/JSX build, browser and physical acceptance not run. No actual P&L, ledger, VaR, covariance or trade authority. No deploy/new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I5A — resume research from Personal Command Center
+Expose validated metadata-only recent edited Invest/Portfolio rooms, most recent first, up to existing 12-room limit, exact session scope and current verified identity. Resume through existing room navigation; no financial values, draft contents or new persistence shown. Direct Markets/EYE/valuation shortcuts. Seven isolated groups passed (five existing, two new; JSON clone substitute for string-only fixtures). Full JSX/build, browser, actual account isolation and server Financial Memory synchronization not tested. No deploy/new resources. Commercial HOLD.

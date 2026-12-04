@@ -17,3 +17,19 @@ export function updateResearchDraft(store,room,patch){
  return [...store.filter(x=>x.key!==k).slice(-11),{key:k,draft:{...previous,...structuredClone(patch)}}];
 }
 export function clearResearchDraft(store,room){const k=researchDraftKey(room);return k?store.filter(x=>x.key!==k):store}
+
+// Recent-room index only. Never copy amounts, assumptions, questions or account data.
+export function recentResearchRooms(store,scope,entryScope,allowed=true){
+ if(allowed!==true||typeof scope!=='string'||!scope||scope!==entryScope||!Array.isArray(store)||store.length>12)return [];
+ const result=[],seen=new Set();
+ for(const entry of [...store].reverse()){
+  if(!record(entry)||typeof entry.key!=='string'||entry.key.length>160||seen.has(entry.key)||!record(entry.draft))continue;
+  let parts;try{parts=JSON.parse(entry.key)}catch{continue}
+  if(!Array.isArray(parts)||parts.length!==2||!['invest','portfolio'].includes(parts[0])||typeof parts[1]!=='string'||(parts[1]&&!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,63}$/.test(parts[1])))continue;
+  const room={kind:parts[0],...(parts[1]?{symbol:parts[1]}:{})};
+  if(researchDraftKey(room)!==entry.key)continue;
+  if(updateResearchDraft([],room,entry.draft).length!==1)continue;
+  seen.add(entry.key);result.push({key:entry.key,...room});
+ }
+ return result;
+}
