@@ -27,3 +27,33 @@ Runs registered unit tests, staged-source compile, static HTTP smoke, existing b
 | Auth, entitlements, two-user isolation | Authenticated acceptance required; anonymous preflight insufficient |
 | PWA, Android, iOS, Fold | Existing build paths; actual physical-device checks required |
 | Production | HOLD until machine checks, manual acceptance and owner review |
+
+
+## R19C7 — Master Plan reconciliation (2026-12-04)
+
+Reviewed development revision: `7e21ccf577ac2c91aa59fc73d23a9b204ae0c941`. Source and tracked-file audit only; not a release sign-off. Earlier isolated test reports remain scoped to their individual revisions.
+
+| Requirement group | Source disposition | Remaining acceptance or development |
+| --- | --- | --- |
+| PWA / install / offline / updates / icons | Candidate shell and existing checks | Combined build, real installation, update, offline and recovery |
+| Native Android / iOS | Build adapters present | Signed APK/IPA and physical devices; no app-store acceptance |
+| Signature UI / RU-EN / Dark-Light | Partial source integration | Full screen matrix, contrast, touch, original chart and keyboard checks |
+| Charts / candles / AutoScale / timeframe | Pinned original engine + mobile recovery | Real market, full-height geometry, scale, axes, independent viewports |
+| Drawings / Multi-Chart / Replay / AutoCharts | Partial staged integration | Native gesture and original rendering/math regression |
+| AI dialogue / Evidence / reasoning | Client candidate; native server candidate | Authenticated actual replies, evidence, routing, ordinary-user contract |
+| Hybrid / models / depth / credits | Preview controls gated | Latest Hybrid contract, streaming/edit/retry, server wallet, ledger, payments and entitlements |
+| CoPilot / Point & Ask / adaptive panes | Local context and return-layout candidate | Exact-object server action, live cross-device scope and physical Fold |
+| Observer / Risk Guardian / Watch | Local foreground projections | Server watch admission, background alerts, authoritative outcomes and risk review |
+| Financial Memory / Time Machine | Checkpoint and loaded-dialogue projection | Owner memory synchronization and independent archive validation |
+| EYE / Global Markets | Partial pinned data and explicit source requests | Live source/CORS/rights, latest EYE, event map/impact/calendar gaps |
+| Invest | Manual DCF and sensitivity | Verified SEC fundamentals and current multi-asset source acceptance |
+| Portfolio | Hypothetical What-If and local drafts | Actual ledger, benchmark, drawdown, exposures, stress and cross-device history |
+| Activity / You / Identity | Local and gated account views | Real two-account isolation, RLS, subscription rights, session expiry |
+| Voice / attachments / private documents | Local intake and private seam | Authorized voice/document gateway, consent, retention, device camera/mic |
+| Native lifecycle / push / haptics | Partial or gated | Actual native Back/Escape, lifecycle, consent and notification delivery |
+| Performance / resources | Local bounded controls | Measured browser/device memory, frames, battery and network |
+| Release / commercial acceptance | HOLD | Supported Node, dependencies/lock, full suite, compile, HTTP, browser, API, owner approval |
+
+108 test files registered; 109 tracked. The only unregistered original is the pinned Global stream-pool upstream test, with its registered mobile adaptation. No missing or duplicate registrations. Registered integration source hashes match the reviewed Git tree; corrected one outdated AI visual adapter hash in upstream-inventory.json, preserving previous hash and original upstream pin. Added regression guards to existing integration-registry.test.mjs. Static checks used GitHub tracked-tree metadata; new Node tests and full suite not executed. Parallel PR heads observed individually and stored in upstream-inventory.json: #1044 247d67e20bb2 (open, draft=true); #1045 82cc3222d08c (open, draft=true); #1038 b9a7ec0f5cbb (open, draft=true); #1018 23eaebb2e16b (open, draft=true). These are observations, not admission or automatic merges.
+
+No mobile/package-lock.json in the reviewed tree (root lock exists); no verified supported-runner build. No latest upstream runtime acceptance, no changed flags, no deployments. This matrix covers the repository addendum and existing registries, not a claim to have recovered every historical chat-only requirement. Commercial HOLD.

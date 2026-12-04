@@ -30,7 +30,9 @@
           "src": "src/components/ai/research-visuals.tsx",
           "dst": "mobile/src/research-visuals.tsx",
           "upstream": "ff145ee0b9e16aee205727666e47b2e287cbdb50",
-          "mobile": "20ba5dc615cced6311bfd2094bb3ba475d91f092"
+          "mobile": "b9f69c31a5341ef334e3695596a2b214b3b8baae",
+          "previousMobile": "20ba5dc615cced6311bfd2094bb3ba475d91f092",
+          "change": "R19 hypothesis book and financial checkpoint mobile presentation; upstream pin unchanged; full compile pending"
         },
         {
           "src": "tests/veto-ai-dialogue.test.mjs",
@@ -86,5 +88,48 @@
       "admission": "HOLD_SERVER"
     }
   ],
-  "policy": "No upstream merge, server authority, private access, new data rights, or deployment inferred from this inventory."
+  "policy": "No upstream merge, server authority, private access, new data rights, or deployment inferred from this inventory.",
+  "reviewedRevision": "7e21ccf577ac2c91aa59fc73d23a9b204ae0c941",
+  "observedParallelCandidates": [
+    {
+      "pr": 1044,
+      "head": "247d67e20bb2b6e33fb08f927d3ede37cc5249c3",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+    },
+    {
+      "pr": 1045,
+      "head": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+    },
+    {
+      "pr": 1038,
+      "head": "b9a7ec0f5cbb2c712f93ec5efcb3b4d4ed449207",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+    },
+    {
+      "pr": 1018,
+      "head": "23eaebb2e16b695c8ee4e82dadd4cf401490ed67",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+    }
+  ],
+  "testRegistration": {
+    "trackedTests": 109,
+    "registered": 108,
+    "originalCopies": {
+      "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs": "src/global-market-stream.test.mjs"
+    },
+    "note": "Original upstream stream test depends on full original tree; mobile adaptation registered instead. No test execution implied."
+  }
 }

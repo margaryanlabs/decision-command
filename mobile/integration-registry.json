@@ -628,6 +628,57 @@
       },
       "liveAccounts": "NOT_TESTED",
       "sdkOwnerCheckCancellation": "NOT_SUPPORTED_BY_THIS_ADAPTER"
+    },
+    "reconciliation": {
+      "state": "HOLD",
+      "reviewedRevision": "7e21ccf577ac2c91aa59fc73d23a9b204ae0c941",
+      "testRegistration": {
+        "registered": 108,
+        "tracked": 109,
+        "unregisteredOriginals": [
+          "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs"
+        ],
+        "missing": 0,
+        "duplicates": 0
+      },
+      "upstreamCandidates": [
+        {
+          "pr": 1044,
+          "head": "247d67e20bb2b6e33fb08f927d3ede37cc5249c3",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1045,
+          "head": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1038,
+          "head": "b9a7ec0f5cbb2c712f93ec5efcb3b4d4ed449207",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1018,
+          "head": "23eaebb2e16b695c8ee4e82dadd4cf401490ed67",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        }
+      ],
+      "adapterInventoryRepair": "mobile/src/research-visuals.tsx",
+      "reviewedRegistryBlobMismatches": 0,
+      "fullSuite": "NOT_RUN",
+      "ownerAcceptance": "NOT_TESTED"
     }
   }
 }
