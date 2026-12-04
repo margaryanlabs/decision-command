@@ -1,10 +1,16 @@
 // Mobile public dialogue only. No operator tools, arbitrary endpoints or model-provider credentials.
 import {planPayload} from "./financial-plan.mjs";
+import {prepareUnifiedPreview} from "./unified-native-preview.mjs";
 const symbols=new Set(["BTCUSDT","ETHUSDT","SOLUSDT"]);
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const question=v=>typeof v==="string"&&v.trim().length>=3&&v.length<=1600;
-export function mobileEnvelope(action,payload){
+export function mobileEnvelope(action,payload,unifiedEnabled=false){
+ if(action==="unified_turn"){
+  if(unifiedEnabled!==true||!exact(payload,["question","intent","symbol","locale","consent_to_store"])||payload.consent_to_store!==false)return null;
+  const {question,intent,symbol,locale}=payload,request=prepareUnifiedPreview({question,intent,symbol,locale});
+  return request&&request.payload.question===question&&request.payload.symbol===symbol?request:null;
+ }
  if(action==="financial_plan"&&exact(payload,["task","symbols"])){const plan=planPayload(payload.task,payload.symbols);return plan?{action,payload:plan}:null;}
  if(["dialogue_list","uhi_wallet"].includes(action)&&exact(payload,[]))return {action,payload:{}};
  if(["dialogue_read","dialogue_delete"].includes(action)&&exact(payload,["conversation_id"])&&uuid(payload.conversation_id))return {action,payload:{conversation_id:payload.conversation_id}};
@@ -17,8 +23,8 @@ export function mobileEnvelope(action,payload){
  if(!uuid(payload.conversation_id)||!uuid(payload.request_id)||typeof payload.include_previous!=="boolean"||payload.consent_to_store!==true)return null;
  return {action,payload:{...base,conversation_id:payload.conversation_id,request_id:payload.request_id,include_previous:payload.include_previous,consent_to_store:true}};
 }
-export async function postMobileAi(fetcher,token,action,payload,signal){
- const envelope=mobileEnvelope(action,payload);
+export async function postMobileAi(fetcher,token,action,payload,signal,unifiedEnabled=false){
+ const envelope=mobileEnvelope(action,payload,unifiedEnabled);
  if(!envelope||typeof token!=="string"||!token.trim())return {state:"rejected"};
  if(signal?.aborted)return {state:"cancelled"};
  try{
@@ -30,6 +36,7 @@ export async function postMobileAi(fetcher,token,action,payload,signal){
  if(response.status===409&&action.startsWith("dialogue_"))return {state:"dialogue-conflict"};
  if(response.status===429)return {state:"limited"};
  if(response.status===404&&action==="uhi_wallet")return {state:"wallet-closed"};
+ if(response.status===404&&action==="unified_turn")return {state:"unified-closed"};
  if(response.status!==200)return {state:"unavailable"};
  const data=await response.json();
  if(signal?.aborted)return {state:"cancelled"};

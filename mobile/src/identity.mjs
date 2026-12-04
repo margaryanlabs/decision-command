@@ -23,7 +23,7 @@ export async function readIdentityAccess(token,fetcher=fetch,signal){
  return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
 }
 // Never write tokens or OTPs to persistent storage. Server grants access separately.
-export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
+export function createIdentityController(auth,fetcher=fetch,inboxReader=null,unifiedEnabled=false){
  let revision=0,session=null,aiAccess='signed-out';
  const pending=new Set();
  function clear(){session=null;aiAccess='signed-out';for(const c of pending)c.abort();pending.clear()}
@@ -60,7 +60,7 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
   if(signal?.aborted){pending.delete(controller);return {state:'cancelled'}}
   signal?.addEventListener('abort',stop,{once:true});
   const timer=setTimeout(()=>controller.abort(),70000);
-  try{const result=await postMobileAi(fetcher,session.access_token,action,payload,controller.signal);if(id!==revision)return {state:'superseded'};if(signal?.aborted)return {state:'cancelled'};if(controller.signal.aborted)return {state:'unavailable'};
+  try{const result=await postMobileAi(fetcher,session.access_token,action,payload,controller.signal,unifiedEnabled===true);if(id!==revision)return {state:'superseded'};if(signal?.aborted)return {state:'cancelled'};if(controller.signal.aborted)return {state:'unavailable'};
    if(!session||session.expires_at*1000<=Date.now()){++revision;clear();return {state:'signed-out'}}
    if(result.state==='signed-out'){++revision;clear()}else if(result.state==='restricted')aiAccess='restricted';return result;
   }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}

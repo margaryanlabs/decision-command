@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepareUnifiedPreview as prepare,decodeUnifiedPreview as decode} from './unified-native-preview.mjs';
+import {mobileEnvelope,postMobileAi} from './ai-transport.mjs';
+import {requestUnifiedNative} from './unified-native-request.mjs';
 const input={question:'analyze BTCUSDT',intent:'financial',symbol:'BTCUSDT',locale:'en'},req=prepare(input);
 const blocked={version:'unified-turn-v1',target:'general_engine_required',symbol:null,answer:null,state:'BLOCKED',reason:'GENERAL_ENGINE_REQUIRED',coverage:'gap',context_used:false,external_calls:0,grants_execution_authority:false};
 const native={...blocked,target:'native_pilot',symbol:'BTCUSDT',answer:{mode:'RULE_BASED',llm_calls_attempted:0},state:'NATIVE_RESPONSE',reason:null,coverage:'partial'};
@@ -32,4 +34,32 @@ test('general cannot present a financial routing gap and code point limit matche
  assert.equal(decode({...blocked,target:'needs_instrument',reason:'NEEDS_INSTRUMENT'},general,verifier),null);
  assert.ok(prepare({...input,question:'😀'.repeat(1600)}));
  assert.equal(prepare({...input,question:'😀'.repeat(1601)}),null);
+});
+
+test('unified transport is default off and strict stateless when explicitly admitted',()=>{
+ assert.equal(mobileEnvelope('unified_turn',req.payload),null);
+ assert.deepEqual(mobileEnvelope('unified_turn',req.payload,true),req);
+ for(const payload of [{...req.payload,consent_to_store:true},{...req.payload,request_id:'id'},{...req.payload,intent:'auto'},{...req.payload,question:' '+req.payload.question},{...req.payload,model:'Sigma'}])assert.equal(mobileEnvelope('unified_turn',payload,true),null);
+});
+test('unified transport uses existing authenticated endpoint once, never retries or falls back',async()=>{
+ let calls=0;const fetcher=async(url,opts)=>{calls++;assert.equal(url,'https://vetointelligence.com/api/veto-synapse');assert.equal(opts.headers.Authorization,'Bearer test-token');assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');assert.equal(opts.credentials,'omit');assert.deepEqual(JSON.parse(opts.body),req);return {status:404,json:async()=>assert.fail('failure body')}};
+ assert.deepEqual(await postMobileAi(fetcher,'test-token','unified_turn',req.payload),{state:'rejected'});assert.equal(calls,0);
+ assert.deepEqual(await postMobileAi(fetcher,'test-token','unified_turn',req.payload,undefined,true),{state:'unified-closed'});assert.equal(calls,1);
+});
+test('request boundary checks default-off, identity and cancellation before send',async()=>{
+ let calls=0;const base={enabled:true,authorized:true,isCurrent:()=>true,send:async()=>{calls++},input,decodeReply:verifier};
+ for(const [patch,state] of [[{enabled:false},'unified-closed'],[{authorized:false},'restricted'],[{isCurrent:()=>false},'restricted'],[{signal:{aborted:true}},'cancelled'],[{input:{...input,provider:'x'}},'rejected']])assert.deepEqual(await requestUnifiedNative({...base,...patch}),{state});
+ assert.equal(calls,0);
+});
+test('current request returns only validated native or honest blocked receipt',async()=>{
+ let calls=0;const base={enabled:true,authorized:true,isCurrent:()=>true,send:async(action,payload)=>{calls++;assert.equal(action,'unified_turn');assert.deepEqual(payload,req.payload);assert.ok(Object.isFrozen(payload));return {state:'received',data:native}},input,decodeReply:verifier};
+ assert.equal((await requestUnifiedNative(base)).receipt.state,'native');assert.equal(calls,1);
+ const denied=await requestUnifiedNative({...base,input:{...input,intent:'general',question:'hello'},send:async()=>({state:'received',data:blocked})});assert.equal(denied.receipt.state,'blocked');
+ assert.deepEqual(await requestUnifiedNative({...base,send:async()=>({state:'received',data:{...native,external_calls:1}})}),{state:'invalid-receipt'});
+});
+test('late response after logout or abort cannot enter current conversation',async()=>{
+ let current=true;const signal={aborted:false},base={enabled:true,authorized:true,isCurrent:()=>current,input,decodeReply:()=>assert.fail('stale decoder')};
+ assert.deepEqual(await requestUnifiedNative({...base,send:async()=>{current=false;return {state:'received',data:native}}}),{state:'superseded'});
+ current=true;
+ assert.deepEqual(await requestUnifiedNative({...base,signal,send:async()=>{signal.aborted=true;return {state:'received',data:native}}}),{state:'cancelled'});
 });

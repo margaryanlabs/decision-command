@@ -1,6 +1,9 @@
 import React,{useEffect,useRef,useState} from "react";
 import {createClient} from "@supabase/supabase-js";
 import {identityConfig,createIdentityController} from "./identity.mjs";
+import {requestUnifiedNative} from "./unified-native-request.mjs";
+import {decodeReply} from "./shared/veto-ai-dialogue.ts";
+const unifiedEnabled=import.meta.env.VITE_MOBILE_UHI_NATIVE_ENABLED==="true";
 const cfg=identityConfig(import.meta.env.VITE_MOBILE_IDENTITY_ENABLED,import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL,import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY,import.meta.env.VITE_MOBILE_API_ORIGIN);
 export function useMobileIdentity(){
  const controller=useRef(null);
@@ -8,7 +11,7 @@ export function useMobileIdentity(){
  const lock=useRef(false),epoch=useRef(0);
  const sessionEpoch=epoch.current;
  const isCurrentSession=()=>epoch.current===sessionEpoch&&controller.current?.hasSession()===true;
- function getController(){if(!cfg)return null; if(!controller.current){const client=createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});controller.current=createIdentityController(client.auth,fetch,async(args,signal,candidate)=>{const matches=async()=>{const {data,error}=await client.auth.getSession();return !error&&data.session?.user.id===candidate.user.id&&data.session?.access_token===candidate.access_token};if(!await matches()||signal.aborted)return {error:true};const result=await client.rpc('vc_chart_notifications',args).abortSignal(signal);return !signal.aborted&&await matches()?result:{error:true}})}return controller.current}
+ function getController(){if(!cfg)return null; if(!controller.current){const client=createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});controller.current=createIdentityController(client.auth,fetch,async(args,signal,candidate)=>{const matches=async()=>{const {data,error}=await client.auth.getSession();return !error&&data.session?.user.id===candidate.user.id&&data.session?.access_token===candidate.access_token};if(!await matches()||signal.aborted)return {error:true};const result=await client.rpc('vc_chart_notifications',args).abortSignal(signal);return !signal.aborted&&await matches()?result:{error:true}},unifiedEnabled)}return controller.current}
  async function perform(fn){if(lock.current||!cfg)return;lock.current=true;setBusy(true);setError("");try{await fn(getController())}catch{setError("unavailable")}finally{lock.current=false;setBusy(false)}}
  function request(){return perform(async c=>{if(await c.requestCode(email.trim()))setSent(true);else setError("request")})}
  function verify(){return perform(async c=>{epoch.current++;setStatus({state:"signed-out"});const result=await c.verify(email.trim(),code.trim());setCode("");setStatus(result);if(result.state!=="verified")setError("verify")})}
@@ -18,7 +21,8 @@ export function useMobileIdentity(){
  async function aiRequest(action,payload,signal){if(status.state!=='verified'||status.ai!=='authorized'||!isCurrentSession())return {state:'restricted'};const result=await controller.current.aiRequest(action,payload,signal);if(epoch.current!==sessionEpoch)return {state:'superseded'};if(result.state==='received'&&!isCurrentSession())return {state:'signed-out'};if(result.state==='signed-out'){epoch.current++;setStatus({state:'signed-out'})}else if(result.state==='restricted')setStatus(v=>({...v,ai:'restricted'}));return result}
  async function memoryRequest(signal){if(status.state!=='verified'||!isCurrentSession())return {state:'signed-out'};const result=await controller.current.memoryRequest(signal);if(epoch.current!==sessionEpoch)return {state:'superseded'};if(result.state==='received'&&!isCurrentSession())return {state:'signed-out'};if(result.state==='signed-out'){epoch.current++;setStatus({state:'signed-out'})}return result}
  async function activityRequest(unread,cursor,signal){if(status.state!=='verified'||!isCurrentSession())return {state:'signed-out'};const result=await controller.current.activityRequest(unread,cursor,signal);if(epoch.current!==sessionEpoch)return {state:'superseded'};if(result.state==='received'&&!isCurrentSession())return {state:'signed-out'};if(result.state==='signed-out'){epoch.current++;setStatus({state:'signed-out'})}return result}
- return {activityRequest,memoryRequest,aiRequest,refreshAccess,status,sessionEpoch,isCurrentSession,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
+ const unifiedRequest=(input,signal)=>requestUnifiedNative({enabled:unifiedEnabled,authorized:status.state==="verified"&&status.ai==="authorized",isCurrent:isCurrentSession,send:aiRequest,input,signal,decodeReply});
+ return {activityRequest,memoryRequest,aiRequest,unifiedRequest,refreshAccess,status,sessionEpoch,isCurrentSession,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
 }
 export function IdentityPanel({identity:i,ru}){
  const t=(en,rus)=>ru?rus:en;

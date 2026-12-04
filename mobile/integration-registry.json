@@ -914,6 +914,16 @@
       "firstValue": "MONOTONIC_SESSION_OBSERVED_RECEIPT_ONLY",
       "analytics": "NOT_SENT",
       "browser": "NOT_RUN"
+    },
+    "hybridNativeTransport": {
+      "state": "DEFAULT_OFF_CANDIDATE",
+      "upstream": "713ad54380b0c0e839827d83197ceb83c15c92c7",
+      "clientFlag": "VITE_MOBILE_UHI_NATIVE_ENABLED",
+      "serverFlag": "VETO_UHI_NATIVE_GATEWAY_ENABLED",
+      "action": "unified_turn",
+      "history": "STATELESS_ONLY",
+      "live": "NOT_TESTED",
+      "ui": "NOT_CONNECTED"
     }
   }
 }
