@@ -1440,7 +1440,7 @@ export function VetoChartsExperience() {
     }
     if (designRecovery && !researchOnlySelected && !researchActive && next==="scenarios") {
       setSpace("charts");setTab("overview");setPanelOpen(false);setMoreOpen(false);
-      setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("half");
+      setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("half");setDecisionChapter("scenarios");
       setLensOpen(false);setLensExpanded(false);setFocus(false);setTimelineOpen(false);
       return;
     }
@@ -3269,7 +3269,7 @@ export function VetoChartsExperience() {
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
-              {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario}:{})}
+              {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario,onTrackOpened:()=>setDecisionChapter("watch")}:{})}
               {...(memberExperienceEnabled && marketCapabilities.paperBot ? { onPaper: (candidate: ChartScenario) => {
                 const receipt = professionalPreview?buildProfessionalChartPaperReviewReceipt(context,candidate,marketCapabilities.paperBot&&!liveSourceUntrusted):buildChartPaperReviewReceipt(context, candidate);
                 if (!receipt) return;
@@ -3326,7 +3326,7 @@ export function VetoChartsExperience() {
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
-              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
+              onWatch={() => { openTab("scenarios"); if(designActive)setDecisionChapter("watch"); setWatchFocusNonce(n => n + 1); }}
               onFollowScenario={followDecisionScenario}
               onScenario={showScenarioOnChart}
             />}
