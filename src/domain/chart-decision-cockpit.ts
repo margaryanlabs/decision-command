@@ -179,6 +179,44 @@ export function chartSetupAutopsy(track:TrackedChartSetup,context:ChartContext,r
   }};
 }
 
+/** Session-only memory receipt. Capture the actually evaluated candle prefix,
+ * not a claimed previous outcome. A revision is not a new market event. */
+export function captureHypothesisRevision(track:TrackedChartSetup,context:ChartContext,ready:boolean){
+  const evaluation=evaluateChartSetup(track,context,ready);
+  const identity=JSON.stringify([track.symbol,track.interval,track.source,track.origin,
+    track.scenario.id,track.scenario.contextKey,track.scenario.direction,track.scenario.trigger,
+    track.scenario.invalidation,track.scenario.horizonBars,track.scenario.algorithmVersion,
+    track.scenario.evidenceObjectId,track.scenario.opposingEvidenceObjectId,
+    [...track.frozen].sort((a,b)=>a[0]-b[0]),track.targets.map(t=>[t.evidenceId,t.price]).sort()]);
+  const lifecycle=summarizeHypothesisLifecycle(track,evaluation);
+  const end=evaluation.state==="INVALIDATED"||evaluation.state==="EXPIRED"
+    ?evaluation.events.at(-1)!.at-1:context.asOf-1;
+  const evidence=evaluation.evidenceIssue===null
+    ?[...new Map(context.result.rows.filter(b=>b.closeTime>track.origin&&b.closeTime<=end)
+      .map(b=>[b.closeTime,barKey(b)])).entries()].sort((a,b)=>a[0]-b[0]):[];
+  return {identity,cutoff:context.asOf,state:lifecycle.state,evidenceIssue:evaluation.evidenceIssue,
+    evidence,authorizesTrade:false as const};
+}
+export type HypothesisRevisionReceipt=ReturnType<typeof captureHypothesisRevision>;
+export function compareHypothesisRevisions(previous:HypothesisRevisionReceipt,current:HypothesisRevisionReceipt){
+  const base={previousState:previous.state,currentState:current.state,previousCutoff:previous.cutoff,
+    currentCutoff:current.cutoff,authorizesTrade:false as const,persisted:false as const};
+  if(previous.identity!==current.identity)return {...base,kind:"DIFFERENT_HYPOTHESIS" as const,changedBars:[] as number[]};
+  if(!Number.isSafeInteger(previous.cutoff)||!Number.isSafeInteger(current.cutoff)||current.cutoff<previous.cutoff)
+    return {...base,kind:"CLOCK_REGRESSION" as const,changedBars:[] as number[]};
+  if(current.evidenceIssue!==null)return {...base,kind:current.evidenceIssue==="REVISED"?"ORIGIN_EVIDENCE_REVISED" as const:"INSUFFICIENT" as const,changedBars:[] as number[]};
+  if(previous.evidenceIssue!==null)return {...base,kind:"RECOVERED" as const,changedBars:[] as number[]};
+  const currentBars=new Map(current.evidence);
+  const changedBars=previous.evidence.filter(([t,key])=>currentBars.has(t)&&currentBars.get(t)!==key).map(([t])=>t);
+  // Check common evidence first. If a correction changes the terminal point,
+  // do not count the omitted tail as a new market event.
+  if(changedBars.length)return {...base,kind:"EVIDENCE_REVISED" as const,changedBars};
+  if(previous.evidence.some(([t])=>!currentBars.has(t)))return {...base,kind:"INSUFFICIENT" as const,changedBars:[] as number[]};
+  const kind=previous.state!==current.state?"STATE_CHANGED" as const:
+    current.evidence.length>previous.evidence.length?"EVIDENCE_EXTENDED" as const:"UNCHANGED" as const;
+  return {...base,kind,changedBars:[] as number[]};
+}
+
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
   if (evaluation.state !== "CONFIRMED" || evaluation.evidenceIssue !== null || !evaluation.confirmed || track.scenario.invalidation == null) return null;
   if(track.scenario.direction!=="ABOVE"&&track.scenario.direction!=="BELOW")return null;
