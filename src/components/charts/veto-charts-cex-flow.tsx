@@ -75,12 +75,12 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     <div className="vcd-live-overview" data-vcd-live-overview data-trade-authorized="false">
       <div data-current={prints.length>0}><small>{tr("Last trade","Последняя сделка")}</small><strong>{prints.length?num(prints[0]!.price):"—"}</strong><span>{prints.length?feed.quote+" · "+new Date(prints[0]!.time).toISOString().slice(11,19)+" UTC":tr("No fresh executions","Нет свежих сделок")}</span></div>
       <div data-current={!!depth}><small>{tr("Spread","Спред")}</small><strong>{depth?num(depth.spreadBps)+" bps":"—"}</strong><span>{tr("Observed top of book","Лучшие заявки")}</span></div>
-      <div data-current={!!depth}><small>{tr("Bid depth imbalance · 10 levels","Дисбаланс Bid/Ask · 10 уровней")}</small><strong>{depth?num(depth.imbalance*100)+"%":"—"}</strong><span>{tr("Displayed orders, not executions","Заявки, не исполнения")}</span></div>
+      <div data-current={!!depth}><small>{tr("Bid depth imbalance · 10 levels","Дисбаланс Bid/Ask · 10 уровней")}</small><strong>{depth?num(depth.imbalance*100)+"%":"—"}</strong><span>{tr("(Bid − Ask) / total · displayed orders","(Bid − Ask) / сумма · заявки")}</span></div>
       <div data-current={cvdStatus==="OBSERVED"&&cvdDelta!==null}><small>{tr("Session CVD","CVD сессии")}</small><strong>{cvdStatus==="OBSERVED"&&cvdDelta!==null?num(cvdDelta)+" "+feed.quote:"—"}</strong><span>{tr("This connection only","Только это подключение")}</span></div>
     </div>
-    <div className="veto-cex-flow__meta" role="group" aria-label={tr("Independent source freshness","Свежесть независимых источников")}>
-      <span data-cex-trades-current={tradesCurrent}>{tr("Trades","Сделки")} · {freshness(tradesCurrent,state.tradesAt)}</span>
-      <span data-cex-book-current={bookCurrent}>L2 · {freshness(bookCurrent,state.bookAt)}</span>
+    <div className="veto-cex-flow__meta vcd-live-receipt" role="group" aria-label={tr("Independent source freshness","Свежесть независимых источников")}>
+      <span data-cex-trades-current={tradesCurrent} data-current={tradesCurrent}>{tr("Trades","Сделки")} · {freshness(tradesCurrent,state.tradesAt)}</span>
+      <span data-cex-book-current={bookCurrent} data-current={bookCurrent}>L2 · {freshness(bookCurrent,state.bookAt)}</span>
       <span>{tr("CVD: this connection only","CVD: только за текущую сессию")}</span>
     </div>
     <div className="veto-cex-flow__panes">
