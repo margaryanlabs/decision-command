@@ -147,3 +147,6 @@ Replaced repeated mark in Markets and Continuity with distinct decorative concep
 
 ## Mobile 1.0 P0-F1 — foreground session continuity
 Added in-memory automatic renewal eligibility within 90 seconds of expiry, visible online app only, no interrupted pending AI/memory/activity request, 30-second throttle after renewal attempt. Existing same-owner and fresh server admission retained; no automatic grant or persistent token storage. Three new regression groups passed in isolated exact-controller JS with injected access/AI/timer dependencies, not native Node, hosted Supabase or browser. Persistent re-entry after full restart remains HOLD pending reviewed secure storage/session architecture; real two-user OAuth/OTP/PRO acceptance pending. No deployment, server flag, DB or resource change.
+
+## Mobile 1.0 P0-F2A — bounded foreground recovery
+Previously verified same-owner in-memory refresh token can recover within five minutes of access expiry on visible online app; expired access remains unusable. During renewal private requests return busy, not false logout. Three isolated exact-controller JS groups passed with injected dependencies. No persistent token storage, rights grant, server changes, deployment or resources. Full restart, real OAuth/OTP/PRO and browser acceptance remain HOLD.

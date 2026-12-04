@@ -53,7 +53,7 @@ test('automatic renewal is limited to an admitted live session near expiry',asyn
  const auth={verifyOtp:async()=>({data:{session:candidate}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>({data:{session:{...candidate,access_token:'new',refresh_token:'next'}}})};
  const c=createIdentityController(auth,async()=>response(403,null));
  assert.equal(c.renewalDue(),false);await c.verify('a@example.com','123456');
- assert.equal(c.renewalDue(),true);assert.equal(c.renewalDue(expires_at*1000-90001),false);assert.equal(c.renewalDue(expires_at*1000),false);
+ assert.equal(c.renewalDue(),true);assert.equal(c.renewalDue(expires_at*1000-90001),false);assert.equal(c.renewalDue(expires_at*1000),true);assert.equal(c.renewalDue(expires_at*1000+300000),false);
  assert.equal((await c.renewSession()).state,'verified');assert.equal(c.renewalDue(),false);
  await c.signOut();assert.equal(c.renewalDue(),false);
 });
@@ -66,4 +66,27 @@ test('automatic renewal does not interrupt admitted active AI work',async()=>{
 test('missing refresh token cannot activate automatic renewal',async()=>{
  const c=createIdentityController({verifyOtp:async()=>({data:{session:{access_token:'old',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60}}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>assert.fail('no refresh token')},async()=>response(403,null));
  await c.verify('a@example.com','123456');assert.equal(c.renewalDue(),false);
+});
+
+test('foreground recovery admits only freshly verified same-owner session after short expiry',async()=>{
+ const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};
+ const calls=[];
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:original}}),getUser:async token=>{calls.push(token);return {data:{user:{id:'u'}}}},refreshSession:async()=>({data:{session:{...original,access_token:'fresh',expires_at:Math.floor(Date.now()/1000)+3600}}})},async()=>response(403,null));
+ await c.verify('a@example.com','123456');
+ original.expires_at=Math.floor(Date.now()/1000)-1;
+ assert.equal(c.hasSession(),false);assert.equal(c.renewalDue(),true);assert.equal((await c.aiRequest('dialogue_list',{})).state,'signed-out');
+ assert.equal((await c.renewSession()).state,'verified');assert.equal(c.hasSession(),true);assert.ok(calls.includes('fresh'));
+});
+test('expired recovery window is bounded',async()=>{
+ const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:original}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>assert.fail('expired recovery')},async()=>response(403,null));
+ await c.verify('a@example.com','123456');original.expires_at=Math.floor(Date.now()/1000)-301;
+ assert.equal(c.renewalDue(),false);assert.equal(c.hasSession(),false);assert.equal((await c.renewSession()).state,'signed-out');
+});
+test('in-flight renewal reports busy instead of signing out private requests',async()=>{
+ let resolve;const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:original}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:()=>new Promise(r=>{resolve=r}),signOut:async()=>({})},async()=>response(403,null));
+ await c.verify('a@example.com','123456');const p=c.renewSession();assert.equal(c.isRenewing(),true);
+ assert.equal((await c.aiRequest('dialogue_list',{})).state,'busy');assert.equal((await c.memoryRequest()).state,'busy');assert.equal((await c.activityRequest()).state,'busy');
+ await c.signOut();resolve({data:{session:original}});assert.equal((await p).state,'superseded');assert.equal(c.isRenewing(),false);assert.equal(c.hasSession(),false);
 });
