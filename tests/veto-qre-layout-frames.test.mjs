@@ -69,3 +69,17 @@ test("Fullscreen ownership does not close in-app focus on unrelated events or re
  assert.ok(source.includes("if(!focusIntent.current)exitOwnedFullscreen()"));
  assert.ok(source.includes("if(workspaceRef.current&&document.fullscreenElement===workspaceRef.current)"));
 });
+
+test("Expanded charts use measured available height without a fixed desktop ceiling",async()=>{
+ const {expandedChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ for(const [viewport,available,expected] of [[900,760,760],[1440,1300,1300],[344,225,225],[344,80,180],[800,null,640],[800,1000,800],[800,NaN,640],[NaN,null,640],[800,-20,180],[800,712.9,712]])assert.equal(expandedChartHeight(viewport,available),expected);
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const primary=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const secondary=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ assert.ok(canvas.includes("const expandedLayout=recoveryLayout&&(focused||workspaceExpanded)"));
+ assert.ok(canvas.includes("expandedChartHeight(focusViewportHeight,expandedPlotHeight)"));
+ assert.ok(canvas.includes("if(expandedLayout)setExpandedPlotHeight(available)"));
+ assert.ok(canvas.includes("style={workspacePane||expandedLayout?{height}:undefined}"));
+ assert.ok(primary.includes("workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}"));
+ assert.ok(secondary.includes("workspaceExpanded={expandedPane===paneIndex}"));
+});
