@@ -215,7 +215,7 @@ function Invest() {
         <div><small>{title("Issuer","Эмитент")}</small><strong>{issuer?.symbol??symbol} · CIK {issuer?.cik??"—"}</strong></div>
         <div><small>{title("Period end","Конец периода")}</small><strong>{statement.end} · {view==="annual"?title("Annual","Год"):view==="quarterly"?title("Quarter","Квартал"):"TTM"}</strong></div>
         <div><small>{title("Filed on","Дата подачи")}</small><strong>{statement.filed}</strong></div>
-        <a href={statement.filingUrl} target="_blank" rel="noopener noreferrer">{title("Inspect SEC filing","Открыть отчёт SEC")} ↗</a>
+        <a href={statement.filingUrl} target="_blank" rel="noopener noreferrer">{trailing?.method === "annual-plus-comparative-ytd"?title("Interim SEC filing dated","Промежуточный отчёт SEC от"):title("SEC filing dated","Отчёт SEC от")} {statement.filed} ↗</a>
       </div>
       <p className="veto-invest-filings__method">{title("A filing date is not a live quote. Earlier fiscal periods may be restated in later filings; this view is not a point-in-time backtest.","Дата подачи отчёта — не время рыночной котировки. Более ранние периоды могут уточняться в следующих отчётах; этот экран не является историческим тестом на данных, известных в тот момент.")}</p>
       <div className="veto-invest-filings__period">
@@ -226,11 +226,6 @@ function Invest() {
         </label>}
         <div>
           <p>{title("Fiscal period", "Финансовый период")} {statement.start}–{statement.end}</p>
-          <a href={statement.filingUrl} target="_blank" rel="noreferrer">
-            {trailing?.method === "annual-plus-comparative-ytd"
-              ? title("Interim SEC filing dated", "Промежуточный отчёт SEC от")
-              : title("SEC filing dated", "Отчёт SEC от")} {statement.filed}
-          </a>
           {trailing?.method === "annual-plus-comparative-ytd" && <p>
             <a href={trailing.annual.filingUrl} target="_blank" rel="noreferrer">
               {title("Annual SEC filing dated", "Годовой отчёт SEC от")} {trailing.annual.filed}
