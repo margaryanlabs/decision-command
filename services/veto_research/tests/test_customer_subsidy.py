@@ -60,3 +60,43 @@ class SubsidyTests(unittest.TestCase):
         self.conn.autocommit = True
         with self.assertRaises(RuntimeError): self.call()
         self.conn.execute.assert_not_called()
+    def test_owner_revoked_before_sql(self):
+        self.args['verify_actor'].side_effect = [self.actor, None]
+        self.result('granted_new')
+        self.assertEqual(self.call(), 'denied')
+        self.conn.execute.assert_not_called()
+    def test_abuse_revoked_before_sql(self):
+        self.args['abuse_approved'].side_effect = [True, False]
+        self.result('granted_new')
+        self.assertEqual(self.call(), 'denied')
+        self.conn.execute.assert_not_called()
+    def test_flag_disabled_before_sql(self):
+        def connect():
+            self.args['env'].clear()
+            return self.cm
+        self.result('granted_new')
+        self.assertEqual(self.call(connect=connect), 'disabled')
+        self.conn.execute.assert_not_called()
+    def test_owner_revoked_after_sql(self):
+        self.args['verify_actor'].side_effect = [self.actor, self.actor, None]
+        self.result('granted_new')
+        with self.assertRaisesRegex(RuntimeError, 'SUBSIDY_AUTHORIZATION_LOST'): self.call()
+        self.assertIs(self.cm.__exit__.call_args.args[0], RuntimeError)
+        self.conn.execute.assert_called_once()
+    def test_abuse_revoked_after_sql(self):
+        self.args['abuse_approved'].side_effect = [True, True, False]
+        self.result('granted_new')
+        with self.assertRaisesRegex(RuntimeError, 'SUBSIDY_AUTHORIZATION_LOST'): self.call()
+        self.assertIs(self.cm.__exit__.call_args.args[0], RuntimeError)
+    def test_flag_disabled_after_sql(self):
+        def fetchone():
+            self.args['env'].clear()
+            return ('granted_new',)
+        self.conn.execute.return_value.fetchone.side_effect = fetchone
+        with self.assertRaisesRegex(RuntimeError, 'SUBSIDY_AUTHORIZATION_LOST'): self.call()
+        self.assertIs(self.cm.__exit__.call_args.args[0], RuntimeError)
+    def test_zero_actor_rejected(self):
+        actor = UUID(int=0)
+        self.result('granted_new')
+        self.assertEqual(self.call(actor=actor, verify_actor=lambda:actor), 'denied')
+        self.connect.assert_not_called()
