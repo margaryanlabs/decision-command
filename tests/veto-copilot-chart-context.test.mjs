@@ -46,3 +46,22 @@ test("QRE: point remains bound to trusted visible scope and cannot revive after 
  assert.equal(currentCopilotPoint({...p,closeTime:NaN},true,"slice",null,rows),null);
  assert.equal(copilotReferenceRequest({status:"INVALID_SELECTION"},true),null);
 });
+
+test("Reference handoff refuses forged market identities, replay and invalid anchors",()=>{
+ const scope={venue:"binance",market_type:"spot",instrument:"BTCUSDT",base:"BTC",quote:"USDT",timeframe:"4h",anchor_close_ms:1800000000000,replay:false,intent:"REFERENCE"};
+ const snapshot={status:"READY_LOCAL",remote:"REFERENCE_ONLY",scope};
+ const go=patch=>copilotReferenceRequest({...snapshot,scope:{...scope,...patch}},true);
+ assert.equal(go({}).venue,"binance");
+ assert.ok(Object.isFrozen(go({})));
+ for(const patch of [{replay:true},{replay:undefined},{replay:0},{venue:"binance_us"},{venue:"hyperliquid"},{market_type:"futures"},{instrument:"ETHUSDT"},{base:"ETH"},{quote:"USD"},{timeframe:"6h"},{anchor_close_ms:NaN},{anchor_close_ms:1},{anchor_close_ms:4102444800001}]){
+  assert.equal(go(patch),null);
+ }
+ assert.equal(copilotReferenceRequest({...snapshot,scope:null},true),null);
+ assert.equal(copilotReferenceRequest({...snapshot,focus:{kind:"UNKNOWN"}},true),null);
+ assert.equal(copilotReferenceRequest({...snapshot,focus:{kind:"CANDLE"}},true),null);
+ assert.equal(copilotReferenceRequest(snapshot,false),null);
+ const hyper=go({venue:"hyperliquid",market_type:"perp",instrument:"BTC",quote:"USD",secret:"private"});
+ assert.equal(hyper.instrument,"BTC");
+ assert.equal(Object.hasOwn(hyper,"secret"),false);
+ assert.equal(go({venue:"hyperliquid",market_type:"spot",instrument:"BTC",quote:"USD"}),null);
+});
