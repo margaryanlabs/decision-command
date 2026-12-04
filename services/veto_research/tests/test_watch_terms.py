@@ -15,7 +15,7 @@ def watch(**changes):
 class WatchTermsTests(unittest.TestCase):
     def test_valid_directions_and_later_checkpoint(self):
         for row in (watch(), watch(direction="DOWN", confirmation=90, invalidation=110),
-                    watch(last_observed_ms=END+2*STEP), watch(created_ms=END+STEP)):
+                    watch(last_observed_ms=END+2*STEP), watch(created_ms=END+STEP-1)):
             validate_active_terms(row, STEP, MAX)
 
     def test_invalid_terms_fail_closed(self):
@@ -32,3 +32,14 @@ class WatchTermsTests(unittest.TestCase):
                        {"expires_ms":END+25*STEP}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_active_terms(watch(**change), STEP, MAX)
+
+    def test_creation_cannot_postdate_next_unprocessed_close(self):
+        for created in (END+STEP, END+2*STEP):
+            with self.subTest(created=created), self.assertRaises(ValueError):
+                validate_active_terms(watch(created_ms=created), STEP, MAX)
+        validate_active_terms(watch(last_observed_ms=END+STEP, created_ms=END+1), STEP, MAX)
+
+    def test_unbounded_integer_threshold_is_rejected_as_value_error(self):
+        for key in ("confirmation", "invalidation"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_active_terms(watch(**{key: 10**400}), STEP, MAX)
