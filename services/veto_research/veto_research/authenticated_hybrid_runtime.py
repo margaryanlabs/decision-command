@@ -1,0 +1,65 @@
+"""Internal authenticated composition boundary; no public route or live wiring.
+
+All loaders are trusted server dependencies. Never construct their projections
+from browser claims. An authenticated session and a fresh entitlement are
+required independently of the exact per-request export consent.
+"""
+from uuid import UUID
+from .trusted_authorization import issue, still_valid
+from .execution_orchestrator import run, StoragePermission
+from .openrouter_execution import Dispatch, Result
+
+
+def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
+                      streaming, clock_ms, verify_actor, load_projections,
+                      cancelled, emit, storage=None, verify_storage=None):
+    if env.get("VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED") != "true":
+        return Result("DISABLED")
+    if not isinstance(dispatch, Dispatch):
+        return Result("EXPORT_NOT_APPROVED")
+    if not all(callable(fn) for fn in (verify_actor, load_projections, clock_ms)):
+        return Result("EXPORT_NOT_APPROVED")
+
+    def owner():
+        actor = verify_actor()
+        return isinstance(actor, UUID) and actor == dispatch.actor
+
+    def projections():
+        if not owner():
+            return None
+        # Loader must independently obtain current AI entitlement, consent,
+        # endpoint attestation and economy for this actor/request.
+        p = load_projections(dispatch.actor, dispatch.request_id)
+        if not isinstance(p, dict) or set(p) != {"economy", "entitlement", "consent", "endpoint"}:
+            return None
+        return dict(**p, dispatch=dispatch, text=text, depth=depth,
+                    coverage=coverage, streaming=streaming, now_ms=clock_ms(), enabled=True)
+
+    def storage_valid(permission):
+        if not isinstance(permission, StoragePermission) or not callable(verify_storage):
+            return False
+        return (owner() and permission.actor == dispatch.actor
+                and permission.request == dispatch.request_id
+                and verify_storage(permission) is True)
+
+    try:
+        initial = projections()
+        approval = issue(**initial) if initial is not None else None
+        if approval is None:
+            return Result("EXPORT_NOT_APPROVED")
+        if storage is not None and not storage_valid(storage):
+            return Result("STORAGE_NOT_APPROVED")
+    except Exception:
+        return Result("EXPORT_NOT_APPROVED")
+
+    def revalidate(previous):
+        try:
+            current = projections()
+            return current is not None and still_valid(previous, **current)
+        except Exception:
+            return False
+
+    return run(env=env, client=client, connect=connect, approval=approval,
+               text=text, clock_ms=clock_ms, revalidate=revalidate,
+               cancelled=cancelled, emit=emit, storage=storage,
+               revalidate_storage=storage_valid if storage is not None else None)
