@@ -6,7 +6,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {ArrowUpRight,BellRing,Clock3,RadioTower,ShieldAlert} from "lucide-react";
 import {chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
-import {readWatchArchive,VETO_WATCH_STORAGE_KEY,VETO_WATCH_ARCHIVE_LIMIT,
+import {readWatchArchive,watchArchiveKey,VETO_WATCH_ARCHIVE_LIMIT,
   type WatchArchiveFailure} from "@/domain/veto-watch-archive";
 import type {ScenarioWatch} from "@/domain/veto-charts-scenario-watch";
 import {AUTO_CHART_INTERVALS} from "@/domain/auto-chart-analysis";
@@ -23,7 +23,11 @@ const label=(n:number,locale:Locale)=>Number.isFinite(n)&&n>0?
 const format=(n:number,locale:Locale)=>Number.isFinite(n)&&n>0?
   new Intl.NumberFormat(locale,{maximumFractionDigits:n<1?8:4}).format(n):"—";
 
-export function VetoChartsWatchCenter(){
+export function VetoChartsWatchCenter({owner}:{owner:string}){
+ return <ScopedWatchCenter key={watchArchiveKey(owner)} owner={owner}/>;
+}
+function ScopedWatchCenter({owner}:{owner:string}){
+ const storageKey=watchArchiveKey(owner);
  const locale=useOptionalI18n()?.locale??"en";
  const copy=WATCH_CENTER_COPY[locale];
  const ru=locale==="ru";
@@ -32,17 +36,17 @@ export function VetoChartsWatchCenter(){
  const [snapshot,setSnapshot]=useState<Snapshot>({kind:"loading",watches:[],checkedAt:0});
  const refresh=useCallback(()=>{
    try{
-     const result=readWatchArchive(window.localStorage,VETO_WATCH_STORAGE_KEY,VETO_WATCH_ARCHIVE_LIMIT);
+     const result=readWatchArchive(window.localStorage,storageKey,VETO_WATCH_ARCHIVE_LIMIT);
      setSnapshot(result.ok?{kind:"ready",watches:result.watches,checkedAt:Date.now()}:
        {kind:"blocked",watches:[],checkedAt:Date.now(),reason:result.reason});
    }catch{
      setSnapshot({kind:"blocked",watches:[],checkedAt:Date.now(),reason:"UNAVAILABLE"});
    }
- },[]);
+ },[storageKey]);
  useEffect(()=>{
    refresh();
    const onStorage=(e:StorageEvent)=>{
-     if(e.key===VETO_WATCH_STORAGE_KEY||e.key===null)refresh();
+     if(e.key===storageKey||e.key===null)refresh();
    };
    const onVisible=()=>{if(document.visibilityState==="visible")refresh();};
    window.addEventListener("focus",refresh);
@@ -53,7 +57,7 @@ export function VetoChartsWatchCenter(){
      window.removeEventListener("storage",onStorage);
      document.removeEventListener("visibilitychange",onVisible);
    };
- },[refresh]);
+ },[refresh,storageKey]);
  const {watches}=snapshot;
  const watching=watches.filter(w=>w.status==="WATCHING").length;
  const confirmed=watches.filter(w=>w.status==="CONFIRMED").length;
