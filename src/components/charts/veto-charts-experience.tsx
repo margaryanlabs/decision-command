@@ -2114,6 +2114,7 @@ export function VetoChartsExperience() {
     <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} marketPicker={designRecovery?researchMarketPicker:undefined} rendererLab={nativePreview} {...(designRecovery?{section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart",onSectionChange:(section:"chart"|"intelligence"|"decisions")=>{setDesignSection(section);setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);},timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
+  const candleInspectionBlocked=designActive&&(designSection!=="chart"||designDesktop!==null||assetOpen||quickOpen||moreOpen||toolsExpanded||panelOpen||chartMoreOpen||chartModeOpen||timeframeOpen||lensOpen);
   const liveWorkspaceVisible=!designActive||(professionalDockSpace==="mobile"?designSection==="live":designDesktop==="live");
   const primaryResearchScope=designActive&&workspace.size>1&&activeWorkspacePane!==0&&!replay&&!focus;
   const primaryScopeNotice=primaryResearchScope?<p className="vcd-primary-scope" role="note">{ru?"Анализ и риск относятся к основному графику: ":"Analysis and risk refer to primary chart: "}{selectedVerifiedMarket?selectedVerifiedMarket.base+"/"+selectedVerifiedMarket.quote:symbol} · {selectedVerifiedMarket?.venue??"—"} · {interval.toUpperCase()}</p>:null;
@@ -3154,6 +3155,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   recoveryLayout={designActive}
+                  inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}
@@ -3228,7 +3230,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>}
               </div></div>
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
-              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid}:{})}
+              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid,inspectionBlocked:candleInspectionBlocked}:{})}
               drawingAccess={{histories,setHistories,ready:storageReady&&!storageError&&!replay,magnet}}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
