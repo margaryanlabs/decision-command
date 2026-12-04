@@ -397,6 +397,10 @@ Actual isolated Node v22.16.0 execution, node --test tests/*.mjs: parent 4/8 pas
 
 Evidence correction: preceding Personal Edge 4/4 and other prior claimed local runs without actual runtime tool output remain unverified. Committed code and tests do not themselves establish passing execution. This CoPilot run is supported by explicit container output for both parent and candidate.
 
+### AI-NATIVE-044/046/048 device voice scope revalidation (2026-12-05)
+
+The local device voice job is rechecked after its synchronous scope callback: a cancelled or superseded job cannot start recognition, start synthesis, or append a stale transcript through that validation path. Existing local-only Web Speech and explicit user submission boundaries are unchanged. Actual isolated container Node v22.16.0 command: node --test test-voice-reentrancy.test.mjs. Original source git hash-object matched 89cb7fe465fa1d5e598ac7219b207f16c9747bd9; original 1/4 passed, patched 4/4 passed. Locally tested source and test hashes matched GitHub blobs 33567a7fb49b60d5f790e194f747387360c73eda and 749b0c0ebbcc18ae5cb5f69f067c2e42db15a043. Source commit 6ab96e132b02edcc82bbf7aac92ce78c7a2dabc9 and tests commit 58cb5db2e1dba7b5d5031e70d5d6e8d632507d51. Mock browser APIs only; existing broader suite, physical microphone, actual OS speech privacy, permissions, continuous voice dialogue, and authenticated mobile acceptance not exercised. No status promotion, new services or deployment.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
