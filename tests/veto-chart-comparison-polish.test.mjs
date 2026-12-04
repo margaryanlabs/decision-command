@@ -446,3 +446,24 @@ test("Inspector selection is unique, enabled and independent of absent Fibonacci
  assert.ok(shell.includes("resolveV60Selection(objects,view,chartObjectLayer)"));
  assert.ok(shell.includes('if(result.status==="READY"&&view.selectedId&&!selected)'));
 });
+
+test("Visible structure labels survive a historical pan and off-scale prices do not consume label budget",async()=>{
+ const {latestVisibleStructureId,evidencePriceLabelInView}=await import("../src/domain/chart-visual-priority.ts");
+ const items=[{id:"old",kind:"structure_event",confirmedAt:100},{id:"new",kind:"structure_event",confirmedAt:200},{id:"zone",kind:"support_zone",confirmedAt:300}];
+ assert.equal(latestVisibleStructureId(items),"new");
+ assert.equal(latestVisibleStructureId(items,new Map([["old","primary"],["new","hidden"]])),"old");
+ assert.equal(latestVisibleStructureId(items,new Map()),undefined);
+ for(const p of [90,100,110])assert.equal(evidencePriceLabelInView(p,90,110),true);
+ for(const p of [89.99,110.01,NaN,Infinity])assert.equal(evidencePriceLabelInView(p,90,110),false);
+ assert.equal(evidencePriceLabelInView(100,110,90),false);
+});
+test("Subtle highlighting never promotes contextual opacity, hidden evidence remains hidden",async()=>{
+ const {chartHighlightedOpacity}=await import("../src/domain/chart-smart-highlight.ts");
+ for(const mode of ["off","subtle","smart","pro"])for(const tier of ["STANDARD","IMPORTANT","CRITICAL"])for(const base of [0,.27,.55,1]){
+  const normal=chartHighlightedOpacity(base,tier,mode,false);
+  const dim=chartHighlightedOpacity(base,tier,mode,true);
+  assert.equal(dim,Math.min(base,.22));
+  assert.ok(normal>=base&&normal<=1);
+  if(!base||mode==="off"||mode==="subtle"||tier==="STANDARD")assert.equal(normal,base);
+ }
+});
