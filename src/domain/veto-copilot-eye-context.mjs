@@ -365,6 +365,30 @@ function verifyObjectGeometry(o,rows,indexByTime,span,structure){
  return false;
 }
 
+// A quality gate describes the evidence, not a probability or execution decision.
+// Freshness is recalculated on every projection, without rescanning candles.
+function assessFusionQuality(ac,aa,activity,priceVolume,blindSpots,ma,scope,span,cutoff,now){
+ const chartFreshness=scope.replay?"HISTORICAL":!span?"UNAVAILABLE":now-(cutoff-1)>span*2+90000?"STALE":"CURRENT";
+ const observed=ma?.sections.filter(s=>s.state==="OBSERVED")??[];
+ const conflicts=Object.freeze(blindSpots.filter(x=>x==="PRICE_VOLUME_OPPOSITION"||x==="DIRECTION_STRUCTURE_CONFLICT"));
+ const localComplete=ac.objectCount>0&&ac.coverage==="COMPLETE"&&ac.rejectedCount===0&&aa.direction!==null&&aa.swingState!==null&&
+   !!activity?.volatility&&!!activity?.volume&&!!priceVolume&&priceVolume.state!=="NO_VOLUME"&&activity.volume.activity!=="NO_ACTIVITY";
+ const referenceComplete=observed.length===3;
+ const state=chartFreshness==="STALE"?"STALE":scope.replay?"HISTORICAL":conflicts.length?"CONFLICT":
+  chartFreshness==="CURRENT"&&localComplete&&referenceComplete?"REFERENCE_READY":"PARTIAL";
+ return Object.freeze({state,chartFreshness,localComplete,referenceComplete,observedReferenceCount:observed.length,
+  referencesAfterCutoff:observed.filter(s=>s.relation==="AFTER_CHART_CUTOFF").length,conflicts,
+  independentDirectionalConfirmation:false,tradeAuthorized:false});
+}
+const qualityLabels={
+ STALE:["Chart evidence is stale; refresh the closed snapshot.","Доказательства графика устарели; обновите закрытый срез."],
+ HISTORICAL:["Historical evidence only; current EYE excluded.","Только исторические доказательства; текущий EYE исключён."],
+ CONFLICT:["Conflicting local evidence; no combined directional conclusion.","Локальные доказательства противоречат друг другу; общего направленного вывода нет."],
+ REFERENCE_READY:["Three analytical layers available; no independent directional confirmation.","Три аналитических слоя доступны; независимого подтверждения направления нет."],
+ PARTIAL:["Partial evidence coverage; no combined directional conclusion.","Неполное покрытие доказательств; общего направленного вывода нет."]
+};
+export function fusionQualityLabel(state,ru){return qualityLabels[state]?.[ru?1:0]??state;}
+
 export function prepareIntelligenceFusion(context,projection){
  const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
  const reject=reason=>()=>unavailable(reason);
@@ -429,7 +453,9 @@ export function prepareIntelligenceFusion(context,projection){
    if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
    if(cutoff>now)return unavailable("SLICE");
    const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
-   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,priceVolume,blindSpots,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+   const reference=ma?.status==="INDEPENDENT_REFERENCE"?ma:null;
+   const quality=assessFusionQuality(ac,aa,marketActivity,priceVolume,blindSpots,reference,eyeScope.scope,span,cutoff,now);
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,priceVolume,blindSpots,quality,ma:reference,
      sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
  };
 }
@@ -466,7 +492,6 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
   evidence.push("MA · "+tr("Observed reference sections: ","Наблюдаемые разделы обзора: ")+observed.length+"/3 · "+tr("report time: ","время отчёта: ")+new Date(f.ma.readAt).toISOString());
   for(const s of f.ma.sections)evidence.push(s.kind+" · "+s.state+(s.state==="OBSERVED"?" · "+tr("retained sample count: ","размер сохранённой выборки: ")+s.retainedCount:"")+(s.capturedAt!==null?" · "+new Date(s.capturedAt).toISOString():"")+(s.relation==="AFTER_CHART_CUTOFF"?" · "+tr("after chart cutoff","после среза графика"):""));
  }
- const complete=f.ac.objectCount>0&&f.ac.coverage==="COMPLETE"&&f.ac.rejectedCount===0&&f.aa.direction!==null&&observed.length===3;
- return {conclusion:complete?tr("Three analytical layers available; no independent directional confirmation.","Три аналитических слоя доступны; независимого подтверждения направления нет."):
-  tr("Partial evidence coverage; no combined directional conclusion.","Неполное покрытие доказательств; общего направленного вывода нет."),evidence,limitations};
+ evidence.push(tr("Reference sections captured after chart cutoff: ","Разделы обзора, собранные после среза: ")+f.quality.referencesAfterCutoff);
+ return {conclusion:fusionQualityLabel(f.quality.state,ru),evidence,limitations};
 }
