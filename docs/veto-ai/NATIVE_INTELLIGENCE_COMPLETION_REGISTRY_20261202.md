@@ -315,6 +315,12 @@ The existing offline finance benchmark now accepts an optional predeclared parti
 
 QA clarification: preceding MCP entry's reported 4/4 execution and local hash-verification assertions are not independently evidenced by an available execution log in this conversation and are withdrawn pending reproduction. The roster helper run above is evidenced by an actual container tool output.
 
+### AI-NATIVE-072–080 recorded release readiness audit
+
+Direct inspection of registry blob 5df3bde1524cf9b459de5a5ace5e754355acca59 at candidate acd11f526d05c93680a840995c17cb8b83983bfc confirms 80 requirement rows (65 PARTIAL, 1 IMPLEMENTED, 4 RESEARCH ONLY, 6 NOT RUN, 4 BLOCKED) and 60 acceptance rows (37 PARTIAL, 23 NOT RUN). None are VERIFIED. These are recorded baseline statuses, not a fresh end-to-end implementation audit or a code-completion percentage. PR #1058 is draft and unmerged. Added scripts/native_release_audit.py to audit completeness, reject missing or duplicate IDs and invalid statuses, and report open items; even a completely VERIFIED registry cannot authorize a release. Actual container execution Python 3.13.5: four synthetic registry unit tests passed and CLI smoke on a synthetic 80/60-row registry succeeded. Local git hash-object outputs ba18e84e0e2c68786604a68f79ecf5fde0aa23c2 and c91bb758f20a859f631dd636b622fc3c06dba101. Live registry counts were inspected separately through GitHub, not via the locally tested CLI. No runtime latency, rights, two-account isolation, device, paid entitlement, deployment or owner acceptance completed. No change in requirement statuses; Native release and Hybrid readiness remain BLOCKED.
+
+QA clarification: the immediately preceding roster helper entry's 5/5 local execution and local hash verification claims have no available execution log and are withdrawn pending reproduction. The release registry script test above is supported by the actual container execution and local hash-object output.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
