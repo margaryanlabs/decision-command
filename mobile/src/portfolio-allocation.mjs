@@ -18,7 +18,10 @@ export function allocationView(rows,resolve,engine){
  const result=engine(positions);if(!result)return null;
  function side(model,key){
   if(!model)return null;
+  const capital=positions.reduce((sum,p)=>sum+p[key],0);
+  if(!Number.isFinite(capital)||capital<=0||model.total!==capital)return null;
   if(!Number.isFinite(model.total)||model.total<=0||!Array.isArray(model.weights)||model.weights.length!==positions.length||model.weights.some(w=>!Number.isFinite(w)||w<0||w>100)||Math.abs(model.weights.reduce((a,b)=>a+b,0)-100)>1e-8)return null;
+  if(model.weights.some((w,i)=>Math.abs(w-positions[i][key]/capital*100)>1e-8))return null;
   const hhi=model.weights.reduce((sum,w)=>sum+(w/100)**2,0);
   if(!Number.isFinite(hhi)||hhi<=0)return null;
   return {total:model.total,hhi,effectivePositions:1/hhi,largestWeight:Math.max(...model.weights),positions:positions.map((p,i)=>({symbol:rows[i].symbol,weight:model.weights[i],amount:p[key]})).sort((a,b)=>b.weight-a.weight||a.symbol.localeCompare(b.symbol))};
