@@ -299,12 +299,12 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
     topic,_=contextual_agent.dialogue_topic(request.question)
     comparison=comparison_request(topic,request.symbol)
     volatility=volatility_request(topic,request.symbol)
-    macro_sources,compare_treasury=contextual_agent.macro_snapshot_plan(topic)
+    macro_sources,macro_comparisons=contextual_agent.macro_snapshot_plan(topic)
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
         if name=="macro" and macro_sources:
-            return contextual_agent.project_macro_snapshot(macro_sources,cutoff,compare_treasury=compare_treasury)
+            return contextual_agent.project_macro_snapshot(macro_sources,cutoff,comparisons=macro_comparisons)
         if name=="microstructure":
             from .microstructure_context import configured
             context=configured(request.symbol,market_brief.now_ms())

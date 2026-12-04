@@ -6,7 +6,7 @@ immutable snapshot; it never fetches macro providers per candle or per user.
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 import json
 import logging
@@ -86,6 +86,36 @@ def treasury_comparison(receipt, previous):
             "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
 
 
+def _cpi_year_before(period):
+    return f"{int(period[:4])-1:04d}-{period[5:]}"
+
+
+def _cpi_comparison_periods(period):
+    previous=(_period_day(period)-timedelta(days=1)).strftime("%Y-%m")
+    return previous,_cpi_year_before(previous)
+
+
+def cpi_yoy_comparison(receipt, previous):
+    """Compare annual rates for consecutive calendar months in one unadjusted CPI-U capture."""
+    period=receipt["observation_period"]
+    month,year_before=_cpi_comparison_periods(period)
+    base={"version":"bls-cpi-u-yoy-change-v1","evidence_id":receipt["evidence_id"],
+          "historical_vintage_verified":False}
+    if previous is None:
+        return {**base,"state":"INSUFFICIENT_HISTORY","required_periods":[month,year_before]}
+    if previous["period"]!=month or previous["prior_period"]!=year_before:
+        raise ValueError("nonconsecutive CPI comparison")
+    index,prior_index=previous["index"],previous["prior_index"]
+    if any(not isinstance(value,str) or not 1<=_num(value)<=10000 for value in (index,prior_index)):
+        raise ValueError("invalid CPI comparison input")
+    baseline={"period":month,"prior_period":year_before,"index":index,"prior_index":prior_index,
+              "yoy_pct":_pct(prior_index,index)}
+    current={"period":period,"prior_period":_cpi_year_before(period),**receipt["values"]}
+    change=_num(current["yoy_pct"])-_num(baseline["yoy_pct"])
+    return {**base,"state":"COMPARED","previous":baseline,"current":current,"change_pp":str(change),
+            "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
+
+
 def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     """Reuse official source parsers, not benchmark tasks or sealed gold."""
     return _project(source,raw,captured_ms,year=year,cik=cik,tag=tag)[0]
@@ -93,7 +123,7 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
 
 def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     today=_timestamp(captured_ms).date()
-    treasury_previous=None
+    comparison_previous=None
     if source not in METRICS or not isinstance(raw,bytes) or not raw:
         raise ValueError("invalid source snapshot")
     if len(raw) > (sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES):
@@ -103,14 +133,18 @@ def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         if not rows:
             raise ValueError("no CPI observations")
         latest=rows[-1]
-        previous=f"{int(latest['period'][:4])-1}-{latest['period'][5:]}"
-        prior=next((r for r in rows if r["period"]==previous),None)
+        by_month={row["period"]:row for row in rows}
+        prior=by_month.get(_cpi_year_before(latest["period"]))
         if prior is None:
             raise ValueError("latest CPI missing comparable year")
         values={"index":latest["value"],"prior_index":prior["value"],
                 "yoy_pct":_pct(prior["value"],latest["value"])}
         inputs=[prior,latest]
         url=macro.source_url(source)
+        prev_month,prev_baseline=_cpi_comparison_periods(latest["period"])
+        if prev_month in by_month and prev_baseline in by_month:
+            comparison_previous={"period":prev_month,"prior_period":prev_baseline,
+                                 "index":by_month[prev_month]["value"],"prior_index":by_month[prev_baseline]["value"]}
     elif source=="ecb_fx":
         rows=macro._observations_ecb(raw,"USD")
         if len(rows)<2:
@@ -129,7 +163,7 @@ def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         if any(int(r["period"][:4])!=year for r in rows):
             raise ValueError("Treasury year mismatch")
         values=_treasury_values(latest)
-        treasury_previous=rows[-2] if len(rows)>1 else None
+        comparison_previous=rows[-2] if len(rows)>1 else None
         inputs=[latest]
         url=macro.source_url(source,year=year)
     else:
@@ -164,7 +198,7 @@ def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
              "quality":"VALIDATED_SOURCE_SCHEMA","historical_vintage_verified":False,
              "calculation_reference":VERSION,"raw_sha256":digest(raw),
              "inputs":inputs,"values":values}
-    return {**payload,"evidence_id":digest(canonical(payload))},treasury_previous
+    return {**payload,"evidence_id":digest(canonical(payload))},comparison_previous
 
 
 def capture(objects, *, include_sec=False, cik=None, tag=None):
@@ -214,7 +248,7 @@ def validate_receipt(source, receipt):
 
 
 def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True,
-         sources=None, compare_treasury=False):
+         sources=None, compare_treasury=False, compare_cpi=False):
     """Verify each eligible source once, at both cutoffs when supplied."""
     today=_timestamp(as_of_ms).date()
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
@@ -284,6 +318,8 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
                 raise ValueError("official metric recomputation mismatch")
             if source=="treasury_yields" and compare_treasury:
                 derived["treasury_comparison"]=treasury_comparison(r,previous)
+            if source=="bls_cpi" and compare_cpi:
+                derived["cpi_comparison"]=cpi_yoy_comparison(r,previous)
         except Exception:
             missing[source]="EVIDENCE_REJECTED"
             continue
@@ -299,7 +335,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
                            "no S&P 500, Nasdaq, VIX, gold, oil, news or economic calendar"]}
 
 
-def configured_context(as_of_ms, objects=None, *, sources=None, compare_treasury=False):
+def configured_context(as_of_ms, objects=None, *, sources=None, compare_treasury=False, compare_cpi=False):
     """Missing optional data never suppresses verified crypto observations."""
     if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
@@ -309,7 +345,7 @@ def configured_context(as_of_ms, objects=None, *, sources=None, compare_treasury
     try:
         return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms,
                     include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true",sources=sources,
-                    compare_treasury=compare_treasury)
+                    compare_treasury=compare_treasury,compare_cpi=compare_cpi)
     except Exception as exc:
         log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
         return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}

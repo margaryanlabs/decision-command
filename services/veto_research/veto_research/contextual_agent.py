@@ -54,6 +54,12 @@ TREASURY_COMPARISON_QUESTION=re.compile(
     r"treasury (?:yield curve|2s10s spread) change|"
     r"как изменилась кривая доходности сша|как изменился спред 2[лy][ /-]10[лy] сша)"
 )
+CPI_COMPARISON_QUESTION=re.compile(
+    r"(?:how (?:has|did) (?:the )?(?:u\.?s\.? )?cpi(?:-u)? (?:yoy|year[ -]over[ -]year)(?: inflation)? change(?:d)?|"
+    r"(?:u\.?s\.? )?cpi(?:-u)? (?:yoy|year[ -]over[ -]year) change|"
+    r"как изменился годовой ипц сша|как изменилась годовая инфляция в сша)"
+)
+MACRO_COMPARISON_FIELDS={"treasury_yields":"treasury_comparison","bls_cpi":"cpi_comparison"}
 MACRO_SOURCE_LABELS={
     "bls_cpi":("ИПЦ США","US CPI-U"),
     "ecb_fx":("Справочный курс EUR/USD ЕЦБ","ECB EUR/USD reference rate"),
@@ -62,14 +68,19 @@ MACRO_SOURCE_LABELS={
 }
 
 
-def treasury_comparison_requested(question):
-    return TREASURY_COMPARISON_QUESTION.fullmatch(question.strip().casefold().rstrip(".!?").strip()) is not None
+def macro_comparison_source(question):
+    text=question.strip().casefold().rstrip(".!?").strip()
+    for source,pattern in (("treasury_yields",TREASURY_COMPARISON_QUESTION),("bls_cpi",CPI_COMPARISON_QUESTION)):
+        if pattern.fullmatch(text):
+            return source
+    return None
 
 
 def macro_snapshot_source(question):
     """Match an explicit latest official snapshot, including localised queries."""
-    if treasury_comparison_requested(question):
-        return "treasury_yields"
+    comparison=macro_comparison_source(question)
+    if comparison:
+        return comparison
     text=re.sub(r"[.!?]+$","",question.strip().casefold()).strip()
     text=re.sub(r"^(?:show(?: me)?|give me|what is|what's|покажи(?:те)?|какой|какая) +","",text)
     text=re.sub(r"^(?:the )?(?:(?:latest|current|последн\w*|текущ\w*|сейчас) )?","",text)
@@ -81,11 +92,12 @@ def macro_snapshot_plan(question):
     text=re.sub(r"^(?:compare|сравни(?:те)?)\s+","",question.strip(),flags=re.IGNORECASE)
     clauses=re.split(r"\s*,\s*(?:(?:and|и)\s+)?|\s+(?:and|и)\s+",text,maxsplit=3,flags=re.IGNORECASE)
     if len(clauses)>3:
-        return (),False
+        return (),()
     sources=tuple(macro_snapshot_source(clause) for clause in clauses)
     if None in sources:
-        return (),False
-    return tuple(dict.fromkeys(sources)),any(treasury_comparison_requested(clause) for clause in clauses)
+        return (),()
+    comparisons=tuple(dict.fromkeys(source for clause in clauses if (source:=macro_comparison_source(clause))))
+    return tuple(dict.fromkeys(sources)),comparisons
 
 
 def split_dialogue_question(question):
@@ -267,13 +279,16 @@ def _macro_payload(current, basis):
     payload={"state":"OBSERVED","facts":facts,"missing":current["missing"],"artifact_id":current["artifact_id"],
             "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
             "as_of_ms":current["as_of_ms"],"context_basis":basis,"causal_attribution":False}
-    if "treasury_comparison" in current:
-        payload["treasury_comparison"]=current["treasury_comparison"]
+    for field in MACRO_COMPARISON_FIELDS.values():
+        if field in current:
+            payload[field]=current[field]
     return payload
 
 
-def project_macro_snapshot(sources, cutoff, *, compare_treasury=False):
-    result=_macro_payload(gc.configured_context(cutoff,sources=sources,compare_treasury=compare_treasury),"REQUEST_SNAPSHOT")
+def project_macro_snapshot(sources, cutoff, *, comparisons=()):
+    result=_macro_payload(gc.configured_context(
+        cutoff,sources=sources,compare_treasury="treasury_yields" in comparisons,compare_cpi="bls_cpi" in comparisons,
+    ),"REQUEST_SNAPSHOT")
     if result["state"]=="OBSERVED":
         result["requested_sources"]=list(sources)
     return result
@@ -481,6 +496,22 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatilit
             elif comparison:
                 out.append("В этом архиве нет предыдущего полного наблюдения для сравнения." if ru else
                            "This archive has no previous complete observation for comparison.")
+            comparison=data.get("cpi_comparison")
+            if comparison and comparison["state"]=="COMPARED":
+                earlier=comparison["previous"]
+                change=Decimal(comparison["change_pp"])
+                out.append((f"За {earlier['period']} годовой темп ИПЦ США составлял {earlier['yoy_pct']}%. "
+                            f"Изменение годового темпа {change:+f} п.п. Оба месяца взяты из одного снимка BLS "
+                            "без сезонной корректировки." if ru else
+                            f"In {earlier['period']}, US CPI-U was {earlier['yoy_pct']}% year over year. "
+                            f"The annual rate changed by {change:+f} percentage points. "
+                            "Both months come from the same unadjusted BLS snapshot.")+f" [{comparison['evidence_id']}]")
+            elif comparison:
+                first,second=comparison["required_periods"]
+                out.append((f"Для сравнения годовых темпов нужны значения ИПЦ за {first} и {second}. "
+                            "В архиве нет полного набора." if ru else
+                            f"Comparing annual CPI rates requires index values for {first} and {second}. "
+                            "The archive lacks the complete pair."))
             if data.get("missing"):
                 gaps={
                     "UNAVAILABLE":("снимок отсутствует","snapshot missing"),
@@ -554,11 +585,13 @@ def checked_result(name,result,scope):
             gc.validate_receipt(source,row)
             if row["captured_ms"]>created:
                 raise ValueError("official source postdates the snapshot")
-        if "treasury_comparison" in result:
-            comparison=result["treasury_comparison"]
-            expected=gc.treasury_comparison(result["facts"]["treasury_yields"],comparison.get("previous"))
-            if basis!="REQUEST_SNAPSHOT" or canonical(comparison)!=canonical(expected):
-                raise ValueError("inconsistent Treasury comparison")
+        for source,calc in (("treasury_yields",gc.treasury_comparison),("bls_cpi",gc.cpi_yoy_comparison)):
+            field=MACRO_COMPARISON_FIELDS[source]
+            if field in result:
+                comparison=result[field]
+                expected=calc(result["facts"][source],comparison.get("previous"))
+                if basis!="REQUEST_SNAPSHOT" or canonical(comparison)!=canonical(expected):
+                    raise ValueError("inconsistent macro comparison")
     elif name=="microstructure":
         from . import microstructure as ms
         c=result["context"]
@@ -682,7 +715,7 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             mode="LLM_ROUTED"
         except Exception:
             mode="RULE_BASED_FALLBACK"
-    macro_sources,compare_treasury=macro_snapshot_plan(topic)
+    macro_sources,macro_comparisons=macro_snapshot_plan(topic)
     requested=comparison or volatility
     evidence=[]
     for name in sections:
@@ -690,9 +723,10 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             result=({"state":"UNAVAILABLE"} if requested and requested.reason
                     else checked_result(name,read_tool(name),scope))
             if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
-                comparison_expected=compare_treasury and "treasury_yields" in result["facts"]
+                expected={MACRO_COMPARISON_FIELDS[source] for source in macro_comparisons if source in result["facts"]}
+                actual=set(MACRO_COMPARISON_FIELDS.values()) & result.keys()
                 if (result["requested_sources"]!=list(macro_sources)
-                        or ("treasury_comparison" in result)!=comparison_expected):
+                        or actual!=expected):
                     raise ValueError("macro evidence does not match the active question")
             check_common(name,result,cutoff)
             if comparison and not comparison.reason:

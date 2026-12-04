@@ -167,6 +167,14 @@ The response reuses the verified close-to-close return and realized volatility c
 
 Local verification passed 237 Python tests and 25 Web dialogue tests. Independent Decimal calculations reproduced both metrics and their changes. The stateless #1044 UHI route and Web decoder carried four combined answers, four volatility-only replies, nine controls and the existing historical market payload on archived fixtures. Hosted integration acceptance remains pending.
 
+### AI-NATIVE-023/025/027 change in annual CPI-U
+
+The follow-up to #1056 compares the year-over-year rate from the latest US CPI-U month with the rate from the preceding calendar month. Both use the non-seasonally adjusted BLS index in the existing approved archive. The receipt includes the current and previous observation months, their exact year-earlier baselines and the signed difference between the two four-decimal annual rates in percentage points. Both rates reflect the same archive capture. Independent historical release vintages remain unverified.
+
+The existing Native route handles explicit English and Russian questions and can report the CPI change alongside the Treasury spread change. When the preceding month or its annual baseline is absent, the response preserves the verified latest CPI-U rate and names the periods required for comparison.
+
+Local verification passed 239 Python tests and 25 Web dialogue tests. The stateless #1044 UHI route and Web decoder carried all 20 archive-fixture responses, including two localized CPI comparisons, one missing-history case and a combined CPI and Treasury comparison. Hosted data coverage and integration acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -209,11 +217,11 @@ Local verification passed 237 Python tests and 25 Web dialogue tests. Independen
 | AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source. Treasury comparisons report signed change between the two latest complete observations in the same capture. Wider coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
-| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
+| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed archival CPI-U, Treasury 2Y/10Y and EUR/USD requests use the current cutoff. The CPI path can compare consecutive year-over-year rates in one capture. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | The Binance.US Spot pilot uses the requested pair and 24h/48h window in focused correlation and relative performance answers. Native dialogue also presents inflation, rates and the ECB FX reference together with source-level coverage. General cross-asset-class analysis and hosted user execution remain pending. |
-| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native binds combined return and volatility comparisons to the same closed-bar windows and data cutoff while preserving each method and unit. Broader exact-claim evaluation remains pending. |
+| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native binds combined return and volatility to the same closed-bar windows and distinguishes the annual CPI-U rate from its month-to-month change in percentage points. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
-| AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return and volatility windows from archived inputs and attaches synchronized source receipts to pair claims. Broader financial claims and hosted evaluation remain pending. |
+| AI-NATIVE-027 | Claim verification | PARTIAL | Native verifies spot return and volatility windows and exact calendar baselines for CPI comparisons from archived inputs. Synchronized pair claims carry both source receipts. Broader claim coverage and hosted evaluation remain pending. |
 | AI-NATIVE-028 | Self-critique | PARTIAL | Native abstains when an observed number disagrees with its closed bars or when projections of the same observation carry conflicting return receipts. Broader evaluation before conclusion remains pending. |
 | AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |

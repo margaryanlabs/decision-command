@@ -20,7 +20,7 @@ SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 class AgentTests(unittest.TestCase):
     def test_explicit_macro_dialogue_uses_the_official_snapshot_without_candles(self):
         from fastapi.testclient import TestClient
-        from test_global_context import STAMP, cpi, fx, yields, yields_history
+        from test_global_context import STAMP, cpi, cpi_history, fx, yields, yields_history
         from veto_research import api, observatory
 
         actor=UUID("11111111-1111-4111-8111-111111111111")
@@ -31,7 +31,7 @@ class AgentTests(unittest.TestCase):
             store=FilesystemObjects(directory)
             receipts={}
             for source,raw,options in (("treasury_yields",yields_history(),{"year":2026}),
-                                       ("bls_cpi",cpi(),{}),("ecb_fx",fx(),{})):
+                                       ("bls_cpi",cpi_history(),{}),("ecb_fx",fx(),{})):
                 store.put(raw)
                 receipts[source]=a.gc.project(source,raw,STAMP,**options)
             artifact=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,"facts":receipts}))
@@ -40,6 +40,10 @@ class AgentTests(unittest.TestCase):
             store.put(yields())
             one_observation=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
                 "facts":{"treasury_yields":a.gc.project("treasury_yields",yields(),STAMP,year=2026)}}))
+            store.put(cpi())
+            cpi_without_previous=a.gc.project("bls_cpi",cpi(),STAMP)
+            cpi_without_history=store.put(canonical({"version":a.gc.VERSION,"created_ms":STAMP,
+                "facts":{"bls_cpi":cpi_without_previous}}))
 
             @contextmanager
             def session(session_actor):
@@ -86,6 +90,7 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["facts"],{source:receipts[source]})
                         self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
                         self.assertNotIn("treasury_comparison",data)
+                        self.assertNotIn("cpi_comparison",data)
                         self.assertEqual(data["original_cutoff_ms"],cutoff)
                         self.assertEqual(reply["llm_calls_attempted"],0)
                         self.assertIn(expected,reply["answer"])
@@ -116,6 +121,49 @@ class AgentTests(unittest.TestCase):
                     self.assertEqual(single["evidence"][0]["payload"]["treasury_comparison"]["state"],"INSUFFICIENT_HISTORY")
                     self.assertIn("no previous complete observation",single["answer"])
 
+                for question,locale,expected in (
+                    ("How has US CPI year-over-year changed?","en","changed by +3.0000 percentage points"),
+                    ("Как изменилась годовая инфляция в США?","ru","Изменение годового темпа +3.0000 п.п."),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        response=ask(question,locale)
+                        self.assertEqual(response.status_code,200)
+                        reply=response.json()
+                        [item]=reply["evidence"]
+                        data=item["payload"]
+                        proof=data["cpi_comparison"]
+                        self.assertEqual(data["requested_sources"],["bls_cpi"])
+                        self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertEqual(proof["state"],"COMPARED")
+                        self.assertEqual(proof["previous"]["yoy_pct"],"2.0000")
+                        self.assertEqual(proof["current"]["yoy_pct"],"5.0000")
+                        self.assertEqual(proof["evidence_id"],receipts["bls_cpi"]["evidence_id"])
+                        self.assertFalse(proof["historical_vintage_verified"])
+                        self.assertEqual(reply["llm_calls_attempted"],0)
+                        self.assertIn(expected,reply["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                         [artifact,receipts["bls_cpi"]["raw_sha256"]])
+
+                        wrong_delta=deepcopy(data)
+                        wrong_delta["cpi_comparison"]["change_pp"]="-3.0000"
+                        wrong_month=deepcopy(data)
+                        wrong_month["cpi_comparison"]["previous"]["period"]="2026-08"
+                        for invalid in (wrong_delta,wrong_month):
+                            blocked=a.answer(question,{**SCOPE,"locale":locale},lambda _:invalid,as_of_ms=cutoff)
+                            self.assertEqual(blocked["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+                        unrequested=a.answer("US CPI",SCOPE,lambda _:data,as_of_ms=cutoff)
+                        self.assertEqual(unrequested["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":cpi_without_history}):
+                    no_cpi_history=ask("US CPI YoY change").json()
+                    data=no_cpi_history["evidence"][0]["payload"]
+                    self.assertEqual(data["facts"]["bls_cpi"],cpi_without_previous)
+                    self.assertEqual(data["cpi_comparison"]["state"],"INSUFFICIENT_HISTORY")
+                    self.assertIn("2026-09 and 2025-09",no_cpi_history["answer"])
+                    self.assertIn("5.0000% year over year",no_cpi_history["answer"])
+                    self.assertNotIn("percentage points",no_cpi_history["answer"])
+
                 for question,locale,sources,compare in (
                     ("Compare US CPI and Treasury yield curve","en",["bls_cpi","treasury_yields"],False),
                     ("Покажи ИПЦ США, курс ЕЦБ EUR/USD и кривую доходности США","ru",
@@ -137,6 +185,7 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["original_cutoff_ms"],cutoff)
                         self.assertEqual(data["as_of_ms"],cutoff)
                         self.assertEqual("treasury_comparison" in data,compare)
+                        self.assertNotIn("cpi_comparison",data)
                         self.assertEqual(reply["llm_calls_attempted"],0)
                         for fact in data["facts"].values():
                             self.assertIn(fact["evidence_id"],reply["answer"])
@@ -149,6 +198,16 @@ class AgentTests(unittest.TestCase):
                         del omitted["facts"]["bls_cpi"]
                         wrong_coverage=a.answer(question,{**SCOPE,"locale":locale},lambda _:omitted,as_of_ms=cutoff)
                         self.assertEqual(wrong_coverage["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+                reads.reset_mock()
+                combined=ask("US CPI YoY change and Treasury 2s10s spread change").json()
+                [item]=combined["evidence"]
+                data=item["payload"]
+                self.assertEqual(data["requested_sources"],["bls_cpi","treasury_yields"])
+                self.assertEqual(data["cpi_comparison"]["change_pp"],"3.0000")
+                self.assertEqual(data["treasury_comparison"]["spread_change_bps"],"40.0")
+                self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                 [artifact,receipts["bls_cpi"]["raw_sha256"],receipts["treasury_yields"]["raw_sha256"]])
 
                 with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":missing_treasury}):
                     reads.reset_mock()
