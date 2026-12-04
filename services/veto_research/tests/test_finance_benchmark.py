@@ -41,6 +41,31 @@ class FinanceBenchmark(unittest.TestCase):
         self.assertEqual(m["research_action_accuracy"],0)
         self.assertEqual(report["models"][0]["domains"]["RISK"]["gold_fact_recall"],0)
 
+    def test_declared_model_without_responses_remains_in_denominator(self):
+        cases, outputs = fixtures()
+        cases[0]["expected_action"] = "WAIT"
+        report = evaluate_finance_benchmark(cases, outputs, expected_model_ids=["VETO_V1", "GPT_FIXTURE"])
+        models = {m["model_id"]: m for m in report["models"]}
+        self.assertEqual(report["declared_model_ids"], ["GPT_FIXTURE", "VETO_V1"])
+        missing = models["GPT_FIXTURE"]["metrics"]
+        self.assertEqual(missing["cases"], 1)
+        self.assertEqual(missing["responded_cases"], 0)
+        self.assertEqual(missing["missing_responses"], 1)
+        self.assertEqual(missing["gold_fact_recall"], 0)
+        self.assertEqual(missing["research_action_accuracy"], 0)
+        self.assertEqual(models["GPT_FIXTURE"]["coverage"], "EXPLORATORY")
+        self.assertFalse(models["GPT_FIXTURE"]["production_approval"])
+
+    def test_all_declared_models_missing_and_undeclared_response(self):
+        cases, outputs = fixtures()
+        report = evaluate_finance_benchmark(cases, [], expected_model_ids=["VETO_V1", "GPT_FIXTURE"])
+        self.assertEqual(len(report["models"]), 2)
+        self.assertTrue(all(m["metrics"]["response_coverage"] == 0 for m in report["models"]))
+        with self.assertRaisesRegex(ValueError, "undeclared"):
+            evaluate_finance_benchmark(cases, outputs, expected_model_ids=["GPT_FIXTURE"])
+        with self.assertRaises(ValueError):
+            evaluate_finance_benchmark(cases, [])
+
     def test_numeric_gold_requires_value_and_unit(self):
         cases,outputs=fixtures()
         cases[0]["gold_facts"][0]["numeric"]={"value":"5.00","abs_tolerance":"0.01","unit":"PCT"}

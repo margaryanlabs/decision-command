@@ -15,6 +15,7 @@ from collections import defaultdict
 from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
+from .benchmark_roster import evaluation_roster
 
 VERSION = "veto-finance-benchmark-v2"
 MAX_MODELS = 32
@@ -115,11 +116,12 @@ def validate_case(case: Any) -> dict[str, Any]:
 def evaluate_finance_benchmark(cases: list[dict[str, Any]],
                                outputs: list[dict[str, Any]],
                                *, train_dataset_hashes: list[str] | None = None,
-                               train_source_hashes: list[str] | None = None) -> dict[str, Any]:
+                               train_source_hashes: list[str] | None = None,
+                               expected_model_ids: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(cases, list) or not cases or len(cases) > 5000:
         raise ValueError("benchmark requires 1..5000 labelled cases")
-    if not isinstance(outputs, list) or not outputs or len(outputs) > 50000:
-        raise ValueError("benchmark requires 1..50000 model responses")
+    if not isinstance(outputs, list) or len(outputs) > 50000 or (not outputs and expected_model_ids is None):
+        raise ValueError("benchmark requires model responses or a declared roster")
     index = {}
     for case in cases:
         checked = validate_case(case)
@@ -181,8 +183,9 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         })
 
     summaries = []
-    for name in sorted(models):
-        rows = list(models[name])
+    roster = evaluation_roster(expected_model_ids, models, max_models=MAX_MODELS)
+    for name in roster:
+        rows = list(models.get(name, []))
         submitted_ids={r["case_id"] for r in rows}
         # Missing responses are not silently removed from recall or action coverage.
         for case_id,case in index.items():
@@ -225,6 +228,7 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
     return {
         "version": VERSION, "suite_hash": suite_hash, "outputs_hash": digest(outputs),
         "n_cases": len(cases), "domain_count": len({case["domain"] for case in cases}),
+        **({"declared_model_ids": roster, "model_roster_hash": digest(roster)} if expected_model_ids is not None else {}),
         "train_hashes_declared": len(train_hashes),
         "train_source_hashes_declared": len(source_hashes),
         "training_source_overlap_gate": "CHECKED" if source_hashes else "NOT_DECLARED",
@@ -249,6 +253,7 @@ def main() -> None:
     parser.add_argument("--outputs", type=Path, required=True)
     parser.add_argument("--train-hashes", type=Path, help="Optional JSON list of training snapshot SHA-256 IDs")
     parser.add_argument("--train-source-hashes", type=Path, help="Optional JSON list of hashes of sources seen in training")
+    parser.add_argument("--expected-models", type=Path, help="JSON list of predeclared model IDs")
     args = parser.parse_args()
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
     outputs = json.loads(args.outputs.read_text(encoding="utf-8"))
@@ -256,7 +261,8 @@ def main() -> None:
     source_hashes = json.loads(args.train_source_hashes.read_text(encoding="utf-8")) if args.train_source_hashes else []
     print(canonical(evaluate_finance_benchmark(
         cases, outputs, train_dataset_hashes=hashes,
-        train_source_hashes=source_hashes)).decode("utf-8"))
+        train_source_hashes=source_hashes,
+        expected_model_ids=json.loads(args.expected_models.read_text(encoding="utf-8")) if args.expected_models else None)).decode("utf-8"))
 
 
 if __name__ == "__main__":

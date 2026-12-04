@@ -309,6 +309,12 @@ The existing MCP readout assessment now requires explicit admission expiry, reje
 
 QA correction: the immediately preceding Native-to-Hybrid handoff entry's 5/5 test result and local hash verification claim lack an available execution log and are withdrawn pending reproduction. The MCP regression above has actual container logs.
 
+### AI-NATIVE-071 declared comparison roster
+
+The existing offline finance benchmark now accepts an optional predeclared participant roster (API expected_model_ids and CLI --expected-models JSON list). All declared models enter the existing full-suite denominator, including models returning zero responses and runs with no responses at all. Undeclared model outputs, duplicate or invalid IDs, and oversized rosters fail closed. The normalized roster and its SHA-256 are recorded for declared runs; legacy inferred-roster behavior remains available. A roster hash is not proof of precommitment or blinded independence. Actual container execution: Python 3.13.5, python -m unittest discover -s tests -v, 5/5 roster helper tests passed. Exact local git hash-object results: dc3ef195705f8f69988f59b381876b4c951ba8fb and 6ad8d2b880fa5987b2713bf51d7a2027cfc10743. Evaluator integration regressions added but not executed in this step. No independent 50-task evaluation, competitor inference, model training or production approval. No deployment or provider costs.
+
+QA clarification: preceding MCP entry's reported 4/4 execution and local hash-verification assertions are not independently evidenced by an available execution log in this conversation and are withdrawn pending reproduction. The roster helper run above is evidenced by an actual container tool output.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
