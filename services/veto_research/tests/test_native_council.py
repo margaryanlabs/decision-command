@@ -27,7 +27,7 @@ class NativeCouncilTests(unittest.TestCase):
         self.assertIn("макро: ограничено", render(rows, SOURCES, True))
 
     def test_absent_sections_and_full_macro(self):
-        rows = evidence(macro={"state": "OBSERVED", "facts": {s: {} for s in SOURCES}})
+        rows = evidence(macro={"state": "OBSERVED", "facts": {s: {"evidence_id": "a"*64} for s in SOURCES}})
         self.assertEqual([x["status"] for x in review(rows, SOURCES)["roles"]],
                          ["UNAVAILABLE", "UNAVAILABLE", "AVAILABLE", "UNAVAILABLE"])
         self.assertIn("memory: unavailable", render(rows, SOURCES))
