@@ -7,8 +7,10 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from uuid import UUID
 
 import duckdb
+from fastapi.testclient import TestClient
 
 from test_market_brief import BASE, fixture as market_fixture
 from veto_research import contextual_agent, cross_market_context, market_brief
@@ -148,12 +150,12 @@ class SynchronizedArchiveTests(unittest.TestCase):
                 artifact_id text, evidence_id text, raw_sha256 text, primary key(symbol, observed_ms)
             )""")
 
-            def record(symbol, hours, available):
+            def record(symbol, hours, available, *, flat=False):
                 close_time = BASE + hours * STEP
                 rows = market_fixture(hours)
-                if symbol == "ETHUSDT":
+                if flat or symbol == "ETHUSDT":
                     for index, row in enumerate(rows):
-                        price = 400 + index // 2 + (-3 if index % 3 == 0 else 3)
+                        price = 400 if flat else 400 + index // 2 + (-3 if index % 3 == 0 else 3)
                         row[1:5] = [str(price), str(price + 1), str(price - 1), str(price)]
                 raw = json.dumps(rows).encode()
                 brief = market_brief.analyze(symbol, raw, close_time, close_time + 100)
@@ -232,12 +234,97 @@ class SynchronizedArchiveTests(unittest.TestCase):
                                      for a, b in zip(*log_returns, strict=True))
                     self.assertEqual(window["direction_agreement"], agreements / hours)
             self.assertEqual(reasoning["independent_directional_sources"], 1)
+            self.assertNotEqual(receipt["windows"][0]["correlation"], receipt["windows"][1]["correlation"])
 
             altered = deepcopy(cross)
             altered["pairs"][0]["raw_sha256"]["anchor"] = "0" * 64
             blocked = native_reply(altered)
             self.assertEqual(blocked["supplemental_context"], [])
             self.assertEqual(blocked["evidence_id"], reasoning["evidence_id"])
+
+            from veto_research import api, objects, observatory
+
+            actor = UUID("11111111-1111-4111-8111-111111111111")
+            token = "x" * 48
+            indexed = []
+
+            @contextmanager
+            def authenticated_session(supplied_actor):
+                self.assertEqual(supplied_actor, actor)
+                yield connection
+
+            def track_index(sql, params):
+                indexed.append(params)
+                return execute(sql, params)
+
+            flags = {
+                "VETO_RESEARCH_GATEWAY_TOKEN": token,
+                "VETO_CONTEXTUAL_AGENT_ENABLED": "true",
+                "VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED": "true",
+                "VETO_CONTINUOUS_MARKET_ENABLED": "true",
+                "VETO_MARKET_BRIEF_SOURCE_APPROVED": "true",
+            }
+            headers = {"Authorization": "Bearer " + token, "X-Veto-Actor": str(actor)}
+            with patch.dict("os.environ", flags), patch.object(api.db, "session", authenticated_session), \
+                 patch.object(api.db, "quota", return_value=True), patch.object(market_brief, "now_ms", return_value=cutoff), \
+                 patch.object(contextual_agent, "configured_objects", return_value=store), \
+                 patch.object(objects, "configured_objects", return_value=store), \
+                 patch.object(api.copilot, "active_provider") as provider, \
+                 patch.object(observatory, "capture_agent", side_effect=lambda _, reply: reply), \
+                 patch.object(connection, "execute", track_index), TestClient(api.app) as client:
+                def ask(question, locale="en"):
+                    indexed.clear()
+                    response = client.post("/v1/contextual-agent", headers=headers, json={
+                        "symbol": scope["symbol"], "locale": locale, "question": question,
+                        "external_planner": True,
+                    })
+                    self.assertEqual(response.status_code, 200)
+                    return response.json()
+
+                cases = (
+                    ("What is the correlation between BTC and ETH over 48h?", "en", 48, "48 hourly log returns"),
+                    ("Какая корреляция между ETH и BTC за 24 часа?", "ru", 24, "24 часовым лог-доходностям"),
+                )
+                for question, locale, hours, expected in cases:
+                    with self.subTest(question=question):
+                        reply = ask(question, locale)
+                        [item] = reply["evidence"]
+                        self.assertEqual(item["tool"], "challenge")
+                        self.assertEqual(reply["llm_calls_attempted"], 0)
+                        self.assertIn(expected, reply["answer"])
+                        self.assertNotIn("SOLUSDT", reply["answer"])
+                        self.assertNotIn("hypothesis", item["payload"])
+                        self.assertEqual(indexed, [("BTCUSDT", cutoff), ("BTCUSDT", cutoff, end),
+                                                   ("ETHUSDT", cutoff, end)])
+                        scoped = item["payload"]["correlation"]
+                        self.assertEqual(scoped["state"], "COMPUTED")
+                        self.assertEqual(scoped["peer"], "ETHUSDT")
+                        self.assertEqual(scoped["as_of_ms"], cutoff)
+                        self.assertFalse(scoped["causal_attribution"])
+                        self.assertEqual(scoped["peer_evidence_id"], comparison["evidence_id"])
+                        self.assertIn(comparison["evidence_id"], reply["answer"])
+                        self.assertEqual(scoped["calculation_evidence"], {
+                            **receipt, "windows": [w for w in receipt["windows"] if w["hours"] == hours],
+                        })
+
+                missing = ask("Correlation BTC and SOL over 48h")
+                self.assertIn("BTCUSDT / SOLUSDT · 48h", missing["answer"])
+                self.assertEqual(missing["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+                self.assertNotIn("ETHUSDT", missing["answer"])
+
+                for question in ("Correlation ETH and SOL", "Correlation BTC and ETH over 72h"):
+                    blocked_reply = ask(question)
+                    self.assertEqual(blocked_reply["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+                    self.assertEqual(indexed, [])
+                provider.assert_not_called()
+
+                database.execute("delete from genesis.market_observations where symbol = 'SOLUSDT' and observed_ms = ?", [end])
+                record("SOLUSDT", 80, end + 200, flat=True)
+                flat_reply = ask("Correlation BTC and SOL over 48h")
+                flat = flat_reply["evidence"][0]["payload"]["correlation"]
+                self.assertEqual(flat["state"], "UNDEFINED_LOW_VARIANCE")
+                self.assertIsNone(flat["calculation_evidence"]["windows"][0]["correlation"])
+                self.assertIn("undefined because return variance is too low", flat_reply["answer"])
 
 
 if __name__=='__main__':unittest.main()

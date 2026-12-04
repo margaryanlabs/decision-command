@@ -1,10 +1,58 @@
 """Descriptive synchronized spot relationships, never causal or execution signals."""
 import math
+import re
 from statistics import mean
+from typing import NamedTuple
 
 STEP = 3600000
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
 WINDOWS = (24, 48)
+
+_ASSETS = {alias: symbol for symbol in SYMBOLS for alias in (symbol.casefold(), symbol[:-4].casefold())}
+_CORRELATION_QUERY = re.compile(
+    r"(?:(?:what is(?: the)?|show(?: me)?(?: the)?|compare|покажи(?:те)?|какая)\s+)?"
+    r"(?:correlation|корреляци[яю])\b", re.IGNORECASE,
+)
+_CORRELATION_SCOPE = re.compile(
+    r"\s+(?:(?:between|между)\s+)?(?P<left>[\w./-]+)\s+(?:and|with|и|с)\s+(?P<right>[\w./-]+)"
+    r"|\s+(?:with|с)\s+(?P<peer>[\w./-]+)", re.IGNORECASE,
+)
+_CORRELATION_WINDOW = re.compile(
+    r"(?:\s+(?:(?:over|for|за)\s+)?(?:(?:the last|last|последние)\s+)?"
+    r"(?P<hours>[0-9]{1,4})\s*(?:h|hours?|ч|час(?:а|ов)?))?",
+    re.IGNORECASE,
+)
+
+
+class CorrelationRequest(NamedTuple):
+    peer: str | None = None
+    hours: int | None = None
+    reason: str | None = None
+
+
+def correlation_request(question, anchor):
+    """Return the explicit pair and hourly window, or a reason to ask for clarification."""
+    text = question.strip().rstrip(".!?").strip()
+    intent = _CORRELATION_QUERY.match(text)
+    if not intent or intent.end() == len(text):
+        return None
+    scope = _CORRELATION_SCOPE.match(text, intent.end())
+    window = _CORRELATION_WINDOW.fullmatch(text, scope.end()) if scope else None
+    if not window:
+        return CorrelationRequest(reason="UNRECOGNIZED_SCOPE")
+    hours = int(window["hours"]) if window["hours"] else WINDOWS[0]
+    if hours not in WINDOWS:
+        return CorrelationRequest(reason="UNSUPPORTED_WINDOW")
+    named = [value for value in scope.groupdict().values() if value is not None]
+    symbols = {_ASSETS.get(value.casefold()) for value in named}
+    if None in symbols or len(symbols) != len(named):
+        return CorrelationRequest(reason="UNSUPPORTED_PAIR")
+    if len(symbols) == 2 and anchor not in symbols:
+        return CorrelationRequest(reason="ANCHOR_MISMATCH")
+    peers = symbols - {anchor}
+    if len(peers) != 1:
+        return CorrelationRequest(reason="UNSUPPORTED_PAIR")
+    return CorrelationRequest(peer=peers.pop(), hours=hours)
 
 
 def metrics(left, right, end, hours):

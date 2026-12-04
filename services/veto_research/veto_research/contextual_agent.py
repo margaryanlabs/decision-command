@@ -12,6 +12,7 @@ import re
 import math
 
 from . import copilot, market_brief as mb, global_context as gc, scenario_sentinel as sentinel
+from . import cross_market
 from .market import canonical,digest
 from .objects import configured_objects
 
@@ -139,6 +140,7 @@ def planner_allowed(question,scope):
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
+            and cross_market.correlation_request(dialogue_topic(question)[0],scope["symbol"]) is None
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
@@ -348,11 +350,15 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru, *, macro_sources=()):
+def render(sections,evidence,ru, *, macro_sources=(), correlation=None, symbol=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
         tool,data=item["tool"],item["payload"]
+        if tool=="challenge" and correlation is not None:
+            from .reasoning_context import render_correlation
+            out.append(render_correlation(data,symbol,correlation,ru))
+            continue
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
             label=", ".join(MACRO_SOURCE_LABELS[source][0 if ru else 1] for source in macro_sources) if tool=="macro" and macro_sources else tool
@@ -649,8 +655,12 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
 def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     from .agent_evidence import check_common,reconcile_common
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
+    topic,_=dialogue_topic(question)
+    correlation=cross_market.correlation_request(topic,scope["symbol"])
     deep=deep_research_requested(question,scope)
     sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
+    if correlation:
+        sections=["challenge"]
     mode="RULE_BASED"
     calls=0
     # External routing is optional; known private inputs stay local.
@@ -661,22 +671,27 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             mode="LLM_ROUTED"
         except Exception:
             mode="RULE_BASED_FALLBACK"
-    macro_sources,compare_treasury=macro_snapshot_plan(dialogue_topic(question)[0])
+    macro_sources,compare_treasury=macro_snapshot_plan(topic)
     evidence=[]
     for name in sections:
         try:
-            result=checked_result(name,read_tool(name),scope)
+            result=({"state":"UNAVAILABLE"} if correlation and correlation.reason
+                    else checked_result(name,read_tool(name),scope))
             if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
                 comparison_expected=compare_treasury and "treasury_yields" in result["facts"]
                 if (result["requested_sources"]!=list(macro_sources)
                         or ("treasury_comparison" in result)!=comparison_expected):
                     raise ValueError("macro evidence does not match the active question")
             check_common(name,result,cutoff)
+            if correlation and not correlation.reason:
+                from .reasoning_context import project_correlation
+                result=project_correlation(result,correlation.peer,correlation.hours)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
-    text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources)
+    text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
+                correlation=correlation,symbol=scope["symbol"])
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text

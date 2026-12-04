@@ -137,6 +137,14 @@ The follow-up to #1051 handles explicit requests in English and Russian for up t
 
 Local verification passed 232 focused Python tests and 25 Web dialogue tests. The #1044 stateless UHI HTTP route and the existing Web decoder carried four composed replies and the all-missing control from archived fixtures with simulated quota. Hosted source coverage and integration acceptance remain pending.
 
+### AI-NATIVE-015/024/027 scoped correlation
+
+The follow-up to #1052 answers explicit English and Russian pair questions for BTC, ETH and SOL on Binance.US Spot. The selected instrument must be in the requested pair. A turn reads the selected peer and uses the existing Pearson method over 24 or 48 synchronized hourly log returns. A request with a pair and no window uses 24 hours. The reply includes both evidence IDs, the archived inputs, the calculation window and its point-in-time cutoff.
+
+If the requested peer lacks an observation at the same close, the response identifies the gap. If the return variance is too low, it reports the correlation as undefined. An unsupported pair or window prompts clarification before any archive read. The focused reply carries descriptive evidence and has no execution authority.
+
+Local verification passed 233 Python tests and 25 Web dialogue tests. The stateless #1044 UHI route and Web decoder carried six cases through the existing response envelope on archived fixtures. The UHI check used financial intent, a selected instrument and the short asset names BTC, ETH and SOL. Hosted acceptance and the client-side evidence link for the peer remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -171,7 +179,7 @@ Local verification passed 232 focused Python tests and 25 Web dialogue tests. Th
 | AI-NATIVE-012 | Financial knowledge | PARTIAL | Versioned knowledge projection and LABS sources. Full methodology and provenance coverage pending. |
 | AI-NATIVE-013 | Knowledge retrieval | PARTIAL | Existing memory and knowledge projections. Query and permissions acceptance pending. |
 | AI-NATIVE-014 | Financial World Model | PARTIAL | Point-in-time public projections. Verified relationships and runtime access limited. |
-| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Existing risk, portfolio and valuation calculators. This candidate verifies 1h, 4h and 24h inputs against closed bars and checks returns with an independent Decimal test calculation. Other method receipts remain pending. |
+| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Existing risk, portfolio and valuation calculators. Verified closed-bar returns and scoped 24h/48h Pearson correlation use reproducible inputs and independent Decimal test calculations. Other method receipts remain pending. |
 | AI-NATIVE-016 | Crypto Intelligence | PARTIAL | Authenticated BTC/ETH/SOL pilot source contract, Binance.US Spot 1h receipts. Live user and larger coverage pending. |
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
@@ -180,10 +188,10 @@ Local verification passed 232 focused Python tests and 25 Web dialogue tests. Th
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
-| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Native dialogue can present inflation, rates and the ECB FX reference together with source-level coverage. General cross-asset-class analysis and hosted user execution remain pending. |
+| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | The Binance.US Spot pilot uses the requested pair and 24h/48h window in focused correlation answers. Native dialogue also presents inflation, rates and the ECB FX reference together with source-level coverage. General cross-asset-class analysis and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
-| AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return windows before reporting them in market-only dialogue and retains the source receipt. Broader financial claims and hosted evaluation remain pending. |
+| AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return windows and attaches both synchronized source receipts to scoped correlation claims. Broader financial claims and hosted evaluation remain pending. |
 | AI-NATIVE-028 | Self-critique | PARTIAL | Native abstains when an observed number disagrees with its closed bars or when projections of the same observation carry conflicting return receipts. Broader evaluation before conclusion remains pending. |
 | AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |

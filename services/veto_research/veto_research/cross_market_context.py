@@ -4,15 +4,16 @@ import os
 from . import cross_market as cm
 
 
-def configured(session, actor, anchor, end, cutoff, *, store_factory=None):
+def configured(session, actor, anchor, end, cutoff, *, store_factory=None, peer=None):
     # Existing worker/source approvals, no new flags or migrations.
     series = {}
     if os.getenv("VETO_CONTINUOUS_MARKET_ENABLED") != "true" or os.getenv("VETO_MARKET_BRIEF_SOURCE_APPROVED") != "true":
         return cm.build(anchor,end,cutoff,series)
     from . import contextual_agent as ca
     try:
+        symbols = cm.SYMBOLS if peer is None else (anchor, peer)
         with session(actor) as conn:
-            rows = {symbol:ca.observation_index(conn,symbol,cutoff,observed_ms=end) for symbol in cm.SYMBOLS}
+            rows = {symbol:ca.observation_index(conn,symbol,cutoff,observed_ms=end) for symbol in symbols}
         if store_factory is None:
             from .objects import configured_objects
             store_factory = configured_objects
