@@ -82,3 +82,57 @@ begin
  then raise exception 'privilege bypass'; end if;
 end $subsidy_qa$;
 rollback;
+
+-- Runtime projection regression, independent rollback transaction.
+begin;
+do $activation_qa$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid();
+ t timestamptz:=statement_timestamp(); s timestamptz:=t-interval '1 day';
+ e timestamptz:=s+interval '30 days'; rev text:=repeat('a',64);
+ o text:='vc_pro_monthly_'||gen_random_uuid()::text;
+ p jsonb; lot uuid; r uuid:=gen_random_uuid(); lease timestamptz:=t+interval '3 minutes';
+begin
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous)
+ values(a,a::text||'@example.invalid',s,false),(b,b::text||'@example.invalid',s,false);
+ insert into uhi_private.free_activations(actor,approved_at,active_until)
+ values(a,s,e);
+ if uhi_private.read_current_ai_activation(a) is not null then raise exception 'default enabled'; end if;
+ update uhi_private.company_budget set enabled=true,funded_cap=1000000 where singleton;
+ update uhi_private.commercial_lifecycle_config set enabled=true where singleton;
+ p:=uhi_private.read_current_ai_activation(a);
+ if p->>'actor' is distinct from a::text or p->>'plan' is distinct from 'FREE'
+ or p->>'source' is distinct from 'approved_ai_free' or p->>'order_id' is not null
+ or p->>'policy_revision' is not null then raise exception 'FREE projection'; end if;
+ if uhi_private.read_current_ai_activation(b) is not null then raise exception 'unapproved owner'; end if;
+ lot:=public.uhi_grant_credits(b,'generic-promo','promotional',10,null);
+ if uhi_private.credit_lot_eligible(b,lot,null,null,clock_timestamp()) then raise exception 'promo bypass'; end if;
+ begin
+  perform uhi_private.authorize_dispatch_bound(b,r,rev,rev,1,1000,false,lease,null,null);
+  raise exception 'expected no approved activation';
+ exception when raise_exception then if sqlerrm<>'INSUFFICIENT_CREDITS' then raise; end if; end;
+ insert into public.vc_billing_orders(order_id,user_id,plan_code,billing_cycle,status,price_currency,
+ price_usd_cents,pay_currency,pay_amount,provider_payment_id,completed_at,paid_period_from,paid_period_until)
+ values(o,a,'PRO','monthly','finished','usd',4900,'usdttrc20','49','616',s,s,e);
+ insert into public.vc_billing_memberships(user_id,plan_code,billing_cycle,status,active_from,active_until,source_order_id)
+ values(a,'PRO','monthly','active',s,e,o);
+ insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256) values(o,'616','finished',rev);
+ if uhi_private.read_current_ai_activation(a) is not null then raise exception 'payment alone grants AI'; end if;
+ insert into uhi_private.ai_paid_terms(order_id,actor,plan,starts_at,ends_at,credits,policy_revision)
+ values(o,a,'PRO',s,e,100,rev);
+ if uhi_private.activate_paid_term(a,o,'PRO',s,e,rev)<>'activated_new' then raise exception 'paid activation'; end if;
+ p:=uhi_private.read_current_ai_activation(a);
+ if p->>'plan' is distinct from 'PRO' or p->>'source' is distinct from 'approved_ai_monthly'
+ or p->>'order_id' is distinct from o or p->>'policy_revision' is distinct from rev
+ or (p->>'starts_ms')::bigint is distinct from ceil(extract(epoch from s)*1000)::bigint
+ or (p->>'ends_ms')::bigint is distinct from floor(extract(epoch from e)*1000)::bigint
+ then raise exception 'paid projection'; end if;
+ update public.vc_billing_orders set status='refunded' where order_id=o;
+ insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
+ values(o,'616','refunded',repeat('b',64));
+ if uhi_private.read_current_ai_activation(a) is not null then raise exception 'refund fallback'; end if;
+ if has_function_privilege('authenticated','uhi_private.read_current_ai_activation(uuid)','EXECUTE')
+ or has_function_privilege('anon','uhi_private.read_current_ai_activation(uuid)','EXECUTE')
+ or not has_function_privilege('service_role','uhi_private.read_current_ai_activation(uuid)','EXECUTE')
+ then raise exception 'projection access boundary'; end if;
+end $activation_qa$;
+rollback;
