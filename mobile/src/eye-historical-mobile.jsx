@@ -1,3 +1,4 @@
+import {HistoricalPaths} from "./eye-research-visuals.jsx";
 import {useEffect,useRef,useState} from "react";
 import {verifyEyeHistoricalAnalogs} from "./shared/eye-historical-analogs.ts";
 import {readHistoricalAnalog} from "./eye-historical-mobile.mjs";
@@ -29,6 +30,7 @@ export function EyeHistoricalMobile({symbol,ru}){
   {["unavailable","insufficient"].includes(state)&&<p role="status">{state==="insufficient"?t("Insufficient separated samples.","Недостаточно разнесённых исторических эпизодов."):t("Source or validation unavailable.","Источник или проверка недоступны.")}</p>}
   {result&&<><small>{t("Recorded at","Время исследования")}: {new Date(result.observedAt).toISOString()} · {result.sourceBars} {t("bars","свечей")}</small>
    <div className="vai-research-grid"><div><small>{t("Median after 4h","Медиана через 4ч")}</small><strong>{fmt(result.outcomes.median4hPct)}</strong></div><div><small>{t("Median after 24h","Медиана через 24ч")}</small><strong>{fmt(result.outcomes.median24hPct)}</strong></div><div><small>{t("Selected episodes","Отобранные эпизоды")}</small><strong>{result.matches.length}</strong></div></div>
+   <HistoricalPaths report={result} ru={ru}/><small>{t("Eligible candidates","Допустимые кандидаты")}: {result.eligibleCandidates} · {t("Sample span","Период выборки")}: {result.sampleSpanDays.toFixed(1)} {t("days","дней")}</small><small>{t("Observed 24h range","Наблюдаемый диапазон 24ч")}: {fmt(result.outcomes.min24hPct)} … {fmt(result.outcomes.max24hPct)}</small>
    {result.matches.map(m=><article key={m.anchorCloseAt} className="evidence-receipt"><small>{new Date(m.anchorCloseAt).toISOString()}</small><p>4h: {fmt(m.outcome4hPct)} · 24h: {fmt(m.outcome24hPct)}</p><small>{t("Feature distance","Дистанция признаков")}: {m.distance.toFixed(3)}</small></article>)}
    <small>{t("Past-only ranking; selected episodes separated by at least 48h. Recorded response, not live-updated. Small selected sample, not probability or expected return.","Отбор только по прошлым признакам; эпизоды разнесены минимум на 48ч. Записанный ответ, без автообновления. Малая выбранная выборка, не вероятность или ожидаемая доходность.")}</small></>}
  </section>

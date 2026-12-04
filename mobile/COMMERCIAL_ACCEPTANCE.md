@@ -195,3 +195,6 @@ Added a 15-second foreground request deadline, explicit cancellation, stale-resp
 
 ## Mobile 1.0 P0-I2A — EYE independent source recovery
 Market and source-health requests settle independently, preserve successful side of a partial refresh, have bounded 15s foreground wait, explicit cancellation, task-identity rejection of late responses and retained data labels. Public reader checks abort before decode and after response. Source-health display distinguishes old snapshots and rights review. Ten isolated exact JS groups passed with mock transport. No macro values, cross-asset feed, source rights, server flag or real browser acceptance asserted. No deploy/new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I2B — EYE relationship and historical research visuals
+Existing verified relationship windows now show signed correlation on fixed -1 to +1 scale, never a fabricated zero for missing or zero-variance data. Existing 25-point observed historical episodes are visualized on a shared percentage axis, with distinct line styles, sample span, eligible candidate count and observed 24h extrema. No forecasts, probabilities, macro attribution or automatic AI handoff. Three isolated exact-geometry groups passed; real API/JSX/browser/full build/device acceptance not run. No deployment or paid resources. Commercial HOLD.

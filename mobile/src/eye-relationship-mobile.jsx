@@ -1,3 +1,4 @@
+import {CorrelationScale} from "./eye-research-visuals.jsx";
 import {useEffect,useRef,useState} from "react";
 import {verifyEyeCrossMarketRelationship} from "./shared/eye-cross-market-relationship.ts";
 import {readRelationship} from "./eye-relationship-mobile.mjs";
@@ -33,7 +34,7 @@ export function EyeRelationshipMobile({base,ru}){
   {report&&report.base===base&&report.peer===peer&&<>
    <small>{report.status==="PARTIAL"?t("Partial sample","Частичная выборка"):t("Recorded sample","Записанная выборка")} · {new Date(report.lastAlignedCloseAt).toISOString()}</small>
    <small>{t("Measured at","Измерено")}: {new Date(report.observedAt).toISOString()}</small>
-   {[["recent24h","Last 24h","Последние 24ч"],["previous24h","Previous 24h","Предыдущие 24ч"],["sevenDays","Last 7 days","Последние 7 дней"]].map(([id,en,rus])=>{const w=report.windows[id];return <article className="evidence-receipt" key={id}><div className="vai-level-row"><span>{t(en,rus)}</span><strong>r = {fmt(w.correlation)}</strong></div><small>n = {w.samples} / {w.hours} · {w.status==="MEASURED"?t("Measured","Измерено"):w.status==="ZERO_VARIANCE"?t("Undefined: zero variance","Не определено: нулевая вариация"):t("Insufficient history","Недостаточно истории")}</small></article>})}
+   {[["recent24h","Last 24h","Последние 24ч"],["previous24h","Previous 24h","Предыдущие 24ч"],["sevenDays","Last 7 days","Последние 7 дней"]].map(([id,en,rus])=>{const w=report.windows[id];return <article className="evidence-receipt" key={id}><div className="vai-level-row"><span>{t(en,rus)}</span><strong>r = {fmt(w.correlation)}</strong></div><CorrelationScale window={w} ru={ru}/><small>n = {w.samples} / {w.hours} · {w.status==="MEASURED"?t("Measured","Измерено"):w.status==="ZERO_VARIANCE"?t("Undefined: zero variance","Не определено: нулевая вариация"):t("Insufficient history","Недостаточно истории")}</small></article>})}
    <p>{t("24h correlation change","Изменение корреляции 24ч")}: {fmt(report.difference24h)}</p>
    <details><summary>{t("Fixed lead/lag offsets","Фиксированные временные сдвиги")}</summary>{report.lagResearch?report.lagResearch.points.map(p=><div className="vai-level-row" key={p.lagHours}><span>{p.lagHours}h · n={p.samples}</span><strong>r = {fmt(p.correlation)}</strong></div>):<small>{t("Insufficient paired data","Недостаточно парных данных")}</small>}<small>{t("Peer shift relative to base: −1h earlier, +1h later. Not predictive leadership.","Сдвиг второго инструмента: −1ч раньше, +1ч позже. Не доказательство опережения.")}</small></details>
   </>}

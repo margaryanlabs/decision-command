@@ -941,3 +941,22 @@
 
 .app .eye-workspace>.eye-watch{min-height:44px;align-self:flex-start}
 .app .eye-workspace .eye-source{gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+
+/* EYE measured research graphics: fixed zero-centered correlation and shared historical path scale. */
+.app .eye-correlation-scale{display:grid;gap:4px;margin:6px 0;min-width:0}
+.app .eye-correlation-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.app .eye-correlation-zero{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+.app .eye-correlation-value{position:absolute;top:2px;bottom:2px;background:var(--brand)}
+.app .eye-correlation-value[data-direction=positive]{background:var(--fg)}
+.app .eye-correlation-marker{position:absolute;top:0;bottom:0;border-left:2px solid var(--fg)}
+.app .eye-correlation-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+.app .eye-path-chart{margin:8px 0;display:grid;gap:6px;min-width:0}
+.app .eye-path-chart>svg{width:100%;max-width:560px;height:auto;overflow:visible}
+.app .eye-path-chart svg text{font-size:9px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.app .eye-path-zero{stroke:var(--muted);stroke-width:1}
+.app .eye-path-grid{stroke:var(--line);stroke-width:1}
+.app .eye-path-line{stroke:var(--fg);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.app .eye-path-line[data-series="1"],.app .eye-path-line[data-series="3"]{stroke:var(--brand)}
+.app .eye-path-legend{display:flex;flex-wrap:wrap;gap:5px 10px}
+.app .eye-path-legend>span{display:flex;align-items:center;gap:4px;font-size:var(--font-caption)}
+.app .eye-path-legend svg{width:24px;height:10px}
