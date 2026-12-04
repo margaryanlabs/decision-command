@@ -848,3 +848,14 @@
 .app .live-dialogue .history-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
 .app .live-dialogue .history-confirm button{flex:1 1 108px;white-space:normal}
 .app .live-dialogue .history-empty{display:grid;justify-items:center;gap:8px;padding:28px 12px;text-align:center}
+
+/* Compact composer and guarded new dialogue, local-only. */
+.app .live-dialogue .live-composer{min-height:0}
+.app .live-dialogue .live-composer[data-expanded=false] textarea{min-height:44px;max-height:100px}
+@supports(field-sizing:content){.app .live-dialogue .live-composer[data-expanded=false] textarea{field-sizing:content;width:100%;box-sizing:border-box}}
+.app .live-dialogue .composer-draft-limit{font-size:var(--font-caption);color:var(--muted);text-align:end;line-height:1.3}
+.app .live-dialogue .new-dialogue-confirm{flex:0 1 auto;min-height:0;max-height:40%;overflow:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:10px;border:1px solid var(--brand-border);border-radius:var(--radius-control)}
+.app .live-dialogue .new-dialogue-confirm p{margin:0;font-size:14px;line-height:1.45}
+.app .live-dialogue .new-dialogue-confirm small{color:var(--muted);font-size:var(--font-caption)}
+.app .live-dialogue .new-dialogue-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
+.app .live-dialogue .new-dialogue-confirm button{min-height:44px;flex:1 1 108px;white-space:normal}
