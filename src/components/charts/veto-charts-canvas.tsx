@@ -1,5 +1,5 @@
 import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
-import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
+import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,latestVisibleStructureId,evidencePriceLabelInView,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
@@ -837,12 +837,7 @@ export function VetoChartsCanvas({
   // In Forensic a dense cluster of historical events is possible. Show the
   // latest observed event badge (plus any explicitly selected older one);
   // the remaining dated event marks stay accessible without text collisions.
-  const latestStructureId = useMemo(
-    () => plottedObjects
-      .filter((o) => o.kind === "structure_event")
-      .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id,
-    [plottedObjects],
-  );
+
   // A single collision domain for right-aligned S/R and Fibonacci badges.
   // Their true observed price lines and the source prices never move.
   // A selected Fibonacci object retains its central ratio label, while ordinary
@@ -880,6 +875,7 @@ export function VetoChartsCanvas({
         inView:!!shape&&evidenceGeometryInView(shape,view),near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id)};
     }),selectedId,evidenceDensity);
   },[plottedObjects,visibleStart,visibleEnd,priorityLow,priorityHigh,selectedId,evidenceDensity,dynamicHighlight,candleIndex,structureVisuals,result.fibonacci]);
+  const latestStructureId=useMemo(()=>latestVisibleStructureId(plottedObjects,recoveryLayout?recoveryEvidencePriority.roles:undefined),[plottedObjects,recoveryLayout,recoveryEvidencePriority]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
@@ -892,7 +888,7 @@ export function VetoChartsCanvas({
             }] : []),
             ...visibleObjects.flatMap((item) =>
             item.kind.endsWith("zone")
-              ? (recoveryLayout&&(recoveryEvidencePriority.zones.get(item.price)!==item.id||(selectedId!==item.id&&(selectedId!==null||!recoveryEvidencePriority.primary.has(item.id))))?[]:[{
+              ? (recoveryLayout&&(!evidencePriceLabelInView(item.price,g.low,g.high)||recoveryEvidencePriority.zones.get(item.price)!==item.id||(selectedId!==item.id&&(selectedId!==null||!recoveryEvidencePriority.primary.has(item.id))))?[]:[{
                   id: item.id,
                   idealY: g.y(item.price) - 6,
                   selected: selectedId === item.id,
@@ -902,6 +898,7 @@ export function VetoChartsCanvas({
                 ? result.fibonacci.flatMap((fib, index) => {
                   const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
                   if (recoveryLayout&&selectedId!==item.id&&(selectedId!==null||evidenceDensity!=="detail"||!recoveryEvidencePriority.primary.has(item.id))) return [];
+                  if (recoveryLayout&&!evidencePriceLabelInView(fib.price,g.low,g.high)) return [];
                   if (mobile && !selectedMiddle) return [];
                   return [{
                     id: item.id + ":fib:" + fib.ratio,
@@ -928,6 +925,7 @@ export function VetoChartsCanvas({
           plottedObjects
             .filter((object) =>
               object.kind === "structure_event" &&
+              (!recoveryLayout||recoveryEvidencePriority.roles.get(object.id)!=="hidden") &&
               (selectedId === object.id || object.id === latestStructureId))
             .flatMap((object) => {
               const event = structureVisuals.get(object.id);
@@ -967,7 +965,7 @@ export function VetoChartsCanvas({
         ).map((item) => [item.id, item] as const)
       : [],
   ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
-      priceLabelPositions, mobile,recoveryLayout,ru]);
+      priceLabelPositions, mobile,recoveryLayout,recoveryEvidencePriority,ru]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&isScenarioAtClosedSnapshot(scenario,result.lastCloseTime) ? scenario : null;
