@@ -33,7 +33,7 @@ export function VetoDecisionCockpit(props:Parameters<typeof ScopedDecisionCockpi
  const sessionKey=JSON.stringify([historyOwner,context.symbol,context.interval,spot,context.replaying]);
  return <ScopedDecisionCockpit key={sessionKey} {...props}/>;
 }
-function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onTrackOpened, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
@@ -49,6 +49,7 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
   onPlan: (entry: number, stop: number, target: number, side: "LONG" | "SHORT") => void;
   onPaper?: (candidate: ChartScenario) => void;
   onWatch?: (candidate: ChartScenario) => void;
+  onTrackOpened?:()=>void;
 }) {
   const pick = (pair: readonly [string, string]) => pair[ru ? 0 : 1];
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
@@ -202,9 +203,9 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
                 {pick(["Открыть Paper Review", "Open Paper review"])}</button>}
               {recoveryLayout&&onWatch&&!context.replaying&&<button type="button" data-cockpit-watch-setup onClick={()=>onWatch(item)}>{pick(["Настроить наблюдение", "Set up Watch"])}</button>}
               {!context.replaying && <button type="button" aria-pressed={currentTrack?.scenario.id===item.id} onClick={() => {
-                if(currentTrack?.scenario.id===item.id)return;
+                if(currentTrack?.scenario.id===item.id){onTrackOpened?.();return;}
                 const next = trackChartSetup(context, item, sliceKey);
-                if (next) setTracked(next);
+                if (next){setTracked(next);onTrackOpened?.();}
               }}>{currentTrack?.scenario.id===item.id?pick(["Под наблюдением", "Tracking"]):pick(["Отслеживать", "Track setup"])}</button>}
               {recoveryLayout&&onWatch&&!context.replaying&&<small className="vdc-observation-scope">{pick(["Отслеживание — в этой вкладке. Настройка наблюдения — отдельное условие.", "Track observes in this tab. Watch opens a separate condition setup."])}</small>}
             </div>
@@ -253,8 +254,8 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
           {spot && <small>{pick(["Продажа на споте относится к имеющемуся активу.", "Spot SELL refers to an asset already held."])}</small>}
         </div>
         {scenarioCards}
-        {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
-          market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
+        {historyOwner && !context.replaying && <div className="vdc-observation-history"><VetoCockpitObservations owner={historyOwner}
+          market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} /></div>}
         {evaluation && currentTrack && <div className="vdc-track">
           <div className="vdc-row"><b>{pick(["Изменения сценария", "Decision evolution"])}</b>
             <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
@@ -302,8 +303,8 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
             {pick(["Открыть черновик позиции", "Open position draft"])}</button>}
         </div>}
         {recoveryLayout?(mtfTarget?createPortal(mtf,mtfTarget):null):mtf}
-        {available && !context.replaying && last !== null && <VetoChartHistoricalProof
-          symbol={context.symbol} interval={context.interval} closedAt={last} ru={ru} />}
+        {available && !context.replaying && last !== null && <div className="vdc-historical-proof"><VetoChartHistoricalProof
+          symbol={context.symbol} interval={context.interval} closedAt={last} ru={ru} /></div>}
         <p className="vdc-proof">{pick(["Калиброванной вероятности для этого сценария пока нет.", "Calibrated probability is unavailable for this setup."])}</p>
       </div>
     </details>
