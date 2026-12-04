@@ -235,7 +235,7 @@ export function auditConfirmedScenarioWatch(
       watch.consecutiveCloses!==watch.confirmationBars ||
       watch.confirmedAt!==watch.confirmingBars.at(-1) || watch.lastEvaluatedAt!==watch.confirmedAt ||
       !watch.confirmingBars.every((t,i,all)=>Number.isSafeInteger(t)&&t>watch.createdAt&&
-        (t-watch.anchorCloseTime)%span===0&&(i===0||t-all[i-1]===span))) return "UNAVAILABLE";
+        (t-watch.anchorCloseTime)%span===0&&(i===0||(all[i-1]!==undefined&&t-(all[i-1]!)===span)))) return "UNAVAILABLE";
   let challenged=false;
   for (const closeTime of watch.confirmingBars) {
     const matches = closedBars.filter(b => b.closeTime === closeTime);
