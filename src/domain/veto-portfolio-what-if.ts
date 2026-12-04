@@ -28,9 +28,9 @@ function measure(positions: readonly WhatIfPosition[], amount: "baseUsd" | "prop
 
 export function portfolioWhatIf(positions: readonly WhatIfPosition[]) {
   const ids = new Set<string>();
-  if (!positions.length || positions.length > 30) return null;
+  if (!Array.isArray(positions) || !positions.length || positions.length > 30) return null;
   for (const row of positions) {
-    if (!row.instrumentId || ids.has(row.instrumentId)
+    if (!row || typeof row.instrumentId !== "string" || !row.instrumentId || ids.has(row.instrumentId)
       || ![row.baseUsd, row.proposedUsd, row.shockPct].every(Number.isFinite)
       || row.baseUsd < 0 || row.proposedUsd < 0
       || row.shockPct < -100) return null;
