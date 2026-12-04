@@ -1388,3 +1388,7 @@
   box-sizing:border-box;min-height:48px;padding-inline-start:48px;
  }
 }
+
+/* Keep secondary SVG state mounted in primary Focus; display:contents must
+   never override the hidden attribute on the comparison section. */
+[data-vcd-review="true"][data-theme] .vc-chart-comparison-grid[hidden]{display:none!important}
