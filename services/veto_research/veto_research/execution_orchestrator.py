@@ -178,7 +178,13 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         persist = False
         if response_store is not None and answer is not None:
             try:
-                persist = storage_valid()
+                # Invalid text cannot prevent accounting for a verified receipt.
+                # Match the storage adapter's constraints before the DB write;
+                # never fall back to another settlement after an ambiguous write.
+                persist = (isinstance(answer, str) and bool(answer.strip())
+                           and len(answer) <= 100000 and '\x00' not in answer
+                           and len(answer.encode('utf-8')) <= 400000
+                           and storage_valid())
             except Exception:
                 persist = False
         if persist:
