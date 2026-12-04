@@ -2,7 +2,7 @@
 begin;
 do $subsidy_qa$
 declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); d uuid:=gen_random_uuid();
- now_at timestamptz:=clock_timestamp(); e timestamptz:=now_at+interval '3 minutes';
+ now_at timestamptz:=statement_timestamp(); e timestamptz:=now_at+interval '3 minutes';
  r uuid:=gen_random_uuid(); r2 uuid:=gen_random_uuid();
  h text:=repeat('a',64); bh text:=repeat('b',64);
  g uhi_private.subsidy_grants%rowtype; w uhi_private.subsidy_grants%rowtype;
@@ -13,8 +13,8 @@ begin
  (b,b::text||'@example.invalid',now_at-interval '192 hours',false),
  (c,c::text||'@example.invalid',null,false),
  (d,d::text||'@example.invalid',now_at-interval '192 hours',false);
- insert into uhi_private.free_activations(actor,active_until)
- values(a,now_at+interval '60 days'),(c,now_at+interval '60 days');
+ insert into uhi_private.free_activations(actor,approved_at,active_until)
+ values(a,now_at-interval '1 hour',now_at+interval '60 days'),(c,now_at-interval '1 hour',now_at+interval '60 days');
  if uhi_private.grant_customer_subsidy(a,'welcome')<>'disabled'
  then raise exception 'default enabled'; end if;
  update uhi_private.company_budget set enabled=true,funded_cap=1000000,
@@ -24,7 +24,7 @@ begin
  or uhi_private.grant_customer_subsidy(c,'free_monthly')<>'denied'
  or uhi_private.grant_customer_subsidy(a,'purchased')<>'denied'
  then raise exception 'unapproved issuance'; end if;
- insert into uhi_private.free_activations(actor,active_until) values(b,now_at+interval '60 days');
+ insert into uhi_private.free_activations(actor,approved_at,active_until) values(b,now_at-interval '1 hour',now_at+interval '60 days');
  if uhi_private.grant_customer_subsidy(a,'free_monthly')<>'denied'
  or uhi_private.grant_customer_subsidy(b,'welcome')<>'denied'
  then raise exception 'trial window violation'; end if;
@@ -45,7 +45,7 @@ begin
  if uhi_private.credit_lot_eligible(b,g.lot_id,'another-order',h,clock_timestamp())
  or uhi_private.credit_lot_eligible(a,w.lot_id,'another-order',h,clock_timestamp())
  then raise exception 'FREE paid isolation'; end if;
- insert into uhi_private.free_activations(actor,active_until) values(d,now_at+interval '60 days');
+ insert into uhi_private.free_activations(actor,approved_at,active_until) values(d,now_at-interval '1 hour',now_at+interval '60 days');
  if uhi_private.grant_customer_subsidy(d,'free_monthly')<>'budget_unavailable'
  then raise exception 'subsidy ceiling bypass'; end if;
  if exists(select 1 from uhi_private.wallets where actor=d) then raise exception 'partial grant'; end if;
