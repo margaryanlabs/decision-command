@@ -324,20 +324,20 @@ function clusterLevels(
   last: number,
   tolerance: number,
 ): AutoChartLevel[] {
-  type Group = { sum: number; points: AutoChartPivot[] };
+  type Group = { mean: number; points: AutoChartPivot[] };
   const groups: Group[] = [];
   for (const pivot of pivots) {
     if (kind === "support" ? pivot.price >= last : pivot.price <= last) continue;
-    const match = groups.find((g) => Math.abs(g.sum / g.points.length - pivot.price) <= tolerance);
+    const match = groups.find((g) => Math.abs(g.mean - pivot.price) <= tolerance);
     if (match) {
-      match.sum += pivot.price;
+      match.mean += (pivot.price-match.mean)/(match.points.length+1);
       match.points.push(pivot);
-    } else groups.push({ sum: pivot.price, points: [pivot] });
+    } else groups.push({ mean: pivot.price, points: [pivot] });
   }
   return groups
     .map((g) => ({
       kind,
-      price: g.sum / g.points.length,
+      price: g.mean,
       touches: g.points.length,
       firstTime: Math.min(...g.points.map((p) => p.time)),
       lastTime: Math.max(...g.points.map((p) => p.time)),
@@ -418,7 +418,7 @@ function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoCh
   // These THREE returns describe different intervals. The regime engine uses
   // the twenty-bar change; the terminal labels the last bar's open → close.
   const boundedReturn = (from: number, to: number): number | null => {
-    const change = (to / from - 1) * 100;
+    const change = ((to-from)/from)*100;
     return Number.isFinite(change) ? change : null;
   };
   const closeToOpenPct = boundedReturn(last.open, last.close);
