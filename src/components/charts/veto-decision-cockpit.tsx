@@ -26,7 +26,14 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+/** Remount only the observation session when its identity changes. Ordinary
+ * closed-bar updates must retain the tracked hypothesis and revision history. */
+export function VetoDecisionCockpit(props:Parameters<typeof ScopedDecisionCockpit>[0]){
+ const {context,historyOwner,spot}=props;
+ const sessionKey=JSON.stringify([historyOwner,context.symbol,context.interval,spot,context.replaying]);
+ return <ScopedDecisionCockpit key={sessionKey} {...props}/>;
+}
+function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
