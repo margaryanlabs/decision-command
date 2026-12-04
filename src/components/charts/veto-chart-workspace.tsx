@@ -340,7 +340,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   useEffect(()=>{if(reviewLayout&&(expandedPane!==null?expandedPane!==paneIndex:activePane!==paneIndex))onCursor(paneId,null);},[reviewLayout,expandedPane,activePane,paneIndex,onCursor,paneId]);
   const updateFullViewport=(next:ChartViewport)=>{
     if(sameChartViewport(fullViewport,next))return;
-    const updated=updateWorkspacePaneViewport(pane,next);
+    const updated=updateWorkspacePaneViewport(pane,next,endTime);
     onChange(updated);
     // Existing linked time contract: publish only a completed close, never a
     // containing candle or artificial right-offset slot. Zoom remains local.
