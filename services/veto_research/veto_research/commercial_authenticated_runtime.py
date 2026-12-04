@@ -67,3 +67,37 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
         text=text, depth=depth, coverage=coverage, streaming=streaming, clock_ms=clock_ms,
         verify_actor=verify_actor, load_projections=load_projections, cancelled=cancelled,
         emit=emit, storage=storage, verify_storage=verify_storage)
+
+
+def persisted_commercial_run(*, env, client, connect, dispatch, text, depth,
+                             coverage, streaming, clock_ms, verify_actor,
+                             cancelled, emit, storage=None, verify_storage=None):
+    """Production-candidate entry point; independent persisted consent/endpoint.
+    The legacy callback composition remains an internal test seam only.
+    """
+    if env.get("VETO_UHI_PERSISTED_ADMISSION_ENABLED") != "true":
+        return Result("DISABLED")
+    from .runtime_admission_reader import read_admission
+
+    def admission():
+        return read_admission(env=env, connect=connect, verify_actor=verify_actor,
+                              clock_ms=clock_ms, dispatch=dispatch)
+
+    def consent(actor, request, body):
+        if (actor != dispatch.actor or request != dispatch.request_id
+                or body != dispatch.export_sha256):
+            return None
+        result = admission()
+        return result[0] if result is not None else None
+
+    def endpoint(candidate):
+        if candidate != dispatch:
+            return None
+        result = admission()
+        return result[1] if result is not None else None
+
+    return commercial_authenticated_run(env=env, client=client, connect=connect,
+        dispatch=dispatch, text=text, depth=depth, coverage=coverage,
+        streaming=streaming, clock_ms=clock_ms, verify_actor=verify_actor,
+        read_consent=consent, read_endpoint=endpoint, cancelled=cancelled,
+        emit=emit, storage=storage, verify_storage=verify_storage)
