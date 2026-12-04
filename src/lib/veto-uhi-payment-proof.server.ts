@@ -27,7 +27,7 @@ export async function readUhiPaymentProof(request:Request,verifiedActor:string):
   // Query current individual intervals, not the aggregate membership's newest
   // source order (which can already refer to a future renewal).
   const o=await db.from("vc_billing_orders")
-   .select("user_id,order_id,plan_code,billing_cycle,status,price_currency,price_usd_cents,pay_currency,pay_amount,provider_payment_id,completed_at,paid_period_from,paid_period_until")
+   .select("user_id,order_id,plan_code,billing_cycle,status,price_currency,price_usd_cents,provider,pay_currency,pay_amount,provider_payment_id,completed_at,paid_period_from,paid_period_until")
    .eq("user_id",owner.id).eq("plan_code",m.data.plan_code).eq("billing_cycle","monthly")
    .eq("status","finished").lte("paid_period_from",cutoff).gt("paid_period_until",cutoff).limit(2);
   if(o.error)return {state:"UNAVAILABLE"};
@@ -35,11 +35,16 @@ export async function readUhiPaymentProof(request:Request,verifiedActor:string):
   if(o.data.length!==1)return {state:"UNAVAILABLE"};
   const order=o.data[0];
   if(!order.provider_payment_id)return {state:"NO_ELIGIBLE_PAYMENT"};
-  const e=await db.from("vc_billing_events").select("order_id,provider_payment_id,state")
+  // Actual billing events are unique by order + payload hash, not state.
+  // Arbitrarily many valid finished replays must not hide a refund or deny
+  // a paid customer. Two bounded existence reads, never a truncated event list.
+  const events=(state:"finished"|"refunded")=>db.from("vc_billing_events")
+   .select("order_id,provider_payment_id,state,payload_sha256")
    .eq("order_id",order.order_id).eq("provider_payment_id",order.provider_payment_id)
-   .in("state",["finished","refunded"]).limit(5);
-  if(e.error||!e.data||e.data.length>4)return {state:"UNAVAILABLE"};
-  const proof=resolveUhiCurrentPayment(owner.id,m.data,o.data,e.data,now);
+   .eq("state",state).limit(1);
+  const [finished,refunded]=await Promise.all([events("finished"),events("refunded")]);
+  if(finished.error||refunded.error||!finished.data||!refunded.data)return {state:"UNAVAILABLE"};
+  const proof=resolveUhiCurrentPayment(owner.id,m.data,o.data,[...finished.data,...refunded.data],now);
   return proof?{state:"VERIFIED_CANDIDATE",proof}:{state:"NO_ELIGIBLE_PAYMENT"};
  }catch{return {state:"UNAVAILABLE"};}
 }
