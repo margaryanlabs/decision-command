@@ -4,6 +4,7 @@ import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
+import {dialogueAuthReturnPath} from "@/domain/veto-pcc-ai-handoff";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
@@ -131,7 +132,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
     if(error)throw error;
     setLoginCode("");
    }else{
-    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+"/veto-ai"}});
+    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+dialogueAuthReturnPath(asset,locale)}});
     loginRetryAt.current=Date.now()+60000;
     if(error)throw error;
     setLoginSent(true);
