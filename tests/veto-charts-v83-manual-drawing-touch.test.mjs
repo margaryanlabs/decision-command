@@ -85,3 +85,33 @@ test("drawing lifecycle retires stale gesture before release and does not paint 
  assert.ok(canvas.includes("if (!bar || !canAddDrawing || !canEditDrawings || replaying) return;"));
  assert.ok(canvas.includes("setDraftRecord({tool:drawingTool,point})"));
 });
+
+test("Aged horizontal levels remain editable without inventing an anchor; time-dependent drawings stay strict",async()=>{
+ const {translateManualDrawing,applyDrawingHistoryAction,emptyDrawingHistory}=await import("../src/domain/chart-drawings.ts");
+ const level={id:"level",origin:"USER",symbol:"BTC",interval:"1h",kind:"horizontal",points:[{time:1000,price:100}]};
+ const observed=new Set([2000,3000,4000]);
+ const moved=translateManualDrawing(level,1000,5,observed);
+ assert.deepEqual(moved.points,[{time:1000,price:105}]);
+ assert.deepEqual(level.points,[{time:1000,price:100}]);
+ for(const patch of [{locked:true},{hidden:true}])assert.equal(translateManualDrawing({...level,...patch},0,5,observed),null);
+ assert.equal(translateManualDrawing(level,0,-100,observed),null);
+ assert.equal(translateManualDrawing(level,0,Infinity,observed),null);
+ for(const kind of ["vertical","horizontal-ray"])assert.equal(translateManualDrawing({...level,kind},1000,5,observed),null);
+ for(const kind of ["trendline","ray","extended","rectangle","price-range","fibonacci"])
+  assert.equal(translateManualDrawing({...level,kind,points:[...level.points,{time:2000,price:110}]},1000,5,observed),null);
+ const fresh={...level,points:[{time:2000,price:100}]};
+ const initial=emptyDrawingHistory();
+ const created=applyDrawingHistoryAction(initial,"BTC","1h",observed,{kind:"create",drawing:fresh});
+ assert.equal(created.present.length,1);
+ fresh.points[0].price=999;
+ assert.equal(created.present[0].points[0].price,100);
+ const advanced=applyDrawingHistoryAction(created,"BTC","1h",new Set([3000,4000]),{kind:"translate",original:created.present[0],timeDelta:0,priceDelta:5});
+ assert.deepEqual(advanced.present[0].points,[{time:2000,price:105}]);
+ const undone=applyDrawingHistoryAction(advanced,"BTC","1h",observed,{kind:"undo"});
+ assert.equal(undone.present[0].points[0].price,100);
+ const redone=applyDrawingHistoryAction(undone,"BTC","1h",observed,{kind:"redo"});
+ assert.equal(redone.present[0].points[0].price,105);
+ const corrupt={...created,present:[created.present[0],created.present[0]]};
+ assert.equal(applyDrawingHistoryAction(corrupt,"BTC","1h",observed,{kind:"delete",id:"level"}),corrupt);
+ assert.equal(applyDrawingHistoryAction(created,"ETH","1h",observed,{kind:"undo"}),created);
+});
