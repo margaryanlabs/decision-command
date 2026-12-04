@@ -41,7 +41,7 @@ import { createChartGestureFrameScheduler,createChartLayoutFrameScheduler } from
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {createV79ClosedMarkCache,v79PlotProjection} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
-import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved} from "@/domain/veto-charts-v83-touch-target";
+import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved,snapObservedOhlcPrice} from "@/domain/veto-charts-v83-touch-target";
 import {v84PrecisionPinchTarget,canJoinChartGesture,chartTimePanTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
@@ -1041,7 +1041,7 @@ export function VetoChartsCanvas({
     },
     [width, height],
   );
-  function nearestDrawingPrice(bar:{open:number;high:number;low:number;close:number},price:number){return [bar.open,bar.high,bar.low,bar.close].reduce((closest,value)=>Math.abs(value-price)<Math.abs(closest-price)?value:closest,bar.close);}
+  function nearestDrawingPrice(bar:{open:number;high:number;low:number;close:number},price:number){return snapObservedOhlcPrice(bar,price)??NaN;}
   function beginAnchorDrag(
     event: PointerEvent<SVGCircleElement>,
     drawing: ManualChartDrawing,
@@ -1439,7 +1439,7 @@ export function VetoChartsCanvas({
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
     if(drag?.body){
-      if(drag.moved&&!drag.multiTouch&&!touches.current.size&&canEditDrawings&&!replaying){
+      if((drag.moved||drawingPointerMoved({x:drag.x,y:drag.y},{x:event.clientX,y:event.clientY}))&&!drag.multiTouch&&!touches.current.size&&canEditDrawings&&!replaying){
         const current=drawings.find(item=>item.id===drag.body!.original.id);
         const unchanged=!!current&&!current.locked&&!current.hidden&&selectedDrawingId===current.id&&current.points.length===drag.body.original.points.length&&current.points.every((point,i)=>point.time===drag.body!.original.points[i]?.time&&point.price===drag.body!.original.points[i]?.price);
         if(unchanged&&previewBodyTranslation(drag,event)&&(drag.body.timeDelta!==0||drag.body.priceDelta!==0))onTranslateDrawing?.(drag.body.original,drag.body.timeDelta,drag.body.priceDelta);
