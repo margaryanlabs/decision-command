@@ -41,7 +41,7 @@ test("AC/AA/MA fusion preserves evidence scope and never authorizes a trade",()=
  const eye={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:null,narrative:null,divergence:null};
  const run=(c=context,p=projection,e=eye,n=t)=>projectIntelligenceFusion(c,p,e,n);
  const x=run();
- assert.equal(x.ac.objectCount,1);assert.equal(x.aa.direction,"UP");assert.equal(x.ma.status,"INDEPENDENT_REFERENCE");
+ assert.equal(x.ac.objectCount,1);assert.equal(x.aa.direction,null);assert.equal(x.ma.status,"INDEPENDENT_REFERENCE");
  assert.equal(x.independentConfirmation,false);assert.equal(x.causalAttribution,false);assert.equal(x.tradeAuthorized,false);
  assert.equal(x.ma.sections.every(s=>s.state==="UNAVAILABLE"),true);
  assert.equal(run({...context,symbol:"ETH"}).status,"UNAVAILABLE");
@@ -75,7 +75,7 @@ test("prepared fusion reads closed rows once across MA clock updates, but explic
  const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
  const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
  let reads=0;
- const rows=Array.from({length:700},(_,i)=>({get closeTime(){reads++;return cutoff-700+i;}}));
+ const H=3600000,rows=Array.from({length:700},(_,i)=>({openTime:cutoff-(700-i)*H,get closeTime(){reads++;return cutoff-(699-i)*H-1;},open:100+i,close:100+i,high:101+i,low:99+i}));
  const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows,direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
  const e={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:{asOf:t,capturedAt:t-900000,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},narrative:null,divergence:null};
  const project=prepareIntelligenceFusion(c,p);
@@ -91,7 +91,7 @@ test("prepared fusion reads closed rows once across MA clock updates, but explic
  assert.deepEqual(project(e,t),projectIntelligenceFusion(c,p,e,t));
  assert.ok(reads>initialReads);
  const next={...c,result:{...c.result,direction:"DOWN"}};
- assert.equal(prepareIntelligenceFusion(next,p)(e,t).aa.direction,"DOWN");
+ assert.equal(prepareIntelligenceFusion(next,p)(e,t).aa.direction,null);
  assert.equal(first.aa.direction,"UP");
  assert.equal(prepareIntelligenceFusion({...c,symbol:"ETH"},p)(e,t).status,"UNAVAILABLE");
  assert.equal(prepareIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}})(e,t).ma,null);
@@ -172,7 +172,9 @@ test("Blind spots distinguish opposing evidence from unavailable evidence and re
  const x=run();
  assert.equal(x.priceVolume.state,"OPPOSED");
  assert.ok(x.blindSpots.includes("PRICE_VOLUME_OPPOSITION"));
- assert.ok(x.blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"));
+ assert.equal(x.blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"),false);
+ assert.ok(x.blindSpots.includes("DIRECTION_UNAVAILABLE"));
+ assert.ok(x.blindSpots.includes("STRUCTURE_UNAVAILABLE"));
  assert.ok(x.blindSpots.includes("VOLATILITY_UNAVAILABLE"));
  assert.ok(x.blindSpots.includes("NO_CHART_OBJECTS"));
  assert.equal(x.tradeAuthorized,false);
@@ -191,7 +193,7 @@ test("Blind spots distinguish opposing evidence from unavailable evidence and re
  assert.ok(empty.blindSpots.includes("NO_TRADED_VOLUME"));
  assert.equal(empty.blindSpots.includes("PRICE_VOLUME_OPPOSITION"),false);
  assert.ok(answerIntelligenceFusion(c,p,null,cutoff,true).evidence.some(s=>s.includes("Слепая зона: Цена")));
- assert.ok(answerIntelligenceFusion(c,p,null,cutoff,false).evidence.some(s=>s.includes("Blind spot: Direction and swing")));
+ assert.ok(answerIntelligenceFusion(c,p,null,cutoff,false).evidence.some(s=>s.includes("Blind spot: Direction unavailable")));
 });
 
 test("Fusion binds provider identity before admitting objects and local analytics",()=>{
@@ -247,4 +249,32 @@ test("AC geometry admission rejects fabricated pivots, levels, trendlines and br
  assert.equal(run(brokenLine,changed).ac.objectCount,1);
  assert.equal(run(line,changed).ac.objectCount,0);
  assert.equal(run({...brokenLine,endTime:changed[17].closeTime,price:96,endPrice:96},changed).ac.objectCount,0);
+});
+
+test("AA reconstructs market direction and swing state rather than trusting supplied labels",()=>{
+ const cutoff=1800000000000,H=3600000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const bars=(n,make)=>Array.from({length:n},(_,i)=>({openTime:cutoff-(n-i)*H,closeTime:cutoff-(n-i-1)*H-1,...make(i)}));
+ const run=(rows,direction,swingState,objects=[])=>projectIntelligenceFusion({symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects,result:{status:"READY",lastCloseTime:cutoff-1,rows,direction},structure:{status:"READY",latestSwingState:swingState}},p,null,cutoff);
+ for(const [direction,slope] of [["UP",1],["DOWN",-1],["RANGE",0]]){
+  const rows=bars(70,i=>{const close=150+i*slope;return {open:close,close,high:close+1,low:close-1};});
+  assert.equal(run(rows,direction,"UNAVAILABLE").aa.direction,direction);
+  for(const falseDirection of ["UP","DOWN","RANGE"].filter(d=>d!==direction))assert.equal(run(rows,falseDirection,"UNAVAILABLE").aa.direction,null);
+  assert.equal(run(rows,direction,"HH / HL").aa.swingState,null);
+  assert.equal(run(rows.slice(-59),direction,"UNAVAILABLE").aa.direction,null);
+  assert.equal(run(rows.map((r,i)=>i===20?{...r,low:NaN}:r),direction,"UNAVAILABLE").aa.direction,null);
+  assert.equal(run(rows.filter((_,i)=>i!==20),direction,"UNAVAILABLE").aa.direction,null);
+ }
+ const rows=bars(65,i=>{const close=i<45?100:100+(i-44);return {open:close,close,high:i===8?150:i===24?140:125,low:i===12?70:i===28?60:90};});
+ const verified=run(rows,"UP","LH / LL");
+ assert.equal(verified.aa.direction,"UP");assert.equal(verified.aa.swingState,"LH / LL");
+ assert.ok(verified.blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"));
+ assert.equal(run(rows,"UP","HH / HL").aa.swingState,null);
+ assert.equal(run(rows,"RANGE","LH / LL").blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"),false);
+ assert.equal(run(rows,"UP",undefined).aa.swingState,null);
+ assert.equal(run(rows.slice(-10),"UP",undefined).aa.swingState,null);
+ const pivot={index:24,time:rows[24].closeTime,confirmedAt:rows[27].closeTime,price:140};
+ const swing={id:"swing",symbol:"BTC",interval:"1h",source,asOf:cutoff,kind:"swing",side:"resistance",state:"CONFIRMED",label:"LH",price:140,endPrice:140,endTime:cutoff-1,confirmedAt:pivot.confirmedAt,anchors:[pivot],candleRefs:rows.slice(21,28).map(r=>r.closeTime)};
+ assert.equal(run(rows,"UP","LH / LL",[swing]).ac.objectCount,1);
+ assert.equal(run(rows,"UP","LH / LL",[{...swing,label:"HH"}]).ac.objectCount,0);
 });
