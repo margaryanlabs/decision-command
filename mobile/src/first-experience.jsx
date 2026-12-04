@@ -8,14 +8,14 @@ const copy={
   markets:['See beyond the chart.','Explore market workspaces and charts. Live data depends on source availability.'],
   continuity:['Your intelligence evolves.','Explore the available research tools. Personal research requires a verified VETO ID and enabled access.'],
   access:['Your VETO experience.','Explore the interface as a guest, or sign in to your existing VETO account.'],
-  next:'Continue',skip:'Skip',guest:'Explore as guest',login:'Sign in',create:'Create VETO ID on website',lang:'Language',theme:'Appearance',light:'Light',dark:'Dark',identityDisabled:'Account access is not enabled in this build.'
+  next:'Continue',skip:'Skip',guest:'Explore as guest',login:'Sign in or create account',create:'Create VETO ID on website',lang:'Language',theme:'Appearance',light:'Light',dark:'Dark',identityDisabled:'Account access is not enabled in this build.'
  },
  ru:{
   intelligence:['Интеллект по-новому.','VETO объединяет финансовые исследования в одном пространстве. Доступ к AI зависит от аккаунта и доступных источников.'],
   markets:['Смотрите за пределы графика.','Изучайте рынки и графики. Актуальность данных зависит от доступности источников.'],
   continuity:['Ваш интеллект развивается.','Изучайте доступные инструменты исследований. Для персональных исследований нужны подтверждённый VETO ID и активный доступ.'],
   access:['Ваше пространство VETO.','Познакомьтесь с интерфейсом как гость или войдите в существующий аккаунт VETO.'],
-  next:'Продолжить',skip:'Пропустить',guest:'Войти как гость',login:'Войти',create:'Создать VETO ID на сайте',lang:'Язык',theme:'Оформление',light:'Светлая',dark:'Тёмная',identityDisabled:'В этой сборке вход в аккаунт не активирован.'
+  next:'Продолжить',skip:'Пропустить',guest:'Войти как гость',login:'Войти или создать аккаунт',create:'Создать VETO ID на сайте',lang:'Язык',theme:'Оформление',light:'Светлая',dark:'Тёмная',identityDisabled:'В этой сборке вход в аккаунт не активирован.'
  }
 };
 export function FirstExperience({stage,onStage,onFinish,lang,onLanguage,light,onTheme,identityState}){

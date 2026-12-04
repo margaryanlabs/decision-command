@@ -23,13 +23,13 @@ export async function readIdentityAccess(token,fetcher=fetch,signal){
  return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
 }
 // Never write tokens or OTPs to persistent storage. Server grants access separately.
-export function createIdentityController(auth,fetcher=fetch,inboxReader=null,unifiedEnabled=false){
+export function createIdentityController(auth,fetcher=fetch,inboxReader=null,unifiedEnabled=false,registrationEnabled=false){
  let revision=0,session=null,aiAccess='signed-out';
  const pending=new Set();
  function clear(){session=null;aiAccess='signed-out';for(const c of pending)c.abort();pending.clear()}
  const signedOut=()=>({state:'signed-out',membership:{state:'signed-out'},ai:'signed-out'});
  return {
- async requestCode(email){if(typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email))return false;try{const {error}=await auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:false}});return !error}catch{return false}},
+ async requestCode(email,mode='login'){if(!['login','register'].includes(mode)||mode==='register'&&registrationEnabled!==true)return false;if(typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email))return false;try{const {error}=await auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:mode==='register'}});return !error}catch{return false}},
  async verify(email,code){const id=++revision;clear();if(typeof code!=='string'||!/^\d{6,8}$/.test(code))return {state:'invalid-code'};
  try{const {data,error}=await auth.verifyOtp({email,token:code,type:'email'});if(id!==revision)return {state:'superseded'};if(error||!data?.session?.access_token)return {state:'invalid-code'};
  const candidate=data.session;if(!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};

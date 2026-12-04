@@ -1200,6 +1200,16 @@
       "retention": "NOT_MEASURED",
       "commerce": "NOT_MEASURED",
       "browser": "NOT_RUN"
+    },
+    "identityRecovery": {
+      "state": "CANDIDATE",
+      "project": "zomtqhwbkzvgbaxfzxvs",
+      "registration": "EXPLICIT_FLAG_OTP",
+      "google": "NOT_CONNECTED_REDIRECT_UNVERIFIED",
+      "session": "MEMORY_ONLY",
+      "serverEntitlement": "UNCHANGED",
+      "isolatedGroups": 1,
+      "realAuth": "NOT_TESTED"
     }
   }
 }

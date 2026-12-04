@@ -123,3 +123,6 @@ CI on a46b03dc2881e99a477f3dfa334f4ec937aa09d5 startup_failure (47323672704). Lo
 
 ## Owner rejection 2026-12-04 — R18 video and candidate build failure
 See OWNER_VIDEO_AUDIT_20261204.md. Fixed stale browser smoke navigation to explicitly leave local drafts before clicking VETO ID. No security gate weakened; actual rerun pending. Preview and commercial HOLD.
+
+## Owner recovery — email VETO ID
+Added explicit registration mode using existing consumer Auth. Existing login never creates users; registration gated by VITE_MOBILE_REGISTRATION_ENABLED. Server authority unchanged. Google callback not connected; web login link only. No persistent session. One isolated registration regression passed; real email delivery and two-user acceptance pending.
