@@ -97,7 +97,11 @@ export function translateManualDrawing(drawing:ManualChartDrawing,timeDelta:numb
  const dt=drawing.kind==="horizontal"?0:timeDelta;
  const dp=drawing.kind==="vertical"?0:priceDelta;
  const points=drawing.points.map(point=>({time:point.time+dt,price:point.price+dp}));
- if(points.some((point,index)=>!loadedCloseTimes.has(drawing.points[index]!.time)||!Number.isSafeInteger(point.time)||!loadedCloseTimes.has(point.time)||!Number.isFinite(point.price)||point.price<=0))return null;
+ // A horizontal level is a price-only annotation. Its original observed
+ // timestamp is preserved even after the rolling history has retired it.
+ // Every other tool still requires both source and destination candles.
+ if(points.some((point,index)=>!Number.isSafeInteger(point.time)||point.time<=0||!Number.isFinite(point.price)||point.price<=0||
+   (drawing.kind!=="horizontal"&&(!loadedCloseTimes.has(drawing.points[index]!.time)||!loadedCloseTimes.has(point.time)))))return null;
  if(new Set(points.map(point=>point.time)).size!==points.length)return null;
  return {...drawing,points};
 }
@@ -316,13 +320,14 @@ export type SharedDrawingAction=
 export function applyDrawingHistoryAction(current:DrawingHistory,symbol:string,interval:string,observed:ReadonlySet<number>,action:SharedDrawingAction,research=false):DrawingHistory{
  if(!isChartMarketCoin(symbol)||(research?!supportsResearchDrawingHistory(interval):!supportsSharedDrawingHistory(interval)))return current;
  const scoped=(d:ManualChartDrawing)=>d.symbol===symbol&&d.interval===interval;
- if(!current.present.every(scoped))return current;
+ if(!current.present.every(scoped)||!(research?validResearchDrawingStore(current.present,symbol,interval):isSupportedManualDrawingStore(current.present)))return current;
  let next=current;
  switch(action.kind){
   case "create":{
    const d=action.drawing;
    if(!(research?isResearchManualChartDrawing(d):isManualChartDrawing(d))||!scoped(d)||d.hidden||d.locked||current.present.some(o=>o.id===d.id)||!d.points.every(p=>observed.has(p.time)))return current;
-   next=commitDrawingHistory(current,[...current.present,d]);break;
+   // Own the committed anchors; caller-side edits cannot rewrite Undo history.
+   next=commitDrawingHistory(current,[...current.present,{...d,points:d.points.map(p=>({...p}))}]);break;
   }
   case "anchor":{
    const old=current.present.find(d=>d.id===action.id);
