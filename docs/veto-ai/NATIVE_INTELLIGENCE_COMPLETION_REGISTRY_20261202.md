@@ -321,6 +321,10 @@ Direct inspection of registry blob 5df3bde1524cf9b459de5a5ace5e754355acca59 at c
 
 QA clarification: the immediately preceding roster helper entry's 5/5 local execution and local hash verification claims have no available execution log and are withdrawn pending reproduction. The release registry script test above is supported by the actual container execution and local hash-object output.
 
+### AI-NATIVE-071 independent local reproduction (2026-12-04)
+
+Reproduced the previously withdrawn isolated roster helper result using actual container Python 3.13.5 execution: `python -m unittest discover -s tests -v`, 5/5 passed. The two locally tested files match Git blobs `dc3ef195705f8f69988f59b381876b4c951ba8fb` and `6ad8d2b880fa5987b2713bf51d7a2027cfc10743` at candidate `b0ef29fe20e853bac19d7a5f220d56f46d649885`. This re-establishes only the five isolated helper tests; full evaluator integration, independent holdout, live competitor comparison and all release gates remain pending. No requirement status changed. No production deployment.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
