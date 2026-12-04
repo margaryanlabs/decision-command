@@ -129,3 +129,19 @@ test("Both candle renderers and the forming volume bar use the same vertical con
  const source=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
  for(const fragment of ["chartVerticalGeometry(height,recoveryLayout)","...vertical,","v79BatchCandlePaths(g.rows,g,g.bar,g.volumeBottom,g.volumeHeight,g.maxVolume)","y={g.volumeBottom-(c.volume/g.maxVolume)*g.volumeHeight}","height={(c.volume/g.maxVolume)*g.volumeHeight}","y={g.volumeTop} width={g.right-g.left} height={g.volumeHeight}","bar.volume / g.maxVolume * g.volumeHeight","y={g.volumeBottom-volume}","y1={g.volumeRule} y2={g.volumeRule}","y={g.volumeLabel}"])assert.ok(source.includes(fragment),fragment);
 });
+
+test("Only the initial price plot or price axis can own vertical scaling",async()=>{
+ const {chartPriceGestureOrigin}=await import("../src/domain/chart-price-viewport.ts");
+ const bounds={left:8,right:250,top:18,bottom:104};
+ for(const point of [{x:8,y:18},{x:249,y:104},{x:100,y:60}])assert.equal(chartPriceGestureOrigin(point,bounds,false),true);
+ for(const point of [null,{x:7,y:60},{x:250,y:60},{x:100,y:17},{x:100,y:105},{x:100,y:145},{x:NaN,y:60}])assert.equal(chartPriceGestureOrigin(point,bounds,false),false);
+ assert.equal(chartPriceGestureOrigin({x:250,y:60},bounds,true),true);
+ assert.equal(chartPriceGestureOrigin({x:280,y:145},bounds,true),false);
+ assert.equal(chartPriceGestureOrigin({x:249,y:60},bounds,true),false);
+ assert.equal(chartPriceGestureOrigin({x:100,y:60},{...bounds,bottom:18},false),false);
+});
+test("AutoScale is protected from vertical volume-strip and one-finger drawing gestures",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ for(const fragment of ["priceOrigin:chartPriceGestureOrigin(multiTouch?midpoint:start,g,false)","if(axes.y&&drag.priceOrigin&&g.bottom>g.top)","if(recoveryLayout&&drag.priceOrigin&&drawingTool===\"cursor\"&&(drag.pricePanned||shouldPanPrice","chartPriceGestureOrigin(start,g,true)","chartPriceGestureOrigin(point,g,true)","chartPriceGestureOrigin(p,g,false)"])assert.ok(canvas.includes(fragment),fragment);
+});
