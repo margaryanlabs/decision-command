@@ -121,6 +121,7 @@ export function VetoBinanceFuturesContext({
       <span className="v153-context-brand"><Activity size={16} aria-hidden="true"/>
         <strong>BINANCE FUTURES</strong><small>{ru?"РЫНОЧНЫЙ КОНТЕКСТ":"MARKET CONTEXT"}</small></span>
       <span className="v153-context-status">{status === "DISABLED" ? (ru?"ВЫКЛ.":"OFF")
+        : status === "PAUSED" ? (ru ? "ПАУЗА" : "PAUSED")
         : status === "LOADING" ? (ru ? "ЗАГРУЗКА" : "LOADING")
           : status === "PARTIAL_SNAPSHOT" ? (ru ? "3 ИСТОЧНИКА" : "3 SOURCES")
             : available ? `${available}/3` : (ru?"НЕТ ДАННЫХ":"NO DATA")}</span>
