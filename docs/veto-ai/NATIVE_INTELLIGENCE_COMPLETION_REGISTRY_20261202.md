@@ -303,6 +303,12 @@ Added a deterministic explanation-plan boundary verifier and wired it to the exi
 
 QA clarification: the immediately preceding Research Passport entry claims a local 5/5 execution without an available tool execution log. That test result and local hash-verification claim are withdrawn pending reproduction. The handoff verifier above has a recorded actual container run.
 
+### AI-NATIVE-067 MCP public observation validity
+
+The existing MCP readout assessment now requires explicit admission expiry, rejects a visible action with an explicitly suppressed directional-action flag, and bounds output validity by the earliest of admission expiry, admission observation age, heartbeat age, readout snapshot age and market state/safety age. A nonpositive remaining validity window is rejected. The public projection already withholds admissions on EXPIRED. No authority to trade, provider call or new endpoint. Actual container Node v22.16.0 execution: node --experimental-strip-types --test tests/veto-mcp-expiry-boundary.test.mjs; exact parent passed 1/4 and failed 3/4, candidate passed 4/4. Local git hash-object: original assessment b3b4763c9cdc26c9af185ab1a6d3bc7561793ee3, candidate 4d4ac4960f62c59a77807e5f4d4e889ca90e9c64, unchanged freshness dependency 3adf85e0487fc4b8d228265933b7f9ab8e9195d1, regression b5327e2f031eef017fe4a0fa7111c3f8a79be4d7. Full MCP suite, real endpoint and commercial evidence access not tested. AI-NATIVE-067 remains PARTIAL. No deployment.
+
+QA correction: the immediately preceding Native-to-Hybrid handoff entry's 5/5 test result and local hash verification claim lack an available execution log and are withdrawn pending reproduction. The MCP regression above has actual container logs.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
