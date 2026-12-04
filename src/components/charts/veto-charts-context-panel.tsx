@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import {
   askChartEvidence,
-  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, type PinnedChartLevel,
+  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, reviewPinnedChartLevel, type PinnedChartLevel,
   describeChartObject,
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
@@ -79,7 +79,7 @@ const VetoChartsProspectiveMemory = lazy(() =>
 // Only a user asking about authenticated *recorded* history needs it;
 // ordinary Ask VETO answers remain fully local and source-backed.
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
-import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
+import { resolveChartScenarioWatchPrefill, canEvaluateLocalChartWatch } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
 import "./veto-intelligence-signature.css";
 import "./veto-charts-final-evidence-default.css";
@@ -208,7 +208,9 @@ export function VetoChartsContextPanel({
   const [pinSession,setPinSession]=useState<{scope:string;level:PinnedChartLevel}|null>(null);
   const pinnedLevel=pinSession?.scope===pinScope?pinSession.level:null;
   useLayoutEffect(()=>{setPinSession(old=>old?.scope===pinScope?old:null);},[pinScope]);
-  const levelToPin=open&&space==="charts"&&tab==="ask"&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
+  const livePinReady=open&&space==="charts"&&tab==="ask"&&!context.replaying&&canEvaluateLocalChartWatch(context.result,context.interval,reviewClock);
+  const levelToPin=livePinReady&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
+  const pinReview=useMemo(()=>pinnedLevel&&open&&space==="charts"&&tab==="ask"?reviewPinnedChartLevel(context,pinnedLevel,reviewClock):null,[context,pinnedLevel,reviewClock,open,space,tab]);
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
@@ -537,7 +539,7 @@ export function VetoChartsContextPanel({
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
-    const baseline = askChartEvidence(q, context, ru, level);
+    const baseline = askChartEvidence(q, context, ru, level, Date.now());
     const id=++nextTurnId.current;
     if(isSelectedLevelBreakoutQuestion(q)){
       setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:baseline,pinScope,fusionOwner:copilotOwnerKey}]);
@@ -1683,10 +1685,12 @@ export function VetoChartsContextPanel({
             </summary>
             <div className="v10-prompts">
               {levelToPin&&<button type="button" onClick={()=>{
+                if(!canEvaluateLocalChartWatch(context.result,context.interval,Date.now()))return;
                 setPinSession({scope:pinScope,level:levelToPin});
                 revealAskAnswer.current="focus";
                 submit(selectedLevelQuestion(ru),levelToPin);
               }}>{ru?"Закрепить уровень для проверки":"Pin level for review"}</button>}
+              {pinReview&&<small role="status" data-pinned-observer-state={pinReview.state}>{ru?"Локальная проверка · ":"Session review · "}{({WAITING:ru?"Ожидание":"Waiting",ONE_CLOSE:ru?"Одно закрытие":"One close",CONFIRMED:ru?"Условие выполнено":"Condition met",STALE:ru?"Срез устарел":"Stale snapshot",UNAVAILABLE:ru?"Доказательства недоступны":"Evidence unavailable"} as const)[pinReview.state]}{pinReview.confirmedAt!==null?" · "+new Date(pinReview.confirmedAt+1).toISOString():""} · {ru?"Не сохранено":"Not saved"}</small>}
               {pinnedLevel&&!context.replaying&&<>
                 <button type="button" disabled={!ready||(selected!=null&&selected.id!==pinnedLevel.watch.id)} onClick={()=>submitAndReveal(selectedLevelQuestion(ru),"focus")}>{selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}</button>
                 <button type="button" onClick={()=>setPinSession(null)}>{ru?"Снять закрепление":"Unpin level"}</button>
