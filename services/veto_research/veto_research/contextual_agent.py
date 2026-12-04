@@ -711,7 +711,7 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
 
 
 def answer(question,scope,read_tool,*,planner=None,as_of_ms=None,
-           on_research_progress=None,should_cancel_research=None):
+           on_research_progress=None,should_cancel_research=None,on_research_checkpoint=None):
     from .agent_evidence import check_common,reconcile_common
     from .research_lifecycle import checkpoint
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
@@ -764,6 +764,9 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None,
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
+        if deep and on_research_checkpoint is not None:
+            from .research_checkpoint import build as build_checkpoint
+            on_research_checkpoint(build_checkpoint(question,scope,cutoff,evidence))
     progress("RECONCILING")
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,

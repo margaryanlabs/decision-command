@@ -247,6 +247,10 @@ Added a deterministic analytical-role readiness review to the existing native De
 
 Added optional trusted-server progress and cancellation hooks to the bounded synchronous Deep Research answer path. Progress reports attempted sections only, reconciliation begins after the reads, and REPORT_READY is emitted only after final rendering and manifest creation. Cancellation is cooperative at safe boundaries, not interruption of an in-flight source request. No public API, job persistence, resume, external model, export or entitlement changes. Ordinary non-research replies do not emit lifecycle events. Four isolated Python 3.13.5 helper tests actually passed in this session; local Git blob hashes 348ba1f13aa236ac3cdda29d610fffbe161fd4fc and 31c05b7b4d4dc149de5bf3d93835e23d0c59c566. Two integration regressions added but not executed. Durable lifecycle, API/client wiring and hosted acceptance remain pending; AI-NATIVE-037 stays PARTIAL.
 
+### AI-NATIVE-037 checkpoint and resume primitives
+
+Added bounded detached native research checkpoint envelopes binding the exact question hash, scope and original cutoff to an ordered attempted evidence prefix. Raw question text is not stored. The existing answer loop optionally emits checkpoints through a trusted internal callback after each deep-research section. Restoration requires exact server replay of each saved section, not merely a matching content hash; mismatch or mutated replay input fails closed. Checkpoints are not independently authenticated and must not be accepted directly from a client. The restore primitive is not wired into the answer loop, and actor-scoped durable storage, actual resume, retry policy, cancellation API, export, entitlements and client integration remain pending. Five actual isolated Python 3.13.5 tests passed in this session against local Git blobs e8d8dc15197378a8c618c6134ee02de40829cd37 and 0f16569c17ec2c519499670895717b9ca3a77f08. Integration regression added, not executed. No new infrastructure or production deployment.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |

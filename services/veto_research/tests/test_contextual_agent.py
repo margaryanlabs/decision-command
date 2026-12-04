@@ -775,6 +775,20 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(out["research"]["observed"],0)
         self.assertEqual(read.call_count,4)
 
+    def test_deep_research_checkpoints_preserve_attempted_prefix(self):
+        from veto_research.research_checkpoint import restore
+        saved=[]
+        read=Mock(return_value={"state":"UNAVAILABLE"})
+        question="deep research"
+        out=a.answer(question,SCOPE,read,as_of_ms=NOW,on_research_checkpoint=saved.append)
+        self.assertEqual([s["attempted_sections"] for s in saved],[1,2,3,4])
+        self.assertEqual(saved[0]["evidence"],out["evidence"][:1])
+        self.assertEqual(restore(saved[1],question,SCOPE,NOW,
+                                 lambda *_:{"state":"UNAVAILABLE"}),out["evidence"][:2])
+        self.assertEqual(out["research"]["observed"],0)
+        a.answer("market overview",SCOPE,read,as_of_ms=NOW,on_research_checkpoint=saved.append)
+        self.assertEqual(len(saved),4)
+
     def test_deep_research_cancellation_between_reads_or_before_report(self):
         from veto_research.research_lifecycle import ResearchCancelled
         for target,count in (("READING",1),("RECONCILING",4)):
