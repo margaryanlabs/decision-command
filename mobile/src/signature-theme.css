@@ -887,3 +887,11 @@
 .app .live-dialogue .native-home-entry[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:var(--on-brand)}
 .app .live-dialogue .native-composer-route{display:grid;gap:4px;padding:6px 8px;border-inline-start:2px solid var(--brand);min-width:0}
 .app .live-dialogue .native-composer-route small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+
+/* Read-only AI commercial control center. */
+.app .mobile-uhi-preview .intelligence-capability{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:var(--font-caption);padding:5px 0;border-bottom:1px solid var(--line)}
+.app .mobile-uhi-preview .intelligence-capability>span{color:var(--muted)}
+.app .mobile-uhi-preview .intelligence-planned{min-width:0;overflow-wrap:anywhere}
+.app .mobile-uhi-preview .intelligence-planned summary{min-height:44px;align-content:center;cursor:pointer}
+.app .mobile-uhi-preview .intelligence-planned small,.app .mobile-uhi-preview .intelligence-planned span{font-size:var(--font-caption);color:var(--muted)}
+.app .mobile-uhi-preview .intelligence-planned p{margin:4px 0 8px;font-size:13px}

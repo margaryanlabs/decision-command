@@ -8,3 +8,14 @@ export function decodeWalletView(x){
  return null;
 }
 export function walletAdmission(enabled,identity,active){return enabled===true&&active===true&&identity?.status?.state==='verified'&&identity.status.ai==='authorized';}
+
+// A read-only snapshot belongs to one identity epoch, never the next signed-in owner.
+export function currentWalletSnapshot(snapshot,epoch,admitted){
+ return admitted===true&&Number.isSafeInteger(epoch)&&snapshot?.epoch===epoch?snapshot.view??null:null;
+}
+export function walletResponseView(response){
+ if(response?.state==='received')return decodeWalletView(response.data)??{state:'unavailable'};
+ if(response?.state==='wallet-closed')return {state:'closed'};
+ if(response?.state==='busy')return {state:'busy'};
+ return {state:'unavailable'};
+}

@@ -1,10 +1,15 @@
 import React from "react";
 import {UHI_MODE_PREVIEW,UHI_DEPTH_PREVIEW} from "../.global-source/src/domain/veto-uhi-wallet-view.ts";
-/** Shared vocabulary only. No model execution, entitlement or request mutation. */
-export function MobileIntelligencePreview({ru,authorized,active}){
- if(import.meta.env.VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED!=="true"||authorized!==true||active!==true)return null;
+import {MobileWallet} from "./mobile-wallet.jsx";
+/** Current read-only capabilities plus explicitly planned vocabulary; no execution grant. */
+export function MobileIntelligencePreview({ru,authorized,active,identity,busy=false}){
+ if(import.meta.env.VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED!=="true"||authorized!==true||active!==true||identity?.status?.state!=="verified")return null;
  const t=(en,r)=>ru?r:en;
- return <section className="mobile-uhi-preview" aria-label={t("Intelligence preview","Предварительная версия интеллекта")}>
- <strong>VETO Intelligence</strong><small>{t("Native research when available. Hybrid models and reasoning levels are not activated.","Собственные исследования при доступности. Гибридные модели и уровни рассуждений не активированы.")}</small>
- <fieldset disabled><legend className="sr-only">{t("Planned controls","Планируемые настройки")}</legend><label>{t("Model","Модель")}<select defaultValue="" aria-label={t("Planned model","Планируемая модель")}><option value="">{t("Not available","Недоступно")}</option>{UHI_MODE_PREVIEW.map(v=><option key={v}>{v}</option>)}</select></label><label>{t("Reasoning","Рассуждение")}<select defaultValue="" aria-label={t("Planned reasoning depth","Планируемая глубина")}><option value="">{t("Not available","Недоступно")}</option>{UHI_DEPTH_PREVIEW.map(v=><option key={v}>{v}</option>)}</select></label></fieldset></section>;
+ return <section className="mobile-uhi-preview" aria-label={t("Intelligence control center","Центр управления интеллектом")}>
+ <strong>VETO Intelligence</strong><small>{t("AI dialogue access confirmed separately from Charts membership.","Доступ к диалогу AI подтверждён отдельно от подписки Charts.")}</small>
+ <div className="intelligence-capability"><span>{t("AI dialogue","Диалог AI")}</span><strong>{t("Authorized","Разрешён")}</strong></div>
+ <div className="intelligence-capability"><span>{t("Hybrid model execution","Исполнение Hybrid")}</span><strong>{t("Not activated","Не активировано")}</strong></div>
+ <MobileWallet identity={identity} ru={ru} active={active} busy={busy}/>
+ <details className="intelligence-planned"><summary>{t("Planned models & reasoning","Планируемые модели и рассуждения")}</summary><small>{t("Vocabulary only. No model selection, spending or reasoning depth is authorized by this preview.","Только перечень. Выбор модели, расходование кредитов и глубина рассуждений не разрешены этим предпросмотром.")}</small><div><span>{t("Models","Модели")}</span><p>{UHI_MODE_PREVIEW.join(" · ")}</p></div><div><span>{t("Reasoning","Рассуждение")}</span><p>{UHI_DEPTH_PREVIEW.join(" · ")}</p></div></details>
+ </section>;
 }
