@@ -74,9 +74,14 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
             return None
         return selected[0]
 
+    def capture_allowed():
+        return all(env.get(k) == 'true' for k in ('VETO_UHI_CONSENT_API_ENABLED',
+            'VETO_UHI_CHARTS_SESSION_ENABLED', 'VETO_UHI_TRUSTED_PLANNER_ENABLED'))
+
     if action != 'preview':
         return consent_action(env=env, **parsed, verify_session=owner,
-                              read_offer=approved_offer, connect=connect, clock_ms=clock_ms)
+                              read_offer=approved_offer, connect=connect, clock_ms=clock_ms,
+                              capture_allowed=capture_allowed)
     try:
         offer = approved_offer(original.actor, parsed['request'])
         current = owner()
@@ -89,6 +94,12 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
                             text=parsed['text'], now=clock_ms())
         # Do not disclose actor/session IDs or raw prompt in the response.
         public_terms = {k: v for k, v in terms.items() if k not in ('actor', 'session')}
+        if not capture_allowed():
+            return reply(404, 'UNAVAILABLE')
+        if owner() is None:
+            return reply(401, 'SESSION_REVOKED')
+        if clock_ms() >= terms['expires_ms']:
+            return reply(403, 'REQUEST_DENIED')
         return reply(200, 'CONSENT_OFFER', offer=public_terms, confirmation=digest(terms))
     except Exception:
         return reply(403, 'REQUEST_DENIED')
