@@ -97,7 +97,10 @@ if [[ "$mode" == node ]]; then
     tests/veto-charts-watch-center.test.mjs \
     tests/veto-watch-archive.test.mjs \
     tests/veto-pinned-hypothesis-archive.test.mjs \
-    tests/veto-copilot-chart-context.test.mjs
+    tests/veto-copilot-chart-context.test.mjs \
+    tests/veto-financial-world.test.mjs \
+    tests/veto-portfolio-performance.test.mjs \
+    tests/decision-memory.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
   run_copilot || copilot_status=$?
