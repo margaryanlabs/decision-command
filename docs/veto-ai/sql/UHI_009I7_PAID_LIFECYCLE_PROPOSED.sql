@@ -176,7 +176,7 @@ end $$;
 -- Read projection, not an entitlement until paired with fresh verified payment
 -- proof and session by the authenticated runtime.
 create function uhi_private.current_paid_term(p_actor uuid) returns jsonb
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $paid_term$
  select pg_catalog.jsonb_build_object('actor',t.actor,'plan',t.plan,'order_id',t.order_id,
   'starts_at',t.starts_at,'ends_at',t.ends_at,'policy_revision',t.policy_revision)
  from uhi_private.ai_paid_terms t
@@ -189,7 +189,7 @@ language sql stable security definer set search_path='' as $
  and exists(select 1 from uhi_private.commercial_lifecycle_config where singleton and enabled)
  and exists(select 1 from auth.users where id=p_actor and is_anonymous is false
   and email_confirmed_at is not null and email_confirmed_at<=statement_timestamp())
-$;
+$paid_term$;
 revoke all on function uhi_private.current_paid_term(uuid) from public,anon,authenticated,service_role;
 grant execute on function uhi_private.current_paid_term(uuid) to service_role;
 revoke all on function public.uhi_grant_credits(uuid,text,text,bigint,timestamptz),
