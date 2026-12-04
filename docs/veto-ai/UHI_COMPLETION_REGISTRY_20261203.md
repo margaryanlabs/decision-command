@@ -135,3 +135,14 @@ Actually executed all seven new adapter tests on local Python 3.13.5; 7 passed. 
 Important remaining gaps: owner approval ingestion and actual billing rows must be checked transactionally; the present helper trusts a fresh server proof projection, not a database-verified receipt. Refund callback and term approval event integration, live entitlement loader, paid claim binding to exact current term (rather than merely unrevoked allocated lots), early renewal resolver, free/welcome/purchased credit lifecycle, full concurrency and integration QA remain open. No commercial release. RELEASE HOLD.
 
 Next UHI-009I.8: authoritative payment-to-AI term bridge and reconciliation of early renewal, refund and dispatch authorization against the exact active period. Continue existing Master Plan before enabling real customers.
+
+
+### UHI-009I.8 — payment-to-intelligence bridge and renewal resolution (2026-12-04)
+
+Current paid order resolution no longer uses the latest membership source pointer as the sole source: bounded read of the current individual monthly PLUS/PRO interval, exact owner/plan/order/event, deny ambiguous current orders and refunded events. Future renewal is not granted early. Added three Node regression cases, not executed. Source commits 39babf1, b0394a4, d6cf999.
+
+Proposed SQL UHI_009I8_BILLING_BRIDGE_PROPOSED.sql adds locked persisted order/membership and verified event checks before paid term activation, and persisted refund confirmation before revocation. Paid reservations bind to current exact order and recheck same order before claim, including refund/expiry and existing consent/wallet checks; no successor term silently substitutes. Lock order company -> order -> membership; never call within billing settlement transaction. Named dollar-quote repair to previous current_paid_term function. SQL commits 268bba6, 247d67e, 371178e, 414ba00 (earlier delimiter repair d98589e did not change blob).
+
+No tests executed this tranche. Local Node v22.16.0 available but exact repository dependency checkout unavailable; no psql executable. SQL uses billing columns observed in existing server source; live schema, event atomicity and lock ordering must be checked in disposable DB with actual billing migrations before release. No verified billing callback invocation, no entitlement loader or Python approval fingerprint binding to exact term yet; no actual payment, credit grant, production database mutation, inference, new resources or intentional deployment. Fixed-price SQL checks are provisional PLUS/PRO only and must stay aligned with approved catalogue. RELEASE HOLD.
+
+Next UHI-009I.9: exact term-bound authorization fingerprint and runtime read projection, followed by isolated integrated QA against actual billing schema, refund/renewal concurrency, and free/welcome/purchased lifecycle. Do not continue commercial activation until the accumulated regression and SQL suites actually run.
