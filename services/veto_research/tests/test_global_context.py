@@ -18,6 +18,14 @@ def cpi(period="2026",value="315"):
             {"year":"2025","period":"M10","value":"300"},
             {"year":period,"period":"M10","value":value}]}]}}).encode()
 
+def cpi_history(previous="306"):
+    document=json.loads(cpi())
+    document["Results"]["series"][0]["data"]+= [
+        {"year":"2026","period":"M09","value":previous},
+        {"year":"2025","period":"M09","value":"300"},
+    ]
+    return json.dumps(document).encode()
+
 def fx():
     return ("FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n"
             "D,USD,EUR,SP00,A,2026-11-26,1.1\n"
@@ -86,6 +94,62 @@ class GlobalContextTests(unittest.TestCase):
                        sources=("treasury_yields",),compare_treasury=True)
         self.assertEqual(result["treasury_comparison"],{
             "version":"treasury-2s10s-change-v1","state":"INSUFFICIENT_HISTORY","evidence_id":receipt["evidence_id"],
+        })
+
+    def test_cpi_yoy_compares_consecutive_months_without_changing_snapshot_identity(self):
+        for previous, rate, change, direction in (
+            ("306","2.0000","3.0000","INCREASED"),
+            ("324","8.0000","-3.0000","DECREASED"),
+            ("315","5.0000","0.0000","UNCHANGED"),
+        ):
+            with self.subTest(previous=previous):
+                raw=cpi_history(previous)
+                raw_id=self.store.put(raw)
+                receipt=gc.project("bls_cpi",raw,STAMP)
+                snapshot=self.snapshot({"bls_cpi":receipt})
+                plain=gc.join(self.store,snapshot,as_of_ms=STAMP,sources=("bls_cpi",))
+                with patch.object(self.store,"get",wraps=self.store.get) as reads:
+                    result=gc.join(self.store,snapshot,as_of_ms=STAMP,sources=("bls_cpi",),compare_cpi=True)
+                self.assertEqual([call.args[0] for call in reads.call_args_list],[snapshot,raw_id])
+                comparison=result.pop("cpi_comparison")
+                self.assertEqual(result,plain)
+                self.assertEqual(comparison["evidence_id"],receipt["evidence_id"])
+                self.assertFalse(comparison["historical_vintage_verified"])
+                self.assertEqual(comparison["previous"],{
+                    "period":"2026-09","prior_period":"2025-09","index":previous,"prior_index":"300","yoy_pct":rate,
+                })
+                self.assertEqual(comparison["current"],{
+                    "period":"2026-10","prior_period":"2025-10","index":"315","prior_index":"300","yoy_pct":"5.0000",
+                })
+                self.assertEqual((comparison["change_pp"],comparison["direction"]),(change,direction))
+
+    def test_cpi_yoy_requires_the_exact_previous_calendar_month_and_its_annual_base(self):
+        document=json.loads(cpi_history())
+        data=document["Results"]["series"][0]["data"]
+        for row in data:
+            if row["period"]=="M10":
+                row["period"]="M01"
+            else:
+                row.update(period="M12",year=str(int(row["year"])-1))
+        captured=int(datetime(2026,2,18,7,tzinfo=UTC).timestamp()*1000)
+        raw=self.store.put(json.dumps(document).encode())
+        receipt=gc.project("bls_cpi",self.store.get(raw),captured)
+        result=gc.join(self.store,self.snapshot({"bls_cpi":receipt},created=captured),
+                       as_of_ms=captured,sources=("bls_cpi",),compare_cpi=True)
+        self.assertEqual(result["cpi_comparison"]["previous"]["period"],"2025-12")
+        self.assertEqual(result["cpi_comparison"]["previous"]["prior_period"],"2024-12")
+        self.assertEqual(result["cpi_comparison"]["change_pp"],"3.0000")
+
+        data[-1]["period"]="M11"
+        raw=self.store.put(json.dumps(document).encode())
+        receipt=gc.project("bls_cpi",self.store.get(raw),captured)
+        result=gc.join(self.store,self.snapshot({"bls_cpi":receipt},created=captured),
+                       as_of_ms=captured,sources=("bls_cpi",),compare_cpi=True)
+        self.assertEqual(result["facts"]["bls_cpi"]["values"]["yoy_pct"],"5.0000")
+        self.assertEqual(result["cpi_comparison"],{
+            "version":"bls-cpi-u-yoy-change-v1","evidence_id":receipt["evidence_id"],
+            "historical_vintage_verified":False,"state":"INSUFFICIENT_HISTORY",
+            "required_periods":["2025-12","2024-12"],
         })
 
     def test_future_snapshot_and_partial_coverage(self):

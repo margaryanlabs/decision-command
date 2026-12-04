@@ -16,7 +16,7 @@ SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
        'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source','macro_snapshot_plan',
-       'TREASURY_COMPARISON_QUESTION','treasury_comparison_requested',
+       'TREASURY_COMPARISON_QUESTION','CPI_COMPARISON_QUESTION','MACRO_COMPARISON_FIELDS','macro_comparison_source',
        'DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
        'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
@@ -112,6 +112,8 @@ class PlannerBoundaryTests(unittest.TestCase):
         for question, source in (("Show the latest U.S. CPI","bls_cpi"),
                                  ("ИПЦ США","bls_cpi"),("Курс ЕЦБ EUR/USD","ecb_fx"),
                                  ("Treasury yield curve","treasury_yields"),
+                                 ("How has US CPI year-over-year changed?","bls_cpi"),
+                                 ("Как изменилась годовая инфляция в США?","bls_cpi"),
                                  ("How has the Treasury 2s10s spread changed?","treasury_yields"),
                                  ("Как изменилась кривая доходности США?","treasury_yields")):
             with self.subTest(question=question):
@@ -123,23 +125,26 @@ class PlannerBoundaryTests(unittest.TestCase):
             self.assertIsNone(self.env["macro_snapshot_source"](question))
 
     def test_composed_macro_snapshot_preserves_explicit_scope(self):
-        for question,sources,compare in (
-            ("Compare US CPI and Treasury yield curve",("bls_cpi","treasury_yields"),False),
+        for question,sources,comparisons in (
+            ("Compare US CPI and Treasury yield curve",("bls_cpi","treasury_yields"),()),
             ("Покажи ИПЦ США, курс ЕЦБ EUR/USD и кривую доходности США",
-             ("bls_cpi","ecb_fx","treasury_yields"),False),
+             ("bls_cpi","ecb_fx","treasury_yields"),()),
             ("CPI, EUR/USD reference rate, and Treasury yield curve",
-             ("bls_cpi","ecb_fx","treasury_yields"),False),
-            ("Treasury 2s10s spread change and CPI",("treasury_yields","bls_cpi"),True),
-            ("CPI and US CPI",("bls_cpi",),False),
+             ("bls_cpi","ecb_fx","treasury_yields"),()),
+            ("Treasury 2s10s spread change and CPI",("treasury_yields","bls_cpi"),("treasury_yields",)),
+            ("US CPI YoY change and Treasury 2s10s spread change",
+             ("bls_cpi","treasury_yields"),("bls_cpi","treasury_yields")),
+            ("CPI and US CPI",("bls_cpi",),()),
         ):
             with self.subTest(question=question):
-                self.assertEqual(self.env["macro_snapshot_plan"](question),(sources,compare))
+                self.assertEqual(self.env["macro_snapshot_plan"](question),(sources,comparisons))
                 self.assertEqual(self.env["local_plan"](question),["macro"])
                 self.assertFalse(self.env["planner_allowed"](question,SCOPE))
         for question in ("CPI and BTC price","CPI and explain which way NVDA will move",
-                         "compare EUR/GBP and Treasury yield curve","CPI and Treasury yield curve yesterday"):
+                         "compare EUR/GBP and Treasury yield curve","CPI and Treasury yield curve yesterday",
+                         "US CPI month-over-month change"):
             with self.subTest(question=question):
-                self.assertEqual(self.env["macro_snapshot_plan"](question),((),False))
+                self.assertEqual(self.env["macro_snapshot_plan"](question),((),()))
 
     def test_scoped_correlation_stays_local(self):
         for question,expected in (
