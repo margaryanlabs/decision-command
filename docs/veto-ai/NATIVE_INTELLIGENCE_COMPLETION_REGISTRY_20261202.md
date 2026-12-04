@@ -391,6 +391,12 @@ Actual container Python 3.13.5 execution: isolated python -m unittest discover -
 
 Evidence correction: the preceding Challenge 10/10 and other earlier claimed runs without actual runtime output remain unverified. The four new Personal Edge tests above are supported by actual container execution, not merely committed test files.
 
+### AI-NATIVE-041–043 CoPilot local approval lifecycle (2026-12-04)
+
+Actual isolated Node v22.16.0 execution, node --test tests/*.mjs: parent 4/8 passed, candidate 8/8 passed. The parent source and existing three-test suite matched Git blobs b7132a7c54e6e93f462b420f5ed23ea314f4c967 and e223bac56d61d301481efc78ed3f18244f6adb1d before execution. Candidate source and five-test regression file local git hash-object identities matched committed blobs 7826a5626da39ca4805f60228f1918bcdae0c650 and ed60ac401df1b0080e528fa52c96384ac8c005c4. The approval gate now fails closed on validator exceptions, and a generation token prevents cancellation or a replacement proposal during synchronous validation from resurrecting an obsolete ticket. Single-use context-bound acceptance preserved. No Point & Ask viewport changes, authenticated session or browser acceptance, trade authority, full repository CI, or deployment. Requirements remain PARTIAL.
+
+Evidence correction: preceding Personal Edge 4/4 and other prior claimed local runs without actual runtime tool output remain unverified. Committed code and tests do not themselves establish passing execution. This CoPilot run is supported by explicit container output for both parent and candidate.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
