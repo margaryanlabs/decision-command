@@ -62,3 +62,27 @@ test("CoPilot keeps native Ask accessible before advanced tools without remounti
  assert.ok(css.includes('details.vsi-tool-group[open]>summary::after'));
  assert.ok(css.includes('prefers-reduced-motion:reduce'));
 });
+
+test("Premium market brief connects existing AA AC MA AI chapters and discloses historical scope",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ const nav=panel.slice(panel.indexOf('<nav className="vcd-intelligence-path"'),panel.indexOf('</nav>',panel.indexOf('<nav className="vcd-intelligence-path"')));
+ for(const [step,tab] of Object.entries({aa:"overview",ac:"structure",ma:"context",ai:"ask"})){
+  assert.ok(nav.includes('data-vcd-intelligence-step="'+step+'"'));
+  assert.ok(nav.includes('onClick={()=>setTab("'+tab+'")}'));
+ }
+ const expr=panel.match(/const briefBehindLatest=([^;]+);/);
+ assert.ok(expr);
+ const behind=new Function("context","return "+expr[1]);
+ for(const replaying of [true,false])for(const visible of [null,100,200,300])for(const latest of [null,100,200,300]){
+  const ctx={replaying,visibleWindow:visible===null?null:{lastCloseTime:visible},result:{lastCloseTime:latest}};
+  assert.equal(behind(ctx),!replaying&&visible!==null&&latest!==null&&visible<latest);
+ }
+ assert.ok(panel.includes('data-vcd-brief-scope="latest-not-visible"'));
+ assert.ok(panel.includes('(!recoveryLayout||ready)&&(["resistance_zone", "support_zone"]'));
+ assert.ok(panel.includes('Boundaries withheld until the source is verified.'));
+ assert.ok(css.includes('.vcd-intelligence-path>button:focus-visible'));
+ assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+ assert.ok(css.includes('.vcd-intelligence-path{grid-template-columns:minmax(0,1fr)}'));
+});
