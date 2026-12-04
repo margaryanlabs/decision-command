@@ -127,7 +127,7 @@ export function VetoEyeLitePage() {
         <a href="#eye-pulse" aria-current={workspace==="analysis"?"page":undefined}><Activity size={18} aria-hidden="true"/><span>{ru?"Аналитика":"Analysis"}</span></a>
         <a href="#eye-lite-context" aria-current={workspace==="news"?"page":undefined}><Newspaper size={18} aria-hidden="true"/><span>{ru?"Новости":"News"}</span></a>
       </nav>
-      <nav className="vel-workspace-shortcuts" aria-label={ru?"Быстрые действия":"Workspace shortcuts"}>
+      <nav className="vel-workspace-shortcuts" hidden={workspace==="overview"||workspace==="world"} aria-label={ru?"Быстрые действия":"Workspace shortcuts"}>
         {workspace==="markets"&&<><a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a><a href="#eye-market">{eye.market} · Hyperliquid</a><Link to="/world-macro">{ru?"Макроэкономика":"World Macro"}</Link><Link to="/treasury-rates">{ru?"Ставки":"Treasury Rates"}</Link></>}
         {workspace==="analysis"&&<><a href="#eye-pulse">Market Pulse</a><a href="#veto-eye-impact-research">Impact Graph</a><a href="#eye-research-tools"><Search size={14} aria-hidden="true"/>{ru?"Сравнения":"Comparisons"}</a><a href="#eye-council">Council</a></>}
         {workspace==="news"&&<><a href="#eye-impact">{eye.impact}</a><a href="#eye-lite-context">{eye.news}</a></>}
@@ -139,7 +139,7 @@ export function VetoEyeLitePage() {
         <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
         <div className="vel-world-frame">
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
-            <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
+            <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode workspaceVisible={workspace==="world"}
               context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
               selectedMarket={selectedMarket}/>
           </Suspense> : <div className="vel-world-placeholder">
@@ -174,7 +174,7 @@ export function VetoEyeLitePage() {
       </section>
       <div className="vel-workspace-panel" data-eye-workspace="news" hidden={workspace!=="news"}><VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/></div>
-      <div className="vel-research-footer">
+      <div className="vel-research-footer" hidden={workspace!=="overview"&&workspace!=="world"}>
         <div>
           <span>{eye.mapGuide}</span>
           <p>{eye.mapInfo}</p>
