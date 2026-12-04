@@ -19,3 +19,14 @@
 @keyframes mfe-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.mfe-scene{animation:none}}
 @media(max-height:450px){.mfe-layout{gap:10px}.mfe-scene{min-height:0;gap:8px}.mfe-symbol{width:64px;height:64px}.mfe-symbol svg{width:48px;height:48px}}
+
+/* Owner M1-019: stage-specific conceptual art, no simulated financial data. */
+.mfe-art{display:grid;place-items:center;width:min(100%,240px);height:132px;flex:none}
+.mfe-art>svg{width:100%;height:100%;max-width:240px}
+.mfe-art-frame{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.mfe-art-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}
+.mfe-art-neutral{stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mfe-art-accent{stroke:var(--brand-border);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mfe-art[data-welcome-art=access] .mfe-symbol{border-radius:24px;width:96px;height:96px}
+.mfe-scene h1:focus{outline:none}
+@media(max-height:450px){.mfe-art{height:76px;max-width:160px}.mfe-art[data-welcome-art=access] .mfe-symbol{width:64px;height:64px}}
