@@ -391,3 +391,31 @@ test("Price label layout matches nearest-pixel reference and stays bounded on ex
  assert.deepEqual(layoutChartPriceLabels(items,0,1e20),[]);
  assert.deepEqual(layoutChartPriceLabels(items,NaN,100),[]);
 });
+
+test("Visual priority excludes invisible or ambiguous objects; highlights retain mode budgets",async()=>{
+ const {chartVisualPriority}=await import("../src/domain/chart-visual-priority.ts");
+ const {chartHighlightTiers}=await import("../src/domain/chart-smart-highlight.ts");
+ const zone=(id,score,patch={})=>({id,kind:"support_zone",state:"ACTIVE",price:100+score,score,inView:true,confirmedAt:1000,...patch});
+ const valid=[zone("a",80),zone("b",70),zone("c",60),zone("d",50)];
+ const invalid=[zone("off",1000,{inView:false}),zone("dup",900),zone("dup",800),zone("nan",NaN),zone("price",700,{price:0})];
+ const input=[...invalid,...valid];
+ const result=chartVisualPriority(input,"off","dense");
+ for(const item of invalid)assert.equal(result.roles.get(item.id),"hidden");
+ assert.deepEqual([...result.primary],["a","b","c"]);
+ assert.equal(result.roles.get("d"),"secondary");
+ assert.equal(chartVisualPriority(input,"b","dense").primary.has("b"),true);
+ assert.deepEqual([...chartVisualPriority([...input].reverse(),"off","dense").primary],[...result.primary]);
+ const candidates=Array.from({length:12},(_,i)=>zone("h"+i,100-i,{kind:"structure_event",state:"CONFIRMED"}));
+ const duplicate=[zone("ambiguous",1000,{selected:true}),zone("ambiguous",999)];
+ const malformed=[zone("bad",1000,{confirmedAt:NaN,selected:true}),zone("future-invalid",1000,{confirmedAt:-1,selected:true})];
+ for(const mode of ["off","subtle","smart","pro"])for(const width of [180,320,480]){
+  const tiers=chartHighlightTiers([...duplicate,...malformed,...candidates],mode,width);
+  for(const item of [...duplicate,...malformed])assert.equal(tiers.get(item.id),"STANDARD");
+  const values=[...tiers.values()];
+  const critical=values.filter(t=>t==="CRITICAL").length,important=values.filter(t=>t==="IMPORTANT").length;
+  assert.equal(critical,mode==="off"||mode==="subtle"?0:mode==="pro"&&width>=380?2:1);
+  assert.equal(important,mode==="off"?0:mode==="subtle"?1:width<230?2:mode==="pro"&&width>=380?4:3);
+ }
+ const selected=chartHighlightTiers([...candidates,zone("chosen",0,{selected:true})],"smart",180);
+ assert.equal(selected.get("chosen"),"CRITICAL");
+});
