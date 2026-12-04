@@ -816,6 +816,7 @@ export function VetoChartsContextPanel({
             onSelect={onSelect}
           />);
   const scenarioWatch=(<VetoChartsScenarioWatch
+            owner={copilotOwnerKey}
             watchPrefill={watchPrefill}
             onWatchEvents={onWatchEvents}
             ru={ru}
