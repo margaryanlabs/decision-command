@@ -492,3 +492,33 @@ test("Inline conditional badge uses the same occupied rectangles and keeps the t
  assert.ok(canvas.includes('x={inlineScenarioBadge.x}'));
  assert.ok(canvas.includes('y={inlineScenarioBadge.y + 14}'));
 });
+
+test("Premium light and dark palette is applied at the actual main and extended chart roots",()=>{
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ assert.ok(shell.includes('data-vcd-research-controls={designRecovery&&researchActive?"true":undefined}'));
+ assert.ok(shell.includes("data-theme={terminalTheme}"));
+ const root=':is([data-vcd-review="true"],[data-vcd-research-controls="true"])';
+ const luminance=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+ for(const theme of ["light","dark"]){
+  const selector=root+'[data-theme="'+theme+'"]{';
+  const start=css.indexOf(selector);assert.ok(start>=0);
+  const body=css.slice(start+selector.length,css.indexOf("}",start));
+  const tokens=Object.fromEntries([...body.matchAll(/(--[\w-]+):(#(?:[0-9a-fA-F]{6}))\b/g)].map(m=>[m[1],m[2]]));
+  assert.equal(tokens["--v19-bg"],theme==="light"?"#F5F5F6":"#0A0A0C");
+  for(const bg of ["--v19-panel","--v19-control","--v19-plot"]){
+   for(const fg of ["--v19-text","--v19-muted","--v19-subtle","--v19-bull","--v19-bear"]){
+    assert.ok(contrast(tokens[fg],tokens[bg])>=4.5,theme+" "+fg+" "+bg);
+   }
+   for(const fg of ["--v19-line-strong","--vcd-focus","--vcd-active-edge"]){
+    assert.ok(contrast(tokens[fg],tokens[bg])>=3,theme+" "+fg+" "+bg);
+   }
+  }
+  assert.ok(contrast("#F5F5F6","#681A2B")>=4.5);
+  assert.equal(tokens["--v19-bull"],tokens["--v19-ink-bull"]);
+  assert.equal(tokens["--v19-bear"],tokens["--v19-ink-bear"]);
+ }
+ assert.ok(css.includes("border-color:var(--vcd-active-edge)"));
+ assert.ok(css.includes("outline:2px solid var(--vcd-focus)"));
+});
