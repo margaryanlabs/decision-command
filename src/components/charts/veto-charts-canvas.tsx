@@ -1018,6 +1018,35 @@ export function VetoChartsCanvas({
     );
   }, [g, scenarioRail, priceLabelPositions, structureBadgePositions,
       structureVisuals, mobile]);
+  // The selected inline condition shares the same collision domain as
+  // evidence and rail badges. If no safe rectangle fits, keep its real line
+  // and the existing scenario inspector rather than covering another label.
+  const inlineScenarioBadge=useMemo(()=>{
+    if(!g||visibleScenario?.trigger==null)return null;
+    const inline=g.futureBars===0||(recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40);
+    if(!inline)return null;
+    const width=Math.min(320,g.right-g.left-12);
+    const y=Math.max(g.top,Math.min(g.bottom-25,g.y(visibleScenario.trigger)-25));
+    const initial={id:visibleScenario.id,x:g.left+6,y,width,height:22,selected:true,priority:Number.MAX_SAFE_INTEGER};
+    if(!recoveryLayout)return initial;
+    if(width<120||!evidencePriceLabelInView(visibleScenario.trigger,g.low,g.high))return null;
+    const step=(g.right-g.left)/g.span;
+    const railStart=g.x(g.liveEnd)+step/2+2;
+    const reserved=[
+      ...[...priceLabelPositions].map(([id,label])=>{
+        const fib=id.includes(":fib:");
+        const width=fib?55:mobile?104:116;
+        return {x:g.right-width,y:label.y-(fib?12:13),width,height:fib?17:18};
+      }),
+      ...[...structureBadgePositions].map(([id,label])=>({x:label.x,y:label.y,width:structureVisuals.get(id)?.candidate?(ru?74:72):48,height:18})),
+      ...[...scenarioBadgePositions].flatMap(([,baseline])=>{
+        const box=chartScenarioHitBox(railStart,g.right,baseline,g.top,g.bottom);
+        return box?[box]:[];
+      }),
+    ];
+    const placed=layoutChartStructureBadges([initial],reserved,{x:g.left+2,y:g.top+2,width:g.right-g.left-4,height:g.bottom-g.top-4})[0];
+    return placed?{...initial,x:placed.x,y:placed.y}:null;
+  },[g,visibleScenario,recoveryLayout,mobile,ru,priceLabelPositions,structureBadgePositions,structureVisuals,scenarioBadgePositions]);
   const loadedCloseTimes = useMemo(
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
@@ -2666,20 +2695,18 @@ export function VetoChartsCanvas({
                   strokeWidth={(g.futureBars > 0 ? 2.4 : 2.2)+chartHighlightStyle(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD",highlightMode).strokeBoost}
                   opacity=".96"
                 />
-                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <rect
-                  x={g.left + 6}
-                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
-                  width={Math.min(320, g.right - g.left - 12)}
+                {inlineScenarioBadge && <rect data-vcd-inline-scenario-badge="true"
+                  x={inlineScenarioBadge.x}
+                  y={inlineScenarioBadge.y}
+                  width={inlineScenarioBadge.width}
                   height="22"
                   rx="3"
                   fill={CHART_INK.scenarioBg}
                   stroke={CHART_INK.scenarioBorder}
                 />}
-                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <text
-                  x={g.left + 12}
-                  y={
-                    Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
-                  }
+                {inlineScenarioBadge && <text
+                  x={inlineScenarioBadge.x + 6}
+                  y={inlineScenarioBadge.y + 14}
                   fill={CHART_INK.scenarioText}
                   fontSize="9"
                 >
