@@ -20,3 +20,10 @@ export function continuationRequest({question,previous,follow,saved,prepare}){
  // previous question itself using the actor, conversation, symbol and locale.
  return {question:saved===true?question.trim():combined,includePrevious:saved===true&&follow===true};
 }
+
+// Opening a verified archive may replace only explicitly acknowledged local work.
+export function archiveOpenDisposition({question,turns,attachmentPending,busy,online}){
+ if(busy||online!==true||!Array.isArray(turns))return 'BLOCK';
+ if(typeof question==='string'&&question.trim()||attachmentPending||turns.some(turn=>turn?.archived!==true))return 'CONFIRM';
+ return 'OPEN';
+}

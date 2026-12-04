@@ -831,3 +831,20 @@
 
 .app .embedded-terminal [data-native-research-shell=true] .mobile-extended-ask{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--brand-border);border-radius:10px;background:var(--surface);color:var(--fg);font-weight:600;white-space:nowrap}
 .app .embedded-terminal [data-native-research-shell=true] .v18-market-hero{flex-wrap:wrap;gap:6px;min-width:0}
+
+/* Mobile native archive: readable metadata and explicit destructive transitions. */
+.app .live-dialogue [data-native-history=true]{display:grid;gap:10px;min-width:0}
+.app .live-dialogue [data-native-history=true] .history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.app .live-dialogue [data-native-history=true] .history-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
+.app .live-dialogue [data-native-history=true] small{color:var(--muted);font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .live-dialogue .history-entry{display:grid;gap:6px;border:1px solid var(--line);border-radius:var(--radius-surface);padding:8px;min-width:0}
+.app .live-dialogue .history-entry-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.app .live-dialogue .history-entry-open{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 160px;text-align:start;min-width:0;background:transparent}
+.app .live-dialogue .history-entry-open>span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .live-dialogue .history-entry-open>svg{flex:none;color:var(--muted)}
+.app .live-dialogue [data-native-history=true] button{min-height:44px}
+.app .live-dialogue .history-confirm{display:grid;gap:8px;padding:10px;border:1px solid var(--brand-border);border-radius:var(--radius-control)}
+.app .live-dialogue .history-confirm p{margin:0;font-size:14px;line-height:1.45}
+.app .live-dialogue .history-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
+.app .live-dialogue .history-confirm button{flex:1 1 108px;white-space:normal}
+.app .live-dialogue .history-empty{display:grid;justify-items:center;gap:8px;padding:28px 12px;text-align:center}
