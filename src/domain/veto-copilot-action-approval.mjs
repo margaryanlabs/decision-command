@@ -27,19 +27,23 @@ export function parseCopilotAction(value){
  }
 }
 export function createCopilotActionApproval(){
- let pending=null;
+ let pending=null, generation=0;
+ const reset=()=>{pending=null;return ++generation;};
+ const valid=(validate,action)=>{
+  try{return typeof validate==="function"&&validate(action)===true;}catch{return false;}
+ };
  return Object.freeze({
   propose(raw,contextKey,validate){
-   pending=null;
+   const revision=reset();
    const action=parseCopilotAction(raw);
-   if(!action||action.contextKey!==contextKey||typeof validate!=="function"||validate(action)!==true)return null;
+   if(!action||action.contextKey!==contextKey||revision!==generation||!valid(validate,action)||revision!==generation)return null;
    pending=Object.freeze({action});return pending;
   },
-  cancel(){pending=null;},
+  cancel(){reset();},
   accept(ticket,contextKey,validate){
    if(!pending||ticket!==pending)return null;
-   const action=pending.action;pending=null;
-   return action.contextKey===contextKey&&typeof validate==="function"&&validate(action)===true?action:null;
+   const action=pending.action, revision=reset();
+   return action.contextKey===contextKey&&valid(validate,action)&&revision===generation?action:null;
   }
  });
 }
