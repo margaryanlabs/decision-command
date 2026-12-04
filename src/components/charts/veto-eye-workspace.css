@@ -93,3 +93,28 @@ html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelli
 @media(prefers-reduced-motion:reduce){
  .vel-shell .vel-workspace-nav a,.vel-shell .vel-news-order button{transition:none!important}
 }
+
+/* Keep decorative dividers subtle; only interactive boundaries need
+   the shared control contrast. Preserve the existing EYE palette. */
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"]{
+ --eye-control-line:var(--veto-ds-research-line-dark,#787780);
+}
+html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelligence-v6"][data-eye-active-workspace]{
+ --eye-control-line:var(--veto-ds-research-line-light,#827b83);
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-workspace-shortcuts a,.vel-news-order button){
+ border-color:var(--eye-control-line);
+}
+html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelligence-v6"][data-eye-active-workspace] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){
+ border-color:var(--eye-control-line)!important;
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){
+ border-color:var(--eye-control-line);
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button):focus-visible{
+ outline:2px solid var(--eye-focus);outline-offset:2px;
+}
+@media(pointer:coarse),(max-width:760px){
+ .vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){min-height:var(--veto-ds-research-touch,44px)}
+ .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-filter input{font-size:16px}
+}
