@@ -255,6 +255,10 @@ Added bounded detached native research checkpoint envelopes binding the exact qu
 
 Added defensive active-watch term validation to the existing Sentinel evaluator before any observation can produce a state transition. Invalid direction cannot fall through to the DOWN branch; nonfinite, boolean, nonpositive, reversed or equal thresholds and malformed active-watch chronology are rejected. Existing strict crossing, terminal-state no-op and DATA_GAP semantics are preserved by design; no worker activation, new watch store, notification mechanism or migration. Isolated Python 3.13.5 unit tests executed: 3/3 passed (14 invalid subcases plus valid controls); exact local Git blobs 6ccacc8198b4234dc10635f2b5a2fdf14fbb1e4f and ac6382440c1f20d8a135a6a408b1af3a6ee54f23. The Sentinel integration regression was added but not executed. Invalid active rows deliberately raise rather than generating a false outcome; worker transaction rollback/operational handling and full hosted authorization and notification acceptance remain unverified. AI-NATIVE-038/039 remain PARTIAL.
 
+### AI-NATIVE-040 personal research shadow promotion integrity
+
+Hardened the existing Personal Edge promotion gate against invalid policy thresholds, noninteger or contradictory sample counts, nonfinite metrics, booleans and precision outside [0,1]. Invalid inputs remain HOLD_SHADOW, never pilot eligible. Existing default sample and performance thresholds are unchanged; no pilot activation, user data collection, personal profiling, consent changes or external model calls. Actual focused Python 3.13.5 unittest run: 7/7 tests passed (3 existing and 4 new), with 15 failed subcases on the exact parent gate. Local gate and test blobs matched cd80d2933081e6c3e876741e083ce165c41a29fd and 7657c9918bae769b5dd923645410eb6b5ef55ac1. The isolated harness used a fixture copy of the imported shadow-performance dataclass, not the full shadow runner. Actual sample provenance, consent, independence, integration and pilot eligibility acceptance remain unverified. AI-NATIVE-040 remains RESEARCH ONLY.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
