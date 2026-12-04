@@ -81,7 +81,7 @@ import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
 import { buildVetoLensPassport } from "@/domain/veto-charts-v70-lens-passport";
 import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
-import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, V60_LAYER_OPTIONS, toggleV60Layer, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, V60_LAYER_OPTIONS, toggleV60Layer, resolveV60Selection, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -1245,8 +1245,13 @@ export function VetoChartsExperience() {
   const marketCapabilities=chartVenueCapabilities({
     symbol,verifiedMarket:selectedIdentityReady,result,objects,requestedSource:candleSource,
   });
-  const selected = objects.find((o) => o.id === view.selectedId) ?? null;
+  const selected = useMemo(()=>resolveV60Selection(objects,view,chartObjectLayer),[objects,view.mode,view.layers,view.selectedId]);
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
+  // A settled replacement snapshot may invalidate a stored ID. Do not
+  // resurrect it on a later refresh, or clear it during an initial load.
+  useEffect(()=>{
+    if(result.status==="READY"&&view.selectedId&&!selected){setView({selectedId:null});setLensOpen(false);setLensExpanded(false);}
+  },[result.status,view.selectedId,selected,setView]);
   const displayedWindow = chartWindow(result.rows, view.viewport);
   const nativePrimaryActive=primaryCanvasCandidateAllowed({professional:professionalPreview,native:nativePreview,requested:nativePrimaryRequested,ready:result.status==="READY",hasVisibleBars:displayedWindow.rows.length>0,verifiedMarket:selectedIdentityReady,sourceTrusted:!liveSourceUntrusted,focused:focus,perfProbe});
   const restoreSvg=()=>{setNativePrimaryRequested(false);setNativePrimaryError(true);};
