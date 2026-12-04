@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {parsePccAiContextRequest,projectPccAiDecisionContext} from "../src/domain/veto-pcc-ai-context.ts";
-import {decisionAiAssetHref,decisionAiNavigationAvailable} from "../src/domain/veto-pcc-ai-handoff.ts";
+import {decisionAiAssetHref,decisionAiNavigationAvailable,dialogueAuthReturnPath} from "../src/domain/veto-pcc-ai-handoff.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("only exact public assets survive the account-to-AI handoff",()=>{
  for(const s of ["BTC","ETH","SOL"]){
@@ -129,4 +129,25 @@ test("AI panel requires explicit read, clears on auth change and never adds memo
  assert.match(panel,/after\?\.data.user\?\.id!==owner/);
  assert.match(panel,/if\(!current\(\)\|\|!result/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|dialogue_ask|contextual_ask|external_planner|consent_to_store/);
+});
+
+test("EYE and email authentication preserve only the admitted public asset context",()=>{
+ for(const [asset,ticker] of [["BTCUSDT","BTC"],["ETHUSDT","ETH"],["SOLUSDT","SOL"]]){
+  for(const locale of ["en","ru"]){
+   assert.equal(dialogueAuthReturnPath(asset,locale),decisionAiAssetHref(ticker,locale));
+  }
+ }
+ for(const input of [null,undefined,{},["SOLUSDT"],"SOL","NVDA","SOLUSDT&owner=private","//evil.example","BTCUSDT?receipt_id=123"]){
+  assert.equal(dialogueAuthReturnPath(input,"en"),"/veto-ai");
+ }
+ for(const locale of ["ru&owner=private","hy",null])assert.equal(dialogueAuthReturnPath("SOLUSDT",locale),"/veto-ai");
+ const eye=read("src/components/charts/veto-eye-lite.tsx");
+ const dialogue=read("src/components/ai/veto-ai-dialogue.tsx");
+ const ui=read("src/components/charts/veto-decision-ai-handoff.tsx");
+ assert.ok(eye.includes('<VetoDecisionAiHandoff symbol={selectedMarket} ru={ru}/>'));
+ assert.ok(dialogue.includes('shouldCreateUser:false,emailRedirectTo:window.location.origin+dialogueAuthReturnPath(asset,locale)'));
+ assert.ok(ui.includes('referrerPolicy="no-referrer"'));
+ assert.ok(ui.includes('Personal AI context remains closed.'));
+ assert.ok(dialogue.includes('fetch("/api/veto-synapse?access=1"'));
+ assert.ok(dialogue.includes('setOperatorAccess(data.scope==="operator")'));
 });
