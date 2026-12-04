@@ -224,6 +224,9 @@ export function VetoChartsContextPanel({
     }catch{setPinArchive({scope:pinScope,raw:null,level:null,state:"BLOCKED"});}
     const changed=(event:StorageEvent)=>{
       if(event.key!==pinStorageKey&&event.key!==null)return;
+      // sessionStorage events (including clear()) must not invalidate a localStorage pin.
+      // If access is revoked, fail closed instead of continuing with a stale saved pin.
+      try{if(event.storageArea!==window.localStorage)return;}catch{/* block below */}
       setPinArchive(old=>old?.scope===pinScope?{...old,state:"BLOCKED"}:old);
       setPinSession(old=>old?.scope===pinScope?null:old);
     };
@@ -238,8 +241,14 @@ export function VetoChartsContextPanel({
       if(result.ok){
         setPinArchive({scope:pinScope,raw:result.raw,level,state:"READY"});
         if(!level)setPinSession(null);
-      }else setPinArchive({...activePinArchive,state:"BLOCKED"});
-    }catch{setPinArchive({...activePinArchive,state:"BLOCKED"});}
+      }else{
+        setPinArchive({...activePinArchive,state:"BLOCKED"});
+        setPinSession(old=>old?.scope===pinScope?null:old);
+      }
+    }catch{
+      setPinArchive({...activePinArchive,state:"BLOCKED"});
+      setPinSession(old=>old?.scope===pinScope?null:old);
+    }
   }
   const livePinReady=open&&space==="charts"&&tab==="ask"&&!context.replaying&&canEvaluateLocalChartWatch(context.result,context.interval,reviewClock);
   const levelToPin=livePinReady&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
