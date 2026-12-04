@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment} from './release-acceptance-policy.mjs';
+import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment,validBrowserReceipt} from './release-acceptance-policy.mjs';
 test('release uses the package Node minimum',()=>{
  for(const x of ['v22.16.0','v22.21.0','v20.99.99','bad','22.21.1-rc.1'])assert.equal(supportedNode(x),false);
  for(const x of ['v22.21.1','v22.22.0','v24.0.0'])assert.equal(supportedNode(x),true);
@@ -15,3 +15,12 @@ test('live acceptance cannot inherit disabled performance and touch checks',()=>
  for(const key of Object.keys(flags)){assert.equal(actual[key],'true');assert.equal(flags[key],'false');assert.equal(stageEnvironment({},'/qa',false)[key],'false');}
  assert.equal(actual.VETO_MOBILE_QA_SCREENSHOTS,'/qa');
 });
+
+test('duplicated, reordered or unknown stages never satisfy the release gate',()=>{const rows=acceptanceStages.map(({id})=>({id,state:'PASS'}));assert.equal(machineAcceptance([...rows,rows[0]]),'HOLD');assert.equal(machineAcceptance([...rows].reverse()),'HOLD');assert.equal(machineAcceptance(rows.map((r,i)=>i===1?rows[0]:r)),'HOLD')});
+const start='2026-12-04T10:00:00.000Z',finish='2026-12-04T10:10:00.000Z';
+const meta={schema:1,browserVersion:'test-browser',startedAt:start,finishedAt:finish};
+const frames={frames:60,durationMs:1000,fps:60,p95FrameMs:17,maxFrameMs:20,over33Ms:0};
+const plots=[{width:200,height:300,candles:20,close:100,observed:true}];
+const perf={...meta,status:'MEASURED',cases:[[320,800],[390,844],[720,800],[1280,900],[1920,900]].flatMap(([width,height])=>[1,2,4].map(count=>({width,height,count,status:'MEASURED',compact:width<720,layoutMs:10,readyMs:20,plots:Array.from({length:width<720?1:count},()=>plots[0]),idle:frames,pointerSweep:frames})))};
+test('browser performance receipt requires exact current matrix and observed measurements',()=>{assert.equal(validBrowserReceipt('performance',perf,start,finish),true);for(const bad of [{...perf,finishedAt:undefined},{...perf,startedAt:'2026-12-03T10:00:00Z'},{...perf,cases:perf.cases.map((x,i)=>i===1?perf.cases[0]:x)},{...perf,cases:perf.cases.map((x,i)=>i===0?{...x,plots:[]}:x)},{...perf,cases:perf.cases.map((x,i)=>i===0?{...x,idle:{...frames,fps:NaN}}:x)}])assert.equal(validBrowserReceipt('performance',bad,start,finish),false)});
+test('interaction receipt requires every distinct completed gesture and actual timestamps',()=>{const r={...meta,status:'PASS',cases:['horizontal-touch-pan','horizontal-two-finger-pinch','manual-scale-and-reset','resize-cancels-stale-pointer','workspace-navigation-recovery'].map(name=>({name,status:'PASS',result:{before:{},after:{}}}))};assert.equal(validBrowserReceipt('interaction',r,start,finish),true);assert.equal(validBrowserReceipt('interaction',{...r,cases:r.cases.map(()=>r.cases[0])},start,finish),false);assert.equal(validBrowserReceipt('interaction',{...r,finishedAt:undefined},start,finish),false);assert.equal(validBrowserReceipt('interaction',{...r,cases:r.cases.map((x,i)=>i===0?{...x,status:'BLOCKED'}:x)},start,finish),false)});

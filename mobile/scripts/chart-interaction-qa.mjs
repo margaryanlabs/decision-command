@@ -5,7 +5,7 @@ import {touchPlan,validObservedViewport,sameTimeWindow} from './chart-interactio
 
 const selector='.pane-slot:not([hidden]) .embedded-terminal [data-native-chart-primary=true] svg[data-vcd-plot=true]';
 export async function runChartInteractionQA({page,context,nav,out,browserVersion}){
- const report={schema:1,environment:'Chromium CDP touch emulation, observed closed bars, not physical Fold acceptance',browserVersion,status:'RUNNING',cases:[]};
+ const report={schema:1,environment:'Chromium CDP touch emulation, observed closed bars, not physical Fold acceptance',browserVersion,startedAt:new Date().toISOString(),status:'RUNNING',cases:[]};
  await mkdir(out,{recursive:true});let cdp;
  const plot=page.locator(selector+':visible').first();
  const read=()=>plot.evaluate(el=>({bars:Number(el.dataset.bars),end:Number(el.dataset.end),snapshot:Number(el.dataset.vcdPerfSnapshot),interval:el.dataset.vcdPerfInterval,low:Number(el.dataset.vcdPriceLow),high:Number(el.dataset.vcdPriceHigh),scale:el.dataset.vcdPriceScale,visible:Number(el.dataset.vetoVisibleCandles),observed:[...el.querySelectorAll('[data-candle-geometry="observed-closed-bars"] path')].some(p=>!!p.getAttribute('d')?.trim())}));
@@ -60,6 +60,7 @@ export async function runChartInteractionQA({page,context,nav,out,browserVersion
  }catch(e){report.status='BLOCKED';report.error=String(e.message??e);throw e;}
  finally{
   if(cdp){await send('touchCancel').catch(()=>{});await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false}).catch(()=>{});await cdp.detach().catch(()=>{});}
+  report.finishedAt=new Date().toISOString();
   await writeFile(join(out,'mobile-chart-interaction.json'),JSON.stringify(report,null,2)+'\n');
  }
 }

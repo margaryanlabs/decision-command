@@ -1034,6 +1034,42 @@
         "build": "NOT_RUN",
         "browser": "NOT_RUN",
         "physical": "NOT_TESTED"
+      },
+      "consolidatedQa": {
+        "state": "HOLD",
+        "reviewedHead": "90806261882c7a5e78c377ef80a1c7689372f743",
+        "ci": {
+          "run": 47323173884,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "upstreamReviewed": [
+          {
+            "pr": 1044,
+            "head": "a09a92470bb52cf122c95b619682ae82c554dddd",
+            "draft": true,
+            "state": "open"
+          },
+          {
+            "pr": 1045,
+            "head": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+            "draft": true,
+            "state": "open"
+          },
+          {
+            "pr": 1038,
+            "head": "8b276cb5ee5d6469d4606e6222cafb47145168b8",
+            "draft": true,
+            "state": "open"
+          }
+        ],
+        "upstreamMerged": false,
+        "stageScriptSyntax": "PASS",
+        "isolatedReleasePolicyGroups": 6,
+        "fullBuild": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "production": "UNCHANGED"
       }
     },
     "continuation": [

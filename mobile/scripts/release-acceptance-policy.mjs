@@ -13,9 +13,22 @@ export function supportedNode(version){
  return major>22||major===22&&(minor>21||minor===21&&patch>=1);
 }
 export function machineAcceptance(stages){
- return acceptanceStages.every(({id})=>stages.some(s=>s.id===id&&s.state==='PASS'))?'PASS':'HOLD';
+ return Array.isArray(stages)&&stages.length===acceptanceStages.length&&acceptanceStages.every(({id},i)=>stages[i]?.id===id&&stages[i]?.state==='PASS')?'PASS':'HOLD';
 }
 export function stageEnvironment(env,out,live){
  const next={...env,VETO_MOBILE_CHART_LIVE_QA:live?'true':'false',VETO_MOBILE_CHART_PERF_QA:live?'true':'false',VETO_MOBILE_CHART_INTERACTION_QA:live?'true':'false',VETO_MOBILE_QA_SCREENSHOTS:out};
  return next;
+}
+
+const perfCases=Object.freeze([[320,800],[390,844],[720,800],[1280,900],[1920,900]].flatMap(([w,h])=>[1,2,4].map(n=>[w,h,n].join(':'))));
+const interactionCases=Object.freeze(['horizontal-touch-pan','horizontal-two-finger-pinch','manual-scale-and-reset','resize-cancels-stale-pointer','workspace-navigation-recovery']);
+const finitePositive=n=>Number.isFinite(n)&&n>0;
+function measuredFrames(x){return !!x&&Number.isInteger(x.frames)&&x.frames>0&&finitePositive(x.durationMs)&&finitePositive(x.fps)&&finitePositive(x.p95FrameMs)&&finitePositive(x.maxFrameMs)&&x.maxFrameMs>=x.p95FrameMs&&Number.isInteger(x.over33Ms)&&x.over33Ms>=0&&x.over33Ms<=x.frames}
+function sameCases(rows,keys,key){return Array.isArray(rows)&&rows.length===keys.length&&new Set(rows.map(key)).size===keys.length&&keys.every(k=>rows.some(r=>key(r)===k))}
+export function validBrowserReceipt(kind,r,startedAt,finishedAt){
+ const start=Date.parse(startedAt),finish=Date.parse(finishedAt),rs=Date.parse(r?.startedAt),rf=Date.parse(r?.finishedAt);
+ if(r?.schema!==1||typeof r.browserVersion!=='string'||!r.browserVersion.trim()||![start,finish,rs,rf].every(Number.isFinite)||rs<start||rf<rs||rf>finish)return false;
+ if(kind==='performance')return r.status==='MEASURED'&&sameCases(r.cases,perfCases,x=>[x?.width,x?.height,x?.count].join(':'))&&r.cases.every(x=>x.status==='MEASURED'&&typeof x.compact==='boolean'&&finitePositive(x.layoutMs)&&finitePositive(x.readyMs)&&x.readyMs>=x.layoutMs&&Array.isArray(x.plots)&&x.plots.length===(x.compact?1:x.count)&&x.plots.every(p=>p?.observed===true&&Number.isInteger(p.candles)&&p.candles>0&&finitePositive(p.width)&&finitePositive(p.height)&&finitePositive(p.close))&&measuredFrames(x.idle)&&measuredFrames(x.pointerSweep));
+ if(kind==='interaction')return r.status==='PASS'&&sameCases(r.cases,interactionCases,x=>x?.name)&&r.cases.every(x=>x.status==='PASS'&&x.result&&typeof x.result==='object'&&Object.keys(x.result).length>=2);
+ return false;
 }
