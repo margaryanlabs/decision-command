@@ -6,10 +6,15 @@ export function chartVisualPriority(items:readonly EvidenceVisualCandidate[],sel
  const roles=new Map<string,EvidenceVisualRole>();
  const zones=new Map<number,string>();
  const rank=(x:EvidenceVisualCandidate)=>x.state==="ACTIVE"||x.state==="CONFIRMED"?1:0;
- const ranked=[...items].filter(x=>x.id&&Number.isFinite(x.score)&&Number.isFinite(x.price)).sort((a,b)=>
+ const counts=new Map<string,number>();
+ for(const x of items)counts.set(x.id,(counts.get(x.id)??0)+1);
+ const ranked=items.filter(x=>x.id&&counts.get(x.id)===1&&Number.isFinite(x.score)&&Number.isFinite(x.price)&&x.price>0).sort((a,b)=>
  Number(b.id===selectedId)-Number(a.id===selectedId)||rank(b)-rank(a)||Number(!!b.near&&!!b.overlap)-Number(!!a.near&&!!a.overlap)||Number(!!b.near)-Number(!!a.near)||b.score-a.score||a.id.localeCompare(b.id));
- for(const item of items)roles.set(item.id,item.inView?"context":"hidden");
- const available=ranked.filter(x=>x.inView||x.id===selectedId);
+ // Selection is retained by the inspector, not promoted into the visible
+ // budget when its geometry is outside the plot or its identity is ambiguous.
+ for(const item of items)roles.set(item.id,"hidden");
+ const available=ranked.filter(x=>x.inView);
+ for(const x of available)roles.set(x.id,"context");
  for(const x of available)if(x.kind.endsWith("zone")&&!zones.has(x.price))zones.set(x.price,x.id);
  // The numeric zone map remains the price-label winner. Only same-kind,
  // same-price duplicates are removed from the plot; opposite sides survive.
@@ -26,7 +31,7 @@ export function chartVisualPriority(items:readonly EvidenceVisualCandidate[],sel
  const budget=density==="dense"?3:density==="detail"?9:5;
  const secondaryBudget=density==="dense"?2:density==="detail"?6:4;
  const primary=new Set<string>(),families=new Set<string>();
- const append=(x:EvidenceVisualCandidate)=>{if(primary.size<budget){primary.add(x.id);families.add(x.kind);roles.set(x.id,"primary");}};
+ const append=(x:EvidenceVisualCandidate)=>{if(!primary.has(x.id)&&primary.size<budget){primary.add(x.id);families.add(x.kind);roles.set(x.id,"primary");}};
  const selected=distinct.find(x=>x.id===selectedId);
  if(selected)append(selected);
  for(const x of distinct)if(rank(x)&&!families.has(x.kind))append(x);
