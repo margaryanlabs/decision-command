@@ -139,7 +139,7 @@ function App(){
  const receiveObserverEvents=useCallback(rows=>{if(!admitForegroundObserver(rows,observerChartVisible.current,document.visibilityState==="visible")||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>observerReceipt(w,now))),()=>[]))},[scopeKey]);
  const observer=observerStatus({online,visible:visibleTab("charts"),chartState:chartSelection?.state});
  function openCopilot(){roomReturn.current=null;setRoomStack([]);setSettings(false);setSheetSize("half");setState(v=>copilotWorkspace(v,true))}
- function closeCopilot(){setSheetSize(null);setState(v=>({...v,active:"charts",secondary:null,leftPane:"charts"}));requestAnimationFrame(()=>document.querySelector(".copilot-strip button")?.focus({preventScroll:true}))}
+ function closeCopilot(){setSheetSize(null);setState(v=>({...v,active:"charts",secondary:null,leftPane:"charts"}));requestAnimationFrame(()=>document.querySelector("[data-mobile-chart-ask=true]")?.focus({preventScroll:true}))}
  const activeScope=mobileCopilotScope(chartSelection);
  useEffect(()=>{contextSession.setActive(activeScope)},[contextSession,chartSelection]);
  function changeContextMode(mode){const current=mobileCopilotScope(currentChartReference(rawChartSelection));contextSession.setActive(current);if(mode==="PIN"&&!current)return;contextSession.setMode(mode);const snap=contextSession.snapshot();setContextMode(snap.mode);setPinnedScope(snap.mode==="PIN"?snap.scope:null);setCopilotSeed(null)}

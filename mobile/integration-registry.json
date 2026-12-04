@@ -1263,6 +1263,17 @@
         "isolatedGroups": 2,
         "nodeBrowser": "NOT_RUN",
         "deployment": "NONE"
+      },
+      "p0c": {
+        "state": "CANDIDATE",
+        "base": "5cf8e8165a83f32ba6d8038f199c8c7e6dbe4dc9",
+        "chart": "SINGLE_COMMAND_SURFACE_ASK_VETO",
+        "extendedResearch": "ASK_ACTION_NOT_CONNECTED",
+        "session": "EXPLICIT_MEMORY_ONLY_RENEWAL",
+        "persistentRestoration": "NOT_IMPLEMENTED",
+        "isolatedGroups": 3,
+        "browser": "NOT_RUN",
+        "commercial": "HOLD"
       }
     }
   }

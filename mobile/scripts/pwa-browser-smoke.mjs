@@ -146,6 +146,8 @@ try{
   await tools.waitFor();
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
+  assert.equal(await terminal.locator('[data-mobile-chart-ask=true]').count(),1,'single integrated CoPilot action');
+  assert.equal(await page.locator('.charts-workspace>.copilot-strip').count(),0,'no duplicate instrument header');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
   assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
   assert.equal(await terminal.locator('[data-native-chart-workspace=true]').count(),1,'native controller workspace frame');
@@ -216,7 +218,7 @@ try{
   await page.setViewportSize({width,height:844});
   await nav.getByRole('button').nth(2).click();
   const charts=page.locator('.pane-slot[data-workspace=charts]:not([hidden])');
-  await charts.locator('.copilot-strip').getByRole('button',{name:'CoPilot',exact:true}).click();
+  await charts.locator('[data-native-chart-command-surface=true]').getByRole('button',{name:'CoPilot',exact:true}).click();
   const sheet=page.locator('.pane-slot[data-copilot-sheet][data-sheet-ready=true]');
   await sheet.waitFor({timeout:15000});
   assert.equal(await page.locator('.live-dialogue').count(),1,'only one dialogue instance');

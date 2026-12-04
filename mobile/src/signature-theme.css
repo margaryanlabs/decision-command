@@ -822,3 +822,9 @@
 .app .identity-guest{background:transparent;color:var(--muted);min-height:44px;border:0}
 .app .mobile-identity-dialog :is(button,a,input):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 @media(min-width:680px) and (min-height:600px){.app .identity-dialog-layout{justify-content:center;min-height:100%;padding-block:32px}}
+
+/* Mobile 1.0: one integrated chart command row, no secondary instrument strip. */
+.app .embedded-terminal .mobile-multichart-controls>button[data-mobile-chart-ask]{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-inline:8px;color:var(--fg);border-color:var(--brand-border)}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>button[data-mobile-chart-ask] span{display:none}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>span{display:none}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>small{font-size:10px;flex:1;min-width:0;overflow-wrap:anywhere}
