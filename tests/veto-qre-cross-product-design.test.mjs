@@ -40,3 +40,29 @@ test("five research surfaces consume the existing design system with local-theme
  assert.ok(read(surfaces[0]).includes(".vai[data-theme=light]"));
  assert.ok(read(surfaces[1]).includes('.v10-workspace[data-theme="light"]'));
 });
+
+test("Portfolio Ledger, Invest history and EYE controls share explicit accessible theme bindings",()=>{
+ const ledger=read("src/components/markets/veto-portfolio-ledger.css");
+ const invest=read("src/components/markets/veto-invest-filings.css");
+ const eye=read("src/components/charts/veto-eye-workspace.css");
+ for(const [name,value] of [["focus-dark","#efc9d1"],["focus-light","#681a2b"],["line-dark","#787780"],["line-light","#827b83"],["motion","160ms"],["touch","44px"]])
+  assert.ok(ledger.includes("var(--veto-ds-research-"+name+","+value+")"),name);
+ assert.ok(ledger.includes('html[data-veto-appearance="light"] .veto-portfolio-ledger'));
+ assert.ok(ledger.includes("outline:2px solid var(--ledger-focus)"));
+ assert.ok(ledger.includes("prefers-reduced-motion:reduce"));
+ assert.ok(ledger.includes("font-size:16px"));
+ assert.ok(invest.includes(".veto-invest-history__table:focus-visible{outline:2px solid var(--qre-control-focus"));
+ assert.ok(invest.includes('html[data-veto-appearance="light"] .veto-invest-history :is('));
+ assert.ok(eye.includes("--eye-control-line:var(--veto-ds-research-line-dark,#787780)"));
+ assert.ok(eye.includes("--eye-control-line:var(--veto-ds-research-line-light,#827b83)"));
+ assert.ok(eye.includes("border-color:var(--eye-control-line)!important"));
+ assert.ok(eye.includes("outline:2px solid var(--eye-focus)"));
+ for(const bg of ["#000000","#0a0a0c","#151517","#19191c","#222225"]){
+  assert.ok(contrast(token("focus-dark"),bg)>=3);
+  assert.ok(contrast(token("line-dark"),bg)>=3);
+ }
+ for(const bg of ["#ffffff","#f5f5f6","#f5f7fb","#f7f7f8","#ededf0"]){
+  assert.ok(contrast(token("focus-light"),bg)>=3);
+  assert.ok(contrast(token("line-light"),bg)>=3);
+ }
+});
