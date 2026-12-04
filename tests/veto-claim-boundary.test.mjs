@@ -22,3 +22,16 @@ test("valid exact match, contradictory claim, zero and null metrics retain meani
  withheld(verifyFinancialClaim({...claim,metric:"SEC_DILUTED_EPS",unit:"USD_PER_SHARE"},ctx,{equity}));
  withheld(verify([row,row]));
 });
+test("filing frequency must match the SEC adapter duration bounds",()=>{
+ const quarter={...row,start:"2025-10-01"};
+ const q={...claim,period:{...claim.period,start:quarter.start}};
+ withheld(verifyFinancialClaim(q,ctx,{equity:{...equity,annual:[quarter]}}));
+ withheld(verifyFinancialClaim({...claim,period:{...claim.period,frequency:"QUARTER"}},ctx,{equity:{...equity,quarters:[row]}}));
+ assert.equal(verifyFinancialClaim({...q,period:{...q.period,frequency:"QUARTER"}},ctx,{equity:{...equity,quarters:[quarter]}}).status,"SUPPORTED");
+});
+test("wrong-duration unrelated filing invalidates the selected inventory",()=>{
+ withheld(verify([row,{...row,start:"2025-10-01",accession:"0001045810-26-000002"}]));
+});
+test("non-filing interval cannot establish an SEC claim",()=>{
+ withheld(verifyFinancialClaim(claim,{...ctx,observation:{...ctx.observation,interval:"1h"}},{equity}));
+});
