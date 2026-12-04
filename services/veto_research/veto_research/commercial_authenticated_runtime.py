@@ -17,11 +17,14 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
                                  coverage, streaming, clock_ms, verify_actor,
                                  read_consent, read_endpoint, cancelled, emit,
                                  storage=None, verify_storage=None):
-    if (env.get("VETO_UHI_COMMERCIAL_RUNTIME_ENABLED") != "true"
-            or env.get("VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED") != "true"
-            or env.get("VETO_UHI_ENTITLEMENT_READER_ENABLED") != "true"
-            or env.get("VETO_UHI_ORCHESTRATOR_ENABLED") != "true"
-            or env.get("VETO_OPENROUTER_EXECUTION_ENABLED") != "true"):
+    def enabled():
+        return all(env.get(flag) == "true" for flag in (
+            "VETO_UHI_COMMERCIAL_RUNTIME_ENABLED", "VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED",
+            "VETO_UHI_ENTITLEMENT_READER_ENABLED", "VETO_UHI_ORCHESTRATOR_ENABLED",
+            "VETO_OPENROUTER_EXECUTION_ENABLED"
+        )) and (streaming is not True or env.get("VETO_OPENROUTER_STREAM_ENABLED") == "true")
+
+    if not enabled():
         return Result("DISABLED")
     if not isinstance(dispatch, Dispatch) or not isinstance(dispatch.actor, UUID) or not isinstance(dispatch.request_id, UUID):
         return Result("EXPORT_NOT_APPROVED")
@@ -37,7 +40,7 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
     def load_projections(actor, request):
         # Called independently at initial approval and every revalidation.
         # No entitlement callback or client supplied economy is accepted.
-        if actor != dispatch.actor or request != dispatch.request_id or not owns(actor):
+        if not enabled() or actor != dispatch.actor or request != dispatch.request_id or not owns(actor):
             return None
         entitlement = read_current_entitlement(env=env, connect=connect, actor=actor,
                                                 verify_actor=verify_actor, clock_ms=clock_ms)
@@ -56,7 +59,7 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
             return None
         # Never reuse an earlier economy configuration or identity snapshot.
         economy = load_economy(env)
-        if not owns(actor):
+        if not enabled() or not owns(actor):
             return None
         return dict(economy=economy, entitlement=entitlement, consent=consent, endpoint=endpoint)
 
