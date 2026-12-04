@@ -479,6 +479,9 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual((window["start_close"], window["end_close"]), (float(start), float(end)))
                         self.assertAlmostEqual(window["return_pct"], float((end / start - 1) * 100), places=12)
                     self.assertEqual(challenge["reasoning"]["independent_directional_sources"], 1)
+                    self.assertIn("Не оценено в этом рассуждении:" if locale=="ru" else
+                                  "Not evaluated in this reasoning:", reply["answer"])
+                    self.assertIn("стакан заявок" if locale=="ru" else "order book",reply["answer"])
                     self.assertIsNone(challenge["reasoning"]["expected_value"])
                     self.assertFalse(reply["grants_execution_authority"])
 

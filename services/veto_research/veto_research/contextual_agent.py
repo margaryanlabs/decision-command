@@ -461,6 +461,8 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatilit
                 if "supplemental_context" in reasoning:
                     from .reasoning_context import render_cross_market
                     out.extend(render_cross_market(reasoning,ru))
+                from .blind_spots import explain_blind_spots
+                out.append(explain_blind_spots(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)

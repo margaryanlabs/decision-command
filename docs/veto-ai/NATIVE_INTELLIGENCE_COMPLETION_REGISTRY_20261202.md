@@ -235,6 +235,10 @@ The existing shared long-only portfolio What-If and Rebalance engine rejects mal
 
 The existing hypothesis replay independently validates positive ordered finite price bounds, exact hourly origin alignment, supported instrument/venue/market/timeframe scope, origin evidence ID format and directional enumeration before scoring an archived book. Rehashing a malformed book does not make it admissible. Existing fixed first-exit and abstention semantics are retained. Actual isolated Python 3.13.5 unittest run in this session: 3/3 tests passed; the exact parent module (754a3ab5fe2fbfa86f9513a0eea055e619dfeeba) failed ten subcases with the same tests. Candidate module and test Git blobs dcec22dc82931f5d412e656729b68a212fedb4dd and 0aaf8304cafe940633fef344d22eedcbae39db7f match the local tested files. This is defensive validation, not independent source authentication or historical predictive skill. Full archive replay, cohort and hosted integration acceptance remain pending. AI-NATIVE-034–040 are not completed by this change.
 
+### AI-NATIVE-034 Native reasoning blind-spot disclosure
+
+The existing native challenge response now explicitly names omitted supplemental dimensions: market regime, order book, open interest, funding and synchronized cross-asset comparison. It uses the existing reconciled reasoning inventory rather than collecting additional data or asserting independent verification. Presence of all five dimensions is not proof of complete research; absence does not establish absence of risk. No CoPilot code, response schema or paid infrastructure changes. Actual isolated Python 3.13.5 unittest run: 3/3 tests passed, including RU/EN partial coverage and complete-listed-coverage disclaimers. Local Git blob hashes be9accd18708105bd638c3b1f05ff13fbdf4de21 and d40e97b97310171c9e367ae1bb96937ef06c5fb7 match the candidate helper and tests. The response-level regression is added, not executed; full integration and hosted acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
