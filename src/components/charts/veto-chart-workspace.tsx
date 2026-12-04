@@ -198,9 +198,9 @@ function ComparisonDrawingCoordinates({drawing,observed,ru,onApply}:{drawing:Man
   </form>;
 }
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, drawingAccess, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, drawingAccess, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true,inspectionBlocked=false }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
-  reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
+  reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;inspectionBlocked?:boolean;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   drawingAccess?:SharedDrawingAccess|undefined;
   paneId:string; linked:boolean;
@@ -411,6 +411,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
         onCandleReplay={noop} replayAvailable={false} focused={false} theme={theme} recoveryLayout
         workspacePane workspaceExpanded={expandedPane===paneIndex} workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
+        inspectionBlocked={inspectionBlocked||activePane!==paneIndex}
         onTimeCursor={publishCursor} linkedTimeCursor={externalCursor}/>
     </div>}
     {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research="true" hidden={activePane!==paneIndex} onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
@@ -507,9 +508,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, cursorOwner, onCursor, endTime, onJump, onLatest, drawingAccess, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
+  cursor, cursorOwner, onCursor, endTime, onJump, onLatest, drawingAccess, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true,inspectionBlocked=false }: {
   theme?:"dark"|"light";showPriceGrid?:boolean;showTimeGrid?:boolean;
-  reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
+  reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;inspectionBlocked?:boolean;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   drawingAccess?:SharedDrawingAccess|undefined;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
@@ -584,7 +585,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         source.leader!==null?snapshots[source.leader]??loading:{rows:[],status:"unavailable"};
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
-        {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,theme,quad:size===4,showPriceGrid,showTimeGrid,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
+        {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,theme,quad:size===4,showPriceGrid,showTimeGrid,inspectionBlocked,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
         pane={pane} market={market} markets={markets} drawingAccess={drawingAccess}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}
