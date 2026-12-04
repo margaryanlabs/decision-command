@@ -342,3 +342,19 @@ test("Fusion quality remains diagnostic and expires independently of source reco
  assert.ok(answerIntelligenceFusion(c,p,null,cutoff+2*H+90000,false).conclusion.includes("stale"));
  assert.ok(Object.isFrozen(q)&&Object.isFrozen(q.conflicts));
 });
+
+test("Prepared evidence retains immutable source identity and rejects an invalid observation clock",()=>{
+ const cutoff=1800000000000,source="Binance/klines";
+ const p={status:"READY_LOCAL",source,sliceKey:"local-revision-1",scope:{venue:"binance",instrument:"BTCUSDT",market_type:"spot",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const c={symbol:"BINANCE:SPOT:BTCUSDT",interval:"1h",asOf:cutoff,replaying:false,objects:[],result:{status:"READY",lastCloseTime:cutoff-1,rows:[{closeTime:cutoff-1}]}};
+ const prepared=prepareIntelligenceFusion(c,p),first=prepared(null,cutoff);
+ assert.equal(first.provenance.source,source);assert.equal(first.provenance.symbol,c.symbol);
+ assert.equal(first.provenance.marketType,"spot");assert.equal(first.provenance.closedBars,1);
+ assert.equal(first.provenance.firstCloseTime,cutoff-1);assert.equal(first.provenance.lastCloseTime,cutoff-1);
+ assert.equal(first.provenance.revision,"local-revision-1");assert.equal(first.provenance.revisionAuthenticated,false);
+ assert.ok(Object.isFrozen(first.provenance));assert.ok(answerIntelligenceFusion(c,p,null,cutoff,false).evidence.some(line=>line.includes("Binance/klines")));
+ p.scope.instrument="ETHUSDT";p.sliceKey="other";
+ assert.equal(prepared(null,cutoff+1000).provenance,first.provenance);
+ assert.equal(prepared(null,4102444800001).status,"UNAVAILABLE");
+ assert.equal(prepared(null,cutoff-1).status,"UNAVAILABLE");
+});
