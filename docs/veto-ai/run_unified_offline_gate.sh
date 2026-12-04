@@ -92,6 +92,7 @@ if [[ "$mode" == node ]]; then
     tests/veto-pcc-ai-handoff.test.mjs \
     tests/veto-qre-market-correlation-integrity.test.mjs \
     tests/veto-portfolio-what-if.test.mjs \
+    tests/veto-charts-assistant.test.mjs \
     tests/veto-charts-scenario-watch.test.mjs \
     tests/veto-charts-watch-center.test.mjs \
     tests/veto-copilot-chart-context.test.mjs
