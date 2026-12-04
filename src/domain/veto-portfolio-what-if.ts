@@ -33,7 +33,8 @@ export function portfolioWhatIf(positions: readonly WhatIfPosition[]) {
 }
 
 /** Self-financing hypothetical allocation changes, without execution or share rounding.
- * Assumes same USD mark time, no cash flow and fees proportional to absolute traded notional.
+ * Assumes same USD mark time and fees proportional to absolute traded notional.
+ * Small allocation residuals within the rounding allowance affect required cash.
  * Target amounts must represent allocations of the original capital, not post-fee wealth.
  */
 export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps: number) {
@@ -51,5 +52,5 @@ export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps:
   const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*(feeBps/10000);
   if(![buys,sells,grossTradedUsd,feeUsd].every(Number.isFinite)||feeUsd>capital)return null;
   return {capital,changes,buys,sells,grossTradedUsd,oneWayTurnoverPct:Math.max(buys,sells)/capital*100,
-    feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:feeUsd};
+    feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:Math.max(0,buys-sells+feeUsd)};
 }
