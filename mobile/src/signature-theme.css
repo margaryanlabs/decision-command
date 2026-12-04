@@ -805,3 +805,5 @@
 .app .identity-mode{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
 .app .identity-mode button{min-height:44px;background:transparent;border:1px solid transparent;border-radius:9px;color:var(--fg)}
 .app .identity-mode button[aria-pressed=true]{background:var(--surface);border-color:var(--brand-border)}
+
+.app .identity-google{display:flex;justify-content:center;align-items:center;background:#F5F5F6;color:#17171A;border:1px solid #D6D6DA;border-radius:12px;font-weight:650;min-height:48px}

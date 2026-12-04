@@ -477,7 +477,7 @@ try{
  await page.locator('.global-instrument').filter({hasText:'SPY'}).first().click();
  await page.getByRole('heading',{name:'Instrument profile',exact:true}).waitFor();
  assert.equal(await page.locator('.research-room .veto-invest-filings__valuation').count(),0,'ETF must not receive company DCF');
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
  await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
@@ -492,7 +492,7 @@ try{
  assert.match(await valuation.locator('div').nth(0).locator('dd').innerText(),/^\$1B$/);
  assert.match(await valuation.locator('div').nth(1).locator('dd').innerText(),/^\$800M$/);
  assert.match(await page.locator('.veto-invest-sensitivity td[data-base]').innerText(),/^\$1B$/);
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await nav.getByRole('button').nth(4).click();
  await page.locator('.personal-overview').getByRole('button',{name:/Membership/}).click();
@@ -521,7 +521,7 @@ try{
  await page.locator('.veto-portfolio-what-if__position-head').first().getByRole('button',{name:'AAPL',exact:true}).click();
  await page.getByRole('heading',{name:'VETO Invest',exact:true}).waitFor();
  assert.match(await page.locator('.research-identity strong').innerText(),/Apple/i);
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
  assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
  console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');

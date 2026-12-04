@@ -1111,6 +1111,21 @@
           "PERSONAL_AND_SETTINGS_HIERARCHY"
         ],
         "remaining": "Run full candidate QA again; separately audit original web auth contract, secure mobile OAuth and server entitlement. No enable flags or production changes."
+      },
+      "renderRecovery": {
+        "priorDeploy": "dep-dc9b6ep7lnhs73dfkdm0",
+        "previousBuild": "FAILED_BROWSER_AMBIGUOUS_BACK",
+        "correction": "THREE_SCOPED_RESEARCH_BACK_SELECTORS",
+        "priorGuestQa": [
+          "AI",
+          "VETO_ID",
+          "SHEET",
+          "CHART_FOCUS",
+          "COPILOT_LAYOUT",
+          "MULTICHART",
+          "OBSERVER"
+        ],
+        "ownerAcceptance": "NOT_TESTED"
       }
     },
     "continuation": [
@@ -1205,11 +1220,14 @@
       "state": "CANDIDATE",
       "project": "zomtqhwbkzvgbaxfzxvs",
       "registration": "EXPLICIT_FLAG_OTP",
-      "google": "NOT_CONNECTED_REDIRECT_UNVERIFIED",
-      "session": "MEMORY_ONLY",
+      "google": "PKCE_CANDIDATE_EXACT_RENDER_ORIGIN",
+      "session": "MEMORY_ONLY_PKCE_VERIFIER_SESSION_STORAGE",
       "serverEntitlement": "UNCHANGED",
       "isolatedGroups": 1,
-      "realAuth": "NOT_TESTED"
+      "realAuth": "NOT_TESTED",
+      "callbackAllowlist": "NOT_VERIFIED",
+      "googleRealSignIn": "NOT_TESTED",
+      "oauthTests": "REGISTERED_NODE_NOT_RUN"
     }
   }
 }

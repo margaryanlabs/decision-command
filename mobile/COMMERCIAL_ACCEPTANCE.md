@@ -126,3 +126,6 @@ See OWNER_VIDEO_AUDIT_20261204.md. Fixed stale browser smoke navigation to expli
 
 ## Owner recovery — email VETO ID
 Added explicit registration mode using existing consumer Auth. Existing login never creates users; registration gated by VITE_MOBILE_REGISTRATION_ENABLED. Server authority unchanged. Google callback not connected; web login link only. No persistent session. One isolated registration regression passed; real email delivery and two-user acceptance pending.
+
+## Mobile release recovery — Google and browser navigation
+Render dep-dc9b6ep7lnhs73dfkdm0 compiled and passed guest AI/ID, sheet, chart focus, CoPilot, Multi-Chart, Observer; failed strict selector at research Back. All three research navigation selectors scoped to visible research room, no assertions removed. Added same-project Google PKCE flow restricted to exact Render origin, code exchange and original owner/server verification, memory-only session with verifier in sessionStorage. Three real Node regression cases registered; real Google provider and exact Supabase allowlist not verified, no dashboard config changed. Full deploy and real account acceptance pending. No main web production changes.
