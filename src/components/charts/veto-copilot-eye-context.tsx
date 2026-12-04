@@ -38,7 +38,7 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
   <header className="vsi-head"><img src="/veto-mark.svg" alt="" width={28} height={28}/><div><strong>VETO Intelligence</strong><small>{tr("Combined evidence","Объединённые доказательства")}</small></div></header>
   {fusion.status==="LOCAL_REFERENCE"?<div data-intelligence-fusion className="vsi-fusion">
    <dl className="vsi-metrics">
-    <div><dt>AC · AutoCharts</dt><dd>{fusion.ac.objectCount}</dd><small>{tr("Local chart objects","Локальные объекты")}</small>{fusion.ac.rejectedCount>0&&<small>{tr("Excluded","Исключено")}: {fusion.ac.rejectedCount}</small>}</div>
+    <div><dt>AC · AutoCharts</dt><dd>{fusion.ac.objectCount}</dd><small>{tr("Local chart objects","Локальные объекты")}</small><small data-fusion-coverage={fusion.ac.coverage}>{tr("Expected","Ожидается")}: {fusion.ac.expectedCount??"—"} · {tr("Missing","Отсутствует")}: {fusion.ac.missingCount??"—"}</small>{fusion.ac.duplicateCount>0&&<small>{tr("Duplicate entries","Дубли записей")}: {fusion.ac.duplicateCount}</small>}{fusion.ac.rejectedCount>0&&<small>{tr("Excluded","Исключено")}: {fusion.ac.rejectedCount}</small>}</div>
     <div><dt>AA · AutoAnalysis</dt><dd>{intelligenceDisplayLabel(fusion.aa.direction,ru)}</dd><small>{fusion.aa.swingState??"—"}</small></div>
     <div><dt>MA · Market Analysis</dt><dd>{fusion.ma?fusion.ma.sections.filter(s=>s.state==="OBSERVED").length+"/3":"—"}</dd><small>{fusion.ma?tr("EYE sections observed","Разделы EYE с данными"):tr("Reference unavailable","Контекст недоступен")}</small></div>
    </dl>
