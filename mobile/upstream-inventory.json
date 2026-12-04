@@ -86,6 +86,21 @@
       "pr": 988,
       "ref": "c8150b65773689efa42dc943cbc9642a19ff4289",
       "admission": "HOLD_SERVER"
+    },
+    {
+      "product": "UHI stateless Native First",
+      "pr": 1044,
+      "ref": "964f826755ce3d1e297a9a1aab3929e475482b03",
+      "admission": "INACTIVE_ADAPTER_CANDIDATE",
+      "files": [
+        {
+          "src": "src/domain/veto-uhi-native-request.ts",
+          "dst": "mobile/src/shared/veto-uhi-native-request.ts",
+          "upstream": "a0190caeb6122c31d6004c9f7b99e767f2eb247e",
+          "mobile": "a0190caeb6122c31d6004c9f7b99e767f2eb247e"
+        }
+      ],
+      "limit": "No live transport, persistence, model selector, external inference or paid capability. Stateless adapter uses the existing reply decoder as an injected dependency; synthetic decoder test only."
     }
   ],
   "policy": "No upstream merge, server authority, private access, new data rights, or deployment inferred from this inventory.",

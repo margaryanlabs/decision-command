@@ -680,5 +680,24 @@
       "fullSuite": "NOT_RUN",
       "ownerAcceptance": "NOT_TESTED"
     }
+  },
+  "r20": {
+    "state": "HOLD",
+    "hybridNativePreview": {
+      "pr": 1044,
+      "reviewedRevision": "964f826755ce3d1e297a9a1aab3929e475482b03",
+      "requestValidator": "a0190caeb6122c31d6004c9f7b99e767f2eb247e",
+      "adapter": "INACTIVE",
+      "tests": {
+        "passed": 6,
+        "total": 6,
+        "node": "22.16.0",
+        "scope": "isolated request and response boundary with injected synthetic reply verifier"
+      },
+      "flagsChanged": false,
+      "liveContract": "NOT_TESTED",
+      "generalEngine": "GAP",
+      "wallet": "UNCHANGED"
+    }
   }
 }
