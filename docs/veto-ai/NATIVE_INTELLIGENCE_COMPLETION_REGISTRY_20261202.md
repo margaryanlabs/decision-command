@@ -211,6 +211,10 @@ The existing deterministic research challenge rejects 4h and 24h returns at or b
 
 The existing knowledge-memory comparator independently checks supported metric, source, units, instrument and period semantics before comparing archived numerical claims. Positive spot closes, admissible returns and exact closed-bar timestamps are required; SEC facts must carry supported metric/unit pairs, valid fiscal dates and accession format. Invalid archive projections cannot drive belief revision. This is a defensive check on already replay-verified public archives, not a new memory store or source-verification proof. An independent isolated Node 22.16.0 test set passed 11/11 cases on the Git-blob-matched candidate comparator (635948a8dc0d30e69a2e197e7848863e64b93cd3); the same set failed 9 cases on the Git-blob-matched parent (efa2e03f930dd4020da97d3fcd534cef8d9723c3). The repository regression suite was added but not run as a whole. Full integration and live memory lifecycle acceptance remain pending.
 
+### AI-NATIVE-012/013/014 world-model identity ambiguity
+
+The existing public world projection now tracks distinct candidate instrument identities by symbol before evidence reconciliation. A conflicting or cross-instrument receipt collision cannot create artificial uniqueness by removing a competing candidate. Literal publication mentions are emitted only when one structurally valid projected instrument identity exists for the symbol and it remains admitted. Duplicate identical contexts remain deduplicated. This is scoped mapping, not causal attribution or a global ticker registry. Added regression for both input orders, shared-receipt collision and duplicate control. Execution of the new regression and full integration remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
