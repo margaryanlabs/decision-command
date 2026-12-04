@@ -39,9 +39,30 @@ function projectLocalMarketActivity(result,scope,cutoff){
  const contiguous=n=>rows.length>=n&&rows.slice(-n).every((r,i,tail)=>r&&Number.isSafeInteger(r.openTime)&&r.openTime>=0&&
    r.closeTime===r.openTime+span-1&&r.closeTime===cutoff-1-(n-1-i)*span&&
    (i===0||r.openTime-tail[i-1].openTime===span));
+ // Recompute Wilder ATR over the full admitted prefix, not just the RV
+ // suffix. The first candle and each gap reset the true-range warm-up.
+ // Malformed OHLC evidence is withheld rather than bridged.
+ let atr=null,seed=0,count=0,previous=null,validAtr=true;
+ for(const row of result.volatility&&contiguous(41)?rows:[]){
+  if(!row||!Number.isSafeInteger(row.openTime)||row.openTime<0||
+     !Number.isSafeInteger(row.closeTime)||row.closeTime>=cutoff||
+     (row.closeTime!==row.openTime+span-1&&row.closeTime!==row.openTime+span)||
+     ![row.open,row.high,row.low,row.close].every(x=>finite(x)&&x>0)||
+     row.high<Math.max(row.open,row.close,row.low)||row.low>Math.min(row.open,row.close)){
+   validAtr=false;break;
+  }
+  if(previous&&row.openTime<=previous.openTime){validAtr=false;break;}
+  if(!previous||row.openTime-previous.openTime!==span){atr=null;seed=0;count=0;}
+  else{
+   const range=Math.max(row.high-row.low,Math.abs(row.high-previous.close),Math.abs(row.low-previous.close));
+   if(!finite(range)){validAtr=false;break;}
+   if(atr!==null)atr+=(range-atr)/14;
+   else{count++;seed+=(range-seed)/count;if(count===14)atr=seed;}
+  }
+  previous=row;
+ }
  // Recompute RV and the volume baseline independently of the supplied
  // metric receipt, using the same admitted closed candles and conventions.
- // ATR is still the shared producer's input, not an independently rebuilt ATR.
  const prices=contiguous(41)?rows.slice(-41).map(r=>r.close):[];
  const returns=[];
  if(prices.length===41&&prices.every(x=>finite(x)&&x>0)){
@@ -65,7 +86,7 @@ function projectLocalMarketActivity(result,scope,cutoff){
  const regime=v?.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):vr>=1.5?"EXPANDING":vr<=2/3?"COMPRESSING":"STABLE";
  const vol=matches(v)&&v.windowBars===20&&rv!==null&&near(v.previousRealized20Pct,rv[0])&&near(v.realized20Pct,rv[1])&&
   [v.normalizedAtr14Pct,v.realized20Pct,v.previousRealized20Pct].every(finite)&&
-  finite(result.atr14)&&finite(last.close)&&last.close>0&&near(v.normalizedAtr14Pct,result.atr14/last.close*100)&&
+  validAtr&&atr!==null&&near(result.atr14,atr)&&finite(last.close)&&last.close>0&&near(v.normalizedAtr14Pct,atr/last.close*100)&&
   (vv===null?v.ratio===null:near(v.ratio,vv))&&v.regime===regime
   ?Object.freeze({normalizedAtr14Pct:v.normalizedAtr14Pct,realized20Pct:v.realized20Pct,previousRealized20Pct:v.previousRealized20Pct,regime:v.regime}):null;
  const ar=a?.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
