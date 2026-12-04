@@ -30,6 +30,15 @@ import "@/components/public/veto-home-editorial.css";
 
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 export const Route = createFileRoute("/")({
+  validateSearch: (search): { case?: 0 | 1 | 2 } => {
+    if (!chartsProductSite) return {};
+    switch (search["case"]) {
+      case 0: case "0": return { case: 0 };
+      case 1: case "1": return { case: 1 };
+      case 2: case "2": return { case: 2 };
+      default: return {};
+    }
+  },
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: chartsProductSite?"VETO Intelligence — Trading Intelligence & Execution Platform":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
@@ -44,7 +53,8 @@ export const Route = createFileRoute("/")({
 });
 
 function VetoHomeByProduct(){
- return chartsProductSite?<VetoChartsLanding genesis/>:<Landing/>;
+ const { case: initialClose = 1 } = Route.useSearch();
+ return chartsProductSite?<VetoChartsLanding key={initialClose} genesis initialClose={initialClose}/>:<Landing/>;
 }
 
 function Landing() {

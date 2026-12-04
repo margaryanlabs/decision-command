@@ -9,8 +9,10 @@ import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher
 import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
+import { VetoGenesisResearch } from "./genesis/veto-genesis-research";
+import type { GenesisClose } from "./genesis/veto-genesis-evidence";
 import { VetoGenesisHero } from "./genesis/veto-genesis-hero";
-import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisResearch, VetoGenesisTechnology } from "./genesis/veto-genesis-scenes";
+import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisTechnology, VetoGenesisFAQ } from "./genesis/veto-genesis-scenes";
 import { VetoHelixKineticStory } from "./veto-helix-kinetic-story";
 import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
@@ -408,7 +410,7 @@ const landingModuleDescriptions: Record<Locale, readonly [string, string, string
   vi: ["Cấu trúc thị trường và bằng chứng", "Xây dựng và kiểm định giả thuyết", "Mô phỏng giao dịch bằng vốn ảo", "Xem lại quyết định và kết quả"],
 };
 
-export function VetoChartsLanding({ standalone = false, genesis = false }: { standalone?: boolean; genesis?: boolean }) {
+export function VetoChartsLanding({ standalone = false, genesis = false, initialClose = 1 }: { standalone?: boolean; genesis?: boolean; initialClose?: GenesisClose }) {
   const { locale, t: tr } = useI18n();
   const ru = locale === "ru";
   const showGenesis = genesis && (locale === "en" || ru);
@@ -428,6 +430,7 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
     FREE: local("/veto-charts"), PLUS: checkout("PLUS") ?? local("/pricing"),
     PRO: checkout("PRO") ?? local("/pricing"), HELIX: helixHref,
   };
+  const [close, selectClose] = useState<GenesisClose>(initialClose);
   const [moduleIndex, selectModule] = useState(0);
   const track = (target: string) => trackProductEvent("cta_click", { surface: "charts_landing", target });
   const activeModule = ecosystem[moduleIndex]!;
@@ -447,17 +450,17 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
     </header>}
     <main>
       {showGenesis ? <>
-        <VetoGenesisHero ru={ru} account={account}
+        <VetoGenesisHero ru={ru} account={ru ? account + "?lang=ru" : account}
           accountLabel={signedIn ? t.account : existingUserOnly ? t.login : ru ? "Начать бесплатно" : "Start for free"}
           onNavigate={track}/>
         <Suspense fallback={<section id="capabilities" className="genesis-band genesis-evidence" aria-busy="true">
           <div className="genesis-shell"><h2>{ru ? "Разбор рынка" : "Market walkthrough"}</h2></div>
         </section>}>
-          <VetoGenesisEvidence ru={ru} onNavigate={track}/>
+          <VetoGenesisEvidence ru={ru} onNavigate={track} step={close} selectStep={selectClose}/>
         </Suspense>
-        <VetoGenesisAI ru={ru} onNavigate={track}/>
+        <VetoGenesisAI ru={ru} onNavigate={track} step={close} selectStep={selectClose}/>
         <VetoGenesisHelix ru={ru} onNavigate={track}/>
-        <VetoGenesisResearch ru={ru} onNavigate={track}/>
+        <VetoGenesisResearch key={locale} ru={ru} onNavigate={track}/>
         <VetoGenesisTechnology ru={ru}/>
       </> : <>
       <section className="vl-hero" aria-labelledby="vc86-main-heading">
@@ -554,12 +557,14 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
         <a className="vl-text-link" href={local("/pricing")} onClick={() => track("pricing")}>{detail.comparePlans} <ArrowUpRight size={16} aria-hidden="true"/></a>
       </section>
 
+      {showGenesis && <VetoGenesisFAQ ru={ru} onNavigate={track}/>}
+
       <section className="vl-section vl-final">
         <div><h2>{t.final}</h2><p>{t.finalBody}</p></div>
         <div className="vl-actions">
           <a className="vl-primary" href={local("/veto-charts")} onClick={() => track("terminal")}>{t.charts} <ArrowUpRight size={18} aria-hidden="true"/></a>
           <a className="vl-outline vl-final-helix" href={showGenesis ? local("/helix-private") : helixHref} onClick={() => track("helix_final")}>{t.helix} <ArrowUpRight size={18} aria-hidden="true"/></a>
-          <a className="vl-outline" href={account} onClick={() => track(signedIn ? "account" : existingUserOnly ? "sign_in" : "register")}>{signedIn ? t.account : existingUserOnly ? t.login : t.register} <ArrowRight size={18} aria-hidden="true"/></a>
+          <a className="vl-outline" href={showGenesis && ru ? account + "?lang=ru" : account} onClick={() => track(signedIn ? "account" : existingUserOnly ? "sign_in" : "register")}>{signedIn ? t.account : existingUserOnly ? t.login : t.register} <ArrowRight size={18} aria-hidden="true"/></a>
         </div>
       </section>
     </main>

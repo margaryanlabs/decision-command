@@ -55,7 +55,7 @@ function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:numb
   return result.join(" ");
 }
 
-export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode="smart",terminalHref,landingFilm=false,guided=false}:{
+export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode="smart",terminalHref,landingFilm=false,guided=false,onPinnedCandle}:{
   ru:boolean;
   compact?:boolean;
   snapshot?:LandingSnapshot;
@@ -65,6 +65,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   landingFilm?:boolean;
   /** A parent-controlled window of historical closes. */
   guided?:boolean;
+  onPinnedCandle?:(closeTime:number|null)=>void;
 }){
   const svgId=useId();
   const archiveCase = snapshot?.kind === "archive" ? LANDING_BTC_WAIT_CASE : null;
@@ -110,6 +111,11 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     ru?"Касание уровня ещё не подтверждает вход.":"A level touch is not a trade confirmation.",
     ru?"Пробой не получил устойчивого подтверждения.":"The recorded break failed to sustain confirmation.",
   ][filmStage];
+  const pinCandle=(index:number|null)=>{
+    const next=index===pinned?null:index;
+    setPinned(next);
+    onPinnedCandle?.(next===null?null:snapshot?.rows[next]?.closeTime??null);
+  };
   const activeBar=snapshot?.rows[visibleCount-1];
   const caseClose = archiveCase && activeBar ? archiveCase.closes.findIndex(row => row.closeTime === activeBar.closeTime) : -1;
   const numberLabel=(number:number)=>snapshot?formatVetoPrice(number):number.toFixed(1);
@@ -493,7 +499,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
               onPointerEnter={event=>{if(event.pointerType==="mouse")setHovered(i);}}
               onFocus={()=>setHovered(i)}
               onBlur={()=>setHovered(null)}
-              onClick={()=>{setHovered(null);setPinned(current=>current===i?null:i);}}
+              onClick={()=>{setHovered(null);pinCandle(i);}}
               onKeyDown={event=>{
                 const next=event.key==="ArrowLeft"?i-1:event.key==="ArrowRight"?i+1:
                   event.key==="Home"?0:event.key==="End"?lastIndex:null;
@@ -502,9 +508,9 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
                   candleRefs.current.get(Math.max(0,Math.min(lastIndex,next)))?.focus();
                 }else if(event.key==="Enter"||event.key===" "){
                   event.preventDefault();
-                  setPinned(current=>current===i?null:i);
+                  pinCandle(i);
                 }else if(event.key==="Escape"){
-                  setPinned(null);
+                  pinCandle(null);
                 }
               }}/>
           </g>;

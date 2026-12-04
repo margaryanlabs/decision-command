@@ -1,22 +1,23 @@
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Link2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixKineticStory } from "../veto-helix-kinetic-story";
 import { VetoHelixOriginalMark } from "../veto-helix-original-mark";
+import type { GenesisClose } from "./veto-genesis-evidence";
 
 type Props = { ru: boolean; onNavigate: (target: string) => void };
 
 type ReplayCase = NonNullable<typeof import("@/domain/veto-landing-btc-archive").LANDING_BTC_WAIT_CASE>;
 
-export function VetoGenesisAI({ ru, onNavigate }: Props) {
+export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { step: GenesisClose; selectStep: (step: GenesisClose) => void }) {
   const [episode, setEpisode] = useState<ReplayCase | null>(null);
-  const [step, setStep] = useState(0);
+  const [share, setShare] = useState(false);
   const [load, setLoad] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
   const bar = episode?.closes[step];
   const number = (value: number) => new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 2 }).format(value);
   const time = bar ? new Date(bar.closeTime + 1).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "";
-  const aiHref = "/veto-ai?symbol=BTC&interval=4h" + (ru ? "&lang=ru" : "");
+  const aiHref = "/veto-ai?symbol=BTC" + (ru ? "&lang=ru" : "");
   async function beginReplay() {
     setLoad("loading");
     onNavigate("genesis_ai_replay_start");
@@ -24,7 +25,7 @@ export function VetoGenesisAI({ ru, onNavigate }: Props) {
       const { LANDING_BTC_WAIT_CASE } = await import("@/domain/veto-landing-btc-archive");
       if (!LANDING_BTC_WAIT_CASE) { setLoad("unavailable"); return; }
       setEpisode(LANDING_BTC_WAIT_CASE);
-      setStep(0);
+      selectStep(0);
       setLoad("ready");
     } catch {
       setLoad("unavailable");
@@ -81,11 +82,20 @@ export function VetoGenesisAI({ ru, onNavigate }: Props) {
           </div>
           <div className="genesis-replay-actions">
             <button type="button" className="genesis-button" onClick={() => {
-              if (step < 2) { setStep(step + 1); onNavigate("genesis_ai_replay_advance"); }
-              else { setStep(0); onNavigate("genesis_ai_replay_reset"); }
+              if (step < 2) { selectStep(step === 0 ? 1 : 2); onNavigate("genesis_ai_replay_advance"); }
+              else { selectStep(0); onNavigate("genesis_ai_replay_reset"); }
             }}>{step < 2 ? (ru ? "Следующее закрытие" : "Reveal next close") : (ru ? "Начать сначала" : "Replay from start")}</button>
             <a className="genesis-link" href="#capabilities" onClick={() => onNavigate("genesis_ai_replay_chart")}>{ru ? "Проверить на графике" : "Verify on chart"}<ArrowUpRight size={15} aria-hidden="true"/></a>
+            <button className="genesis-link" type="button" aria-expanded={share}
+              onClick={() => { setShare(!share); if (!share) onNavigate("genesis_case_share"); }}>
+              {ru ? "Продолжить на другом устройстве" : "Continue on another device"}<Link2 size={15} aria-hidden="true"/>
+            </button>
           </div>
+          {share && <label className="genesis-share">
+            {ru ? "Ссылка на выбранное закрытие" : "Link to the selected close"}
+            <input readOnly value={`${window.location.origin}/?case=${step}${ru ? "&lang=ru" : ""}#capabilities`}
+              onFocus={event => event.currentTarget.select()}/>
+          </label>}
         </>}
         <details className="genesis-replay-workspace">
           <summary>{ru ? "Посмотреть настоящий интерфейс" : "View the actual workspace"}</summary>
@@ -122,25 +132,6 @@ export function VetoGenesisHelix({ ru, onNavigate }: Props) {
   </section>;
 }
 
-export function VetoGenesisResearch({ ru, onNavigate }: Props) {
-  const { locale } = useI18n();
-  const workspaces = [
-    ["VETO EYE", "/eye-lite", "eye", ru ? "Глобальные события, рыночный контекст и первоисточники." : "Global events, market context and original sources."],
-    ["VETO Invest", "/invest", "invest", ru ? "Исследуйте компании и их финансовую отчётность." : "Research companies and read their financial statements."],
-    ["VETO Portfolio", "/portfolio", "portfolio", ru ? "Изучайте распределение активов и портфельные сценарии." : "Study allocation and portfolio scenarios."],
-  ] as const;
-  return <section id="veto-research" className="genesis-band genesis-research" aria-labelledby="genesis-research-title">
-    <div className="genesis-shell">
-      <h2 id="genesis-research-title">{ru ? "За пределами одного рынка." : "Beyond one market."}</h2>
-      <ul>{workspaces.map(([name, href, id, detail]) => <li key={id}>
-        <a href={localizedPublicHref(href, locale)} onClick={() => onNavigate(`genesis_product_${id}`)}>
-          <strong>{name}</strong><span>{detail}</span><ArrowUpRight size={18} aria-hidden="true"/>
-        </a>
-      </li>)}</ul>
-    </div>
-  </section>;
-}
-
 export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
   const { locale } = useI18n();
   return <section id="veto-technology" className="genesis-band genesis-technology" aria-labelledby="genesis-technology-title">
@@ -161,6 +152,41 @@ export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
           {ru ? "Изучить методологию" : "Explore the methodology"}<ArrowUpRight size={15} aria-hidden="true"/>
         </a>
       </div>
+    </div>
+  </section>;
+}
+
+export function VetoGenesisFAQ({ ru, onNavigate }: Props) {
+  const { locale } = useI18n();
+  const tr = (en: string, translated: string) => ru ? translated : en;
+  const answers = [
+    [tr("Where does the chart data come from?", "Откуда данные на графике?"),
+      tr("The support test uses recorded Hyperliquid BTC perpetual candles. Each step uses the candles already closed at that point.",
+        "Кейс использует архивные свечи бессрочного контракта BTC на Hyperliquid. На каждом шаге доступны только уже закрытые свечи."),
+      "/system-status", tr("Market source status", "Статус источников")],
+    [tr("Can I ask my own question?", "Можно задать свой вопрос?"),
+      tr("Sign in with your VETO account. The AI workspace shows whether dialogue is available.",
+        "Войдите в свой аккаунт VETO. Рабочее пространство AI покажет, доступен ли диалог."),
+      ru ? "/veto-ai?lang=ru" : "/veto-ai", "VETO AI"],
+    [tr("What is included in membership?", "Что входит в подписку?"),
+      tr("Pricing lists current Charts plans and terms. HELIX Private has separate access.",
+        "Актуальные тарифы Charts указаны на странице тарифов. HELIX Private подключается отдельно."),
+      "/pricing", tr("Plans and terms", "Тарифы и условия")],
+    [tr("Does the case place trades?", "Кейс открывает сделки?"),
+      tr("The support test and HELIX walkthrough are research demonstrations. Live trading follows the permissions and risks explained in HELIX Private.",
+        "Кейс пробоя и сценарий HELIX предназначены для исследования. Условия доступа и риски реальных сделок описаны в HELIX Private."),
+      "/risk-disclosure", tr("Risk disclosure", "Раскрытие рисков")],
+  ] as const;
+  return <section id="veto-faq" className="genesis-band genesis-faq" aria-labelledby="genesis-faq-title">
+    <div className="genesis-shell">
+      <h2 id="genesis-faq-title">{tr("Questions before you start.", "Вопросы перед началом.")}</h2>
+      {answers.map(([question, answer, href, label]) => <details key={href}>
+        <summary>{question}</summary>
+        <p>{answer}</p>
+        <a className="genesis-link" href={localizedPublicHref(href, locale)} onClick={() => onNavigate("genesis_faq_link")}>
+          {label}<ArrowUpRight size={15} aria-hidden="true"/>
+        </a>
+      </details>)}
     </div>
   </section>;
 }

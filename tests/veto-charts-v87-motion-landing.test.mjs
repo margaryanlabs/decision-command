@@ -38,7 +38,7 @@ test("V87 has real interactions rather than a decorative raster image",()=>{
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(source,/onPointerEnter=\{event=>\{if\(event.pointerType==="mouse"\)setHovered\(i\);\}\}/);
-  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);setPinned\(/);
+  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);pinCandle\(i\)/);
   assert.match(source,/setShowLevels\(/);
   assert.match(source,/setShowStructure\(/);
   assert.match(source,/onClick=\{restart\}/);

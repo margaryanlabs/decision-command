@@ -27,3 +27,7 @@ The draft requires full application SSR and Render verification, real-device Saf
 ## Release and rollback
 
 Base: release/veto-charts-v134-production-candidate-20261111 at 15043c3beb3490b5caab76ca5383f3e38e3afa3e. This draft is available for independent review. Release from an owner-approved candidate SHA after production verification. If an isolated Genesis release requires rollback, use an ordinary revert of the Genesis commit or the previously verified deployment. Preserve branch history and verify the active deployment SHA.
+
+## Genesis II
+
+The shared archive cutoff links Charts and the AI walkthrough. Selecting a candle sends its recorded OHLC to the evidence panel and carries that candle into the terminal URL. The public AI route accepts the BTC symbol. The archived 4H interval remains part of the case. The research desk requests BLS and SEC data through the existing public adapters, and its Portfolio scenario uses the existing what-if engine. See the [completion registry and walkthrough](COMPLETION.md) for acceptance and the complete roadmap.
