@@ -195,6 +195,10 @@ The existing EUR/USD intent now resolves explicit English euro(s), US/U.S. dolla
 
 Archive replay and Native response admission now share the existing per-source capture and observation age policy, including original and current cutoffs. A stale, future-dated or late receipt injected at the response boundary is rejected before a derived conversion or macro answer is emitted. Archive replay retains independent-source partial coverage; a malformed assembled response fails closed. Added regressions for exact capture-age limits and stale/future observation dates. These are candidate tests, not a recorded passing suite. Hosted and full integration validation remain outstanding.
 
+### AI-NATIVE-017/018/025 valuation evidence chronology
+
+The existing SEC-linked valuation research adapter now rechecks the report's actual period end and filing day at the archived evidence availability boundary. Invalid calendar dates, period ends after filing, same-day ambiguous filing availability and future filing dates fail closed before invoking the shared DCF engine. User FCFF, net debt and scenario assumptions remain distinct from reported OCF less capex. No new issuer adapter or valuation engine is introduced. Added regression cases for prior-day acceptance, same-day/future rejection and malformed dates. Full integration, hosted dialogue and live SEC acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |

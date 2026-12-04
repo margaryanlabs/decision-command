@@ -24,6 +24,17 @@ export type ValuationResearch={
  authorizesTrade:false;
 };
 const finite=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
+const utcDay=(value:unknown):value is string=>{
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const ms=Date.parse(value+"T00:00:00Z");
+ return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value;
+};
+
+/** Match the conservative day-level filing admission used by researchEquity. */
+function reportAvailable(report:EquityResearch["annual"][number],availableMs:number):boolean{
+ if(!utcDay(report.end)||!utcDay(report.filed)||report.end>report.filed)return false;
+ return report.filed<new Date(availableMs).toISOString().slice(0,10);
+}
 
 export function researchValuation(context:FinancialContextV1,equity:EquityResearch|null,input:ValuationInputs):ValuationResearch{
  const valid=context?.version==="financial-context-v1"&&context.authorizesTrade===false&&
@@ -41,7 +52,7 @@ export function researchValuation(context:FinancialContextV1,equity:EquityResear
     obs.instrumentId!==context.instrument.id||!Number.isSafeInteger(obs.availableMs)||obs.availableMs<0||obs.availableMs>context.cutoffMs||
     !equity||equity.version!=="equity-research-v1"||equity.state!=="OBSERVED"||equity.authorizesTrade!==false||
     equity.instrumentId!==context.instrument.id||equity.cutoffMs!==context.cutoffMs||
-    typeof equity.receiptId!=="string"||!/^[a-f0-9]{64}$/.test(equity.receiptId)||equity.receiptId!==obs.evidenceId||!report)
+    typeof equity.receiptId!=="string"||!/^[a-f0-9]{64}$/.test(equity.receiptId)||equity.receiptId!==obs.evidenceId||!report||!reportAvailable(report,obs.availableMs))
   return {...blank,reason:"UNVERIFIED_REPORT"};
  if(!input||input.currency!=="USD"||!finite(input.baseFcff)||input.baseFcff<=0||!finite(input.netDebt)||
     !Number.isInteger(input.years)||input.years<3||input.years>10||

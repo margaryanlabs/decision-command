@@ -39,3 +39,25 @@ test("scenario names cannot disguise reversed value ordering; target is optional
  const r=researchValuation(ctx,equity,{...inputs,targetEnterpriseValue:null});
  assert.equal(r.state,"SCENARIO_ONLY");assert.equal(r.impliedGrowth,null);assert.equal(r.enterpriseValueMargin,null);
 });
+
+test("valuation independently enforces conservative report availability at the archived capture",()=>{
+ const captured=Date.parse("2026-12-01T00:01:00Z");
+ const earlier={...ctx,observation:{...ctx.observation,availableMs:captured}};
+ const report=equity.annual[0];
+ const evaluate=(end,filed)=>researchValuation(earlier,{...equity,annual:[{...report,end,filed}]},inputs);
+ assert.equal(evaluate("2025-12-31","2026-11-30").state,"SCENARIO_ONLY");
+ assert.equal(evaluate("2026-11-30","2026-11-30").state,"SCENARIO_ONLY");
+ for(const [end,filed] of [
+  ["2025-12-31","2026-12-01"],["2025-12-31","2026-12-02"],
+  ["2026-11-30","2026-11-29"],["2026-02-30","2026-03-01"],
+  ["2025-12-31","2026-02-30"],["2025-12-31","2026-2-01"],
+  ["2025-12-31","2026-11-30T00:00:00Z"],[null,"2026-11-30"],
+ ]){
+  const result=evaluate(end,filed);
+  assert.equal(result.reason,"UNVERIFIED_REPORT");
+  assert.deepEqual(result.scenarios,[]);
+  assert.equal(result.receiptId,null);
+ }
+ const earlierCapture={...ctx,observation:{...ctx.observation,availableMs:Date.parse("2026-11-28T12:00:00Z")}};
+ assert.equal(researchValuation(earlierCapture,{...equity,annual:[{...report,filed:"2026-11-29"}]},inputs).reason,"UNVERIFIED_REPORT");
+});
