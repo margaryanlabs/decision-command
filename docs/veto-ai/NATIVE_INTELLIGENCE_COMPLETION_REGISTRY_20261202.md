@@ -223,6 +223,10 @@ Deep Research reports now distinguish current section coverage from coverage of 
 
 The native BTC/ETH/SOL Binance.US Spot cross-market builder now rejects noninteger evidence clocks and extreme positive-price returns rounded to minus 100 percent, consistent with the downstream reasoning boundary. When two otherwise admissible peer pairs share a receipt identity both are quarantined rather than choosing a winner by iteration order. An independent valid pair remains available when another peer fails its own validation. Existing 24h/48h metrics, low-variance abstention and no-causality/no-trade contract remain unchanged. Focused Python 3.13.5 unittest run: 10/10 tests passed (6 original and 4 new), with nine failed subcases on the parent. Local Git hashes: parent module 53c163d1f138164678c112a40d84d8ad230d70ed, original test 30c81b92ded69a534db3a1eb1310f139b24d7382, candidate module 2377247dfbe72fa8ecdc2a633f6279639d6a6bb1, new test 23ffc02cd5383587ae322dec26fc86210d302076. Full integration, portfolio-specific risk work and live acceptance remain pending.
 
+### AI-NATIVE-019/020/021 portfolio scenario concentration and exposure
+
+The existing private portfolio research adapter now projects aggregate HHI, effective positive-position count, top-three allocation weight, gross adverse and favorable scenario impacts, and largest loss share from already reconciled USD scenario weights. It exposes no position identifiers and does not treat stress attribution as covariance-based risk attribution or independently verified holdings. Invalid or unauthorized portfolio scope remains fail-closed; covariance correlation stays unavailable. The standalone helper passed 3/3 Node 22.16.0 tests with exact local blob hashes b15544238bbc7e45015106665b9de153d08b774f and 19284051a62361cf32c290808afc9b1e4e44a251. Added integration regression, not run. Full build, actor-scoped server validation and client acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
