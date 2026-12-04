@@ -46,3 +46,26 @@ test("renderer retires active gestures on committed plot geometry changes",()=>{
  assert.ok(abort.includes("clearLongPress()"));
  assert.ok(abort.includes('document.visibilityState!=="visible"'));
 });
+
+test("Fullscreen ownership does not close in-app focus on unrelated events or reopen cancelled focus",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const start=source.indexOf("const fullscreen = () => {"),end=source.indexOf('document.addEventListener("keydown", escape)',start);
+ assert.ok(start>=0&&end>start);
+ const root={},other={};
+ const workspaceRef={current:root},document={fullscreenElement:null};
+ const focusIntent={current:true},ownedFullscreen={current:false};
+ let exits=0,changes=0;
+ const setFocus=next=>{focusIntent.current=next;changes++;};
+ const exitOwnedFullscreen=()=>{exits++;};
+ const event=new Function("workspaceRef","document","focusIntent","ownedFullscreen","setFocus","exitOwnedFullscreen",source.slice(start,end)+";return fullscreen")(workspaceRef,document,focusIntent,ownedFullscreen,setFocus,exitOwnedFullscreen);
+ document.fullscreenElement=other;event();
+ assert.equal(focusIntent.current,true);assert.equal(changes,0);assert.equal(exits,0);
+ document.fullscreenElement=null;event();assert.equal(focusIntent.current,true);
+ document.fullscreenElement=root;event();assert.equal(ownedFullscreen.current,true);
+ document.fullscreenElement=null;event();assert.equal(focusIntent.current,false);assert.equal(changes,1);
+ document.fullscreenElement=root;event();assert.equal(exits,1);assert.equal(focusIntent.current,false);
+ workspaceRef.current=null;document.fullscreenElement=null;event();assert.equal(ownedFullscreen.current,false);
+ assert.ok(source.includes("if(!focus)exitOwnedFullscreen()"));
+ assert.ok(source.includes("if(!focusIntent.current)exitOwnedFullscreen()"));
+ assert.ok(source.includes("if(workspaceRef.current&&document.fullscreenElement===workspaceRef.current)"));
+});
