@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {admittedInvestSymbol,decodeInvestFilings,readInvestFilings} from './invest-filings-mobile.mjs';
+const now=Date.parse('2026-12-04T00:00:00Z'),accession='0000320193-26-000001';
+const row={start:'2025-10-01',end:'2026-09-30',filed:'2026-11-01',accession,filingUrl:'https://www.sec.gov/Archives/edgar/data/320193/000032019326000001/'+accession+'-index.htm',values:{revenue:100,grossProfit:45,netIncome:20,operatingCashFlow:30,capex:5},freeCashFlow:25};
+const raw={ok:true,issuer:{symbol:'AAPL',cik:320193},sourceUrl:'https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json',statements:[row],quarters:[]};
+test('exact issuer, period and source; missing fields stay null',()=>{
+ const v=decodeInvestFilings(raw,'AAPL',now);assert.equal(v.annual[0].grossMargin,.45);assert.equal(v.annual[0].netMargin,.2);assert.equal(v.annual[0].fcf,25);assert.equal(v.annual[0].values.dilutedEps,null);assert.equal(v.quarter.length,0);assert.equal(admittedInvestSymbol('TSLA'),false);
+});
+test('foreign issuer, wrong source, future filing, invalid duration and fabricated FCF fail closed',()=>{
+ for(const x of [{...raw,issuer:{symbol:'AAPL',cik:1}},{...raw,sourceUrl:'https://example.org'},{...raw,statements:[{...row,filed:'2027-01-01'}]},{...raw,statements:[{...row,start:'2026-07-01'}]},{...raw,statements:[{...row,freeCashFlow:999}]},{...raw,statements:[{...row,filingUrl:'https://example.org'}]},{...raw,statements:[row,row]}])assert.equal(decodeInvestFilings(x,'AAPL',now),null);
+ assert.equal(decodeInvestFilings(raw,'NVDA',now),null);
+});
+test('fixed public route and cancellation before decode',async()=>{
+ const v=await readInvestFilings(async(url,opt)=>{assert.equal(url,'https://vetointelligence.com/api/charts-invest-filings?symbol=AAPL');assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');return {status:200,text:async()=>JSON.stringify(raw)}},'AAPL',null,()=>now);assert.equal(v.symbol,'AAPL');
+ const signal={aborted:false};assert.equal(await readInvestFilings(async()=>({status:200,text:async()=>{signal.aborted=true;return JSON.stringify(raw)}}),'AAPL',signal,()=>now),null);
+ assert.equal(await readInvestFilings(()=>{throw Error('unexpected')},'TSLA'),null);
+});
