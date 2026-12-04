@@ -66,7 +66,7 @@ async def bounded_body(chunks):
 
 
 def consent_action(*, env, action, request, body_sha256, confirmation,
-                   text, verify_session, read_offer, connect, clock_ms):
+                   text, verify_session, read_offer, connect, clock_ms, capture_allowed=None):
     """Trusted HTTP adapter must enforce origin/CSRF and strict JSON shape.
 
     For capture, confirmation is the digest of the displayed offer terms,
@@ -74,7 +74,17 @@ def consent_action(*, env, action, request, body_sha256, confirmation,
     body digest and permits an expired offer. Neither action dispatches AI.
     A lost DB acknowledgement is uncertain, never automatically retried.
     """
-    if env.get("VETO_UHI_CONSENT_API_ENABLED") != "true":
+    def enabled():
+        if env.get("VETO_UHI_CONSENT_API_ENABLED") != "true":
+            return False
+        if action != "capture" or capture_allowed is None:
+            return True
+        try:
+            return capture_allowed() is True
+        except Exception:
+            return False
+
+    if not enabled():
         return reply(404, "UNAVAILABLE")
     if (action not in ("capture", "revoke") or not isinstance(request, UUID)
             or not request.int or type(body_sha256) is not str
@@ -115,7 +125,7 @@ def consent_action(*, env, action, request, body_sha256, confirmation,
             args = (original.actor, request, body_sha256)
         if not owns():
             return reply(401, "SESSION_REVOKED")
-        if env.get("VETO_UHI_CONSENT_API_ENABLED") != "true":
+        if not enabled():
             return reply(404, "UNAVAILABLE")
     except Exception:
         return reply(403, "REQUEST_DENIED")
@@ -126,17 +136,25 @@ def consent_action(*, env, action, request, body_sha256, confirmation,
                 return reply(503, "UNAVAILABLE")
             if not owns():
                 return reply(401, "SESSION_REVOKED")
-            if env.get("VETO_UHI_CONSENT_API_ENABLED") != "true":
+            if not enabled():
                 return reply(404, "UNAVAILABLE")
             if action == "capture" and clock_ms() >= terms["expires_ms"]:
                 return reply(403, "REQUEST_DENIED")
             row = conn.execute(sql, args).fetchone()
             if type(row) is not tuple or len(row) != 1 or type(row[0]) is not bool:
                 raise RuntimeError("INVALID_DB_REPLY")
+            # A capture must not commit after an observed policy/session loss.
+            # Raise inside the transaction so its context manager rolls back.
+            # This narrows the race; it is not an atomic external revocation.
+            if action == "capture" and row[0] and (not owns() or not enabled()
+                    or clock_ms() >= terms["expires_ms"]):
+                raise RuntimeError("CAPTURE_ABORTED")
         if not owns():
             return reply(401, "SESSION_REVOKED")
         if not row[0]:
             return reply(403, "REQUEST_DENIED")
+        if action == "capture" and not enabled():
+            return reply(409, "RECONCILIATION_REQUIRED")
         return reply(200, "CONSENT_CAPTURED" if action == "capture" else "CONSENT_REVOKED")
     except Exception:
         return reply(409, "RECONCILIATION_REQUIRED")
