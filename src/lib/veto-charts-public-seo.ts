@@ -13,8 +13,8 @@ type PublicPage = {
 // account destinations stay out even when they share a pathname with a public page.
 export const PUBLIC_CHARTS_PAGES = {
   "/": {
-    en: ["VETO Intelligence | Trading Analytics & Automation", "Explore VETO Charts market analytics, explainable LONG/SHORT/WAIT scenarios, Risk Firewall, exchange connectivity, VETO Bots automation and HELIX Private."],
-    ru: ["VETO Intelligence | Торговая аналитика и автоматизация", "VETO Charts: торговая аналитика, сценарии LONG/SHORT/WAIT, Risk Firewall, подключение бирж, автоматизация VETO Bots и HELIX Private."],
+    en: ["VETO Intelligence | Financial Intelligence Operating System", "Research markets with VETO AI, test market hypotheses with VETO Charts, and explore algorithmic trading with HELIX Private."],
+    ru: ["VETO Intelligence | Система финансового анализа", "Исследуйте рынки с VETO AI, проверяйте гипотезы в VETO Charts и изучайте алгоритмический трейдинг с HELIX Private."],
   },
   "/veto-charts": {
     en: ["Crypto Charting & Market Analysis | VETO Charts", "Open the VETO terminal for crypto charts, market structure, multi-timeframe context, price levels and research evidence."],
@@ -176,7 +176,7 @@ function structuredData(pathname: string, locale: PublicLocale, page: PublicPage
   const organization = { "@type": "Organization", "@id": VETO_ORIGIN + "/#organization", name: "VETO Intelligence", url: VETO_ORIGIN };
   if (pathname === "/") return {
     "@context": "https://schema.org",
-    "@graph": [organization, { "@type": "WebSite", "@id": VETO_ORIGIN + "/#website", name: "VETO Charts", url: VETO_ORIGIN, inLanguage: ["en", "ru"], publisher: { "@id": organization["@id"] } }],
+    "@graph": [organization, { "@type": "WebSite", "@id": VETO_ORIGIN + "/#website", name: "VETO Intelligence", url: VETO_ORIGIN, inLanguage: ["en", "ru"], publisher: { "@id": organization["@id"] } }],
   };
   if (!page.schema) return undefined;
   return {
@@ -202,8 +202,8 @@ export function chartsSeoHead(pathname: string, search: Record<string, unknown>)
   }
   const [title, description] = page[locale];
   const url = publicUrl(path, locale);
-  const image = VETO_ORIGIN + "/assets/veto-charts-social.png";
-  const imageAlt = locale === "ru" ? "Логотип VETO Charts" : "VETO Charts wordmark";
+  const image = VETO_ORIGIN + (path === "/" ? "/assets/genesis/social.png" : "/assets/veto-charts-social.png");
+  const imageAlt = path === "/" ? "VETO Intelligence" : locale === "ru" ? "Логотип VETO Charts" : "VETO Charts wordmark";
   const schema = structuredData(path, locale, page);
   return {
     meta: [
@@ -212,7 +212,7 @@ export function chartsSeoHead(pathname: string, search: Record<string, unknown>)
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      { property: "og:site_name", content: "VETO Charts" },
+      { property: "og:site_name", content: path === "/" ? "VETO Intelligence" : "VETO Charts" },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: locale === "ru" ? "ru_RU" : "en_US" },
       { property: "og:locale:alternate", content: locale === "ru" ? "en_US" : "ru_RU" },

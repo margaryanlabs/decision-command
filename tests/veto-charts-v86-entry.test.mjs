@@ -45,9 +45,16 @@ test("landing provides truthful product features and working signup/chart CTAs",
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const motion=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   const footer=read("src/components/charts/veto-charts-public-footer.tsx");
+  const archivedChart=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  const genesisEvidence=read("src/components/charts/genesis/veto-genesis-evidence.tsx");
+  const genesisHero=read("src/components/charts/genesis/veto-genesis-hero.tsx");
   assert.match(landing,/data-v86-landing="true"/);
   assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  assert.match(archivedChart,/<VetoV87MotionChart[^>]*snapshot=\{LANDING_BTC_ARCHIVE\}[^>]*landingFilm/);
+  assert.match(genesisEvidence,/<VetoV87MotionChart[^>]*snapshot=\{snapshot\}[^>]*guided/);
+  assert.match(genesisEvidence,/LANDING_BTC_WAIT_CASE/);
+  assert.match(genesisHero,/href=\{account\}/);
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/href=\{account\}/);
   assert.match(motion,/NORMALIZED DATA/);

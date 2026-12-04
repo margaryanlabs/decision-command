@@ -154,7 +154,7 @@ function KineticGeometry({stage,blocked,ru,compact,motion}:{
   </svg>;
 }
 
-export function VetoHelixKineticStory({ru}:{ru:boolean}) {
+export function VetoHelixKineticStory({ru, embedded=false}:{ru:boolean; embedded?:boolean}) {
   const {locale} = useI18n();
   const motionText = VETO_HELIX_MOTION[locale];
   const [stage,setStage]=useState<Stage>(0);
@@ -181,13 +181,13 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
   const lang=ru?"ru":"en";
   const current=copy[lang][stage]!;
   const state=stage<2?"—":blocked?"WAIT / NO TRADE":"PASS";
-  return <section id="inside-helix" className="hkg-section" lang={locale} aria-labelledby="hkg-title">
+  return <section id="inside-helix" className="hkg-section" lang={locale} aria-labelledby={embedded ? undefined : "hkg-title"} aria-label={embedded ? motionText.diagramLabel : undefined}>
     <div className="hkg-container">
-      <header className="hkg-introduction">
+      {!embedded&&<header className="hkg-introduction">
         <div><p className="hkg-overline">HELIX PRIVATE <span aria-hidden="true">/</span> {motionText.introKicker}</p>
           <h2 id="hkg-title">{motionText.introTitle}</h2></div>
         <p>{motionText.introBody}</p>
-      </header>
+      </header>}
       <div className="hkg-theatre" ref={ref} data-stage={ids[stage]} data-risk={scenario} data-in-view={motion} data-guide={guided&&motion?"playing":"idle"} onFocusCapture={()=>setGuided(false)}>
         <div className="hkg-theatre-top">
           <span className="hkg-brand"><span className="hkg-brand-mark"><VetoHelixOriginalMark/></span>HELIX <small>/ KINETIC INTELLIGENCE</small></span>
