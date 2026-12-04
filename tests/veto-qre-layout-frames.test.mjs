@@ -208,3 +208,15 @@ test("Explicit secondary latest commands release only an inherited linked cutoff
  assert.equal((canvas.match(/onReturnToLatest\?\.\(\);/g)||[]).length,2);
  assert.ok(comparison.includes("onLinkedLatest={onLatest}"));
 });
+
+test("Extended intervals inherit the premium plot styling without enabling terminal execution",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const research=readFileSync(new URL("../src/components/charts/veto-extended-timeframe-research.tsx",import.meta.url),"utf8");
+ const shared=':is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme]';
+ for(const selector of [" .vcd-plot-context{"," .vcd-ohlcv summary {"," .vcd-ohlcv[hidden] {",' .v10-chart[data-vcd-plot="true"]'," .vcd-autoanalysis-actions{"," .v20-candle-inspector{box-sizing:border-box;position:fixed;"])assert.ok(css.includes(shared+selector),selector);
+ assert.ok(research.includes('data-vcd-research-identity'));
+ assert.ok(research.includes('data-research-trade-authorized="false"'));
+ assert.ok(research.includes('inspectionBlocked={professionalShell&&(section!=="chart"||settingsOpen||!!timeframeOpen)}'));
+ assert.ok(research.includes('openCandle={null} liveMidPrice={null} interval={interval}'));
+ assert.ok(research.includes('settingsTrigger.current?.focus({preventScroll:true})'));
+});
