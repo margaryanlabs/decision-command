@@ -249,3 +249,27 @@ test("Entitlement policy rejects inherited capabilities, owner mismatch and anon
  assert.ok(server.includes("stars.user_id!==ownerId"));
  assert.ok(server.includes("capability,nowMs"));
 });
+
+test("Commercial readout refuses stale or future terms and non-Stars products in Stars receipts",()=>{
+ const source=read("src/domain/veto-charts-billing-readout.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};
+ new Function("exports","require",compiled)(exports,()=>({parseChartsCheckoutAvailability:()=>[],readChartsInvoiceId:()=>null}));
+ const decode=exports.readVerifiedChartsBillingSnapshot,now=Date.parse("2026-12-05T12:00:00Z");
+ const term={tier:"PRO",cycle:"monthly",status:"active",activeFrom:"2026-12-01T00:00:00Z",activeUntil:"2027-01-01T00:00:00Z",cancelAtPeriodEnd:false};
+ const base={ok:true,ready:true,active:true,tier:"PRO",recurring:false,membership:term,orders:[],notifications:[]};
+ assert.ok(decode(base,now));
+ for(const activeUntil of [new Date(now).toISOString(),"2026-12-04T00:00:00Z","bad"])assert.equal(decode({...base,membership:{...term,activeUntil}},now),null);
+ assert.equal(decode({...base,membership:{...term,activeFrom:"2026-12-06T00:00:00Z"}},now),null);
+ assert.equal(decode(base,NaN),null);
+ assert.ok(decode({...base,membership:{...term,tier:"HELIX"}},now));
+ assert.equal(decode({...base,recurring:true,membership:{...term,tier:"HELIX",cycle:"stars"}},now),null);
+ assert.ok(decode({...base,recurring:true,membership:{...term,cycle:"stars"}},now));
+ assert.ok(decode({...base,tier:"FREE",active:false,membership:null},now));
+ const server=read("src/lib/veto-charts-billing.server.ts"),gate=read("src/lib/veto-charts-tier-access.server.ts"),stars=read("src/lib/veto-charts-stars-access.server.ts");
+ assert.ok(server.includes('membership.user_id!==userId'));
+ assert.ok(server.includes('resolveChartsOwnerTier(userId,stars,null,nowMs)!=="FREE"'));
+ assert.ok(gate.includes('resolveChartsOwnerTier(ownerId,stars,null,nowMs)!=="FREE"'));
+ assert.ok(stars.includes('data.user_id!==ownerId'));
+ assert.ok(stars.includes('data.plan_code!=="PLUS"&&data.plan_code!=="PRO"'));
+});
