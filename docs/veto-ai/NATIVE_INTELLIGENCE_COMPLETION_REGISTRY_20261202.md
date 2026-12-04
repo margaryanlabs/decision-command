@@ -439,6 +439,12 @@ Actual isolated Node v22.16.0 run in /tmp/veto-symmetric-qa: node --test ordinar
 
 Read-only Render service inventory: existing free Mobile PWA preview is on release/veto-mobile-preview-p17c2-accepted-20261203, not this Native draft. No matching unified Native QA service was identified by name in the returned inventories; this is not proof of its absence. Production and unrelated landing/Charts QA services were not repurposed. Full authenticated acceptance remains blocked until the approved QA target, aligned candidate and dedicated accounts are established.
 
+### AI-NATIVE-074/075 entitlement admission regression (2026-12-05)
+
+Actual container Node v22.16.0 run in /tmp/veto-tier-accept: node --experimental-strip-types --test tests/veto-native-entitlement-boundary.test.mjs. Original source hash 9a1afcfb9034479fcae3b2d33a6d7f87f3ffe55d matched GitHub at 4e44a6a. Parent: 3/5 pass, 2 failures. Candidate: 5/5 pass. Local candidate and new test git hash-object identities matched GitHub blobs 25bbdd88c9276de3d2b8233ccde37ff5ab180d02 and 7d360d3dcddb47afc5e01f83a5e1c730ecb735ed; code commit 9b81b8599269b51b9465b0e19413fd85060eab68, test commit f38c2e492981c20b8ee59b2053e143b50a509b1f. Fail closed for a present malformed or wrong-owner membership rather than revive a legacy grant; require own capability keys and string owner identifiers. Tests preserve exclusive expiry, revocation/downgrade priority, legitimate absent-membership legacy fallback, and disabled Research plan. The stricter malformed-row policy is a defensive implementation decision. Re-ran symmetric ordinary-account helper tests in /tmp/veto-symmetric-qa: 6/6 pass, source/test hashes 56848873d9c60a76911075c6f9d9aced5da512e3 and 7da54deb1f859cbd437aa8a1702f71aeeed4b1f7 match previous committed helper/test identities.
+
+Native public gateway still reports paidAiActivation NOT_OPEN and does not activate paid AI. Hybrid PR #1044 separately advanced to b20321e966a2fa6e507df25cf63c4a46467c2a96 when inspected; no merge or changes to Hybrid. No real session expiration test, database membership lifecycle, Stars integration, actual user RLS, SSR gate integration/typecheck or payment activation performed. No deployment, new paid service, or status promotion. Native and Hybrid commercial acceptance remain blocked pending actual authenticated tests on aligned runtime.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
