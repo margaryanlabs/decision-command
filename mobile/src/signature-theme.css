@@ -926,3 +926,9 @@
 .app .copilot-observer-events{display:grid;gap:4px}
 .app .copilot-observer p{margin:0;font-size:13px}
 .app .copilot-observer button{min-height:44px;justify-self:start}
+
+.app .copilot-research{display:grid;gap:7px;padding:9px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
+.app .copilot-research small{color:var(--muted);font-size:var(--font-caption);overflow-wrap:anywhere;line-height:1.4}
+.app .copilot-research summary{min-height:44px;align-content:center;cursor:pointer}
+.app .copilot-research p{margin:5px 0;font-size:13px}
+.app .copilot-research .financial-answer-card,.app .copilot-research .vai-research-card{margin:0}
