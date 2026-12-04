@@ -12,7 +12,7 @@ import {preferChartsStarsAccess,readChartsStarsAccess} from "./veto-charts-stars
 import {chartsServiceClient,chartsServiceReady} from
  "./veto-charts-billing.server";
 import {
- CHARTS_CAPABILITY_MIN_PLAN,decideChartsCapability,resolveChartsOwnerTier,
+ chartsCapabilityMinPlan,isChartsOwnerId,decideChartsCapability,resolveChartsOwnerTier,
  type ChartsServerCapability,type VetoChartsTier,
 } from "../domain/veto-charts-tier-access";
 
@@ -24,12 +24,12 @@ export type ChartsPaidAccess={
 export async function checkChartsPaidCapability(
  ownerId:string,capability:ChartsServerCapability,
 ):Promise<ChartsPaidAccess>{
- const requiredPlan=CHARTS_CAPABILITY_MIN_PLAN[capability];
+ const requiredPlan=chartsCapabilityMinPlan(capability);
  if(!requiredPlan||requiredPlan==="RESEARCH")
   return {status:"PLAN_UNAVAILABLE",requiredPlan:"RESEARCH"};
+ if(!isChartsOwnerId(ownerId))return {status:"UNAVAILABLE",requiredPlan};
  if(requiredPlan==="FREE")return {status:"GRANTED",requiredPlan};
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  .test(ownerId)||!chartsServiceReady())
+ if(!chartsServiceReady())
   return {status:"UNAVAILABLE",requiredPlan};
  try{
   const client=chartsServiceClient();
@@ -43,12 +43,14 @@ export async function checkChartsPaidCapability(
    readChartsStarsAccess(client,ownerId),
   ]);
   // Never downgrade a backend error into a FREE/PLAN_REQUIRED judgment.
-  if(active.error||legacy.error)
+  if(active.error||legacy.error||(active.data!==null&&active.data?.user_id!==ownerId)||
+   (legacy.data!==null&&legacy.data?.user_id!==ownerId)||(stars!==null&&stars.user_id!==ownerId))
    return {status:"UNAVAILABLE",requiredPlan};
-  const webTier=resolveChartsOwnerTier(ownerId,active.data,legacy.data);
+  const nowMs=Date.now();
+  const webTier=resolveChartsOwnerTier(ownerId,active.data,legacy.data,nowMs);
   const useStars=preferChartsStarsAccess(webTier,active.data?.active_until??legacy.data?.active_until,stars);
   const access=decideChartsCapability({ownerId,
-   membership:useStars?stars:active.data,legacy:legacy.data,capability});
+   membership:useStars?stars:active.data,legacy:legacy.data,capability,nowMs});
   return {status:access.decision==="ALLOW"?"GRANTED":access.decision,
    requiredPlan:access.requiredPlan};
  }catch{return {status:"UNAVAILABLE",requiredPlan};}
