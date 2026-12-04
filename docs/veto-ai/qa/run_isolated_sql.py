@@ -46,7 +46,7 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
     def run(argv):
         subprocess.run([str(x) for x in argv], env=env, check=True, timeout=120)
-    with tempfile.TemporaryDirectory(prefix="uhiqa-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="uhiqa-", dir="/tmp") as tmp:
         root = Path(tmp)
         data, sock = root / "db", root / "sock"
         sock.mkdir(mode=0o700)
