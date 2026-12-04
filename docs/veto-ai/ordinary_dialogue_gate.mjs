@@ -1,5 +1,6 @@
 import {randomUUID} from "node:crypto";
 import {pathToFileURL} from "node:url";
+import {verifySymmetricHistories} from "./ordinary_dialogue_isolation.mjs";
 import {decodeConversation, decodeConversationList, decodeReply, verifiedCandles} from "../../src/domain/veto-ai-dialogue.ts";
 import {acceptsPreflight, origin as mobileOrigin} from "../../mobile/scripts/api-preflight-contract.mjs";
 
@@ -79,7 +80,7 @@ export async function runOrdinaryDialogueGate({mode, tokenA, tokenB, fetcher = f
     require(result?.code === "AUTHORIZED" && result?.scope === "dialogue", "ORDINARY_DIALOGUE_SCOPE_REQUIRED");
   }
 
-  const conversation = randomUUID();
+  const conversation = randomUUID(), visitorConversation = randomUUID();
   const key = {conversation_id: conversation};
   const ask = {...key, request_id: randomUUID(), symbol: asset, locale: "en", question: "Market price",
     include_previous: false, consent_to_store: true};
@@ -90,43 +91,51 @@ export async function runOrdinaryDialogueGate({mode, tokenA, tokenB, fetcher = f
     require(reply?.mode === "RULE_BASED" && data?.llm_calls_attempted === 0, "NATIVE_REPLY_REQUIRED");
     return reply;
   }
-  async function read(gateway) {
-    const turns = decodeConversation(await gateway("dialogue_read", key), conversation);
+  async function read(gateway, id = conversation) {
+    const turns = decodeConversation(await gateway("dialogue_read", {conversation_id:id}), id);
     require(turns, "INVALID_CONVERSATION");
     return turns;
   }
-  async function list(gateway) {
+  async function list(gateway, id = conversation) {
     const conversations = decodeConversationList(await gateway("dialogue_list", {}));
     require(conversations, "INVALID_HISTORY");
-    return conversations.find(row => row.id === conversation);
+    return conversations.find(row => row.id === id);
   }
-  async function remove(gateway) {
-    const result = await gateway("dialogue_delete", key);
+  async function remove(gateway, id = conversation) {
+    const result = await gateway("dialogue_delete", {conversation_id:id});
     require(result?.version === "ai-dialogue-v1" && result?.deleted === true &&
-      result?.conversation_id === conversation, "INVALID_DELETE_RECEIPT");
+      result?.conversation_id === id, "INVALID_DELETE_RECEIPT");
   }
 
-  // Use a fresh UUID and delete only this generated test conversation.
-  require(!(await read(webA)).length && !(await read(webB)).length, "TEST_CONVERSATION_ALREADY_EXISTS");
+  // Use two fresh UUIDs and delete only these generated test conversations.
+  for (const gateway of [webA,webB]) {
+    for (const id of [conversation,visitorConversation]) {
+      require(!(await read(gateway,id)).length && !(await list(gateway,id)), "TEST_CONVERSATION_ALREADY_EXISTS");
+    }
+  }
   try {
     const reply = await nativeReply(webA, ask);
     const chart = verifiedCandles(reply);
     require(chart && !chart.stale, "OBSERVED_MARKET_CANDLES_REQUIRED");
     const next = await nativeReply(readA, followup);
 
-    const turns = await read(readA);
-    require(turns.length === 2 && turns[0].question === ask.question && turns[0].reply?.answer === reply.answer &&
-      turns[1].question === followup.question && turns[1].reply?.answer === next.answer &&
-      (await list(readA))?.count === 2, "OWNER_HISTORY_MISSING");
-    require(!(await read(readB)).length && !(await list(readB)), "NON_OWNER_HISTORY_VISIBLE");
-    await remove(readB);
-    require((await read(readA)).length === 2, "NON_OWNER_DELETED_CONVERSATION");
+    const visitorAsk = {...ask, conversation_id: visitorConversation, request_id: randomUUID(), question:"Current market price"};
+    const visitorReply = await nativeReply(readB, visitorAsk);
+    await verifySymmetricHistories({a:readA,b:readB,idA:conversation,idB:visitorConversation,
+      expectedA:[{question:ask.question,answer:reply.answer},{question:followup.question,answer:next.answer}],
+      expectedB:[{question:visitorAsk.question,answer:visitorReply.answer}],read,list,remove});
   } finally {
-    await remove(webA);
-    require(!(await read(webA)).length && !(await list(webA)), "TEST_CONVERSATION_CLEANUP_FAILED");
+    let cleaned = true;
+    for (const [gateway,id] of [[webA,conversation],[webB,visitorConversation]]) {
+      try {
+        await remove(gateway,id);
+        if ((await read(gateway,id)).length || await list(gateway,id)) cleaned = false;
+      } catch { cleaned = false; }
+    }
+    require(cleaned, "TEST_CONVERSATION_CLEANUP_FAILED");
   }
-  return {result: "PASS", mode, ordinaryAccounts: 2, completedNativeTurns: 2, observedMarketCandles: true, ownerHistory: true,
-    nonOwnerReadListDeleteIsolated: true, cleanup: true, browserAcceptance: "NOT_RUN"};
+  return {result: "PASS", mode, ordinaryAccounts: 2, completedNativeTurns: 3, observedMarketCandles: true, ownerHistory: true,
+    nonOwnerReadListDeleteIsolated: true, symmetricOwnerControls: true, cleanup: true, browserAcceptance: "NOT_RUN"};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
