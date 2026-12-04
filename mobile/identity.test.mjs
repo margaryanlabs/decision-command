@@ -98,3 +98,33 @@ test('Mobile rejects an unexpected operator scope even on verified PRO',async()=
  const c=createIdentityController({verifyOtp:async()=>({data:{session:{access_token:'token',user:{id:'u'},expires_at:4102444800}}}),getUser:async()=>({data:{user:{id:'u'}}})},async(url,opts)=>{if(opts.method==='POST')assert.fail('operator receipt must not permit POST');return url.includes('membership')?response(200,paid):response(200,{code:'AUTHORIZED',scope:'operator'})});
  const result=await c.verify('a@example.com','123456');assert.equal(result.state,'verified');assert.equal(result.ai,'unavailable');assert.equal((await c.aiRequest('dialogue_list',{})).state,'restricted');
 });
+
+test('access refresh during token renewal is busy, not signed-out',async()=>{
+ const candidate={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};
+ let resolve;
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:candidate}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:()=>new Promise(r=>{resolve=r})},async()=>response(403,null));
+ await c.verify('a@example.com','123456');const pending=c.renewSession();
+ assert.equal((await c.refreshAccess()).state,'busy');assert.equal(c.isRenewing(),true);
+ resolve({data:{session:{...candidate,access_token:'new'}}});assert.equal((await pending).state,'verified');assert.equal(c.hasSession(),true);
+});
+test('renewal cooldown is not inherited by a new verified account or OAuth session',async()=>{
+ let owner='a';const session=()=>({access_token:'token-'+owner,refresh_token:'refresh-'+owner,user:{id:owner},expires_at:Math.floor(Date.now()/1000)+60});
+ const auth={verifyOtp:async()=>({data:{session:session()}}),exchangeCodeForSession:async()=>({data:{session:session()}}),getUser:async()=>({data:{user:{id:owner}}}),refreshSession:async()=>({data:{session:session()}}),signOut:async()=>({})};
+ const c=createIdentityController(auth,async()=>response(403,null));await c.verify('a@example.com','123456');await c.renewSession();assert.equal(c.renewalDue(),false);
+ owner='b';assert.equal((await c.verify('b@example.com','123456')).state,'verified');assert.equal(c.renewalDue(),true);
+ await c.renewSession();assert.equal(c.renewalDue(),false);
+ owner='c';assert.equal((await c.exchangeOAuth('code')).state,'verified');assert.equal(c.renewalDue(),true);
+});
+test('invalid session credential or owner never reaches server entitlement reads',async()=>{
+ let reads=0,ownerChecks=0;
+ for(const [access_token,user] of [[{}, {id:'u'}],[' ',{id:'u'}],['token',{id:7}],['token',{id:''}]]){
+  const c=createIdentityController({verifyOtp:async()=>({data:{session:{access_token,user,expires_at:4102444800}}}),getUser:async()=>{ownerChecks++;return {data:{user}}}},async()=>{reads++;return response(200,paid)});
+  assert.notEqual((await c.verify('a@example.com','123456')).state,'verified');assert.equal(c.hasSession(),false);
+ }
+ assert.equal(reads,0);assert.equal(ownerChecks,0);
+});
+test('expiry during owner verification cannot forward expired credentials to access gateway',async()=>{
+ const candidate={access_token:'token',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};let reads=0;
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:candidate}}),getUser:async()=>{candidate.expires_at=1;return {data:{user:{id:'u'}}}}},async()=>{reads++;return response(200,paid)});
+ assert.equal((await c.verify('a@example.com','123456')).state,'unavailable');assert.equal(c.hasSession(),false);assert.equal(reads,0);
+});

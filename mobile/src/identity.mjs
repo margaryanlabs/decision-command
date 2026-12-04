@@ -75,9 +75,9 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
  function clear(){session=null;aiAccess='signed-out';renewing=false;for(const c of pending)c.abort();pending.clear()}
  const recoverable=now=>Number.isFinite(now)&&Boolean(session&&session.user?.id&&typeof session.refresh_token==='string'&&session.refresh_token&&typeof auth.refreshSession==='function'&&Number.isFinite(session.expires_at)&&now-session.expires_at*1000<300000);
  const signedOut=()=>({state:'signed-out',membership:{state:'signed-out'},ai:'signed-out'});
- async function admit(id,result){const {data,error}=result;if(id!==revision)return {state:'superseded'};if(error||!data?.session?.access_token)return {state:'invalid-code'};
- const candidate=data.session;if(!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};
- if(verified.error||!verified.data?.user?.id||verified.data.user.id!==candidate.user?.id)return {state:'unavailable'};
+ async function admit(id,result){const {data,error}=result;if(id!==revision)return {state:'superseded'};if(error||typeof data?.session?.access_token!=='string'||!data.session.access_token.trim())return {state:'invalid-code'};
+ const candidate=data.session;if(typeof candidate.user?.id!=='string'||!candidate.user.id.trim()||!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};
+ if(verified.error||verified.data?.user?.id!==candidate.user.id||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};
  const controller=new AbortController();pending.add(controller);let access;
  try{access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal)}finally{pending.delete(controller)}
  if(id!==revision||controller.signal.aborted)return {state:'superseded'};
@@ -85,8 +85,8 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
  }
  return {
  async requestCode(email,mode='login'){if(!['login','register'].includes(mode)||mode==='register'&&registrationEnabled!==true)return false;if(typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email))return false;try{const {error}=await auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:mode==='register'}});return !error}catch{return false}},
- async verify(email,code){const id=++revision;clear();if(typeof code!=='string'||!/^\d{6,8}$/.test(code))return {state:'invalid-code'};try{return await admit(id,await auth.verifyOtp({email,token:code,type:'email'}))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
- async exchangeOAuth(code){const id=++revision;clear();if(typeof code!=='string'||!code||code.length>2048)return {state:'invalid-code'};try{return await admit(id,await auth.exchangeCodeForSession(code))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
+ async verify(email,code){const id=++revision;clear();nextAutomaticRenewalAt=0;if(typeof code!=='string'||!/^\d{6,8}$/.test(code))return {state:'invalid-code'};try{return await admit(id,await auth.verifyOtp({email,token:code,type:'email'}))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
+ async exchangeOAuth(code){const id=++revision;clear();nextAutomaticRenewalAt=0;if(typeof code!=='string'||!code||code.length>2048)return {state:'invalid-code'};try{return await admit(id,await auth.exchangeCodeForSession(code))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
  // Only an already admitted in-memory session is eligible; expired access is never usable.
  renewalDue(now=Date.now()){
   return recoverable(now)&&now>=nextAutomaticRenewalAt&&pending.size===0&&session.expires_at*1000-now<=90000;
@@ -113,8 +113,8 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
   finally{pending.delete(controller);if(id===revision)renewing=false}
  },
  async refreshAccess(){
+  if(renewing||pending.size)return {state:'busy'};
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now()){if(session){++revision;clear()}return signedOut();}
-  if(pending.size)return {state:'busy'};
   const id=revision,candidate=session,controller=new AbortController();pending.add(controller);
   try{
    const access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal);
@@ -123,7 +123,7 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
    aiAccess=access.ai;return {state:'verified',...access};
   }finally{pending.delete(controller)}
  },
- async signOut(){++revision;clear();try{const {error}=await auth.signOut({scope:'local'});return {...signedOut(),revoked:!error}}catch{return {...signedOut(),revoked:false}}},
+ async signOut(){++revision;clear();nextAutomaticRenewalAt=0;try{const {error}=await auth.signOut({scope:'local'});return {...signedOut(),revoked:!error}}catch{return {...signedOut(),revoked:false}}},
  async aiRequest(action,payload,signal){
   if(renewing)return {state:'busy'};
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
