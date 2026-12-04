@@ -285,3 +285,18 @@ test("Watch evidence distinguishes recorded confirmation from current recheck wi
  assert.equal(JSON.stringify(confirmed),original);
  assert.deepEqual(newlyConfirmedWatches([confirmed],[confirmed]),[]);
 });
+
+test("Saved watch confirmation requires complete consecutive post-anchor evidence",async()=>{
+ const {auditConfirmedScenarioWatch}=await import("../src/domain/veto-charts-scenario-watch.ts");
+ const initial=newWatch("chronology");
+ const rows=[bar(1,102),bar(2,104)],now=START+2*HOUR+100;
+ const w=advanceWatchedMarket([initial],"BTC","1h",rows,now)[0];
+ assert.equal(auditConfirmedScenarioWatch(w,rows),"STILL_MEETS_THRESHOLD");
+ for(const patch of [{confirmingBars:[rows[1].closeTime,rows[1].closeTime]},{confirmingBars:[rows[1].closeTime,rows[0].closeTime]},{confirmingBars:[START,rows[1].closeTime]},{confirmedAt:rows[0].closeTime},{lastEvaluatedAt:rows[1].closeTime+HOUR},{consecutiveCloses:1},{threshold:NaN},{levelKind:"unknown"},{source:"REMOTE"}]){
+  assert.equal(auditConfirmedScenarioWatch({...w,...patch},rows),"UNAVAILABLE");
+ }
+ const contradicted=[bar(1,99),bar(2,104)];
+ assert.equal(auditConfirmedScenarioWatch(w,contradicted),"NO_LONGER_MEETS_THRESHOLD");
+ assert.equal(auditConfirmedScenarioWatch(w,[contradicted[0]]),"UNAVAILABLE");
+ assert.equal(auditConfirmedScenarioWatch(w,[contradicted[0],{...rows[1],volume:-1}]),"UNAVAILABLE");
+});
