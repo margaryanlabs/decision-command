@@ -41,9 +41,17 @@ export function projectCopilotContext(context, market, source, selection, sliceK
   return Object.freeze({status:"READY_LOCAL",version:"copilot-local-context-v1",scope,sliceKey,focus,source,remote:context.replaying?"REPLAY_BLOCKED":"REFERENCE_ONLY"});
 }
 export function copilotReferenceRequest(snapshot, explicitConsent) {
-  if(explicitConsent!==true||snapshot?.status!=="READY_LOCAL"||snapshot.remote!=="REFERENCE_ONLY"||snapshot.scope.replay||snapshot.focus?.kind==="CANDLE")return null;
+  if(explicitConsent!==true||snapshot?.status!=="READY_LOCAL"||snapshot.remote!=="REFERENCE_ONLY"||
+    snapshot.focus?.kind==="CANDLE")return null;
+  const scope=snapshot.scope;
+  if(!scope||scope.replay!==false||!["BTC","ETH","SOL"].includes(scope.base)||
+    !["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d","1w","1M"].includes(scope.timeframe)||
+    !Number.isSafeInteger(scope.anchor_close_ms)||scope.anchor_close_ms<1e12||scope.anchor_close_ms>4102444800000)return null;
+  const {venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay}=scope;
+  if(!(venue==="hyperliquid"&&market_type==="perp"&&instrument===base&&quote==="USD"||
+    venue==="binance"&&["spot","perp"].includes(market_type)&&instrument===base+"USDT"&&quote==="USDT"))return null;
+  if(snapshot.focus!=null&&snapshot.focus.kind!=="OBJECT")return null;
   // Never transmit focus, local candle data or user objects to the v1 endpoint.
-  const {venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay}=snapshot.scope;
   return Object.freeze({venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay,intent:"REFERENCE"});
 }
 
