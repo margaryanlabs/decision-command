@@ -881,3 +881,9 @@
 .app .live-dialogue .evidence-identity-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
 .app .live-dialogue .evidence-identity-summary small{font-size:var(--font-caption);overflow-wrap:anywhere}
 .app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id{border-inline-start:2px solid var(--brand);padding-inline-start:8px}
+
+/* One composer, explicitly selected stateless Native route. */
+.app .live-dialogue .native-home-entry{min-height:44px;padding:5px 9px;font-size:12px;white-space:normal;border:1px solid var(--line);border-radius:var(--radius-control);color:var(--fg);background:var(--surface)}
+.app .live-dialogue .native-home-entry[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:var(--on-brand)}
+.app .live-dialogue .native-composer-route{display:grid;gap:4px;padding:6px 8px;border-inline-start:2px solid var(--brand);min-width:0}
+.app .live-dialogue .native-composer-route small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}

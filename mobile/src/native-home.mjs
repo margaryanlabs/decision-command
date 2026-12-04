@@ -17,3 +17,12 @@ export function nativeHomeResult(result){
  if(r.state==='native'&&['partial','unavailable'].includes(r.coverage)&&r.reply)return {state:'native',coverage:r.coverage,symbol:r.symbol,reply:r.reply};
  return {state:'error',reason:'invalid-receipt'};
 }
+
+// A single composer may explicitly select Native only with no inherited dialogue or archive context.
+export function nativeComposerAvailable(input){
+ return independentNativeAvailable(input)&&input.consent!==true&&!input.conversation&&!input.deep&&!input.follow&&!input.archiveUncertain&&!input.planResult&&Array.isArray(input.turns)&&input.turns.every(t=>t?.route==='native'&&!t.archived);
+}
+export function nativeComposerSubmission({selected,available,question,locale,online,busy}){
+ if(selected!==true||available!==true||online!==true||busy)return null;
+ return independentNativeInput(question,locale);
+}
