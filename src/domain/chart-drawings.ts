@@ -254,15 +254,21 @@ export function drawingSegments(
   plot: { left: number; right: number; top: number; bottom: number;
     x: (time: number) => number; y: (price: number) => number },
 ): Array<{ x1: number; x2: number; y1: number; y2: number; label?: string }> {
+  if(points.length!==DRAWING_TOOLS[kind]?.anchors||
+     !points.every(p=>Number.isSafeInteger(p.time)&&p.time>0&&Number.isFinite(p.price)&&p.price>0)||
+     ![plot.left,plot.right,plot.top,plot.bottom].every(Number.isFinite)||
+     plot.right<=plot.left||plot.bottom<=plot.top)return [];
   const a = points[0]!;
   const x1 = plot.x(a.time);
   const y1 = plot.y(a.price);
+  if(!Number.isFinite(y1)||(kind!=="horizontal"&&!Number.isFinite(x1)))return [];
   if (kind === "horizontal") return [{ x1: plot.left, x2: plot.right, y1, y2: y1 }];
   if (kind === "horizontal-ray") return [{ x1, x2: plot.right, y1, y2: y1 }];
   if (kind === "vertical") return [{ x1, x2: x1, y1: plot.top, y2: plot.bottom }];
   const b = points[1]!;
   const x2 = plot.x(b.time);
   const y2 = plot.y(b.price);
+  if(![x2,y2].every(Number.isFinite))return [];
   if (kind === "rectangle" || kind === "price-range") return [
     { x1, x2, y1, y2: y1 }, { x1, x2, y1: y2, y2 },
     { x1, x2: x1, y1, y2 }, { x1: x2, x2, y1, y2 },
@@ -270,7 +276,7 @@ export function drawingSegments(
   if (kind === "fibonacci") return [0, .236, .382, .5, .618, .786, 1].map(ratio => {
     const y = plot.y(b.price + (a.price - b.price) * ratio);
     return { x1: Math.min(x1, x2), x2: Math.max(x1, x2), y1: y, y2: y, label: ratio * 100 + "%" };
-  });
+  }).filter(segment=>Number.isFinite(segment.y1));
   const slope = (y2 - y1) / (x2 - x1);
   if (kind === "ray" && Number.isFinite(slope)) {
     const end = x2 >= x1 ? plot.right : plot.left;
