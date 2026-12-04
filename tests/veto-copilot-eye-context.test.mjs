@@ -163,3 +163,21 @@ test("Blind spots distinguish opposing evidence from unavailable evidence and re
  assert.ok(answerIntelligenceFusion(c,p,null,cutoff,true).evidence.some(s=>s.includes("Слепая зона: Цена")));
  assert.ok(answerIntelligenceFusion(c,p,null,cutoff,false).evidence.some(s=>s.includes("Blind spot: Direction and swing")));
 });
+
+test("Fusion binds provider identity before admitting objects and local analytics",()=>{
+ const t=1800000000000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",base:"BTC",quote:"USD",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:t}};
+ const c={symbol:"BTC",interval:"1h",asOf:t,replaying:false,objects:[],result:{status:"READY",lastCloseTime:t-1,rows:[{closeTime:t-1}],direction:"UP"}};
+ const run=(patch={},projection=p,context=c)=>projectIntelligenceFusion(context,{...projection,scope:{...projection.scope,...patch}},null,t);
+ assert.equal(run().status,"LOCAL_REFERENCE");
+ for(const patch of [{venue:"binance_us"},{market_type:"spot"},{base:"ETH"},{quote:"USDT"},{instrument:"DOGE"},{replay:undefined},{timeframe:"6h"}])
+  assert.equal(run(patch).status,"UNAVAILABLE");
+ assert.equal(run({}, {...p,source:"Binance/klines"}).status,"UNAVAILABLE");
+ assert.equal(run({}, {...p,source:undefined}).status,"UNAVAILABLE");
+ const bp={...p,source:"Binance/klines",scope:{...p.scope,venue:"binance",market_type:"spot",instrument:"BTCUSDT",quote:"USDT"}};
+ const bc={...c,symbol:"BINANCE:SPOT:BTCUSDT"};
+ assert.equal(run({},bp,bc).status,"LOCAL_REFERENCE");
+ assert.equal(run({market_type:"unknown"},bp,bc).status,"UNAVAILABLE");
+ assert.equal(run({market_type:"perp"},bp,bc).status,"UNAVAILABLE");
+ assert.equal(run({},bp,c).status,"UNAVAILABLE");
+});
