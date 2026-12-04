@@ -9,6 +9,7 @@ import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
+from veto_research import cross_market
 
 SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
@@ -139,6 +140,24 @@ class PlannerBoundaryTests(unittest.TestCase):
                          "compare EUR/GBP and Treasury yield curve","CPI and Treasury yield curve yesterday"):
             with self.subTest(question=question):
                 self.assertEqual(self.env["macro_snapshot_plan"](question),((),False))
+
+    def test_scoped_correlation_stays_local(self):
+        for question,expected in (
+            ("What is the correlation between BTC and ETH over 48h?",("ETHUSDT",48,None)),
+            ("Какая корреляция между ETH и BTC за последние 48 часов?",("ETHUSDT",48,None)),
+            ("Correlation with ETH",("ETHUSDT",24,None)),
+            ("Correlation BTCUSDT and ETHUSDT over 24 hours",("ETHUSDT",24,None)),
+            ("Correlation ETH and SOL", (None,None,"ANCHOR_MISMATCH")),
+            ("Correlation BTC and NVDA",(None,None,"UNSUPPORTED_PAIR")),
+            ("Correlation BTC and BTC",(None,None,"UNSUPPORTED_PAIR")),
+            ("Correlation BTC/USD and ETH",(None,None,"UNSUPPORTED_PAIR")),
+            ("Correlation BTC and ETH for 72h",(None,None,"UNSUPPORTED_WINDOW")),
+            ("Correlation BTC and ETH yesterday",(None,None,"UNRECOGNIZED_SCOPE")),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(cross_market.correlation_request(question,SCOPE["symbol"]),expected)
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        self.assertIsNone(cross_market.correlation_request("Compare cross-market correlation",SCOPE["symbol"]))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

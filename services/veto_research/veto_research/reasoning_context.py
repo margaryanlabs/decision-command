@@ -152,6 +152,56 @@ def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return
     return rows if len(rows) == len(pairs) else []
 
 
+def project_correlation(payload, peer, hours):
+    """Select one window from the existing replay-verified comparison."""
+    reasoning = payload.get("reasoning", {})
+    for row in reasoning.get("supplemental_context", []):
+        if row["source"] != peer or "calculation_evidence" not in row:
+            continue
+        receipt = row["calculation_evidence"]
+        window = next(w for w in receipt["windows"] if w["hours"] == hours)
+        return {
+            **{key: payload[key] for key in ("state", "context", "evidence_id", "artifact_id",
+                                            "observed_ms", "available_ms", "decision", "risk_authority")},
+            "correlation": {
+                "version": "native-correlation-v1",
+                "state": "UNDEFINED_LOW_VARIANCE" if window["correlation"] is None else "COMPUTED",
+                "peer": peer,
+                "peer_evidence_id": row["evidence_id"],
+                "as_of_ms": reasoning["as_of_ms"],
+                "causal_attribution": False,
+                "calculation_evidence": {**receipt, "windows": [window]},
+            },
+        }
+    return {"state": "UNAVAILABLE"}
+
+
+def render_correlation(payload, anchor, request, ru):
+    peer, hours, reason = request
+    if reason == "ANCHOR_MISMATCH":
+        return (f"Выбран {anchor}. Выберите один из активов запрошенной пары." if ru else
+                f"{anchor} is selected. Select one of the instruments in the requested pair.")
+    if reason:
+        return ("Укажите пару из BTC, ETH и SOL и период 24 или 48 часов." if ru else
+                "Specify a pair from BTC, ETH and SOL and a 24- or 48-hour window.")
+    if "correlation" not in payload:
+        return (f"{anchor} / {peer} · {hours} ч. Проверенные свечи с общим временем закрытия недоступны." if ru else
+                f"{anchor} / {peer} · {hours}h. Verified candles with a common close time are unavailable.")
+    correlation = payload["correlation"]
+    [window] = correlation["calculation_evidence"]["windows"]
+    value = window["correlation"]
+    if value is None:
+        statistic = ("не определена из-за слишком низкой дисперсии" if ru else
+                     "undefined because return variance is too low")
+    else:
+        statistic = f"{value:+.3f}"
+    detail = (f"Корреляция Пирсона по {hours} часовым лог-доходностям: {statistic}." if ru else
+              f"Pearson correlation across {hours} hourly log returns: {statistic}.")
+    return (f"{anchor} / {peer} · Binance.US Spot · {detail} "
+            f"[{payload['evidence_id']}] [{correlation['peer_evidence_id']}]. "
+            + ("Причинная связь не установлена." if ru else "No causal attribution established."))
+
+
 def render_cross_market(reasoning, ru=False):
     rows = reasoning["supplemental_context"]
     if not isinstance(rows,list) or len(rows)>2:
