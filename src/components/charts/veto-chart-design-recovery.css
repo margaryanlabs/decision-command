@@ -1369,3 +1369,22 @@
  [data-vcd-research-shell="true"] [data-vcd-research-command] .vcp-timeframe-menu>summary{min-height:44px;min-width:40px}
  [data-vcd-research-shell="true"] [data-vcd-research-header]>button{flex:0 1 auto;max-width:42%;white-space:normal}
 }
+
+/* Owner recovery: compact rail shares only the plot header's first 48px,
+   never the candle area. An expanded phone rail is a single scrollable row,
+   not a floating column obscuring observed data or the OHLCV controls. */
+@media(max-width:599px){
+ [data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="expanded"]>.vcd-drawing-rail{
+  position:static;inset:auto;display:flex;flex-direction:row;align-items:center;
+  width:100%;max-width:100%;min-width:0;max-height:none;box-sizing:border-box;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+  padding:2px 4px;gap:4px;border:0;border-bottom:1px solid var(--vcd-line);border-radius:0;
+ }
+ [data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="expanded"] .vcd-rail-tools{
+  flex-direction:row;align-items:center;flex:0 0 auto;
+ }
+ [data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="expanded"] .vcd-drawing-rail :is(button,select){flex:0 0 auto}
+ [data-vcd-review="true"][data-theme]:not(.is-focused) .vcd-workspace-primary[data-vcd-pane-inactive="false"] .v17-price-canvas:is([data-vcd-rail-mode="compact"],[data-vcd-rail-mode="hidden"])>.v10-canvas>.vcd-plot-context{
+  box-sizing:border-box;min-height:48px;padding-inline-start:48px;
+ }
+}
