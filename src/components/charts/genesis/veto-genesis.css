@@ -258,7 +258,7 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
   align-items: center;
 }
 .veto-genesis :is(.genesis-ai,.genesis-technology,.genesis-helix) h2 { margin-block: .65rem .9rem; }
-.veto-genesis :is(.genesis-ai-grid,.genesis-helix-intro) p:not(.genesis-kicker) { max-width: 42ch; color: var(--genesis-muted); font-size: clamp(.96rem,1.5vw,1.22rem); }
+.veto-genesis :is(.genesis-ai-grid,.genesis-helix-intro) > div:first-child > p:not(.genesis-kicker) { max-width: 42ch; color: var(--genesis-muted); font-size: clamp(.96rem,1.5vw,1.22rem); }
 .veto-genesis .genesis-ai-grid .genesis-button { margin-top: 1.2rem; }
 .veto-genesis .genesis-ai-frame { margin: 0; padding: clamp(.65rem,2vw,1.4rem); border: 1px solid var(--genesis-edge); background: #0c0c0f; }
 .veto-genesis .genesis-ai-frame img { display: block; width: 100%; height: auto; }
@@ -395,4 +395,19 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
   .veto-genesis .genesis-switches { column-gap: .15rem; }
   .veto-genesis .genesis-switches button { padding-inline: .42rem; font-size: .74rem; }
   .veto-genesis .genesis-readings dd { max-width: 16ch; }
+}
+
+/* These two embedded workspaces keep an explicit surface and text pair. */
+.veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true"]:not(:fullscreen) {
+  background: var(--genesis-panel);
+  color: var(--genesis-ink);
+}
+.veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true"]:not(:fullscreen)
+  :is(.vc87-terminal-name strong,.vl-chart-clock,.vl-market-mode-markers span) { color: var(--genesis-ink); }
+.veto-genesis .genesis-helix .hkg-theatre :is(.hkg-stage-description,.hkg-theatre-bottom) {
+  background: #151318;
+  color: #eae7ed;
+}
+.veto-genesis .genesis-helix .hkg-theatre :is(.hkg-stage-eyebrow,.hkg-stage-copy h3,.hkg-stage-copy p,.hkg-caveat) {
+  color: #eae7ed;
 }

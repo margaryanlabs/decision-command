@@ -221,10 +221,10 @@ export function VetoHelixKineticStory({ru, embedded=false}:{ru:boolean; embedded
             <div className="hkg-scenario-panel" data-scenario={scenario}>
               <span className="hkg-scenario-kicker">RISK <span aria-hidden="true">/</span> {ru?"ДЕМО":"DEMO"}</span>
               <div className="hkg-scenarios" role="group" aria-label={ru?"Сценарий проверки Risk Firewall":"Risk Firewall example"}>
-                <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} aria-label={motionText.passed} onClick={()=>chooseScenario("pass")}>
+                <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} aria-label={embedded ? `PASS · ${motionText.passed}` : motionText.passed} onClick={()=>chooseScenario("pass")}>
                   <span className="hkg-case-long">{motionText.passed}</span><span className="hkg-case-short" aria-hidden="true">PASS</span>
                 </button>
-                <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} aria-label={motionText.shock} onClick={()=>chooseScenario("shock")}>
+                <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} aria-label={embedded ? `VETO · ${motionText.shock}` : motionText.shock} onClick={()=>chooseScenario("shock")}>
                   <span className="hkg-case-long">{motionText.shock}</span><span className="hkg-case-short" aria-hidden="true">VETO</span>
                 </button>
               </div>
