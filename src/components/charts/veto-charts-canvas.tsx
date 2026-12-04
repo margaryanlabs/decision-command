@@ -396,6 +396,12 @@ export function VetoChartsCanvas({
       clearLongPress();
     };
   },[abortPointerGesture,gestureFrames,clearLongPress,resetHover]);
+  // Hidden or overlaid workspaces cannot keep an active pointer session.
+  useLayoutEffect(()=>{
+    if(!inspectionBlocked)return;
+    if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
+    else resetHover();
+  },[inspectionBlocked,abortPointerGesture,resetHover]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   // Focus is a real expanded chart, not merely a hidden navigation dock.
