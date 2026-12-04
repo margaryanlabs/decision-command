@@ -373,6 +373,12 @@ Executed an isolated local Python 3.13.5 regression suite against the exact orig
 
 Evidence clarification: the preceding watch terms 5/5 and any earlier continuation counts without actual execution output remain unverified. Do not aggregate them with this directly executed suite.
 
+### AI-NATIVE-022/025 rebalance cash reconciliation (2026-12-04)
+
+The existing portfolio What-If engine now calculates additional cash as max(0, buys - sells + fee), rather than fees alone. The existing allocation tolerance remains unchanged; no actual execution, taxes, slippage or share rounding are modeled. Actual container Node v22.16.0 run: node --experimental-strip-types --test tests/*.mjs in an isolated directory containing the original six-test suite and four new regressions. Original source/test blobs 848591cfbfb6a6c8655b7b7ef9703b9a66b7afc2 / 4d772f3f534581d43325503f3ecaf303bc664836 matched local git hash-object. Original six tests passed; with four new tests, parent 7/10, candidate 10/10. Candidate source/test blobs d182c8696888ffe35ebcb57012cfb1971c7fc32f / 11ddef6b83075e93353adffdb1a49faabb26b68f matched locally executed files and GitHub. Commits 4579a876c0033b4a12edd3aa2ec8a78c93e64a11 and 1e50df3acdc4e11e2d464bcd785a01929bfead7f. No full typecheck, client acceptance or live execution. No status promotion or deployment.
+
+Evidence correction: prior continuation test counts (including the immediately preceding Time Machine 5/5) without actual runtime output must not be counted as verified. This entry's 10/10 is supported by actual container execution and blob checks in this continuation.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
