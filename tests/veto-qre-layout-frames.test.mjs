@@ -108,3 +108,12 @@ test("Professional navigation closes conflicting surfaces without mutating chart
  assert.ok(source.includes("const section=designDesktop??designSection"));
  assert.ok(!source.includes('[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]'));
 });
+
+test("Mobile settings index overrides category-specific important display rules",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const selector='[data-vcd-review="true"][data-theme] [data-vcd-tools="true"][data-vcd-settings-category][data-vcd-settings-detail="false"] :is([data-vcd-settings-page],.v10-drawing-toolbar){display:none!important}';
+ const mobile=css.indexOf(selector);
+ assert.ok(mobile>=0,"mobile index must hide every detail page with sufficient specificity");
+ assert.ok(css.lastIndexOf("@media(max-width:900px){",mobile)>css.indexOf('[data-vcd-settings-category="appearance"] .vcd-settings-page[data-vcd-settings-page="appearance"]'));
+ assert.ok(css.includes('[data-vcd-settings-detail="true"] .vcd-settings-tabs{display:none}'));
+});
