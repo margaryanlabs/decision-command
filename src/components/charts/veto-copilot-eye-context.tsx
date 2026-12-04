@@ -4,7 +4,7 @@ import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 import type {ChartContext} from "@/domain/chart-intelligence";
 // The isolated static Charts review has no TanStack Start server runtime.
 const staticReview=import.meta.env.VITE_CHARTS_REVIEW==="true";
-import {projectEyeContext,prepareIntelligenceFusion,blindSpotLabel,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
+import {projectEyeContext,prepareIntelligenceFusion,blindSpotLabel,fusionQualityLabel,type EyeContextSection} from "@/domain/veto-copilot-eye-context.mjs";
 export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFusion}:{projection:CopilotProjection;context:ChartContext;ru:boolean;onReference:(raw:unknown)=>void;onAskFusion:()=>void}){
  const key=projection.status==="READY_LOCAL"&&!projection.scope.replay?projection.sliceKey:"";
  const epoch=useRef(0),lock=useRef(false),timer=useRef<number|undefined>(undefined);
@@ -12,7 +12,7 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
  const tr=(en:string,r:string)=>ru?r:en;
  useLayoutEffect(()=>{epoch.current++;lock.current=false;setRaw(null);setBusy(false);setFailed(false);return()=>{epoch.current++;lock.current=false;window.clearTimeout(timer.current);};},[key]);
  useLayoutEffect(()=>{onReference(key?raw:null);return()=>onReference(null);},[key,raw,onReference]);
- useEffect(()=>{if(raw===null)return;const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id);},[raw]);
+ useEffect(()=>{if(!key)return;setNow(Date.now());const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id);},[key]);
  async function load(){
   if(staticReview||!key||lock.current)return;
   const current=++epoch.current;lock.current=true;setBusy(true);setRaw(null);setFailed(false);
@@ -37,6 +37,7 @@ export function VetoCopilotEyeContext({projection,context,ru,onReference,onAskFu
  return <section className="vcp-action-preview" data-veto-eye-context>
   <header className="vsi-head"><img src="/veto-mark.svg" alt="" width={28} height={28}/><div><strong>VETO Intelligence</strong><small>{tr("Combined evidence","Объединённые доказательства")}</small></div></header>
   {fusion.status==="LOCAL_REFERENCE"?<div data-intelligence-fusion className="vsi-fusion">
+   <p role="status" data-fusion-quality={fusion.quality.state}>{fusionQualityLabel(fusion.quality.state,ru)}</p>
    <dl className="vsi-metrics">
     <div><dt>AC · AutoCharts</dt><dd>{fusion.ac.objectCount}</dd><small>{tr("Local chart objects","Локальные объекты")}</small><small data-fusion-coverage={fusion.ac.coverage}>{tr("Expected","Ожидается")}: {fusion.ac.expectedCount??"—"} · {tr("Missing","Отсутствует")}: {fusion.ac.missingCount??"—"}</small>{fusion.ac.duplicateCount>0&&<small>{tr("Duplicate entries","Дубли записей")}: {fusion.ac.duplicateCount}</small>}{fusion.ac.rejectedCount>0&&<small>{tr("Excluded","Исключено")}: {fusion.ac.rejectedCount}</small>}</div>
     <div><dt>AA · AutoAnalysis</dt><dd>{intelligenceDisplayLabel(fusion.aa.direction,ru)}</dd><small>{fusion.aa.swingState??"—"}</small></div>
