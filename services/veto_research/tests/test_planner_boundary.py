@@ -191,11 +191,29 @@ class PlannerBoundaryTests(unittest.TestCase):
             ("Volatility for ETH", (False,"INSTRUMENT_MISMATCH")),
         ):
             with self.subTest(question=question):
-                self.assertEqual(market_volatility.request(question,SCOPE["symbol"]),expected)
+                self.assertEqual(market_volatility.request(question,SCOPE["symbol"]),(*expected,False))
                 self.assertEqual(self.env["local_plan"](question),["market"])
                 self.assertFalse(self.env["planner_allowed"](question,SCOPE))
         for question in ("What is volatility?", "Volatility regime", "CPI and volatility"):
             self.assertIsNone(market_volatility.request(question,SCOPE["symbol"]))
+
+    def test_combined_return_and_volatility_are_planned_as_one_market_read(self):
+        for question, expected in (
+            ("What were the return and realized volatility for BTC over the last 24 hours?", (False,None,True)),
+            ("Покажи доходность и реализованную волатильность BTC за 24 часа", (False,None,True)),
+            ("Show volatility and returns for BTC", (False,None,True)),
+            ("How have BTC returns and volatility changed?", (True,None,True)),
+            ("Как изменились волатильность и доходность BTC?", (True,None,True)),
+            ("Return and implied volatility for BTC", (False,"UNSUPPORTED_METHOD",True)),
+            ("Доходность и волатильность BTC за 48 часов", (False,"UNSUPPORTED_WINDOW",True)),
+            ("Show return and volatility for ETH", (False,"INSTRUMENT_MISMATCH",True)),
+            ("Show return and volatility for BTC and ETH", (False,"UNRECOGNIZED_SCOPE",True)),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(market_volatility.request(question,SCOPE["symbol"]),expected)
+                self.assertEqual(self.env["local_plan"](question),["market"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        self.assertIsNone(market_volatility.request("CPI and volatility and returns",SCOPE["symbol"]))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "
