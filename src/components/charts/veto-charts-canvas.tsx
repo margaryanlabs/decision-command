@@ -1,7 +1,7 @@
 import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,latestVisibleStructureId,evidencePriceLabelInView,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
-import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
+import {chartHighlightTiers,chartHighlightStyle,chartHighlightedOpacity,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,chartPriceGestureOrigin,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
@@ -1590,7 +1590,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={recoveryLayout?(visualRole==="hidden"?0:dim?.22:Math.max(chartVisualOpacity(visualRole),tier==="STANDARD"?0:highlight.opacity)):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} data-vcd-reveal-stage={recoveryLayout&&visualRole!=="hidden"?analysisRevealStage(object.kind,dynamicHighlight.overlap.has(object.id))??undefined:undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={recoveryLayout?chartHighlightedOpacity(chartVisualOpacity(visualRole),tier,highlightMode,dim):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} data-vcd-reveal-stage={recoveryLayout&&visualRole!=="hidden"?analysisRevealStage(object.kind,dynamicHighlight.overlap.has(object.id))??undefined:undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
