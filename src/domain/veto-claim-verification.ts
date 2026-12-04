@@ -19,6 +19,11 @@ const stamp=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v
 const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const date=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const hour=3600000;
+// Match the existing SEC adapter's inclusive fiscal duration rules.
+const filingDuration=(start:string,end:string,frequency:"ANNUAL"|"QUARTER")=>{
+ const days=(Date.parse(end)-Date.parse(start))/86400000+1;
+ return frequency==="ANNUAL"?days>=350&&days<=380:days>=65&&days<=115;
+};
 
 /** Exact comparison of already admitted numeric values, never source admission. */
 export function compareClaimValue(operator:NumericClaim["operator"],actual:number,threshold:number):"SUPPORTED"|"CONTRADICTED"|null{
@@ -57,16 +62,16 @@ export function verifyFinancialClaim(claim:NumericClaim,context:FinancialContext
   if(!finite(observed)||(metric==="CRYPTO_CLOSE"?observed<=0:observed<=-100))return {...blank,reason:"MISSING_VALUE"};
  }else{
   const e=evidence?.equity;
-  if(!["equity","depositary_receipt"].includes(i.kind)||i.currency!=="USD"||o.source!=="SEC_EDGAR"||o.observationKind!=="FILING"||
+  if(!["equity","depositary_receipt"].includes(i.kind)||i.currency!=="USD"||o.source!=="SEC_EDGAR"||o.observationKind!=="FILING"||o.interval!==null||
    !e||e.version!=="equity-research-v1"||e.state!=="OBSERVED"||e.authorizesTrade!==false||
    e.instrumentId!==i.id||e.receiptId!==o.evidenceId||e.cutoffMs!==claim.cutoffMs)return {...blank,reason:"EVIDENCE_MISMATCH"};
-  if(p.kind!=="FILING"||!["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||p.start>p.end||
+  if(p.kind!=="FILING"||!["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||!filingDuration(p.start,p.end,p.frequency)||
     typeof p.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(p.accession))return {...blank,reason:"PERIOD_MISMATCH"};
   const rows=p.frequency==="ANNUAL"?e.annual:e.quarters;
   if(!Array.isArray(rows)||rows.length>100)return {...blank,reason:"EVIDENCE_MISMATCH"};
   // A malformed inventory cannot establish uniqueness of the requested filing.
   for(const r of rows){
-   if(!r||typeof r!=="object"||Array.isArray(r)||!date(r.start)||!date(r.end)||r.start>r.end||
+   if(!r||typeof r!=="object"||Array.isArray(r)||!date(r.start)||!date(r.end)||!filingDuration(r.start,r.end,p.frequency)||
     typeof r.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(r.accession))return {...blank,reason:"EVIDENCE_MISMATCH"};
   }
   const matches=rows.filter(r=>r.start===p.start&&r.end===p.end&&r.accession===p.accession);
