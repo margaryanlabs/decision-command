@@ -1,0 +1,75 @@
+"""Run UHI staged SQL QA on a NEW local Unix-socket-only PostgreSQL cluster.
+
+No DSN argument, no remote server, no persistent database, no paid inference.
+The auth/billing fixture is synthetic: passing is not real Supabase acceptance.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[3]
+SQL = ROOT / "docs/veto-ai/sql"
+STAGES = (
+    ("UHI_004A_WALLET_PROPOSED.sql", "UHI_004A_WALLET_QA.sql"),
+    ("UHI_004B_BUDGET_PROPOSED.sql", "UHI_004B_BUDGET_QA.sql"),
+    ("UHI_005B_DISPATCH_PROPOSED.sql", "UHI_005B_DISPATCH_QA.sql"),
+    ("UHI_009F_RESPONSE_PROPOSED.sql", "UHI_009F_RESPONSE_QA.sql"),
+    ("UHI_009H_RECOVERY_PROPOSED.sql", "UHI_009H_RECOVERY_QA.sql"),
+    ("UHI_009I3_EXPORT_PERMISSION_PROPOSED.sql", "UHI_009I3_EXPORT_PERMISSION_QA.sql"),
+    ("UHI_009I4_STORAGE_PERMISSION_PROPOSED.sql", "UHI_009I4_STORAGE_PERMISSION_QA.sql"),
+    ("UHI_009I7_PAID_LIFECYCLE_PROPOSED.sql", "UHI_009I7_PAID_LIFECYCLE_QA.sql"),
+    ("UHI_009I8_BILLING_BRIDGE_PROPOSED.sql", "UHI_009I8_BILLING_BRIDGE_QA.sql"),
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pg-bin", type=Path, help="Directory containing local initdb, pg_ctl, psql")
+    args = parser.parse_args()
+    if os.name != "posix" or os.geteuid() == 0:
+        parser.error("Run as an unprivileged local Unix user")
+    tools = {}
+    for name in ("initdb", "pg_ctl", "psql", "postgres"):
+        path = str(args.pg_bin.resolve() / name) if args.pg_bin else shutil.which(name)
+        if not path or not os.access(path, os.X_OK):
+            parser.error("Local PostgreSQL binary missing: " + name)
+        tools[name] = str(Path(path).resolve())
+    files = [SQL / "UHI_LOCAL_QA_FIXTURE.sql", *(SQL / name for pair in STAGES for name in pair)]
+    for path in files:
+        if not path.is_file():
+            parser.error("Missing staged fixture: " + path.name)
+    # Strip inherited PG variables (including service, password, host, database,
+    # options and SSL). Explicit local socket and role in every psql invocation.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
+    def run(argv):
+        subprocess.run([str(x) for x in argv], env=env, check=True, timeout=120)
+    with tempfile.TemporaryDirectory(prefix="uhiqa-") as tmp:
+        root = Path(tmp)
+        data, sock = root / "db", root / "sock"
+        sock.mkdir(mode=0o700)
+        port = "55439"
+        run([tools["initdb"], "-D", data, "-U", "uhi_qa_owner",
+             "--auth-local=trust", "--auth-host=reject", "--no-locale", "--encoding=UTF8"])
+        started = False
+        try:
+            # Disable TCP entirely. The private socket directory is created by
+            # this process and cannot point at any pre-existing database.
+            opts = "-c listen_addresses='' -k " + str(sock) + " -p " + port
+            run([tools["pg_ctl"], "-D", data, "-l", root / "postgres.log", "-o", opts, "-w", "start"])
+            started = True
+            for path in files:
+                print("QA:", path.name, flush=True)
+                run([tools["psql"], "-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", sock,
+                     "-p", port, "-U", "uhi_qa_owner", "-d", "postgres", "-f", path])
+            print("STAGED SYNTHETIC SQL QA PASSED (not production acceptance)")
+        finally:
+            # pg_ctl may have started the process even if its wait failed.
+            if started or (data / "postmaster.pid").exists():
+                run([tools["pg_ctl"], "-D", data, "-m", "immediate", "-w", "stop"])
+
+
+if __name__ == "__main__":
+    main()
