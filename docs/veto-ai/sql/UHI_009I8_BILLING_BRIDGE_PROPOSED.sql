@@ -109,6 +109,95 @@ begin
  return 'revoked_new';
 end $$;
 
+-- Fresh isolated schema only: paid reservations bind to the current verified
+-- order at reservation, and claim rechecks that same order, not a successor.
+-- Approval fingerprint itself still needs explicit term binding in Python.
+alter table uhi_private.dispatches add column paid_reservation boolean not null default false,
+ add column paid_order_id text references uhi_private.ai_paid_terms(order_id),
+ add check(paid_reservation=(paid_order_id is not null));
+
+create or replace function uhi_private.authorize_dispatch(p_actor uuid,p_request uuid,p_auth text,p_body text,
+ p_credits bigint,p_cap bigint,p_paid boolean,p_expires timestamptz) returns text
+language plpgsql security definer set search_path='' as $
+declare d uhi_private.dispatches%rowtype; result text; term jsonb; paid_order text;
+begin
+ if p_actor is null or p_request is null or p_auth is null or p_auth !~ '^[a-f0-9]{64}; never expose source proof helper.
+revoke all on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) to service_role;
+commit;
+
+ or p_body is null or p_body !~ '^[a-f0-9]{64}; never expose source proof helper.
+revoke all on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) to service_role;
+commit;
+ or p_expires is null then
+  raise exception 'INVALID_DISPATCH';
+ end if;
+ if p_cap is null or p_cap not between 1 and 1000000000000 or p_credits is null
+ or p_credits not between 1 and 10000000 or p_credits < (p_cap+999)/1000
+ then raise exception 'INVALID_CREDIT_CAP'; end if;
+ perform 1 from uhi_private.company_budget where singleton for update;
+ select * into d from uhi_private.dispatches where actor=p_actor and request_id=p_request;
+ if found then
+  if d.paid_reservation is distinct from p_paid or d.authorization_sha256<>p_auth or d.body_sha256<>p_body or d.expires_at<>p_expires then
+   raise exception 'AUTHORIZATION_CONFLICT'; end if;
+  -- Check cap and credits against the original reservation, no new grant.
+  result:=uhi_private.reserve_external(p_actor,p_request,p_auth,p_credits,p_cap,p_paid);
+  if result='held_new' then raise exception 'DISPATCH_INTEGRITY'; end if;
+  return 'replay_'||d.state;
+ end if;
+ if p_expires<=clock_timestamp() or p_expires>clock_timestamp()+interval '5 minutes'
+ then raise exception 'INVALID_DISPATCH_EXPIRY'; end if;
+ if p_paid is true then
+  term:=uhi_private.current_paid_term(p_actor);
+  paid_order:=term->>'order_id';
+  if paid_order is null or not uhi_private.lock_current_billing_proof(p_actor,paid_order,term->>'plan',
+   (term->>'starts_at')::timestamptz,(term->>'ends_at')::timestamptz)
+  then raise exception 'PAID_TERM_UNAVAILABLE'; end if;
+ end if;
+ result:=uhi_private.reserve_external(p_actor,p_request,p_auth,p_credits,p_cap,p_paid);
+ if result<>'held_new' then raise exception 'DISPATCH_INTEGRITY'; end if;
+ insert into uhi_private.dispatches(actor,request_id,authorization_sha256,body_sha256,expires_at,paid_reservation,paid_order_id)
+ values(p_actor,p_request,p_auth,p_body,p_expires,p_paid,paid_order);
+ return 'ready_new';
+end $;
+
+create or replace function uhi_private.claim_dispatch(p_actor uuid,p_request uuid,p_auth text,p_body text)
+ returns boolean language plpgsql security definer set search_path='' as $
+declare b uhi_private.company_budget%rowtype; cutoff timestamptz; d0 uhi_private.dispatches%rowtype; term jsonb;
+begin
+ select * into b from uhi_private.company_budget where singleton for update;
+ if not found or not b.enabled then return false; end if;
+ select * into d0 from uhi_private.dispatches where actor=p_actor and request_id=p_request;
+ if not found or d0.state<>'ready' or d0.authorization_sha256 is distinct from p_auth
+ or d0.body_sha256 is distinct from p_body then return false; end if;
+ if d0.paid_reservation then
+  term:=uhi_private.current_paid_term(p_actor);
+  if term is null or term->>'order_id' is distinct from d0.paid_order_id
+  or not uhi_private.lock_current_billing_proof(p_actor,d0.paid_order_id,term->>'plan',
+   (term->>'starts_at')::timestamptz,(term->>'ends_at')::timestamptz)
+  then return false; end if;
+ end if;
+ cutoff:=clock_timestamp();
+ update uhi_private.dispatches d set state='claimed',claimed_at=cutoff
+ where d.actor=p_actor and d.request_id=p_request and d.state='ready'
+ and d.authorization_sha256=p_auth and d.body_sha256=p_body and d.expires_at>cutoff
+ and exists(select 1 from uhi_private.cost_holds h where h.actor=d.actor and h.request_id=d.request_id and h.state='held')
+ and exists(select 1 from uhi_private.requests r where r.actor=d.actor and r.request_id=d.request_id and r.state='held')
+ and not exists(select 1 from uhi_private.allocations a
+  join uhi_private.lots l on l.actor=a.actor and l.lot_id=a.lot_id
+  where a.actor=d.actor and a.request_id=d.request_id
+  and (l.revoked_at is not null or (l.expires_at is not null and l.expires_at<=cutoff)))
+ and exists(select 1 from uhi_private.export_permissions c where c.actor=d.actor and c.request_id=d.request_id
+  and c.authorization_sha256=d.authorization_sha256 and c.body_sha256=d.body_sha256
+  and c.granted_at is not null and c.revoked_at is null and c.expires_at>cutoff);
+ return found;
+end $;
+
 -- Preserve prior service-only RPC boundary; never expose source proof helper.
 revoke all on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
  uhi_private.revoke_paid_term(uuid,text) from public,anon,authenticated,service_role;
