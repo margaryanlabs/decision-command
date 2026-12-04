@@ -135,6 +135,11 @@ export function appendPinnedReceipt(history:unknown,current:unknown,context:Scop
   const previous=verified.at(-1)??null;
   const change=comparePinnedEvidence(previous,next);
   if(change==="CLOCK_REGRESSION")return {ok:false,reason:"CLOCK_REGRESSION"};
-  if(change==="UNCHANGED")return {ok:true,history:Object.freeze(verified),changed:false};
+  if(change==="UNCHANGED"){
+    // Keep the latest observed cutoff even without a changed verdict.
+    if(previous&&next.cutoff>previous.cutoff)
+      return {ok:true,history:Object.freeze([...verified.slice(0,-1),next]),changed:true};
+    return {ok:true,history:Object.freeze(verified),changed:false};
+  }
   return {ok:true,history:Object.freeze([...verified,next].slice(-PIN_EVIDENCE_LIMIT)),changed:true};
 }
