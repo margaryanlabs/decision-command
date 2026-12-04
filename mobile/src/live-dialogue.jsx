@@ -58,7 +58,7 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
  const previousKey=previous?JSON.stringify([previous.id,previous.asset,previous.locale]):null;
  const follow=!!previousKey&&followKey===previousKey;
  const voiceEnabled=import.meta.env.VITE_MOBILE_DEVICE_VOICE_ENABLED==="true";
- const voice=useDeviceVoice({enabled:voiceEnabled,active,authorized,busy,locale,identity,question,onDraft:value=>{setQuestion(value);setCompleted(false);setError("")}});
+ const voice=useDeviceVoice({enabled:voiceEnabled,active:active&&history===null,authorized,busy,locale,identity,question,scopeKey:JSON.stringify([identity.sessionEpoch,conversation,history!==null,requestedAsset,deep,followKey]),onDraft:value=>{setQuestion(value);setCompleted(false);setError("")}});
  const listening=["starting","listening"].includes(voice.status.state);
  const attachmentsEnabled=import.meta.env.VITE_MOBILE_ATTACHMENT_INTAKE_ENABLED==="true";
  const intake=useAttachmentIntake({enabled:attachmentsEnabled,active,authorized,busy,identity,history});
@@ -101,7 +101,7 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
   unavailable:t("Server unavailable or request failed.","Сервер недоступен или запрос не выполнен."),
   "invalid-receipt":t("The response receipt could not be validated.","Не удалось проверить запись ответа.")
  };
- async function work(name,fn){if(!authorized||lock.current||!online)return;lock.current=true;setOperation(name);setError("");setCompleted(false);try{await fn();if(mounted.current&&name==="ask")setCompleted(true)}catch(e){if(mounted.current)setError(dialogueFailure(e?.message))}finally{lock.current=false;if(mounted.current){setOperation(null);setPending(null)}}}
+ async function work(name,fn){if(!authorized||lock.current||!online)return;voice.stop();lock.current=true;setOperation(name);setError("");setCompleted(false);try{await fn();if(mounted.current&&name==="ask")setCompleted(true)}catch(e){if(mounted.current)setError(dialogueFailure(e?.message))}finally{lock.current=false;if(mounted.current){setOperation(null);setPending(null)}}}
  async function post(action,payload,signal){const result=await identity.aiRequest(action,payload,signal);if(!mounted.current||!identity.isCurrentSession())throw Error("superseded");if(signal?.aborted)throw Error("cancelled");if(result.state!=="received")throw Error(result.state);return result.data}
  async function ask(event){event.preventDefault();if(lock.current||!submitAllowed||listening||intake.isBlocked())return;voice.stop();followRef.current=true;
  const q=question.trim(),symbol=context.symbol,persistent=consent;
