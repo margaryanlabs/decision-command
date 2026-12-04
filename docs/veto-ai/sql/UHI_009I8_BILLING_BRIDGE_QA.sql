@@ -6,7 +6,7 @@ declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid();
  o text:='vc_pro_monthly_'||gen_random_uuid()::text;
  future_o text:='vc_pro_monthly_'||gen_random_uuid()::text;
  r1 uuid:=gen_random_uuid(); r2 uuid:=gen_random_uuid(); r3 uuid:=gen_random_uuid();
- s timestamptz:=clock_timestamp()-interval '1 day';
+ s timestamptz:=date_trunc('milliseconds',clock_timestamp())-interval '1 day'+interval '123 microseconds';
  e timestamptz:=s+interval '30 days'; lease timestamptz:=clock_timestamp()+interval '3 minutes';
  rev text:=repeat('a',64); bh text:=repeat('b',64); h text:=repeat('c',64);
 begin
@@ -26,10 +26,14 @@ begin
  values(a,'PRO','monthly','active',s,e+interval '30 days',future_o);
  if uhi_private.activate_paid_term(a,o,'PRO',s,e,rev)<>'denied' then
   raise exception 'missing settlement event accepted'; end if;
- insert into public.vc_billing_events values(o,'101','finished'),(future_o,'102','finished');
+ insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
+ values(o,'101','finished',repeat('1',64)),(future_o,'102','finished',repeat('2',64));
+ -- Verified duplicate finished events have independent digests in the actual schema.
+ insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
+ select o,'101','finished',md5(i::text)||md5(i::text) from generate_series(1,6) i;
  if uhi_private.activate_paid_term(a,future_o,'PRO',e,e+interval '30 days',rev)<>'denied'
  then raise exception 'future renewal activated early'; end if;
- if uhi_private.activate_paid_term(a,o,'PRO',s,e,rev)<>'activated_new'
+ if uhi_private.activate_paid_term(a,o,'PRO',date_trunc('milliseconds',s),date_trunc('milliseconds',e),rev)<>'activated_new'
  then raise exception 'current term not activated with future renewal pointer'; end if;
  if uhi_private.activate_paid_term(a,o,'PRO',s,e,rev)<>'replay_active'
  then raise exception 'duplicate credit issuance'; end if;
@@ -57,7 +61,8 @@ begin
  if not uhi_private.grant_export_permission(a,r2,h,bh,lease) then raise exception 'grant 2'; end if;
  -- Simulated verified merchant commit, before the AI refund reconciler runs.
  update public.vc_billing_orders set status='refunded' where order_id=o;
- insert into public.vc_billing_events values(o,'101','refunded');
+ insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
+ values(o,'101','refunded',repeat('3',64));
  if uhi_private.claim_dispatch(a,r2,h,bh) then raise exception 'claim after billing refund'; end if;
  if uhi_private.revoke_paid_term(b,o)<>'denied' then raise exception 'wrong owner refund'; end if;
  if uhi_private.revoke_paid_term(a,o)<>'revoked_new' then raise exception 'refund reconcile'; end if;
