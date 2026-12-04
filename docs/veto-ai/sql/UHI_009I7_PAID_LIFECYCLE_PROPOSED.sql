@@ -21,6 +21,15 @@ create table uhi_private.ai_paid_terms (
 create index uhi_paid_term_actor_idx on uhi_private.ai_paid_terms(actor,starts_at,ends_at);
 alter table uhi_private.ai_paid_terms enable row level security;
 revoke all on uhi_private.ai_paid_terms from public,anon,authenticated,service_role;
+-- Durable refund before the AI approval even exists; never re-activate the
+-- same order from a late or replayed payment event.
+create table uhi_private.paid_refund_tombstones (
+ order_id text primary key check(char_length(order_id) between 1 and 160),
+ actor uuid not null,
+ recorded_at timestamptz not null default clock_timestamp()
+);
+alter table uhi_private.paid_refund_tombstones enable row level security;
+revoke all on uhi_private.paid_refund_tombstones from public,anon,authenticated,service_role;
 create table uhi_private.commercial_lifecycle_config (
  singleton boolean primary key default true check(singleton),
  enabled boolean not null default false
@@ -49,6 +58,8 @@ begin
  if not found or t.actor is distinct from p_actor or t.plan is distinct from p_plan
  or t.starts_at is distinct from p_start or t.ends_at is distinct from p_end
  or t.policy_revision is distinct from p_revision then return 'denied'; end if;
+ if exists(select 1 from uhi_private.paid_refund_tombstones where order_id=p_order)
+ then return 'denied'; end if;
  if t.revoked_at is not null or not (t.starts_at<=cutoff and cutoff<t.ends_at)
  then return 'denied'; end if;
  if not exists(select 1 from auth.users where id=p_actor and is_anonymous is false
@@ -74,16 +85,22 @@ end $$;
 -- released amounts remain auditable, but revoked credits never spend again.
 create function uhi_private.revoke_paid_term(p_actor uuid,p_order text)
  returns text language plpgsql security definer set search_path='' as $$
-declare t uhi_private.ai_paid_terms%rowtype; cutoff timestamptz;
+declare t uhi_private.ai_paid_terms%rowtype; refund_actor uuid; cutoff timestamptz;
 begin
+ if p_actor is null or p_order is null or char_length(p_order) not between 1 and 160 then return 'denied'; end if;
  perform 1 from uhi_private.company_budget where singleton for update;
  if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
  select * into t from uhi_private.ai_paid_terms where order_id=p_order for update;
- if not found or t.actor is distinct from p_actor then return 'denied'; end if;
- if t.revoked_at is not null then return 'replay_revoked'; end if;
+ if found and t.actor is distinct from p_actor then return 'denied'; end if;
+ select actor into refund_actor from uhi_private.paid_refund_tombstones where order_id=p_order;
+ if found then
+  if refund_actor is distinct from p_actor then return 'denied'; end if;
+  return 'replay_revoked';
+ end if;
  cutoff:=clock_timestamp();
- update uhi_private.ai_paid_terms set revoked_at=cutoff where order_id=p_order;
- update uhi_private.lots set revoked_at=cutoff where actor=p_actor and lot_id=t.lot_id;
+ insert into uhi_private.paid_refund_tombstones(order_id,actor,recorded_at) values(p_order,p_actor,cutoff);
+ update uhi_private.ai_paid_terms set revoked_at=coalesce(revoked_at,cutoff) where order_id=p_order;
+ update uhi_private.lots set revoked_at=coalesce(revoked_at,cutoff) where actor=p_actor and lot_id=t.lot_id;
  return 'revoked_new';
 end $$;
 
@@ -165,6 +182,7 @@ language sql stable security definer set search_path='' as $
  from uhi_private.ai_paid_terms t
  join uhi_private.lots l on l.actor=t.actor and l.lot_id=t.lot_id
  where t.actor=p_actor and t.revoked_at is null and l.revoked_at is null
+ and not exists(select 1 from uhi_private.paid_refund_tombstones f where f.order_id=t.order_id)
  and t.starts_at<=statement_timestamp() and t.ends_at>statement_timestamp()
  and l.source_key='paid:'||t.order_id and l.kind='monthly' and l.issued=t.credits
  and l.expires_at=t.ends_at
