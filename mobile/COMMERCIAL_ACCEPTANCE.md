@@ -150,3 +150,6 @@ Added in-memory automatic renewal eligibility within 90 seconds of expiry, visib
 
 ## Mobile 1.0 P0-F2A — bounded foreground recovery
 Previously verified same-owner in-memory refresh token can recover within five minutes of access expiry on visible online app; expired access remains unusable. During renewal private requests return busy, not false logout. Three isolated exact-controller JS groups passed with injected dependencies. No persistent token storage, rights grant, server changes, deployment or resources. Full restart, real OAuth/OTP/PRO and browser acceptance remain HOLD.
+
+## Mobile 1.0 P0-F2B — consumer-only admission and denial fidelity
+Compared Mobile gateway and Hybrid draft #1044 (fa16d4dff40f3ff487fba688ee747b4d986f4ed3). Both require VETO_AI_PUBLIC_DIALOGUE_ENABLED for non-operators; Mobile cannot acquire operator scope. Charts PRO is separate from AI authority. Mobile now rejects unexpected operator receipts, retains only two allowlisted machine denial codes on GET/POST, localizes invalid scope and preserves cancellation. Three isolated exact-module JS groups passed with injected dependencies. No paid entitlement, server flag, DB, deploy or resource change. Real ordinary-user CORS/access/AI acceptance, durable session recovery and Hybrid commercial activation remain HOLD.

@@ -1,4 +1,8 @@
 // Abortable, read-only access check; no session storage or entitlement decisions.
+// Never retain provider text, identifiers or unknown error fields.
+export async function mobileDenialCode(response){
+ try{const body=await response.json();return ['OPERATOR_REQUIRED','MOBILE_ORIGIN_RESTRICTED'].includes(body?.code)?body.code:null}catch{return null}
+}
 export async function readAccessPair(fetcher,origin,token,signal){
  const denied=()=>[[0,null],[0,null]];
  if(typeof token!=='string'||!token.trim()||signal?.aborted)return denied();
@@ -13,7 +17,7 @@ export async function readAccessPair(fetcher,origin,token,signal){
    if(r.status===200)data=await r.json();
    else if(path==='/api/veto-synapse?access=1'&&r.status===403){
     // Only known machine codes survive. Never render provider or gateway text.
-    try{const body=await r.json();if(['OPERATOR_REQUIRED','MOBILE_ORIGIN_RESTRICTED'].includes(body?.code))data={code:body.code}}catch{}
+    const code=await mobileDenialCode(r);if(code)data={code};
    }
    return requestSignal.aborted?[0,null]:[r.status,data];
   }catch{return [0,null]}

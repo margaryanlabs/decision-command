@@ -90,3 +90,11 @@ test('in-flight renewal reports busy instead of signing out private requests',as
  assert.equal((await c.aiRequest('dialogue_list',{})).state,'busy');assert.equal((await c.memoryRequest()).state,'busy');assert.equal((await c.activityRequest()).state,'busy');
  await c.signOut();resolve({data:{session:original}});assert.equal((await p).state,'superseded');assert.equal(c.isRenewing(),false);assert.equal(c.hasSession(),false);
 });
+
+test('Mobile rejects an unexpected operator scope even on verified PRO',async()=>{
+ assert.equal(decodeAiAccess(200,{code:'AUTHORIZED',scope:'operator'}),'unavailable');
+ assert.equal(decodeAiReason(200,{code:'AUTHORIZED',scope:'operator'}),'unexpected-scope');
+ assert.ok(aiAccessMessage('unexpected-scope',true));
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:{access_token:'token',user:{id:'u'},expires_at:4102444800}}}),getUser:async()=>({data:{user:{id:'u'}}})},async(url,opts)=>{if(opts.method==='POST')assert.fail('operator receipt must not permit POST');return url.includes('membership')?response(200,paid):response(200,{code:'AUTHORIZED',scope:'operator'})});
+ const result=await c.verify('a@example.com','123456');assert.equal(result.state,'verified');assert.equal(result.ai,'unavailable');assert.equal((await c.aiRequest('dialogue_list',{})).state,'restricted');
+});

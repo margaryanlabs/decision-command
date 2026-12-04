@@ -14,12 +14,13 @@ export function identityConfig(enabled,url,key,api){
 export function decodeAiAccess(status,data){
  if(status===401)return 'signed-out';
  if(status===403)return 'restricted';
- return status===200&&data?.code==='AUTHORIZED'&&['operator','dialogue'].includes(data.scope)?'authorized':'unavailable';
+ return status===200&&data?.code==='AUTHORIZED'&&data.scope==='dialogue'?'authorized':'unavailable';
 }
 // Diagnostic only. No membership or error code can grant AI authorization.
 export function decodeAiReason(status,data){
  if(decodeAiAccess(status,data)==='authorized')return null;
  if(status===401)return 'sign-in-required';
+ if(status===200&&data?.code==='AUTHORIZED'&&data.scope==='operator')return 'unexpected-scope';
  if(status===403&&data?.code==='OPERATOR_REQUIRED')return 'consumer-access-not-granted';
  if(status===403&&data?.code==='MOBILE_ORIGIN_RESTRICTED')return 'origin-restricted';
  if(status===403)return 'access-denied';
@@ -31,6 +32,7 @@ export function aiAccessMessage(reason,ru=false){
  const messages={
  'consumer-access-not-granted':['Your account is verified, but consumer AI access has not been granted. A Charts plan does not confirm AI access.','Аккаунт подтверждён, но доступ к пользовательскому AI ещё не предоставлен. Тариф Charts не подтверждает доступ к AI.'],
  'origin-restricted':['AI access is restricted for this application address.','Доступ к AI ограничен для адреса приложения.'],
+ 'unexpected-scope':['The server returned a scope that is not valid for Mobile. AI access remains closed.','Сервер вернул недопустимый для Mobile тип доступа. Доступ к AI закрыт.'],
  'access-denied':['The server has not granted AI access.','Сервер не разрешил доступ к AI.'],
  'connection-unverified':['AI access could not be checked. Check your connection and retry.','Не удалось проверить доступ к AI. Проверьте соединение и повторите попытку.'],
  'gateway-unavailable':['The AI service is not available for this request.','AI-сервис недоступен для этого запроса.'],

@@ -1,4 +1,5 @@
 // Mobile public dialogue only. No operator tools, arbitrary endpoints or model-provider credentials.
+import {mobileDenialCode} from "./identity-access-read.mjs";
 import {planPayload} from "./financial-plan.mjs";
 import {prepareUnifiedPreview} from "./unified-native-preview.mjs";
 const symbols=new Set(["BTCUSDT","ETHUSDT","SOLUSDT"]);
@@ -32,7 +33,7 @@ export async function postMobileAi(fetcher,token,action,payload,signal,unifiedEn
  if(signal?.aborted)return {state:"cancelled"};
  if(response.status===400)return {state:"invalid-request"};
  if(response.status===401)return {state:"signed-out"};
- if(response.status===403)return {state:"restricted"};
+ if(response.status===403){const code=await mobileDenialCode(response);if(signal?.aborted)return {state:"cancelled"};return code?{state:"restricted",code}:{state:"restricted"};}
  if(response.status===409&&action.startsWith("dialogue_"))return {state:"dialogue-conflict"};
  if(response.status===429)return {state:"limited"};
  if(response.status===404&&action==="uhi_wallet")return {state:"wallet-closed"};

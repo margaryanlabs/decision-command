@@ -22,7 +22,7 @@ test('transport uses one canonical authenticated POST, no credentials or retry',
 });
 test('known gateway failures are classified without exposing response details',async()=>{
  for(const [status,state] of [[400,'invalid-request'],[401,'signed-out'],[403,'restricted'],[409,'dialogue-conflict'],[429,'limited'],[503,'unavailable']]){
-  let calls=0;const result=await postMobileAi(async()=>{calls++;return {status,json:async()=>{throw Error('must not read failure body')}}},'token','dialogue_ask',saved);
+  let calls=0;const result=await postMobileAi(async()=>{calls++;return {status,json:async()=>{throw Error('invalid failure body')}}},'token','dialogue_ask',saved);
   assert.deepEqual(result,{state});assert.equal(calls,1);
  }
 });
@@ -45,3 +45,14 @@ test('wallet is a read-only empty payload on canonical consumer gateway',async()
 });
 
 test('closed wallet is distinct from research outage and never reads failure body',async()=>{const fetcher=async()=>({status:404,json:async()=>{throw Error('must not read')}});assert.deepEqual(await postMobileAi(fetcher,'token','uhi_wallet',{}),{state:'wallet-closed'});assert.deepEqual(await postMobileAi(fetcher,'token','contextual_ask',ask),{state:'unavailable'});});
+
+test('POST denial retains only allowlisted machine code, not private text',async()=>{
+ for(const [body,expected] of [[{code:'OPERATOR_REQUIRED',message:'private'},{state:'restricted',code:'OPERATOR_REQUIRED'}],[{code:'MOBILE_ORIGIN_RESTRICTED',token:'private'},{state:'restricted',code:'MOBILE_ORIGIN_RESTRICTED'}],[{code:'unknown',message:'private'},{state:'restricted'}]]){
+  assert.deepEqual(await postMobileAi(async()=>response(403,body),'token','contextual_ask',ask),expected);
+ }
+});
+test('cancel during denial decoding discards diagnostic',async()=>{
+ const c=new AbortController();
+ const result=await postMobileAi(async()=>({status:403,json:async()=>{c.abort();return {code:'OPERATOR_REQUIRED'}}}),'token','contextual_ask',ask,c.signal);
+ assert.deepEqual(result,{state:'cancelled'});
+});
