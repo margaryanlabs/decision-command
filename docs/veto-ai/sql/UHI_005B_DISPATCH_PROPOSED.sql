@@ -157,7 +157,7 @@ create index uhi_dispatch_ready_expiry_idx on uhi_private.dispatches(expires_at,
  where state='ready';
 
 create function uhi_private.expire_ready_dispatches(p_limit integer)
- returns integer language plpgsql security definer set search_path='' as $
+ returns integer language plpgsql security definer set search_path='' as $maintenance$
 declare d uhi_private.dispatches%rowtype; cutoff timestamptz; released integer:=0;
 begin
  if p_limit is null or p_limit not between 1 and 100 then raise exception 'INVALID_SWEEP_LIMIT'; end if;
@@ -173,7 +173,7 @@ begin
   released:=released+1;
  end loop;
  return released;
-end $;
+end $maintenance$
 
 revoke all on function uhi_private.expire_ready_dispatches(integer) from public,anon,authenticated,service_role;
 grant execute on function uhi_private.expire_ready_dispatches(integer) to service_role;
