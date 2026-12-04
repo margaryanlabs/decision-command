@@ -134,7 +134,7 @@ create index uhi_storage_retention_idx on uhi_private.storage_permissions(retain
  where revoked_at is null and granted_at is not null;
 
 create function uhi_private.purge_expired_hybrid_responses(p_limit integer)
- returns integer language plpgsql security definer set search_path='' as $
+ returns integer language plpgsql security definer set search_path='' as $maintenance$
 declare c uhi_private.storage_permissions%rowtype; cutoff timestamptz; removed integer:=0;
 begin
  if p_limit is null or p_limit not between 1 and 100 then raise exception 'INVALID_PURGE_LIMIT'; end if;
@@ -151,7 +151,7 @@ begin
   removed:=removed+1;
  end loop;
  return removed;
-end $;
+end $maintenance$
 revoke all on function uhi_private.purge_expired_hybrid_responses(integer) from public,anon,authenticated,service_role;
 grant execute on function uhi_private.purge_expired_hybrid_responses(integer) to service_role;
 
