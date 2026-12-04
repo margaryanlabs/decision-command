@@ -131,6 +131,12 @@ The follow-up to #1050 compares the two latest complete US Treasury 2Y/10Y obser
 
 The optional comparison reuses the same raw read and parser as the existing Treasury receipt. BLS, ECB, Treasury and SEC fixture receipts match #1050 byte for byte. Local verification passed 231 Python tests and 25 Web dialogue tests. The actual #1044 stateless HTTP route and Web decoder carried both languages and the one-observation control using fixture archives and simulated quota. Hosted source and release acceptance remain pending.
 
+### AI-NATIVE-011/023/024 composed macro snapshots
+
+The follow-up to #1051 handles explicit requests in English and Russian for up to three supported indicators in the same turn. US CPI-U, US Treasury 2Y/10Y yields and the ECB EUR/USD reference rate reuse one approved archive at the request cutoff. Each metric retains its own observation period and evidence receipt. The response lists unavailable series with their reasons when some evidence is available and names the requested series when all are unavailable. Treasury spread change appears only when requested. Mixed market and macro questions retain the original market observation cutoff.
+
+Local verification passed 232 focused Python tests and 25 Web dialogue tests. The #1044 stateless UHI HTTP route and the existing Web decoder carried four composed replies and the all-missing control from archived fixtures with simulated quota. Hosted source coverage and integration acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -161,7 +167,7 @@ The optional comparison reuses the same raw read and parser as the existing Trea
 | AI-NATIVE-008 | Universal context | PARTIAL | Financial-context and chart-reference projections. End-to-end context, availability and replay pending. |
 | AI-NATIVE-009 | Intelligence Router | PARTIAL | Existing Financial Router and bounded operator execution source. UHI #1044 owns shared turn planning. Financial task decomposition and broad public execution remain pending. |
 | AI-NATIVE-010 | Financial Tool Registry | PARTIAL | Public MCP catalogue and research adapters. Shared execution contracts, permissions and complete passports pending. |
-| AI-NATIVE-011 | Research Orchestrator | PARTIAL | Bounded contextual research and jobs. Shared dependencies, checkpoint, cancellation and real progress pending. |
+| AI-NATIVE-011 | Research Orchestrator | PARTIAL | Bounded contextual research, jobs and explicit multi-source macro requests through the Native response contract. Shared dependencies, checkpoint, cancellation and real progress pending. |
 | AI-NATIVE-012 | Financial knowledge | PARTIAL | Versioned knowledge projection and LABS sources. Full methodology and provenance coverage pending. |
 | AI-NATIVE-013 | Knowledge retrieval | PARTIAL | Existing memory and knowledge projections. Query and permissions acceptance pending. |
 | AI-NATIVE-014 | Financial World Model | PARTIAL | Point-in-time public projections. Verified relationships and runtime access limited. |
@@ -173,8 +179,8 @@ The optional comparison reuses the same raw read and parser as the existing Trea
 | AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source. Treasury comparisons report signed change between the two latest complete observations in the same capture. Wider coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
-| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
-| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Cross-asset-class and hosted user execution remain pending. |
+| AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
+| AI-NATIVE-024 | Cross-market intelligence | PARTIAL | Exact point-in-time peer alignment and reproducible 24h/48h comparative evidence in the Binance.US Spot pilot candidate. Native dialogue can present inflation, rates and the ECB FX reference together with source-level coverage. General cross-asset-class analysis and hosted user execution remain pending. |
 | AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning and evidence projection. The candidate binds timeframe reasoning to reproducible return calculations. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
 | AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return windows before reporting them in market-only dialogue and retains the source receipt. Broader financial claims and hosted evaluation remain pending. |

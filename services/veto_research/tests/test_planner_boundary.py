@@ -14,7 +14,7 @@ SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
-       'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source',
+       'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source','macro_snapshot_plan',
        'TREASURY_COMPARISON_QUESTION','treasury_comparison_requested',
        'DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
@@ -120,6 +120,25 @@ class PlannerBoundaryTests(unittest.TestCase):
         for question in ("Treasury curve yesterday","Market price and Treasury yield curve",
                          "EUR/GBP reference rate","How does US CPI affect BTC?"):
             self.assertIsNone(self.env["macro_snapshot_source"](question))
+
+    def test_composed_macro_snapshot_preserves_explicit_scope(self):
+        for question,sources,compare in (
+            ("Compare US CPI and Treasury yield curve",("bls_cpi","treasury_yields"),False),
+            ("Покажи ИПЦ США, курс ЕЦБ EUR/USD и кривую доходности США",
+             ("bls_cpi","ecb_fx","treasury_yields"),False),
+            ("CPI, EUR/USD reference rate, and Treasury yield curve",
+             ("bls_cpi","ecb_fx","treasury_yields"),False),
+            ("Treasury 2s10s spread change and CPI",("treasury_yields","bls_cpi"),True),
+            ("CPI and US CPI",("bls_cpi",),False),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(self.env["macro_snapshot_plan"](question),(sources,compare))
+                self.assertEqual(self.env["local_plan"](question),["macro"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for question in ("CPI and BTC price","CPI and explain which way NVDA will move",
+                         "compare EUR/GBP and Treasury yield curve","CPI and Treasury yield curve yesterday"):
+            with self.subTest(question=question):
+                self.assertEqual(self.env["macro_snapshot_plan"](question),((),False))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

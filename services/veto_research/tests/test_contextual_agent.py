@@ -82,6 +82,7 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(item["tool"],"macro")
                         data=item["payload"]
                         self.assertEqual(data["state"],"OBSERVED")
+                        self.assertEqual(data["requested_sources"],[source])
                         self.assertEqual(data["facts"],{source:receipts[source]})
                         self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
                         self.assertNotIn("treasury_comparison",data)
@@ -115,6 +116,40 @@ class AgentTests(unittest.TestCase):
                     self.assertEqual(single["evidence"][0]["payload"]["treasury_comparison"]["state"],"INSUFFICIENT_HISTORY")
                     self.assertIn("no previous complete observation",single["answer"])
 
+                for question,locale,sources,compare in (
+                    ("Compare US CPI and Treasury yield curve","en",["bls_cpi","treasury_yields"],False),
+                    ("Покажи ИПЦ США, курс ЕЦБ EUR/USD и кривую доходности США","ru",
+                     ["bls_cpi","ecb_fx","treasury_yields"],False),
+                    ("US CPI and how has the Treasury yield curve changed?","en",["bls_cpi","treasury_yields"],True),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        response=ask(question,locale)
+                        self.assertEqual(response.status_code,200)
+                        reply=response.json()
+                        [item]=reply["evidence"]
+                        self.assertEqual(item["tool"],"macro")
+                        data=item["payload"]
+                        self.assertEqual(data["state"],"OBSERVED")
+                        self.assertEqual(data["requested_sources"],sources)
+                        self.assertEqual(data["facts"],{source:receipts[source] for source in sources})
+                        self.assertEqual(data["missing"],{})
+                        self.assertEqual(data["original_cutoff_ms"],cutoff)
+                        self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertEqual("treasury_comparison" in data,compare)
+                        self.assertEqual(reply["llm_calls_attempted"],0)
+                        for fact in data["facts"].values():
+                            self.assertIn(fact["evidence_id"],reply["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                         [artifact]+[receipts[source]["raw_sha256"] for source in sources])
+
+                        wrong_scope=a.answer("EUR/USD reference rate",SCOPE,lambda _:data,as_of_ms=cutoff)
+                        self.assertEqual(wrong_scope["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+                        omitted=deepcopy(data)
+                        del omitted["facts"]["bls_cpi"]
+                        wrong_coverage=a.answer(question,{**SCOPE,"locale":locale},lambda _:omitted,as_of_ms=cutoff)
+                        self.assertEqual(wrong_coverage["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
                 with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":missing_treasury}):
                     reads.reset_mock()
                     absent=ask("Treasury yield curve").json()
@@ -122,6 +157,20 @@ class AgentTests(unittest.TestCase):
                     self.assertIn("US Treasury 2–10-year yields",absent["answer"])
                     self.assertNotIn("1.11 USD",absent["answer"])
                     self.assertEqual([c.args[0] for c in reads.call_args_list],[missing_treasury])
+
+                    partial=ask("EUR/USD reference rate and Treasury yield curve").json()
+                    [item]=partial["evidence"]
+                    data=item["payload"]
+                    self.assertEqual(data["state"],"OBSERVED")
+                    self.assertEqual(data["requested_sources"],["ecb_fx","treasury_yields"])
+                    self.assertEqual(data["facts"],{"ecb_fx":receipts["ecb_fx"]})
+                    self.assertEqual(data["missing"],{"treasury_yields":"UNAVAILABLE"})
+                    self.assertIn("US Treasury 2–10-year yields",partial["answer"])
+
+                    absent=ask("CPI and Treasury yield curve").json()
+                    self.assertEqual(absent["evidence"],[{"tool":"macro","payload":{"state":"NO_CURRENT_MACRO_CONTEXT"}}])
+                    self.assertIn("US CPI-U, US Treasury 2–10-year yields",absent["answer"])
+                    self.assertNotIn("1.11 USD",absent["answer"])
 
                 with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}):
                     reads.reset_mock()
