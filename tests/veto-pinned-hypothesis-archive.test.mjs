@@ -75,3 +75,15 @@ test("panel restores scope, explicit writes only, conflicts retire pin",()=>{
  assert.ok(panel.includes("onClick={()=>persistPin(null)}"));
  assert.ok(panel.includes("pinArchive?.scope===pinScope?pinArchive:null"));
 });
+
+test("saved pin is retired on stale writes and only relevant localStorage events block the scope",()=>{
+ const panel=readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx",import.meta.url),"utf8");
+ const listener=panel.slice(panel.indexOf("const changed=(event:StorageEvent)=>{",panel.indexOf("const pinStorageKey=")),panel.indexOf('window.addEventListener("storage",changed)',panel.indexOf("const pinStorageKey=")));
+ assert.ok(listener.includes("event.key!==pinStorageKey&&event.key!==null"));
+ assert.ok(listener.includes("event.storageArea!==window.localStorage"));
+ assert.ok(listener.includes('state:"BLOCKED"'));
+ assert.ok(listener.includes("setPinSession(old=>old?.scope===pinScope?null:old)"));
+ const persist=panel.slice(panel.indexOf("function persistPin("),panel.indexOf("const livePinReady"));
+ assert.equal(persist.split('setPinArchive({...activePinArchive,state:"BLOCKED"})').length-1,2);
+ assert.equal(persist.split("setPinSession(old=>old?.scope===pinScope?null:old)").length-1,2);
+});
