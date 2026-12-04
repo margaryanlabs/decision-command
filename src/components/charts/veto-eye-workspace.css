@@ -133,3 +133,12 @@ html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelli
  .vel-shell[data-eye-active-workspace="world"] .vel-globe-source-ribbon{padding:6px 8px}
  .vel-shell[data-eye-active-workspace="world"] .vel-globe-controls{gap:4px}
 }
+
+/* Public asset-only handoff shares the existing consent disclosure. */
+.vel-shell .pcc-ai-handoff{margin-top:10px;padding:10px 12px;border:1px solid var(--eye-control-line);border-radius:8px;background:var(--eye-surface);color:var(--eye-text);min-width:0;overflow-wrap:anywhere}
+.vel-shell .pcc-ai-handoff summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:650}
+.vel-shell .pcc-ai-handoff p{font-size:12px;line-height:1.5;color:var(--eye-muted)}
+.vel-shell .pcc-ai-handoff .pcc-ai-private-status{display:flex;align-items:flex-start;gap:6px}
+.vel-shell .pcc-ai-handoff .pcc-ai-private-status svg{flex:none}
+.vel-shell .pcc-ai-handoff a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.vel-shell .pcc-ai-handoff :is(summary,a):focus-visible{outline:2px solid var(--eye-focus);outline-offset:2px}
