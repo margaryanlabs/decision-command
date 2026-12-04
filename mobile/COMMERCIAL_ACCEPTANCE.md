@@ -216,3 +216,6 @@ Shared allocation parser, explicit per-position shock admission, canonical portf
 
 ## Mobile 1.0 P0-I5A — resume research from Personal Command Center
 Expose validated metadata-only recent edited Invest/Portfolio rooms, most recent first, up to existing 12-room limit, exact session scope and current verified identity. Resume through existing room navigation; no financial values, draft contents or new persistence shown. Direct Markets/EYE/valuation shortcuts. Seven isolated groups passed (five existing, two new; JSON clone substitute for string-only fixtures). Full JSX/build, browser, actual account isolation and server Financial Memory synchronization not tested. No deploy/new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I5B — Decision Memory outcome continuity
+Read-only owner-epoch projection with synchronous current-session guard, bounded 20s request deadline and cancellation, exact server outcome filters, receipt recording and assessment dates, and explicit descriptive-only limitations. Eleven isolated groups passed (nine existing, two new; mock review/transport, abort and clone substitute). Server writes, canonical lifecycle reevaluation, full native suite/build, browser and two-account device acceptance not tested. No feature flag activation, deployment or paid resources. Commercial HOLD.

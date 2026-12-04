@@ -9,37 +9,41 @@ import {UserRound,Wallet,BookOpen,ShieldCheck,ChevronRight,BrainCircuit,ChartCan
 import {membershipPresentation} from "./product-presentation.mjs";
 import {CommercialPanel} from "./commercial-panel.jsx";
 import {DecisionReview} from "./decision-review.jsx";
-import {projectDecisionMemory} from "./pcc-memory.mjs";
+import {projectDecisionMemory,scopedDecisionMemory,filterDecisionMemory,MEMORY_OUTCOMES} from "./pcc-memory.mjs";
 import {reviewProspectiveDecisionMemory} from "./shared/veto-decision-memory-review.ts";
 const enabled=import.meta.env.VITE_MOBILE_PCC_ENABLED==="true";
 function PrivateMemory({identity,ru}){
  const t=(en,rus)=>ru?rus:en;
- const [memory,setMemory]=useState(null),[load,setLoad]=useState("idle"),[filter,setFilter]=useState("ALL");
+ const [entry,setEntry]=useState(null),[load,setLoad]=useState("idle"),[filter,setFilter]=useState("ALL"),[outcome,setOutcome]=useState("ALL");
+ const admitted=identity.status.state==="verified"&&identity.isCurrentSession(),memory=scopedDecisionMemory(entry,identity.sessionEpoch,admitted);
  const current=useRef(0),requestRef=useRef(null);
- useEffect(()=>()=>{current.current++;requestRef.current?.abort()},[]);
- function clear(){current.current++;requestRef.current?.abort();requestRef.current=null;setMemory(null);setFilter("ALL");setLoad("idle")}
+ useEffect(()=>()=>{current.current++;const task=requestRef.current;requestRef.current=null;if(task){clearTimeout(task.timer);task.controller.abort()}},[]);
+ function clear(reason="idle"){current.current++;const task=requestRef.current;requestRef.current=null;if(task){clearTimeout(task.timer);task.controller.abort()}setEntry(null);setFilter("ALL");setOutcome("ALL");setLoad(reason)}
  async function refresh(){
-  if(requestRef.current)return;
-  const controller=new AbortController();requestRef.current=controller;
-  const id=++current.current;setMemory(null);setFilter("ALL");setLoad("loading");
+  if(requestRef.current||!admitted)return;
+  const controller=new AbortController(),task={controller,timer:null};requestRef.current=task;
+  const id=++current.current,epoch=identity.sessionEpoch;setEntry(null);setFilter("ALL");setOutcome("ALL");setLoad("loading");
+  task.timer=setTimeout(()=>{if(requestRef.current===task)clear("timeout")},20000);
   try{
    const result=await identity.memoryRequest(controller.signal);
-   if(id!==current.current||controller.signal.aborted||!identity.isCurrentSession())return;
+   if(id!==current.current||controller.signal.aborted)return;
+   if(!identity.isCurrentSession()){setLoad(result.state==="busy"?"busy":"signed-out");return;}
    const projected=result.state==="received"?projectDecisionMemory(result.data,reviewProspectiveDecisionMemory):null;
    if(!projected){setLoad(result.state==="signed-out"?"signed-out":result.state==="restricted"?"restricted":result.state==="busy"?"busy":result.state==="cancelled"?"idle":"error");return}
-   setMemory(projected);setLoad("ready");
+   setEntry({epoch,memory:projected});setLoad("ready");
   }catch{if(id===current.current&&!controller.signal.aborted&&identity.isCurrentSession())setLoad("error")}
-  finally{if(requestRef.current===controller)requestRef.current=null}
+  finally{clearTimeout(task.timer);if(requestRef.current===task)requestRef.current=null}
  }
- const stats=memory?.review;
- return <section className="pcc-section"><div className="workspace-bar"><h2>{t("Decision Memory","Память решений")}</h2><button className="primary" disabled={load==="loading"} onClick={refresh}>{t("Read once","Прочитать")}</button></div>
+ const stats=memory?.review,rows=filterDecisionMemory(memory,filter,outcome);
+ const outcomes={PENDING:t("Awaiting assessment","Ожидает оценки"),CENSORED:t("Insufficient data","Недостаточно данных"),TRIGGERED:t("Condition triggered","Условие сработало"),TRIGGERED_THEN_INVALIDATED:t("Triggered then invalidated","Сработало, затем отменено"),INVALIDATED_BEFORE_TRIGGER:t("Invalidated before trigger","Отменено до срабатывания"),NOT_TRIGGERED:t("Not triggered","Не сработало"),RANGE_HELD:t("Range held","Диапазон удержан"),RANGE_BROKEN:t("Range broken","Диапазон нарушен")};
+ return <section className="pcc-section"><div className="workspace-bar"><h2>{t("Decision Memory","Память решений")}</h2><button className="primary" disabled={!admitted||load==="loading"} onClick={refresh}>{t("Read once","Прочитать")}</button></div>
  <p className="privacy-note">{t("Latest 20 owner receipts only. No writes, trading returns, execution permissions or AI prompt sharing.","Только последние 20 записей владельца. Без записи, расчёта доходности, разрешения исполнения или передачи в AI.")}</p>
- {load==="loading"&&<><p role="status">{t("Checking history…","Проверяем историю…")}</p><button type="button" className="eye-watch" onClick={clear}>{t("Stop waiting","Остановить ожидание")}</button></>}{load==="busy"&&<p role="status">{t("Another account request is in progress. Read again after it finishes.","Выполняется другой запрос аккаунта. Повторите чтение после завершения.")}</p>}{["error","signed-out","restricted"].includes(load)&&<p role="alert">{load==="restricted"?t("Decision Memory access not authorized.","Доступ к памяти решений не разрешён."):load==="signed-out"?t("Verify your VETO ID again.","Повторно подтвердите VETO ID."):t("Memory unavailable or receipt validation failed.","Память недоступна или проверка записей не пройдена.")}</p>}
- {memory&&<><button className="eye-watch" onClick={clear}>{t("Clear local view","Очистить локальное отображение")}</button><div className="pcc-metrics">{[[t("Receipts","Записи"),stats.receiptCount],[t("Pending hypotheses","Ожидают оценки"),stats.pendingCount],[t("Assessed hypotheses","Оценены"),stats.assessedCount],[t("Censored hypotheses","Недостаточно данных"),stats.censoredCount]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+ {load==="loading"&&<><p role="status">{t("Checking history…","Проверяем историю…")}</p><button type="button" className="eye-watch" onClick={()=>clear("cancelled")}>{t("Stop waiting","Остановить ожидание")}</button></>}{["timeout","cancelled"].includes(load)&&<p role="status">{load==="timeout"?t("Read timed out. Try again.","Время чтения истекло. Повторите запрос."):t("Read stopped.","Чтение остановлено.")}</p>}{load==="busy"&&<p role="status">{t("Another account request is in progress. Read again after it finishes.","Выполняется другой запрос аккаунта. Повторите чтение после завершения.")}</p>}{["error","signed-out","restricted"].includes(load)&&<p role="alert">{load==="restricted"?t("Decision Memory access not authorized.","Доступ к памяти решений не разрешён."):load==="signed-out"?t("Verify your VETO ID again.","Повторно подтвердите VETO ID."):t("Memory unavailable or receipt validation failed.","Память недоступна или проверка записей не пройдена.")}</p>}
+ {memory&&<><button className="eye-watch" onClick={()=>clear()}>{t("Clear local view","Очистить локальное отображение")}</button><div className="pcc-metrics">{[[t("Receipts","Записи"),stats.receiptCount],[t("Pending hypotheses","Ожидают оценки"),stats.pendingCount],[t("Assessed hypotheses","Оценены"),stats.assessedCount],[t("Censored hypotheses","Недостаточно данных"),stats.censoredCount]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
  <p role="status">{stats.state==="EMPTY"?t("No recorded hypotheses.","Нет записанных гипотез."):stats.state==="PENDING"?t("Awaiting assessment.","Ожидается оценка."):t("Descriptive observations only.","Только описательные наблюдения.")}</p>
- <label>{t("Filter","Фильтр")} <select value={filter} onChange={e=>setFilter(e.target.value)}>{["ALL","BTC","ETH","SOL"].map(s=><option key={s}>{s}</option>)}</select></label>
- {memory.records.filter(x=>filter==="ALL"||x.symbol===filter).map(x=><article className="pcc-record" key={x.id}><strong>{x.symbol} · {x.timeframe}</strong><small>{x.observedAt}</small><p>{t("Observed price","Наблюдаемая цена")}: {x.price}</p><details><summary>{t("Research hypotheses","Исследовательские гипотезы")}</summary>{x.hypotheses.map(h=><p key={h}>{h} · {x.outcomes.find(o=>o.direction===h)?.result??"PENDING"}</p>)}</details></article>)}
- <div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
+ <div className="pcc-memory-filters"><label>{t("Asset","Актив")} <select value={filter} onChange={e=>setFilter(e.target.value)}>{["ALL","BTC","ETH","SOL"].map(s=><option key={s} value={s}>{s==="ALL"?t("All","Все"):s}</option>)}</select></label><label>{t("Outcome","Исход")} <select value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="ALL">{t("All outcomes","Все исходы")}</option>{MEMORY_OUTCOMES.map(s=><option key={s} value={s}>{outcomes[s]}</option>)}</select></label></div><small role="status">{rows.length} / {memory.records.length} {t("receipts in this view","записей в этом разделе")}</small>{!rows.length&&<p>{t("No matching receipts in the latest archive.","Нет подходящих записей в последней выборке.")}</p>}
+ {rows.map(x=><article className="pcc-record" key={x.id}><strong>{x.symbol} · {x.timeframe}</strong><small>{t("Observed close","Закрытие свечи")}: {x.observedAt}</small><small>{t("Recorded","Записано")}: {x.recordedAt}</small><p>{t("Observed price","Наблюдаемая цена")}: {x.price}</p><details><summary>{t("Research hypotheses","Исследовательские гипотезы")}</summary>{x.hypotheses.map(h=>{const o=x.outcomes.find(o=>o.direction===h);return <div className="pcc-memory-outcome" key={h}><strong>{h} · {outcomes[o?.result??"PENDING"]}</strong>{o&&<><small>{t("Evaluated through","Оценено до")}: {o.evaluatedThrough}</small><small>{t("Outcome recorded","Исход записан")}: {o.recordedAt}</small></>}</div>})}</details></article>)}
+ <p className="privacy-note">{t("Outcome categories are not successful trades, win rates or calibrated accuracy. The server classifies these receipts; no client-side reassessment.","Категории исходов не являются успешными сделками, винрейтом или калиброванной точностью. Исходы определяет сервер; мобильный клиент их не переоценивает.")}</p><div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
  </section>
 }
 export function CommandCenter({onIdentity,identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active,reviewMarket,onReviewAi,researchCount=0,recentRooms=[],personalScope=null,preferences=null,onPreferences,firstValue=null,devicePreferences,onResetDevice,journeyDiagnostics}){

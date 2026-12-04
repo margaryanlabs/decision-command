@@ -1005,3 +1005,7 @@
 .app .pcc-recent-research .product-links button{min-height:52px}
 .app .pcc-recent-research .pcc-actions{display:flex;flex-wrap:wrap;gap:6px}
 .app .pcc-recent-research .pcc-actions button{min-height:44px}
+
+.app .pcc-memory-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.app .pcc-memory-filters select{min-height:44px;width:100%;min-width:0}
+.app .pcc-memory-outcome{display:grid;gap:4px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
