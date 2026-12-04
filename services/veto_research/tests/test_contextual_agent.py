@@ -103,6 +103,8 @@ class AgentTests(unittest.TestCase):
                     ("Convert 1.50 EUR to USD","en","EUR","USD","1.50","1.66","MULTIPLY_BY_RATE","1.66 USD"),
                     ("Convert -0.50 EUR to USD","en","EUR","USD","-0.50","-0.56","MULTIPLY_BY_RATE","-0.56 USD"),
                     ("0 USD to EUR","en","USD","EUR","0.00","0.00","DIVIDE_BY_RATE","0.00 EUR"),
+                    ("Convert 100 euros to US dollars","en","EUR","USD","100.00","111.00","MULTIPLY_BY_RATE","111.00 USD"),
+                    ("Переведи 1 250,50 долларов США в евро","ru","USD","EUR","1250.50","1126.58","DIVIDE_BY_RATE","1126,58 EUR"),
                 ):
                     with self.subTest(question=question):
                         reads.reset_mock()

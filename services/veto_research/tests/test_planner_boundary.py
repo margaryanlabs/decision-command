@@ -153,6 +153,11 @@ class PlannerBoundaryTests(unittest.TestCase):
             ("Сколько будет 100 USD в EUR?","100","USD","EUR"),
             ("How much is 100 EUR in USD?","100","EUR","USD"),
             ("-0.50 eur into usd","-0.50","EUR","USD"),
+            ("Convert 100 euros to US dollars","100","EUR","USD"),
+            ("How much is 100 U.S. dollars in euros?","100","USD","EUR"),
+            ("Сколько будет 100 евро в долларах США?","100","EUR","USD"),
+            ("Переведи 1 250,50 долларов США в евро","1250.50","USD","EUR"),
+            ("1 US dollar to euro","1","USD","EUR"),
         ):
             with self.subTest(question=question):
                 request=fx_conversion.request(question)
@@ -169,6 +174,9 @@ class PlannerBoundaryTests(unittest.TestCase):
             ("100 BTC in ETH","UNSUPPORTED_PAIR"),
             ("Convert 100 EUR to USD at 1.10","INVALID_REQUEST"),
             ("100 USD in EUR tomorrow","INVALID_REQUEST"),
+            ("Convert 100 dollars to euros","INVALID_REQUEST"),
+            ("Convert 100 euros to dollars","INVALID_REQUEST"),
+            ("Convert 100 euros to US dollars tomorrow","INVALID_REQUEST"),
         ):
             with self.subTest(question=question):
                 self.assertEqual(fx_conversion.request(question).reason,reason)

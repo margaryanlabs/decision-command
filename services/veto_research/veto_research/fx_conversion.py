@@ -6,10 +6,11 @@ from typing import NamedTuple
 
 _VERB = r"convert|переведи(?:те)?|конвертируй(?:те)?"
 _COMMAND = re.compile(rf"^(?:{_VERB})\b", re.IGNORECASE)
-_REFERENCE_CURRENCY = re.compile(r"\b(?:EUR|USD)\b", re.IGNORECASE)
+_CURRENCY = r"(?:u\.?s\.?\s+dollars?|доллар(?:а|ов|ах|ы|е)?\s+сша|euros?|евро|[a-z]{3})"
+_REFERENCE_CURRENCY = re.compile(r"\b(?:EUR|USD|u\.?s\.?\s+dollars?|доллар(?:а|ов|ах|ы|е)?\s+сша|euros?|евро)\b", re.IGNORECASE)
 _REQUEST = re.compile(
-    rf"(?:(?P<verb>{_VERB}|how much is|what is|сколько(?: будет)?)\s+)?(?P<amount>.+?)\s+(?P<source>[a-z]{{3}})"
-    r"\s+(?:to|into|in|в)\s+(?P<target>[a-z]{3})\b",
+    rf"(?:(?P<verb>{_VERB}|how much is|what is|сколько(?: будет)?)\s+)?(?P<amount>.+?)\s+(?P<source>{_CURRENCY})"
+    rf"\s+(?:to|into|in|в)\s+(?P<target>{_CURRENCY})\b",
     re.IGNORECASE,
 )
 _AMOUNT = re.compile(r"[+-]?(?:[0-9]{1,12}|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3}){1,3})(?:[.,][0-9]{1,2})?")
@@ -17,6 +18,15 @@ _GROUPING = str.maketrans("", "", " \u00a0\u202f")
 _PAIR = {"EUR", "USD"}
 # Bounded recognition of common unsupported currency pairs, not a market data catalogue.
 _OTHER_CURRENCY_CODES = frozenset("AED AMD AUD BRL CAD CHF CNY CZK DKK GEL GBP HKD HUF IDR ILS INR ISK JPY KRW MXN MYR NOK NZD PHP PLN RON RUB SAR SEK SGD THB TRY TWD UAH VND ZAR BTC ETH SOL".split())
+
+
+def _currency_code(value):
+    token = value.casefold()
+    if token in {"euro", "euros", "евро"}:
+        return "EUR"
+    if re.fullmatch(r"u\.?s\.?\s+dollars?|доллар(?:а|ов|ах|ы|е)?\s+сша", token):
+        return "USD"
+    return value.upper()
 
 
 class ConversionRequest(NamedTuple):
@@ -34,7 +44,7 @@ def request(question):
             return ConversionRequest(reason="INVALID_REQUEST")
         return None
     raw_amount = match["amount"]
-    source, target = match["source"].upper(), match["target"].upper()
+    source, target = _currency_code(match["source"]), _currency_code(match["target"])
     if not re.match(r"[+-]?[0-9]", raw_amount) and not (match["verb"] and {source, target} & _PAIR):
         return None
     if not {source, target} & _PAIR and not {source, target} <= _OTHER_CURRENCY_CODES:

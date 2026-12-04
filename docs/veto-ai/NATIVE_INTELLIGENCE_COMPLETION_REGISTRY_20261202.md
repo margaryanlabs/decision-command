@@ -187,6 +187,10 @@ Local verification passed 240 Python and 25 Web dialogue tests. The stateless #1
 
 The FX parser no longer claims numeric non-currency unit conversions when neither side is EUR or USD and the pair is not in a bounded recognition list of common monetary codes. The list does not authorize any additional conversion or market source. Added planner boundary regressions for basis-point and other unit queries and controls for unsupported monetary pairs. Twenty isolated parser assertions passed; full repository and hosted integration tests have not been rerun for this change.
 
+### AI-NATIVE-006/007/015 explicit currency names
+
+The existing EUR/USD intent now resolves explicit English euro(s), US/U.S. dollar(s) and Russian евро / inflected доллар США names to their canonical ISO codes. Bare dollars are not presumed to be USD. The bounded amount parser, approved ECB source, exact arithmetic and unsupported-pair policy are unchanged. Added planner and archive-route regressions. The exact changed FX module passed 34 isolated parser and calculation cases against a synthetic rate fixture. Full Python, Web and hosted integration suites remain unrun for this revision.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -212,7 +216,7 @@ The FX parser no longer claims numeric non-currency unit conversions when neithe
 | AI-NATIVE-003 | Runtime reconciliation | PARTIAL | Contextual agent and dialogue blobs match deployed API. Worker publication and model gateway differ. |
 | AI-NATIVE-004 | Security baseline | PARTIAL | Public admission, origin, role checks and historical QA database receipts. #1012 adds the hosted A/B runner. Real VETO ID sessions remain pending. |
 | AI-NATIVE-005 | Native Completion Registry | IMPLEMENTED | This source and runtime inventory. Update from new exact-SHA receipts. |
-| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded RU and EN current-turn recognition includes combined return and volatility and localized amounts for EUR/USD conversion. Independent hidden intent, clarification and entity tests remain pending. |
+| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded RU and EN current-turn recognition includes combined return and volatility and localized amounts and explicit RU/EN currency names for EUR/USD conversion. Independent hidden intent, clarification and entity tests remain pending. |
 | AI-NATIVE-007 | Entity intelligence | PARTIAL | Global Instrument Registry and existing research mappings. Cross-class ambiguity and venue coverage pending. |
 | AI-NATIVE-008 | Universal context | PARTIAL | Financial-context and chart-reference projections. End-to-end context, availability and replay pending. |
 | AI-NATIVE-009 | Intelligence Router | PARTIAL | Existing Financial Router and bounded operator execution source. UHI #1044 owns shared turn planning. Financial task decomposition and broad public execution remain pending. |
