@@ -7,7 +7,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,challengeChartScenario,scenarioChallengeLabel,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, type HypothesisRevisionReceipt, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -52,6 +52,17 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
   const lifecycle=currentTrack&&evaluation?summarizeHypothesisLifecycle(currentTrack,evaluation):null;
+  const receipt=useMemo(()=>currentTrack?captureHypothesisRevision(currentTrack,context,available):null,[currentTrack,context,available]);
+  const revisionPrevious=useRef<HypothesisRevisionReceipt|null>(null);
+  const [revision,setRevision]=useState<{identity:string;change:ReturnType<typeof compareHypothesisRevisions>}|null>(null);
+  useLayoutEffect(()=>{
+    const previous=revisionPrevious.current;
+    revisionPrevious.current=receipt;
+    if(!receipt||!previous||previous.identity!==receipt.identity){setRevision(null);return;}
+    const change=compareHypothesisRevisions(previous,receipt);
+    if(change.kind!=="UNCHANGED")setRevision({identity:receipt.identity,change});
+  },[receipt]);
+  const revisionLabels={DIFFERENT_HYPOTHESIS:["Другая гипотеза","Different hypothesis"],CLOCK_REGRESSION:["Срез старше предыдущего","Older cutoff"],EVIDENCE_CONFLICT:["Конфликт исходных данных","Source evidence conflict"],INSUFFICIENT:["Недостаточно доказательств","Insufficient evidence"],RECOVERED:["Данные восстановлены","Evidence recovered"],EVIDENCE_REVISED:["Свечи пересмотрены","Candle evidence revised"],STATE_CHANGED:["Состояние изменилось","State changed"],EVIDENCE_EXTENDED:["Новые закрытые свечи","Closed evidence extended"],UNCHANGED:["Без изменений","Unchanged"]} as const;
   const autopsy=useMemo(()=>currentTrack?chartSetupAutopsy(currentTrack,context,available):null,[currentTrack,context,available]);
   const autopsyLabels={INVALIDATED_AFTER_CONFIRMATION:["Отмена после подтверждения","Invalidated after confirmation"],INVALIDATED_BEFORE_CONFIRMATION:["Отмена до подтверждения","Invalidated before confirmation"],EXPIRED_AFTER_CONFIRMATION:["Истечение после подтверждения","Expired after confirmation"],EXPIRED_UNCONFIRMED:["Истечение без подтверждения","Expired without confirmation"]} as const;
   const lifecycleLabels={WAITING:["Ожидание","Waiting"],ACTIVE:["Проверяется","Active"],CHALLENGED:["Оспорена","Challenged"],CONFIRMED:["Условие подтверждено","Condition confirmed"],INVALIDATED:["Опровергнута","Invalidated"],EXPIRED:["Истекла","Expired"],INSUFFICIENT:["Недостаточно данных","Insufficient evidence"]} as const;
@@ -248,6 +259,13 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             {lifecycle.firstConfirmation!==null&&<small>{pick(["Первое подтверждение","First confirmation"])} · {utc(lifecycle.firstConfirmation)}</small>}
             <small>{pick(["Переоценка по загруженным свечам. Не доказательство доходности и не торговый допуск.","Re-evaluated from loaded candles. No performance proof or trade authorization."])}</small>
           </div>}
+          {receipt&&revision?.identity===receipt.identity&&<details data-hypothesis-revision={revision.change.kind}>
+            <summary>{pick(["Последнее изменение в сессии","Latest session revision"])} · {pick(revisionLabels[revision.change.kind])}</summary>
+            <small>{pick(lifecycleLabels[revision.change.previousState])} → {pick(lifecycleLabels[revision.change.currentState])}</small>
+            <small>{utc(revision.change.previousCutoff)} → {utc(revision.change.currentCutoff)}</small>
+            {revision.change.changedBars.length>0&&<small>{pick(["Изменённые свечи","Revised bars"])} · {revision.change.changedBars.map(t=>utc(t+1)).join(", ")}</small>}
+            <p>{pick(["Сравнение в этой вкладке; не сохранённый серверный результат.","Comparison in this tab; not a persisted server outcome."])}</p>
+          </details>}
           {!evaluation.evidenceIssue&&<ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
             {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>}
           {autopsy?.status==="RECONSTRUCTED"&&<details data-scenario-autopsy>
