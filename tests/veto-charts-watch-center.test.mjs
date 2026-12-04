@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
-  pendingWatchedMarkets, resolveWatchSelectedLevel, resolveChartScenarioWatchPrefill, canEvaluateLocalChartWatch,
+  pendingWatchedMarkets, resolveWatchSelectedLevel, resolveChartScenarioWatchPrefill, canEvaluateLocalChartWatch, projectWatchEvidence,
 } from "../src/domain/veto-charts-watch-center.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
@@ -259,4 +259,29 @@ test("NOW and Scenario Lab both route through the same verified handoff gate", (
   assert.match(lab, /data-watch-eligibility=\{watchTarget \? "VERIFIED" : "WITHHELD"\}/);
   assert.match(lab, /Watch unavailable: the exact verified level or candle-slice revision/);
   assert.doesNotMatch(panel, /kind: scenario\.direction === "ABOVE"/);
+});
+
+test("Watch evidence distinguishes recorded confirmation from current recheck without mutating archive",()=>{
+ const watch=newWatch("audit");
+ const rows=[bar(1,102),bar(2,104)],now=START+2*HOUR+100;
+ const confirmed=advanceWatchedMarket([watch],"BTC","1h",rows,now)[0];
+ const original=JSON.stringify(confirmed);
+ const run=(bars=rows,clock=now,available=true,replay=false,symbol="BTC",interval="1h",w=confirmed)=>projectWatchEvidence(w,symbol,interval,{status:"READY",rows:bars,lastCloseTime:bars.at(-1)?.closeTime??null},clock,available,replay);
+ assert.equal(run().state,"VERIFIED_CONDITION");
+ assert.equal(run().recordedStatus,"CONFIRMED");
+ assert.equal(run().recordedAt,confirmed.confirmedAt);
+ assert.equal(run().authorizesTrade,false);
+ assert.equal(run([bar(1,100),bar(2,104)]).state,"CHALLENGED");
+ assert.equal(run([bar(2,104)]).state,"UNAVAILABLE");
+ assert.equal(run([bar(1,102),{...bar(2,104),volume:-1}]).state,"UNAVAILABLE");
+ assert.equal(run([bar(1,102),bar(1,102),bar(2,104)]).state,"UNAVAILABLE");
+ assert.equal(run(rows,now+HOUR).state,"UNAVAILABLE");
+ assert.equal(run(rows,now,false).state,"UNAVAILABLE");
+ assert.equal(run(rows,now,true,true).state,"OUT_OF_SCOPE");
+ assert.equal(run(rows,now,true,false,"ETH").state,"OUT_OF_SCOPE");
+ assert.equal(run(rows,now,true,false,"BTC","4h").state,"OUT_OF_SCOPE");
+ assert.equal(run(rows,now,true,false,"BTC","1h",watch).state,"WATCHING");
+ assert.equal(run(rows,now,true,false,"BTC","1h",{...watch,status:"DATA_GAP"}).state,"DATA_GAP");
+ assert.equal(JSON.stringify(confirmed),original);
+ assert.deepEqual(newlyConfirmedWatches([confirmed],[confirmed]),[]);
 });
