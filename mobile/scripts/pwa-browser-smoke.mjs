@@ -302,6 +302,23 @@ try{
     if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
     assert.equal(await terminal.locator('[data-mobile-drawing-tool="cursor"]').getAttribute('aria-pressed'),'true');
     assert.equal(await trend.getAttribute('aria-pressed'),'false');
+    assert.equal(await terminal.locator('[data-native-chart-primary=true] .v17-price-canvas').getAttribute('data-vcd-rail-pinned'),'false','hidden rail releases its reserved column');
+    if(await railToggle.getAttribute('aria-expanded')==='true')await railToggle.click();
+    // Original keyboard selection uses real closed candles; no fixture or fabricated passport.
+    await plot.focus();await plot.press('Shift+ArrowLeft');
+    const inspect=terminal.locator('.v21-ribbon-expand:visible').first();
+    await inspect.waitFor({timeout:15000});await inspect.click();
+    const passport=terminal.locator('[data-v20-candle-inspector]:visible').first();
+    await passport.waitFor();
+    const closePassport=passport.getByRole('button',{name:'Close candle passport',exact:true});
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Close candle passport');
+    const inspectorBounds=await passport.evaluate(el=>{const r=el.getBoundingClientRect(),app=el.closest('.app'),main=app.querySelector(':scope>main').getBoundingClientRect(),nav=app.querySelector(':scope>nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,min:main.top,max:Math.min(main.bottom,nav.top)}});
+    assert.ok(inspectorBounds.top>=inspectorBounds.min-2&&inspectorBounds.bottom<=inspectorBounds.max+2,'candle inspector stays above navigation');
+    await closePassport.press('Escape');await passport.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('v21-ribbon-expand'));
+    await inspect.click();await passport.waitFor();await closePassport.click();await passport.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('v21-ribbon-expand'));
+    console.log('MOBILE_CANDLE_INSPECTOR PASS real closed candle, measured bounds, Escape and explicit close focus');
     // Use a real registry object through the original accessible SVG action.
     const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
     await object.waitFor({timeout:45000});

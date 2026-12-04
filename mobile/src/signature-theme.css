@@ -786,3 +786,10 @@
 @media(prefers-reduced-motion:reduce) {
  .app .research-card-actions button {transition:none!important;transform:none!important}
 }
+
+/* MFE-021D: compact candle passport stays within measured workspace; inner content scrolls. */
+.app .embedded-terminal[data-pane-compact=true][data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] .v20-candle-inspector{box-sizing:border-box;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:52px 12px}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector .v20-candle-heading{position:sticky;top:0;z-index:1;background:var(--surface);color:var(--fg)}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector .v20-candle-heading button{min-height:44px;min-width:44px;color:var(--fg)}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector :is(.v20-candle-footer button,.v21-open-level-evidence){min-height:44px}
+.app .embedded-terminal .v17-price-canvas[data-vcd-rail-mode=hidden]{--vcd-rail-width:0px}

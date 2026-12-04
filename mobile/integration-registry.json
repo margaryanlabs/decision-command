@@ -976,6 +976,26 @@
         "isolatedGroups": 9,
         "build": "NOT_RUN",
         "physical": "NOT_TESTED"
+      },
+      "integratedQaD": {
+        "state": "HOLD",
+        "reviewedHead": "62678ac17b94ee79e74ae29bac166735e491d633",
+        "ci": {
+          "run": 47320200984,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "SCOPED_CANDLE_INSPECTOR_FOCUS_AND_ESCAPE",
+          "COMPACT_INSPECTOR_SCROLL",
+          "HIDDEN_DRAWING_RAIL_UNPIN",
+          "PANE_WIDTH_ESCAPE"
+        ],
+        "checks": {
+          "isolated": 1,
+          "pinnedInspectorAnchors": 4,
+          "liveBrowser": "NOT_RUN",
+          "timeframeAndMultichart": "NOT_RUN"
+        }
       }
     },
     "continuation": [

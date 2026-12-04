@@ -78,3 +78,8 @@ export function mobileSafePriceRange(automatic:MobilePriceRange,manual:MobilePri
  if(Number.isFinite(observedLow)&&Number.isFinite(observedHigh))return {low:observedLow*.99,high:observedHigh*1.01};
  return automatic;
 }
+
+// An inspector owns Escape before the chart workspace or application back handler.
+export function chartInspectorEscape(event:{key:string;defaultPrevented?:boolean;isComposing?:boolean;repeat?:boolean;altKey?:boolean;ctrlKey?:boolean;metaKey?:boolean;shiftKey?:boolean}):boolean {
+ return event.key==="Escape"&&!event.defaultPrevented&&!event.isComposing&&!event.repeat&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey;
+}
