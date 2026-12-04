@@ -166,3 +166,27 @@ test("More directory uses existing product routes and preserves account admissio
  assert.ok(popup.includes('{!designActive&&memberExperienceEnabled && <Link'));
  assert.ok(css.includes('.vcd-more-directory :is(a,button).vcd-section-action:focus-visible'));
 });
+
+test("EYE globe ignores cancelled and foreign pointer events, and respects the active visible layer",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const globe=read("src/components/world/veto-world-eye.tsx"),eye=read("src/components/charts/veto-eye-lite.tsx"),css=read("src/components/charts/veto-eye-workspace.css");
+ const release=globe.slice(globe.indexOf("const release="),globe.indexOf("const changeZoom="));
+ const guard=release.match(/if\(pointer\.current\?\.id!==event\.pointerId\)return;\s*const tapped=([^;]+);/);
+ assert.ok(guard);
+ const tap=new Function("pointer","event",guard[0]+"return tapped;");
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])for(const pointerId of [1,2])for(const distance of [0,6,7,20]){
+  assert.equal(tap({current:{id:1,distance}},{type,pointerId}),pointerId!==1?undefined:type==="pointerup"&&distance<7);
+ }
+ assert.equal(tap({current:null},{type:"pointerup",pointerId:1}),undefined);
+ assert.ok(release.includes('if(liteMode&&liteLayer==="policy"){\n      const source=visiblePolicyDocs.map'));
+ assert.ok(release.includes('if(bounds.width<=0||bounds.height<=0)return;'));
+ assert.equal((globe.match(/onLostPointerCapture=\{release\}/g)||[]).length,2);
+ assert.ok(globe.includes("if(!parent.clientWidth)return;"));
+ assert.ok(globe.includes("if(!workspaceVisible||document.hidden)return;"));
+ assert.ok(globe.includes("if(!spinning||!workspaceVisible)return;"));
+ assert.ok(globe.includes('stopInertia();pointer.current=null;setDragging(false);setSpinning(false);'));
+ assert.ok(globe.includes('workspaceVisible=true'));
+ assert.ok(eye.includes('workspaceVisible={workspace==="world"}'));
+ assert.ok(css.includes('.vel-shell :is(.vel-workspace-shortcuts,.vel-research-footer)[hidden]{display:none!important}'));
+ assert.ok(css.includes('min-height:44px;min-width:44px'));
+});
