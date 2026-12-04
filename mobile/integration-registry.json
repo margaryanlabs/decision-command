@@ -1070,6 +1070,30 @@
         "browser": "NOT_RUN",
         "physical": "NOT_TESTED",
         "production": "UNCHANGED"
+      },
+      "consolidatedQaB": {
+        "state": "HOLD",
+        "reviewedHead": "a46b03dc2881e99a477f3dfa334f4ec937aa09d5",
+        "ci": {
+          "run": 47323672704,
+          "conclusion": "startup_failure"
+        },
+        "stageTransformReplay": {
+          "state": "PASS",
+          "sourceFiles": 15,
+          "writes": 56,
+          "mode": "VIRTUAL_FILESYSTEM_TEXT_TRANSFORMS",
+          "treeAndBlobGuards": "BYPASSED_FOR_REPLAY",
+          "unreadCopyContents": "NOT_FETCHED",
+          "fullStage": "NOT_RUN"
+        },
+        "localCheckout": "GITHUB_DNS_UNAVAILABLE",
+        "localNode": "22.16.0_BELOW_MINIMUM",
+        "isolatedReleasePolicyGroups": 7,
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "production": "UNCHANGED"
       }
     },
     "continuation": [

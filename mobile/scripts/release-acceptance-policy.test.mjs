@@ -23,4 +23,23 @@ const frames={frames:60,durationMs:1000,fps:60,p95FrameMs:17,maxFrameMs:20,over3
 const plots=[{width:200,height:300,candles:20,close:100,observed:true}];
 const perf={...meta,status:'MEASURED',cases:[[320,800],[390,844],[720,800],[1280,900],[1920,900]].flatMap(([width,height])=>[1,2,4].map(count=>({width,height,count,status:'MEASURED',compact:width<720,layoutMs:10,readyMs:20,plots:Array.from({length:width<720?1:count},()=>plots[0]),idle:frames,pointerSweep:frames})))};
 test('browser performance receipt requires exact current matrix and observed measurements',()=>{assert.equal(validBrowserReceipt('performance',perf,start,finish),true);for(const bad of [{...perf,finishedAt:undefined},{...perf,startedAt:'2026-12-03T10:00:00Z'},{...perf,cases:perf.cases.map((x,i)=>i===1?perf.cases[0]:x)},{...perf,cases:perf.cases.map((x,i)=>i===0?{...x,plots:[]}:x)},{...perf,cases:perf.cases.map((x,i)=>i===0?{...x,idle:{...frames,fps:NaN}}:x)}])assert.equal(validBrowserReceipt('performance',bad,start,finish),false)});
-test('interaction receipt requires every distinct completed gesture and actual timestamps',()=>{const r={...meta,status:'PASS',cases:['horizontal-touch-pan','horizontal-two-finger-pinch','manual-scale-and-reset','resize-cancels-stale-pointer','workspace-navigation-recovery'].map(name=>({name,status:'PASS',result:{before:{},after:{}}}))};assert.equal(validBrowserReceipt('interaction',r,start,finish),true);assert.equal(validBrowserReceipt('interaction',{...r,cases:r.cases.map(()=>r.cases[0])},start,finish),false);assert.equal(validBrowserReceipt('interaction',{...r,finishedAt:undefined},start,finish),false);assert.equal(validBrowserReceipt('interaction',{...r,cases:r.cases.map((x,i)=>i===0?{...x,status:'BLOCKED'}:x)},start,finish),false)});
+const viewport={bars:42,end:1000,snapshot:1000,interval:'1h',low:100,high:110,scale:'auto',visible:42,observed:true};
+const interactions={...meta,status:'PASS',cases:[
+ {name:'horizontal-touch-pan',status:'PASS',result:{before:viewport,after:{...viewport,end:900}}},
+ {name:'horizontal-two-finger-pinch',status:'PASS',result:{before:viewport,after:{...viewport,bars:30}}},
+ {name:'manual-scale-and-reset',status:'PASS',result:{manual:{...viewport,scale:'manual'},after:viewport}},
+ {name:'resize-cancels-stale-pointer',status:'PASS',result:{before:viewport,after:viewport}},
+ {name:'workspace-navigation-recovery',status:'PASS',result:{before:viewport,after:{...viewport,snapshot:1100}}}
+]};
+test('interaction receipt requires every distinct completed gesture and actual timestamps',()=>{
+ assert.equal(validBrowserReceipt('interaction',interactions,start,finish),true);
+ assert.equal(validBrowserReceipt('interaction',{...interactions,cases:interactions.cases.map(()=>interactions.cases[0])},start,finish),false);
+ assert.equal(validBrowserReceipt('interaction',{...interactions,finishedAt:undefined},start,finish),false);
+ assert.equal(validBrowserReceipt('interaction',{...interactions,cases:interactions.cases.map((x,i)=>i===0?{...x,status:'BLOCKED'}:x)},start,finish),false);
+});
+test('gesture PASS labels cannot substitute for observed geometry or expected viewport transitions',()=>{
+ for(const [index,result] of [[0,{before:{},after:{}}],[0,{before:viewport,after:viewport}],[1,{before:viewport,after:viewport}],[2,{manual:viewport,after:viewport}],[3,{before:viewport,after:{...viewport,end:900}}],[4,{before:viewport,after:{...viewport,snapshot:999,end:999}}],[4,{before:viewport,after:{...viewport,interval:'4h'}}],[0,{before:viewport,after:{...viewport,end:900,observed:false}}]]){
+  const cases=interactions.cases.map((x,i)=>i===index?{...x,result}:x);
+  assert.equal(validBrowserReceipt('interaction',{...interactions,cases},start,finish),false);
+ }
+});
