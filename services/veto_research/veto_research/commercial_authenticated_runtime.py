@@ -1,0 +1,66 @@
+"""Internal commercial runtime composition, disabled by default.
+
+The only entitlement source is the dedicated DB reader. Consent and endpoint
+attestation readers must be independently trusted server services, not request
+JSON. No route, session implementation or provider configuration is installed.
+"""
+from uuid import UUID
+from .authenticated_hybrid_runtime import authenticated_run
+from .runtime_entitlement_reader import read_current_entitlement
+from .commercial_economy import load_economy
+from .trusted_authorization import Consent, Endpoint, Entitlement
+from .openrouter_execution import Dispatch, Result
+from .unified_intelligence_policy import DataScope
+
+
+def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
+                                 coverage, streaming, clock_ms, verify_actor,
+                                 read_consent, read_endpoint, cancelled, emit,
+                                 storage=None, verify_storage=None):
+    if (env.get("VETO_UHI_COMMERCIAL_RUNTIME_ENABLED") != "true"
+            or env.get("VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED") != "true"
+            or env.get("VETO_UHI_ENTITLEMENT_READER_ENABLED") != "true"
+            or env.get("VETO_UHI_ORCHESTRATOR_ENABLED") != "true"
+            or env.get("VETO_OPENROUTER_EXECUTION_ENABLED") != "true"):
+        return Result("DISABLED")
+    if not isinstance(dispatch, Dispatch) or not isinstance(dispatch.actor, UUID) or not isinstance(dispatch.request_id, UUID):
+        return Result("EXPORT_NOT_APPROVED")
+    if (type(streaming) is not bool
+            or not all(callable(fn) for fn in (connect, verify_actor, clock_ms, read_consent,
+                                              read_endpoint, cancelled, emit))):
+        return Result("EXPORT_NOT_APPROVED")
+
+    def owns(actor):
+        verified = verify_actor()
+        return isinstance(verified, UUID) and verified == actor
+
+    def load_projections(actor, request):
+        # Called independently at initial approval and every revalidation.
+        # No entitlement callback or client supplied economy is accepted.
+        if actor != dispatch.actor or request != dispatch.request_id or not owns(actor):
+            return None
+        entitlement = read_current_entitlement(env=env, connect=connect, actor=actor,
+                                                verify_actor=verify_actor, clock_ms=clock_ms)
+        if not isinstance(entitlement, Entitlement) or entitlement.actor != actor:
+            return None
+        consent = read_consent(actor, request, dispatch.export_sha256)
+        if (not isinstance(consent, Consent) or consent.actor != actor
+                or consent.request_id != request or consent.body_sha256 != dispatch.export_sha256
+                or consent.explicit is not True or consent.scope is not DataScope.PUBLIC):
+            return None
+        endpoint = read_endpoint(dispatch)
+        if (not isinstance(endpoint, Endpoint) or endpoint.model_id != dispatch.model_id
+                or endpoint.provider_slug != dispatch.provider_slug
+                or endpoint.mode is not dispatch.mode or endpoint.quality_passed is not True
+                or endpoint.privacy_passed is not True):
+            return None
+        # Never reuse an earlier economy configuration or identity snapshot.
+        economy = load_economy(env)
+        if not owns(actor):
+            return None
+        return dict(economy=economy, entitlement=entitlement, consent=consent, endpoint=endpoint)
+
+    return authenticated_run(env=env, client=client, connect=connect, dispatch=dispatch,
+        text=text, depth=depth, coverage=coverage, streaming=streaming, clock_ms=clock_ms,
+        verify_actor=verify_actor, load_projections=load_projections, cancelled=cancelled,
+        emit=emit, storage=storage, verify_storage=verify_storage)
