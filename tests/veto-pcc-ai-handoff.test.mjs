@@ -214,3 +214,38 @@ test("Institutional browser journals isolate two owners, quarantine v1 and rejec
  assert.match(hook,/eventScope!==scope\|\|scope!==currentDecisionMemoryScope\(\)/);
  assert.match(hook,/useSyncExternalStore\(/);
 });
+
+test("Entitlement policy rejects inherited capabilities, owner mismatch and anonymous grants",()=>{
+ const source=read("src/domain/veto-charts-tier-access.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};new Function("exports",compiled)(exports);
+ const {chartsCapabilityMinPlan:minimum,decideChartsCapability:decide,resolveChartsOwnerTier:resolve}=exports;
+ const ownerId="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222";
+ const nowMs=Date.parse("2026-12-05T00:00:00Z");
+ const active_until="2027-01-01T00:00:00Z",active_from="2026-12-01T00:00:00Z";
+ const legacy={user_id:ownerId,tier:"PRO",active_until};
+ const membership={user_id:ownerId,plan_code:"PLUS",status:"active",active_from,active_until};
+ for(const capability of ["__proto__","constructor","toString","hasOwnProperty","unknown",null,["SERVER_RESEARCH"]]){
+  assert.equal(minimum(capability),null);
+  assert.equal(decide({ownerId,membership,legacy,capability,nowMs}).decision,"PLAN_UNAVAILABLE");
+ }
+ for(const wrong of [{...membership,user_id:other},{},[],false,"invalid"]){
+  assert.equal(resolve(ownerId,wrong,legacy,nowMs),"FREE");
+  assert.equal(decide({ownerId,membership:wrong,legacy,capability:"SERVER_RESEARCH",nowMs}).decision,"PLAN_REQUIRED");
+ }
+ assert.equal(resolve(ownerId,null,legacy,nowMs),"PRO");
+ assert.equal(resolve(ownerId,membership,legacy,nowMs),"PLUS");
+ assert.equal(resolve(ownerId,{...membership,status:"revoked"},legacy,nowMs),"FREE");
+ assert.equal(resolve(ownerId,{...membership,active_until:new Date(nowMs).toISOString()},legacy,nowMs),"FREE");
+ for(const invalid of ["",null,{},[ownerId],"invalid"]){
+  assert.equal(decide({ownerId:invalid,membership:null,legacy:null,capability:"PUBLIC_MARKET_CONTEXT",nowMs}).decision,"PLAN_UNAVAILABLE");
+ }
+ assert.equal(decide({ownerId,membership:null,legacy:null,capability:"PUBLIC_MARKET_CONTEXT",nowMs}).decision,"ALLOW");
+ assert.equal(decide({ownerId,membership:null,legacy,capability:"RESEARCH_API_FUTURE",nowMs}).decision,"PLAN_UNAVAILABLE");
+ const server=read("src/lib/veto-charts-tier-access.server.ts");
+ assert.ok(server.indexOf("if(!isChartsOwnerId(ownerId))")<server.indexOf('if(requiredPlan==="FREE")'));
+ assert.ok(server.includes("active.data?.user_id!==ownerId"));
+ assert.ok(server.includes("legacy.data?.user_id!==ownerId"));
+ assert.ok(server.includes("stars.user_id!==ownerId"));
+ assert.ok(server.includes("capability,nowMs"));
+});
