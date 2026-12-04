@@ -117,3 +117,31 @@ test("Decision chapter navigation distinguishes scenario browsing, tracking and 
  assert.ok(context.includes('resolveChartScenarioWatchPrefill('));
  assert.ok(cockpit.includes('data-trade-authorized="false"'));
 });
+
+test("LIVE REST receipts fail closed offline or hidden and never renew expired source stamps",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const futures=read("src/components/charts/veto-binance-futures-context.tsx");
+ const cex=read("src/components/charts/veto-charts-cex-flow.tsx");
+ const active=futures.match(/const active=(enabled&&[^;]+);/);
+ assert.ok(active);
+ const gate=new Function("enabled","document","navigator","return "+active[1]);
+ for(const enabled of [true,false])for(const visibilityState of ["visible","hidden"])for(const onLine of [true,false]){
+  assert.equal(gate(enabled,{visibilityState},{onLine}),enabled&&visibilityState==="visible"&&onLine);
+ }
+ const expr=futures.match(/function fresh<T>\([^\n]+\{\n\s*return ([\s\S]+?);\n\}/);
+ assert.ok(expr);
+ const fresh=new Function("part","now","BINANCE_CONTEXT_MAX_AGE_MS","return "+expr[1]);
+ const now=100000, max=30000;
+ for(const state of ["VERIFIED","UNAVAILABLE"])for(const observedAt of [null,0,NaN,Infinity,69999,70000,99999,100000,100001,99999.5]){
+  const data={price:1};
+  assert.equal(fresh({state,observedAt,data},now,max),state==="VERIFIED"&&Number.isSafeInteger(observedAt)&&observedAt>=now-max&&observedAt<=now?data:null);
+ }
+ assert.ok(futures.includes("const clock=Date.now();"));
+ assert.ok(futures.includes("const snapshot = active && data?.instrumentId === symbol"));
+ assert.ok(futures.includes('status === "PAUSED"'));
+ for(const event of ["visibilitychange","offline","online"])assert.ok(futures.includes('addEventListener("'+event+'",tick)'));
+ assert.ok(cex.includes('(Bid − Ask) / total · displayed orders'));
+ assert.ok(cex.includes('data-cex-trades-current={tradesCurrent} data-current={tradesCurrent}'));
+ assert.ok(cex.includes('data-cex-book-current={bookCurrent} data-current={bookCurrent}'));
+ assert.ok(cex.includes('data-trade-authorized="false"'));
+});
