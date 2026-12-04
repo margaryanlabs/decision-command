@@ -165,6 +165,7 @@ export function VetoChartsCanvas({
   workspaceCompact=false,
   workspacePane=false,
   workspaceExpanded=false,
+  inspectionBlocked=false,
   showPriceGrid=true,showTimeGrid=true,
   onTimeCursor,
   linkedTimeCursor = null,
@@ -226,6 +227,8 @@ export function VetoChartsCanvas({
   workspaceCompact?:boolean;
   workspacePane?:boolean;
   workspaceExpanded?:boolean;
+  /** Global overlay or inactive pane owns the surface. Retain the pinned candle. */
+  inspectionBlocked?:boolean;
   showPriceGrid?:boolean;showTimeGrid?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
@@ -241,6 +244,7 @@ export function VetoChartsCanvas({
   // Pinned to a verified provider candle timestamp, not a viewport index.
   const [pinnedCloseTime, setPinnedCloseTime] = useState<number | null>(null);
   const [candleDetailsOpen, setCandleDetailsOpen] = useState(false);
+  useEffect(()=>{if(inspectionBlocked)setCandleDetailsOpen(false);},[inspectionBlocked]);
   // Local comparison anchor: only observed, closed candles in this market slice.
   const [comparisonAnchorTime, setComparisonAnchorTime] = useState<number | null>(null);
   const selectCandle = (closeTime: number) => {
@@ -1929,7 +1933,8 @@ export function VetoChartsCanvas({
               </button>
               {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
               <button type="button" className="v21-ribbon-expand"
-                aria-expanded={candleDetailsOpen} aria-controls={candleDetailsOpen?"v21-candle-details-"+clip:undefined}
+                aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
+                disabled={inspectionBlocked}
                 onClick={() => setCandleDetailsOpen((value) => !value)}>
                 {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
                 <ChevronDown size={15} aria-hidden="true"/>
@@ -2791,20 +2796,21 @@ export function VetoChartsCanvas({
                 : "Observed closed-candle comparison. Not a forecast or causal explanation."}</small>
             </section>
           )}
-          {candleDetailsOpen && (
+          {candleDetailsOpen && !inspectionBlocked && (
         <section id={"v21-candle-details-"+clip} className="v20-candle-inspector" data-v20-candle-inspector
-          data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
+          data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}
+          onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeCandleInspector();}}}>
           <div className="v20-candle-heading">
             <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
             <button type="button" onClick={closeCandleInspector}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
-          {!recoveryLayout&&<div className="v20-candle-time">
+          <div className="v20-candle-time">
             <strong>{time(candle.closeTime,ru)} UTC</strong>
             <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
               {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
             </span>
-          </div>}
+          </div>
           <div className="v20-candle-stats">
             <div><small>OPEN</small><b>{f(candle.open)}</b></div>
             <div><small>HIGH</small><b>{f(candle.high)}</b></div>
