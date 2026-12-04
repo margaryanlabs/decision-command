@@ -90,7 +90,13 @@ test("V127 Watch Center reads validated device archive only; no phantom backgrou
  assert.doesNotMatch(center,/fetchCandles|fetch\s*\(|\.rpc\(|writeWatchArchive|evaluateWatch|localStorage\.setItem/);
  assert.match(center,/watchObservationOverdue\(w\.status,w\.lastEvaluatedAt,AUTO_CHART_INTERVALS\[w\.interval\],now\)/);
  assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
- assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
+ assert.match(watch,/const STORAGE_KEY\s*=\s*watchArchiveKey\(owner\)/);
+ assert.match(watch,/key=\{watchArchiveKey\(props.owner\)\}/);
+ assert.match(center,/const storageKey\s*=\s*watchArchiveKey\(owner\)/);
+ assert.match(center,/key=\{watchArchiveKey\(owner\)\}/);
+ assert.match(archive,/:v2:guest/);
+ assert.match(archive,/:v2:account:"\+encodeURIComponent\(owner\)/);
+ assert.doesNotMatch(watch,/const STORAGE_KEY\s*=\s*VETO_WATCH_STORAGE_KEY/);
  assert.match(account,/readAccountTab\(window\.location\.search\)/);
 });
 
