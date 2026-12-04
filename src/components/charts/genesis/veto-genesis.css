@@ -334,3 +334,37 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
 @media (prefers-reduced-motion: reduce) {
   .veto-genesis .genesis-signature-trace { animation: none; stroke-dasharray: none; }
 }
+
+/* Evidence-led dialogue: independent flagship scene, no live-runtime simulation. */
+.veto-genesis .genesis-ai-replay {
+  min-width: 0;
+  padding: clamp(1rem,3.2vw,2.7rem);
+  border: 1px solid var(--genesis-edge);
+  border-top: 2px solid var(--genesis-wine);
+  background: var(--genesis-panel);
+  display: grid;
+  gap: 1.15rem;
+}
+.veto-genesis .genesis-ai-replay .genesis-analysis-brand img { flex: none; }
+.veto-genesis .genesis-ai-replay .genesis-replay-disclosure {
+  font: 500 .72rem/1.6 var(--genesis-mono);
+  color: var(--genesis-muted);
+  max-width: none;
+}
+.veto-genesis .genesis-replay-start,
+.veto-genesis .genesis-replay-turn { min-width: 0; display: grid; gap: .9rem; border-block: 1px solid var(--genesis-edge); padding-block: 1.2rem; }
+.veto-genesis .genesis-ai-replay h3 { font: 750 clamp(1.35rem,3vw,2.3rem)/1.15 var(--genesis-display); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.veto-genesis .genesis-ai-replay .genesis-replay-turn p { font-size: .95rem; line-height: 1.6; }
+.veto-genesis .genesis-replay-meta { display: flex; justify-content: space-between; gap: .5rem; color: var(--genesis-muted); font: 500 .7rem/1.5 var(--genesis-mono); }
+.veto-genesis .genesis-replay-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; background: var(--genesis-edge); border: 1px solid var(--genesis-edge); }
+.veto-genesis .genesis-replay-facts > div { min-width: 0; padding: .75rem; background: var(--genesis-bg); }
+.veto-genesis .genesis-replay-facts dt { color: var(--genesis-muted); font-size: .72rem; }
+.veto-genesis .genesis-replay-facts dd { margin-top: .35rem; font: 700 clamp(.85rem,2vw,1.35rem)/1.25 var(--genesis-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.veto-genesis .genesis-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; }
+.veto-genesis .genesis-ai-replay button.genesis-button { margin: 0; cursor: pointer; justify-self: start; max-width: 100%; text-align: start; }
+.veto-genesis .genesis-ai-replay button:disabled { cursor: wait; opacity: .65; }
+.veto-genesis .genesis-replay-workspace > summary { cursor: pointer; color: var(--genesis-muted); font-size: .8rem; min-height: 44px; align-content: center; }
+.veto-genesis .genesis-replay-workspace > figure { margin-top: .5rem; }
+@media (max-width: 360px) {
+  .veto-genesis .genesis-replay-facts { grid-template-columns: minmax(0,1fr); }
+}
