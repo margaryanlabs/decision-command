@@ -277,6 +277,8 @@ test("AA reconstructs market direction and swing state rather than trusting supp
  const verified=run(rows,"UP","LH / LL");
  assert.equal(verified.aa.direction,"UP");assert.equal(verified.aa.swingState,"LH / LL");
  assert.ok(verified.blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"));
+ assert.equal(verified.quality.state,"CONFLICT");
+ assert.ok(verified.quality.conflicts.includes("DIRECTION_STRUCTURE_CONFLICT"));
  assert.equal(run(rows,"UP","HH / HL").aa.swingState,null);
  assert.equal(run(rows,"RANGE","LH / LL").blindSpots.includes("DIRECTION_STRUCTURE_CONFLICT"),false);
  assert.equal(run(rows,"UP",undefined).aa.swingState,null);
@@ -305,4 +307,38 @@ test("AC completeness distinguishes missing, duplicated and genuinely empty evid
  const flat=run([],rows.map(r=>({...r,low:105})));assert.equal(flat.ac.coverage,"COMPLETE");assert.equal(flat.ac.expectedCount,0);assert.equal(flat.ac.missingCount,0);
  const short=run([],rows.slice(-59));assert.equal(short.ac.coverage,"UNAVAILABLE");assert.equal(short.ac.expectedCount,null);assert.equal(short.ac.missingCount,null);assert.ok(short.blindSpots.includes("CHART_COVERAGE_UNAVAILABLE"));
  assert.equal(run([zone,swing],rows.filter((_,i)=>i!==20)).ac.coverage,"UNAVAILABLE");
+});
+
+test("Fusion quality remains diagnostic and expires independently of source reconstruction",()=>{
+ const cutoff=1800000000000,H=3600000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const rows=Array.from({length:65},(_,i)=>({openTime:cutoff-(65-i)*H,closeTime:cutoff-(64-i)*H-1,open:110,high:115,low:i===61?100:105,close:110,volume:100}));
+ const a={index:61,time:rows[61].closeTime,confirmedAt:cutoff-1,price:100};
+ const base={symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",side:"support",price:100,endPrice:100,endTime:cutoff-1,confirmedAt:cutoff-1,candleRefs:rows.slice(-7).map(r=>r.closeTime),anchors:[a]};
+ const zone={...base,id:"zone",kind:"support_zone",band:[100,100]};
+ const swing={...base,id:"swing",kind:"swing",state:"CONFIRMED",label:"EL",band:null};
+ const atr=10+5/14*Math.pow(13/14,3);
+ const common={intervalMs:H,lastCloseTime:cutoff-1,windowBars:20};
+ const result={status:"READY",lastCloseTime:cutoff-1,rows,direction:"RANGE",atr14:atr,
+ volatility:{...common,normalizedAtr14Pct:atr/110*100,realized20Pct:0,previousRealized20Pct:0,ratio:null,regime:"FLAT"},
+ volumeActivity:{intervalMs:H,lastCloseTime:cutoff-1,baselineBars:20,lastBaseVolume:100,priorMeanBaseVolume:100,relativeVolume:1,activity:"TYPICAL"},
+ priceVolume:{...common,priceChangePct:0,signedVolumeShare:0,state:"NEUTRAL"}};
+ const c={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[zone,swing],result,structure:{status:"READY",latestSwingState:"EL"}};
+ const e={asOf:cutoff+1,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,
+ world:{asOf:cutoff+1,capturedAt:cutoff+1,state:"OBSERVED",items:[],predictiveEvidence:false,marketImpactVerified:false},
+ narrative:{asOf:cutoff+1,currentAt:cutoff,baselineAt:cutoff-100,state:"OBSERVED",sources:[],sampling:"BOUNDED_ADAPTER_OUTPUT",statisticalSignificanceEstablished:false,publicOpinionMeasured:false,marketImpactVerified:false},
+ divergence:{asOf:cutoff+1,snapshotAt:cutoff,state:"OBSERVED",pairs:[],method:"EDITORIAL_SAMPLE_TOTAL_VARIATION",misinformationEstablished:false,independenceEstablished:false,publicOpinionMeasured:false}};
+ const ready=prepareIntelligenceFusion(c,p);
+ const q=ready(e,cutoff+1).quality;
+ assert.equal(q.state,"REFERENCE_READY");assert.equal(q.localComplete,true);assert.equal(q.referenceComplete,true);assert.equal(q.referencesAfterCutoff,1);assert.equal(q.tradeAuthorized,false);assert.equal(q.independentDirectionalConfirmation,false);
+ assert.equal(ready(null,cutoff).quality.state,"PARTIAL");
+ assert.equal(ready(e,cutoff+120002).quality.referenceComplete,false);
+ assert.equal(ready(null,cutoff+2*H+89999).quality.chartFreshness,"CURRENT");
+ assert.equal(ready(null,cutoff+2*H+90000).quality.state,"STALE");
+ assert.equal(projectIntelligenceFusion({...c,objects:[zone]},p,e,cutoff+1).quality.state,"PARTIAL");
+ assert.equal(projectIntelligenceFusion({...c,result:{...result,volatility:null}},p,e,cutoff+1).quality.localComplete,false);
+ const historical=projectIntelligenceFusion({...c,replaying:true},{...p,scope:{...p.scope,replay:true}},e,cutoff+10*H);
+ assert.equal(historical.quality.state,"HISTORICAL");assert.equal(historical.ma,null);
+ assert.ok(answerIntelligenceFusion(c,p,null,cutoff+2*H+90000,false).conclusion.includes("stale"));
+ assert.ok(Object.isFrozen(q)&&Object.isFrozen(q.conflicts));
 });
