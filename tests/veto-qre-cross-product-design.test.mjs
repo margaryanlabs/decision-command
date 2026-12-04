@@ -66,3 +66,31 @@ test("Portfolio Ledger, Invest history and EYE controls share explicit accessibl
   assert.ok(contrast(token("line-light"),bg)>=3);
  }
 });
+
+test("Financial feedback never displays an unrelated directory result or stale success after failure",()=>{
+ const invest=read("src/routes/_shell.invest.tsx");
+ const ledger=read("src/components/portfolio/portfolio-ledger.tsx");
+ const start=invest.indexOf("  const cleanedQuery=query.trim();"),end=invest.indexOf("  useEffect",start);
+ assert.ok(start>=0&&end>start);
+ const project=new Function("query","directory",invest.slice(start,end)+";return {searchState,matches}");
+ const ready={query:"NVDA",status:"ready",matches:[{symbol:"NVDA"}]};
+ assert.equal(project("NVDA",ready).matches[0].symbol,"NVDA");
+ assert.equal(project(" NVDA ",ready).searchState,"ready");
+ assert.equal(project("TSLA",ready).searchState,"searching");
+ assert.equal(project("TSLA",ready).matches.length,0);
+ assert.equal(project("N",ready).searchState,"idle");
+ assert.equal(project("N",ready).matches.length,0);
+ assert.equal(project("NVDA",{...ready,status:"error"}).matches.length,0);
+ assert.equal(project("NVDA",null).searchState,"searching");
+ assert.ok(invest.includes("},12000);"));
+ assert.ok(invest.includes("clearTimeout(timer);clearTimeout(timeout);controller.abort()"));
+ assert.ok(invest.includes('.finally(()=>clearTimeout(timeout))'));
+ for(const name of ["pending","unavailable","empty"])assert.ok(invest.includes('data-veto-feedback="'+name+'"'));
+ assert.ok(ledger.includes('notice && !error && <p role="status" data-veto-feedback="notice"'));
+ assert.ok(ledger.includes('role="alert" data-veto-feedback="error"'));
+ for(const name of ["save","forgetSaved"]){
+  const begin=ledger.indexOf("function "+name+"()");
+  assert.ok(ledger.slice(begin,begin+150).includes('setNotice("");'));
+ }
+ assert.ok(ds.includes('html[data-veto-appearance="light"] :is(.veto-invest-filings,.veto-portfolio-ledger)'));
+});
