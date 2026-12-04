@@ -147,7 +147,7 @@ const blindSpotLabels={
 export function blindSpotLabel(code,ru){return blindSpotLabels[code]?.[ru?1:0]??code;}
 
 // Verify the observed geometry, not just the object's own provenance labels.
-// Cluster membership and Fibonacci swing selection are not rebuilt here.
+// Geometry is checked against the reconstructed canonical object selection.
 // Rebuild the structural producer's pivot chronology and prefix-local
 // thresholds once per closed snapshot. These are simple true-range means,
 // deliberately distinct from the displayed Wilder ATR14.
@@ -234,7 +234,28 @@ function reconstructStructureEvidence(rows,span){
  const floor=atr===null?null:Math.max(.2,atr/last*100*.4);
  const direction=rows.length>=60&&fast!==null&&slow!==null&&Number.isFinite(delta)&&Number.isFinite(floor)?
   fast>slow&&delta>floor?"UP":fast<slow&&delta< -floor?"DOWN":"RANGE":null;
- return {events:events.slice(-12),lines,swingLabels,latestSwingState:rows.length>=65?latest.join(" / ")||null:null,direction};
+ // Reproduce the canonical first-matching chronological cluster policy
+ // and its four-nearest-per-side cap. Do not accept arbitrary subsets.
+ const clusters=new Map(),tolerance=Math.max(last*.003,(atr??0)*.6);
+ if(rows.length>=60&&atr!==null&&Number.isFinite(tolerance)){
+  for(const [side,points] of [["support",lows],["resistance",highs]]){
+   const groups=[];
+   for(const p of points){
+    if(side==="support"?p.price>=last:p.price<=last)continue;
+    const group=groups.find(g=>Math.abs(g.mean-p.price)<=tolerance);
+    if(group){group.mean+=(p.price-group.mean)/(group.indexes.length+1);group.indexes.push(p.index);}
+    else groups.push({mean:p.price,indexes:[p.index]});
+   }
+   clusters.set(side,groups.sort((a,b)=>Math.abs(a.mean-last)-Math.abs(b.mean-last)||b.indexes.length-a.indexes.length).slice(0,4));
+  }
+ }
+ // Latest confirmed opposite-side swing within the producer's 90-bar window.
+ // A simultaneous high/low sorts high first; start must be strictly earlier.
+ const recent=[...highs.map(p=>({...p,side:"high"})),...lows.map(p=>({...p,side:"low"}))]
+  .filter(p=>p.index>=rows.length-90).sort((a,b)=>a.index-b.index||a.side.localeCompare(b.side));
+ const end=recent.at(-1),start=end?recent.findLast(p=>p.index<end.index&&p.side!==end.side):null;
+ const fibonacci=rows.length>=60&&start&&end&&start.price!==end.price?{first:start.index,second:end.index}:null;
+ return {events:events.slice(-12),lines,swingLabels,latestSwingState:rows.length>=65?latest.join(" / ")||null:null,direction,clusters,fibonacci};
 }
 
 function verifyObjectGeometry(o,rows,indexByTime,span,structure){
@@ -271,7 +292,8 @@ function verifyObjectGeometry(o,rows,indexByTime,span,structure){
   let mean=0;
   for(let i=0;i<anchors.length;i++)mean+=(anchors[i].price-mean)/(i+1);
   const last=barAt(rows.length-1);
-  return !!last&&anchors.every(a=>side==="support"?a.price<last.close:a.price>last.close)&&
+  const group=structure?.clusters.get(side)?.find(g=>g.indexes.length===anchors.length&&g.indexes.every((index,i)=>index===anchors[i].index));
+  return !!last&&!!group&&near(o.price,group.mean)&&o.endTime===last.closeTime&&anchors.every(a=>side==="support"?a.price<last.close:a.price>last.close)&&
    near(o.price,mean)&&near(o.endPrice,mean)&&Array.isArray(o.band)&&o.band.length===2&&
    o.band[0]===Math.min(...anchors.map(a=>a.price))&&o.band[1]===Math.max(...anchors.map(a=>a.price));
  }
@@ -281,7 +303,8 @@ function verifyObjectGeometry(o,rows,indexByTime,span,structure){
  if(o.kind==="fibonacci"){
   if(anchors.length!==2||o.state!=="ACTIVE"||o.side!=="neutral")return false;
   const [a,b]=anchors;
-  return ((pivot(a,"support")&&pivot(b,"resistance"))||(pivot(a,"resistance")&&pivot(b,"support")))&&
+  return structure?.fibonacci?.first===a.index&&structure.fibonacci.second===b.index&&o.endTime===rows.at(-1).closeTime&&
+   ((pivot(a,"support")&&pivot(b,"resistance"))||(pivot(a,"resistance")&&pivot(b,"support")))&&
    a.price!==b.price&&o.price===b.price&&o.endPrice===b.price;
  }
  if(o.kind==="trendline"){
