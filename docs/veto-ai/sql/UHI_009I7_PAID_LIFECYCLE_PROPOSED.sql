@@ -56,7 +56,12 @@ begin
  if exists(select 1 from uhi_private.ai_paid_terms x where x.actor=p_actor
   and x.order_id<>p_order and x.lot_id is not null and x.revoked_at is null
   and x.starts_at<t.ends_at and x.ends_at>t.starts_at) then return 'overlap'; end if;
- if t.lot_id is not null then return 'replay_active'; end if;
+ if t.lot_id is not null then
+  if not exists(select 1 from uhi_private.lots l where l.actor=p_actor and l.lot_id=t.lot_id
+   and l.source_key='paid:'||p_order and l.kind='monthly' and l.issued=t.credits
+   and l.expires_at=t.ends_at and l.revoked_at is null) then raise exception 'TERM_LOT_INTEGRITY'; end if;
+  return 'replay_active';
+ end if;
  lot:=public.uhi_grant_credits(p_actor,'paid:'||p_order,'monthly',t.credits,t.ends_at);
  if exists(select 1 from uhi_private.lots l where l.actor=p_actor and l.lot_id=lot and l.revoked_at is not null)
  then raise exception 'REVOKED_LOT'; end if;
@@ -150,6 +155,28 @@ begin
   and c.granted_at is not null and c.revoked_at is null and c.expires_at>cutoff);
  return found;
 end $$;
+
+-- Read projection, not an entitlement until paired with fresh verified payment
+-- proof and session by the authenticated runtime.
+create function uhi_private.current_paid_term(p_actor uuid) returns jsonb
+language sql stable security definer set search_path='' as $
+ select pg_catalog.jsonb_build_object('actor',t.actor,'plan',t.plan,'order_id',t.order_id,
+  'starts_at',t.starts_at,'ends_at',t.ends_at,'policy_revision',t.policy_revision)
+ from uhi_private.ai_paid_terms t
+ join uhi_private.lots l on l.actor=t.actor and l.lot_id=t.lot_id
+ where t.actor=p_actor and t.revoked_at is null and l.revoked_at is null
+ and t.starts_at<=statement_timestamp() and t.ends_at>statement_timestamp()
+ and l.source_key='paid:'||t.order_id and l.kind='monthly' and l.issued=t.credits
+ and l.expires_at=t.ends_at
+ and exists(select 1 from uhi_private.commercial_lifecycle_config where singleton and enabled)
+ and exists(select 1 from auth.users where id=p_actor and is_anonymous is false
+  and email_confirmed_at is not null and email_confirmed_at<=statement_timestamp())
+$;
+revoke all on function uhi_private.current_paid_term(uuid) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.current_paid_term(uuid) to service_role;
+revoke all on function public.uhi_grant_credits(uuid,text,text,bigint,timestamptz),
+ public.uhi_reserve_credits(uuid,uuid,text,bigint),public.uhi_settle_credits(uuid,uuid,bigint,text)
+ from public,anon,authenticated,service_role;
 
 revoke all on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
  uhi_private.revoke_paid_term(uuid,text) from public,anon,authenticated,service_role;
