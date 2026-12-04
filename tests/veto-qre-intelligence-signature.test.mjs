@@ -212,3 +212,30 @@ test("EYE annual comparisons disclose unequal periods and daily charts preserve 
  assert.ok(daily.includes('timeX(p.date).toFixed(2)'));
  assert.ok(daily.includes('Missing observations are not filled.'));
 });
+
+test("Invest preserves exact SEC error codes only with matching HTTP status and exposes filing scope",async()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const route=read("src/routes/_shell.invest.tsx"),css=read("src/components/markets/veto-invest-filings.css");
+ const start=route.indexOf("const payload:unknown=await response.json();");
+ const end=route.indexOf("return payload as Result;",start);
+ assert.ok(start>=0&&end>start);
+ const body=route.slice(start,end+"return payload as Result;".length).replace("const payload:unknown=","const payload=").replaceAll(" as Result","");
+ const decode=new Function("response","return (async()=>{"+body+"})()");
+ for(const status of [200,400,404,503])for(const code of ["INVEST_ISSUER_UNSUPPORTED","SEC_SOURCE_BUSY","SEC_ACCESS_NOT_CONFIGURED","SEC_DIRECTORY_UNAVAILABLE","SEC_SOURCE_UNAVAILABLE","INVENTED"]){
+  const valid=(status===404&&code==="INVEST_ISSUER_UNSUPPORTED")||(status===503&&["SEC_SOURCE_BUSY","SEC_ACCESS_NOT_CONFIGURED","SEC_DIRECTORY_UNAVAILABLE","SEC_SOURCE_UNAVAILABLE"].includes(code));
+  let value=null;try{value=await decode({status,ok:status===200,json:async()=>({ok:false,code})});}catch{}
+  assert.equal(value?.code??null,valid?code:null);
+ }
+ for(const payload of [null,{},[],{ok:"true"},{ok:false}]){
+  let failed=false;try{await decode({status:200,ok:true,json:async()=>payload});}catch{failed=true;}assert.equal(failed,true);
+ }
+ const success={ok:true,issuer:{symbol:"NVDA"}};
+ assert.equal(await decode({status:200,ok:true,json:async()=>success}),success);
+ assert.ok(route.includes('data-invest-period-receipt'));
+ assert.ok(route.includes('statement.end'));
+ assert.ok(route.includes('statement.filed'));
+ assert.ok(route.includes('not a point-in-time backtest'));
+ assert.equal((route.match(/href=\{statement\.filingUrl\}/g)||[]).length,1);
+ assert.ok(route.includes('href={trailing.annual.filingUrl}'));
+ assert.ok(css.includes('.veto-invest-period-receipt>a'));
+});
