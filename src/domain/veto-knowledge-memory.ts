@@ -16,12 +16,27 @@ export type KnowledgeMemory={version:"financial-knowledge-memory-v1";state:"COMP
 const stamp=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=1e12&&v<=4102444800000;
 const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const text=(v:unknown):v is string=>typeof v==="string"&&v.length>0&&v.length<=1024&&!/[\u0000-\u001f\u007f]/.test(v);
+const date=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+const hour=3600000;
 function validFact(f:Fact,key:string,cutoff:number):boolean{
  if(!f||f.key!==key||!text(f.instrumentId)||!text(f.source)||!hash(f.receiptId)||
   typeof f.value!=="number"||!Number.isFinite(f.value)||!stamp(f.observedMs)||!stamp(f.availableMs)||
   f.observedMs>f.availableMs||f.availableMs>cutoff||!f.period)return false;
  const p=f.period;
- if(p.kind!=="CLOSED_BAR"&&p.kind!=="FILING")return false;
+ if(p.kind==="CLOSED_BAR"){
+  if(!/^spot:binance_us:(BTC|ETH|SOL)USDT$/.test(f.instrumentId)||f.source!=="binance_us_spot_klines"||
+   !["CRYPTO_CLOSE","CRYPTO_RETURN_1H","CRYPTO_RETURN_24H"].includes(f.metric)||
+   f.unit!==(f.metric==="CRYPTO_CLOSE"?"USDT":"PERCENT")||
+   p.endMs!==f.observedMs||f.observedMs%hour!==0||cutoff-f.observedMs>=2*hour||
+   p.hours!==(f.metric==="CRYPTO_RETURN_24H"?24:1)||
+   (f.metric==="CRYPTO_CLOSE"?f.value<=0:f.value<=-100))return false;
+ }else if(p.kind==="FILING"){
+  if(!/^(equity|depositary_receipt):/.test(f.instrumentId)||f.source!=="SEC_EDGAR"||
+   !["SEC_REVENUE","SEC_NET_INCOME","SEC_DILUTED_EPS"].includes(f.metric)||
+   f.unit!==(f.metric==="SEC_DILUTED_EPS"?"USD_PER_SHARE":"USD")||
+   !["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||p.start>p.end||
+   typeof p.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(p.accession))return false;
+ }else return false;
  const logical=JSON.stringify([f.instrumentId,f.metric,f.unit,p.kind,...(p.kind==="CLOSED_BAR"?[p.endMs,p.hours]:[p.frequency,p.start,p.end])]);
  return logical===key&&f.revisionKey===JSON.stringify([key,p.kind==="FILING"?p.accession:null,f.receiptId]);
 }

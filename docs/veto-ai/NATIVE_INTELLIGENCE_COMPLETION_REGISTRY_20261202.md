@@ -207,6 +207,10 @@ The existing valuation research response now supplies a typed uncertainty projec
 
 The existing deterministic research challenge rejects 4h and 24h returns at or below minus 100 percent in the positive-price spot scope, and rejects nonnumeric threshold types (including booleans which compare equal to integers in Python). Existing WAIT, no execution authority and no probability semantics remain unchanged. Three focused unittest tests passed locally against Git-blob-matched candidate source; eight subcases failed on the parent. The conservative return guard also withholds values rounded to minus 100 percent in floating-point arithmetic. Full integration, live archive and hosted acceptance remain pending.
 
+### AI-NATIVE-030/032/033 knowledge archive semantic admission
+
+The existing knowledge-memory comparator independently checks supported metric, source, units, instrument and period semantics before comparing archived numerical claims. Positive spot closes, admissible returns and exact closed-bar timestamps are required; SEC facts must carry supported metric/unit pairs, valid fiscal dates and accession format. Invalid archive projections cannot drive belief revision. This is a defensive check on already replay-verified public archives, not a new memory store or source-verification proof. The new regression tests are added but not executed in the current session; full integration and live memory lifecycle acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
