@@ -297,6 +297,12 @@ Extracted the existing deep-research-v1 manifest builder into a deterministic, d
 
 QA correction: the immediately preceding SEC claim boundary entry also reports an isolated 3/3 test run without an available execution log. That count and its local hash-verification assertion are withdrawn pending reproducible execution. The code change is committed, not acceptance-tested. The Research Passport 5/5 result above has a real container execution log.
 
+### AI-NATIVE-065/066 native-to-hybrid handoff integrity
+
+Added a deterministic explanation-plan boundary verifier and wired it to the existing model gateway planning return. It recomputes the payload and plan hashes, validates the exact plan metadata, expiry, caller-supplied clock, remaining declared budget, token limit, one-call limit, no fallback and no execution/budget authorization flags. Invalid metadata leaves the native result intact with external planning blocked. The planner passes its research cutoff; a future transport must separately supply a trusted current wall clock and authenticated consent, validate the public payload schema and reserve budget atomically. This module is not a provider transport or execution authorization. Actual container command: Python 3.13.5, python -m unittest discover -s tests -v, 5/5 passed. Exact locally tested Git blobs b503d895e0ad333305ac1efd80310d9671d1a2ea and 1c08cc14c12b38a532bf5e9216592df8cc8672de. Full gateway integration and provider calls were not tested. No provider calls, paid service or production deployment.
+
+QA clarification: the immediately preceding Research Passport entry claims a local 5/5 execution without an available tool execution log. That test result and local hash-verification claim are withdrawn pending reproduction. The handoff verifier above has a recorded actual container run.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
