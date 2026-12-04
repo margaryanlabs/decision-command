@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import {chartsServiceClient,chartsServiceReady,verifyChartsOwner} from "./veto-charts-billing.server";
-import {projectUhiPaymentProof,type UhiPaymentProof} from "../domain/veto-uhi-payment-proof";
+import {resolveUhiCurrentPayment,type UhiPaymentProof} from "../domain/veto-uhi-payment-proof";
 
 export type UhiProofResult={state:"VERIFIED_CANDIDATE";proof:UhiPaymentProof}
  | {state:"DISABLED"|"AUTH_REQUIRED"|"NO_ELIGIBLE_PAYMENT"|"UNAVAILABLE"};
@@ -23,16 +23,23 @@ export async function readUhiPaymentProof(request:Request,verifiedActor:string):
   if(!m.data||typeof m.data.source_order_id!=="string"
    ||!["PLUS","PRO"].includes(m.data.plan_code)||m.data.billing_cycle!=="monthly")
    return {state:"NO_ELIGIBLE_PAYMENT"};
+  const now=Date.now(), cutoff=new Date(now).toISOString();
+  // Query current individual intervals, not the aggregate membership's newest
+  // source order (which can already refer to a future renewal).
   const o=await db.from("vc_billing_orders")
    .select("user_id,order_id,plan_code,billing_cycle,status,price_currency,price_usd_cents,pay_currency,pay_amount,provider_payment_id,completed_at,paid_period_from,paid_period_until")
-   .eq("user_id",owner.id).eq("order_id",m.data.source_order_id).maybeSingle();
+   .eq("user_id",owner.id).eq("plan_code",m.data.plan_code).eq("billing_cycle","monthly")
+   .eq("status","finished").lte("paid_period_from",cutoff).gt("paid_period_until",cutoff).limit(2);
   if(o.error)return {state:"UNAVAILABLE"};
-  if(!o.data||o.data.status!=="finished"||!o.data.provider_payment_id)return {state:"NO_ELIGIBLE_PAYMENT"};
+  if(!o.data?.length)return {state:"NO_ELIGIBLE_PAYMENT"};
+  if(o.data.length!==1)return {state:"UNAVAILABLE"};
+  const order=o.data[0];
+  if(!order.provider_payment_id)return {state:"NO_ELIGIBLE_PAYMENT"};
   const e=await db.from("vc_billing_events").select("order_id,provider_payment_id,state")
-   .eq("order_id",o.data.order_id).eq("provider_payment_id",o.data.provider_payment_id)
-   .eq("state","finished").limit(1);
-  if(e.error)return {state:"UNAVAILABLE"};
-  const proof=projectUhiPaymentProof(owner.id,m.data,o.data,e.data?.[0],Date.now());
+   .eq("order_id",order.order_id).eq("provider_payment_id",order.provider_payment_id)
+   .in("state",["finished","refunded"]).limit(5);
+  if(e.error||!e.data||e.data.length>4)return {state:"UNAVAILABLE"};
+  const proof=resolveUhiCurrentPayment(owner.id,m.data,o.data,e.data,now);
   return proof?{state:"VERIFIED_CANDIDATE",proof}:{state:"NO_ELIGIBLE_PAYMENT"};
  }catch{return {state:"UNAVAILABLE"};}
 }
