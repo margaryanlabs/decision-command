@@ -17,10 +17,11 @@ function measure(positions: readonly WhatIfPosition[], amount: "baseUsd" | "prop
   const weights = positions.map(position => position[amount] / total * 100);
   const impact = positions.map(position => position[amount] * (position.shockPct / 100));
   const pnl = impact.reduce((sum, value) => sum + value, 0);
-  if (!Number.isFinite(pnl) || !Number.isFinite(total + pnl)) return null;
+  const returnPct=pnl/total*100;
+  if (!Number.isFinite(pnl) || !Number.isFinite(total + pnl) || !Number.isFinite(returnPct)) return null;
   return {
     total, weights, impact, pnl, stressedTotal: total + pnl,
-    returnPct: pnl / total * 100,
+    returnPct,
     largestWeightPct: Math.max(...weights),
   };
 }
@@ -47,14 +48,17 @@ export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps:
   if(!scenarios?.base||!scenarios.proposed||!Number.isFinite(feeBps)||feeBps<0||feeBps>1000)return null;
   const capital=scenarios.base.total;
   // Require equal capital to distinguish allocation changes from external funding.
-  if(Math.abs(capital-scenarios.proposed.total)>0.005)return null;
+  // Equal capital means equal within floating-point summation noise, not a
+  // fixed half-cent allowance that could dwarf a tiny portfolio.
+  const capitalTolerance=Math.min(0.005,64*Number.EPSILON*Math.max(capital,scenarios.proposed.total));
+  if(Math.abs(capital-scenarios.proposed.total)>capitalTolerance)return null;
   const changes=positions.map((row,i)=>({
     instrumentId:row.instrumentId,deltaUsd:row.proposedUsd-row.baseUsd,
     driftPctPoints:scenarios.proposed!.weights[i]!-scenarios.base!.weights[i]!,
   }));
   const buys=changes.reduce((n,r)=>n+Math.max(0,r.deltaUsd),0);
   const sells=changes.reduce((n,r)=>n+Math.max(0,-r.deltaUsd),0);
-  const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*feeBps/10000;
+  const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*(feeBps/10000);
   if(![buys,sells,grossTradedUsd,feeUsd].every(Number.isFinite)||feeUsd>capital)return null;
   return {capital,changes,buys,sells,grossTradedUsd,oneWayTurnoverPct:Math.max(buys,sells)/capital*100,
     feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:feeUsd};
