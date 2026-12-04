@@ -35,8 +35,8 @@ test('COP-021A current reference clock and coverage',()=>cases((ok,l)=>assert.ok
 test("AC/AA/MA fusion preserves evidence scope and never authorizes a trade",()=>{
  const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
  const projection={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
- const H=3600000,rows=Array.from({length:7},(_,i)=>({openTime:cutoff-(7-i)*H,closeTime:cutoff-(6-i)*H-1,open:110,high:115,low:i===3?100:105,close:110}));
- const object={id:"a",kind:"support_zone",symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",side:"support",price:100,endPrice:100,endTime:cutoff-1,band:[100,100],confirmedAt:cutoff-1,candleRefs:rows.map(r=>r.closeTime),anchors:[{index:3,time:rows[3].closeTime,confirmedAt:cutoff-1,price:100}]};
+ const H=3600000,rows=Array.from({length:65},(_,i)=>({openTime:cutoff-(65-i)*H,closeTime:cutoff-(64-i)*H-1,open:110,high:115,low:i===61?100:105,close:110}));
+ const object={id:"a",kind:"support_zone",symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",side:"support",price:100,endPrice:100,endTime:cutoff-1,band:[100,100],confirmedAt:cutoff-1,candleRefs:rows.map(r=>r.closeTime),anchors:[{index:61,time:rows[61].closeTime,confirmedAt:cutoff-1,price:100}]};
  const context={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows,direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
  const eye={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:null,narrative:null,divergence:null};
  const run=(c=context,p=projection,e=eye,n=t)=>projectIntelligenceFusion(c,p,e,n);
@@ -217,38 +217,46 @@ test("Fusion binds provider identity before admitting objects and local analytic
 test("AC geometry admission rejects fabricated pivots, levels, trendlines and break crossings",()=>{
  const cutoff=1800000000000,H=3600000,source="Hyperliquid/candleSnapshot";
  const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
- const rows=Array.from({length:20},(_,i)=>({openTime:cutoff-(20-i)*H,closeTime:cutoff-(19-i)*H-1,open:110,close:i===19?135:110,high:i===3?125:i===11?130:i===19?136:115,low:i===5?90:i===13?94:100}));
+ const rows=Array.from({length:70},(_,i)=>({openTime:cutoff-(70-i)*H,closeTime:cutoff-(69-i)*H-1,open:110,close:i===69?135:110,high:i===53?125:i===61?130:i===69?136:115,low:i===55?90:i===63?94:100}));
  const anchor=(i,field)=>({index:i,time:rows[i].closeTime,confirmedAt:rows[i+3].closeTime,price:rows[i][field]});
- const a=anchor(5,"low"),b=anchor(13,"low"),h=anchor(11,"high"),endTime=rows.at(-1).closeTime;
+ const a=anchor(55,"low"),b=anchor(63,"low"),h=anchor(61,"high"),endTime=rows.at(-1).closeTime;
  const base={id:"a",symbol:"BTC",interval:"1h",source,asOf:cutoff,endTime,candleRefs:rows.map(r=>r.closeTime)};
  const zone={...base,kind:"support_zone",side:"support",state:"ACTIVE",anchors:[a,b],confirmedAt:b.confirmedAt,price:92,endPrice:92,band:[90,94]};
  const atrAt=(bars,i)=>i<14?bars[i].close*.003:Math.max(bars.slice(i-13,i+1).reduce((sum,r,j)=>{const previous=bars[i-14+j].close;return sum+Math.max(r.high-r.low,Math.abs(r.high-previous),Math.abs(r.low-previous));},0)/14,bars[i].close*.00005);
- const anchorAtr=atrAt(rows,16);
+ const anchorAtr=atrAt(rows,66);
  const line={...base,kind:"trendline",side:"support",state:"ACTIVE",anchors:[a,b],confirmedAt:b.confirmedAt,price:97,endPrice:97,parameters:{slopePerBar:.5,anchorAtr,breachTolerance:anchorAtr*.12}};
- const swing={...base,kind:"swing",side:"resistance",state:"CONFIRMED",anchors:[h],confirmedAt:h.confirmedAt,price:130,endPrice:130};
- const fib={...base,kind:"fibonacci",side:"neutral",state:"ACTIVE",anchors:[a,h],confirmedAt:h.confirmedAt,price:130,endPrice:130};
- const event={...base,kind:"structure_event",side:"support",state:"CONFIRMED",label:"BOS_UP",anchors:[h,{index:19,time:endTime,confirmedAt:endTime,price:135}],confirmedAt:endTime,price:135,endPrice:135,parameters:{breakTolerance:atrAt(rows,19)*.12}};
+ const swing={...base,kind:"swing",side:"resistance",state:"CONFIRMED",label:"HH",anchors:[h],confirmedAt:h.confirmedAt,price:130,endPrice:130};
+ const fib={...base,kind:"fibonacci",side:"neutral",state:"ACTIVE",anchors:[h,b],confirmedAt:b.confirmedAt,price:94,endPrice:94};
+ const event={...base,kind:"structure_event",side:"support",state:"CONFIRMED",label:"BOS_UP",anchors:[h,{index:69,time:endTime,confirmedAt:endTime,price:135}],confirmedAt:endTime,price:135,endPrice:135,parameters:{breakTolerance:atrAt(rows,69)*.12}};
  const run=(object,sourceRows=rows)=>projectIntelligenceFusion({symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows:sourceRows}},p,null,cutoff);
  for(const object of [zone,line,swing,fib,event])assert.equal(run(object).ac.objectCount,1);
- for(const object of [{...zone,price:93,endPrice:93},{...zone,band:[89,94]},{...zone,anchors:[a,{...b,price:93}]},{...zone,candleRefs:zone.candleRefs.filter(t=>t!==rows[2].closeTime)},{...zone,anchors:[a,{...b,confirmedAt:rows[15].closeTime}]},{...zone,anchors:[a,{...b,index:12}]},{...line,price:98,endPrice:98},{...line,parameters:{slopePerBar:1}},{...swing,price:129},{...fib,anchors:[a,b],confirmedAt:b.confirmedAt,price:94,endPrice:94},{...event,parameters:{breakTolerance:2}},{...event,state:"CONFIRMED",label:"SHIFT? UP"},{...event,anchors:[h,{...event.anchors[1],price:132}]}]){
+ // Individually valid pivots are not sufficient: the whole canonical group
+ // and latest alternating pair must match the producer's selection.
+ assert.equal(run({...zone,anchors:[a],confirmedAt:a.confirmedAt,price:90,endPrice:90,band:[90,90]}).ac.objectCount,0);
+ assert.equal(run({...zone,anchors:[b],price:94,endPrice:94,band:[94,94]}).ac.objectCount,0);
+ assert.equal(run({...fib,anchors:[a,h],confirmedAt:h.confirmedAt,price:130,endPrice:130}).ac.objectCount,0);
+ assert.equal(run({...zone,endTime:rows[68].closeTime}).ac.objectCount,0);
+ assert.equal(run({...fib,endTime:rows[68].closeTime}).ac.objectCount,0);
+
+ for(const object of [{...zone,price:93,endPrice:93},{...zone,band:[89,94]},{...zone,anchors:[a,{...b,price:93}]},{...zone,candleRefs:zone.candleRefs.filter(t=>t!==rows[52].closeTime)},{...zone,anchors:[a,{...b,confirmedAt:rows[65].closeTime}]},{...zone,anchors:[a,{...b,index:62}]},{...line,price:98,endPrice:98},{...line,parameters:{slopePerBar:1}},{...swing,price:129},{...fib,anchors:[a,b],confirmedAt:b.confirmedAt,price:94,endPrice:94},{...event,parameters:{breakTolerance:2}},{...event,state:"CONFIRMED",label:"SHIFT? UP"},{...event,anchors:[h,{...event.anchors[1],price:132}]}]){
   const x=run(object);assert.equal(x.ac.objectCount,0);assert.equal(x.ac.rejectedCount,1);assert.ok(x.blindSpots.includes("REJECTED_OBJECTS"));
  }
- assert.equal(run(zone,rows.map((r,i)=>i===4?{...r,low:90}:r)).ac.objectCount,0);
- assert.equal(run(zone,rows.map((r,i)=>i===4?{...r,openTime:r.openTime-1}:r)).ac.objectCount,0);
- assert.equal(run(event,rows.map((r,i)=>i===18?{...r,open:131,close:131,high:132}:r)).ac.objectCount,0);
+ assert.equal(run(zone,rows.map((r,i)=>i===54?{...r,low:90}:r)).ac.objectCount,0);
+ assert.equal(run(zone,rows.map((r,i)=>i===54?{...r,openTime:r.openTime-1}:r)).ac.objectCount,0);
+ assert.equal(run(event,rows.map((r,i)=>i===68?{...r,open:135,close:135,high:136}:r)).ac.objectCount,0);
  assert.equal(run({...event,state:"CANDIDATE",label:"SHIFT? UP"}).ac.objectCount,0);
  // A fabricated threshold that still permits the crossing is not admitted.
  assert.equal(run({...event,parameters:{breakTolerance:1}}).ac.objectCount,0);
  assert.equal(run({...line,parameters:{...line.parameters,anchorAtr:anchorAtr+1}}).ac.objectCount,0);
  assert.equal(run({...line,state:"BROKEN"}).ac.objectCount,0);
- const changed=rows.map((r,i)=>i===17||i===18?{...r,open:85,close:85,low:84}:r);
- const shift={...event,state:"CANDIDATE",label:"SHIFT? UP",parameters:{breakTolerance:atrAt(changed,19)*.12}};
+ const changed=rows.map((r,i)=>i===67||i===68?{...r,open:85,close:85,low:84}:r);
+ const shift={...event,state:"CANDIDATE",label:"SHIFT? UP",parameters:{breakTolerance:atrAt(changed,69)*.12}};
  assert.equal(run(shift,changed).ac.objectCount,1);
  assert.equal(run({...shift,state:"CONFIRMED",label:"BOS_UP"},changed).ac.objectCount,0);
- const brokenLine={...line,state:"BROKEN",endTime:changed[18].closeTime,price:96.5,endPrice:96.5};
+ const brokenLine={...line,state:"BROKEN",endTime:changed[68].closeTime,price:96.5,endPrice:96.5};
  assert.equal(run(brokenLine,changed).ac.objectCount,1);
  assert.equal(run(line,changed).ac.objectCount,0);
- assert.equal(run({...brokenLine,endTime:changed[17].closeTime,price:96,endPrice:96},changed).ac.objectCount,0);
+ assert.equal(run({...brokenLine,endTime:changed[67].closeTime,price:96,endPrice:96},changed).ac.objectCount,0);
 });
 
 test("AA reconstructs market direction and swing state rather than trusting supplied labels",()=>{
