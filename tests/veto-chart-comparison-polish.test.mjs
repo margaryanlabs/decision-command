@@ -364,3 +364,30 @@ test("Linked zoom preserves independent pane history and future padding",async()
  assert.equal(independent.futureBars,0);
  assert.equal(latest.viewCount,60);
 });
+
+test("Price label layout matches nearest-pixel reference and stays bounded on extreme geometry",async()=>{
+ const {layoutChartPriceLabels}=await import("../src/domain/chart-label-layout.ts");
+ const reference=(items,top,bottom,gap)=>{
+  const placed=[],min=Math.ceil(top+12),max=Math.floor(bottom-10);
+  for(const item of [...items].sort((a,b)=>Number(b.selected)-Number(a.selected)||b.priority-a.priority||a.idealY-b.idealY||a.id.localeCompare(b.id))){
+   const ideal=Math.max(min,Math.min(max,Math.round(item.idealY)));
+   let y=null;
+   for(let d=0;d<=max-min&&y===null;d++)for(const pos of d?[ideal-d,ideal+d]:[ideal]){
+    if(pos>=min&&pos<=max&&placed.every(p=>Math.abs(p.y-pos)>=gap)){y=pos;break;}
+   }
+   if(y!==null)placed.push({id:item.id,y,idealY:item.idealY,shifted:Math.abs(y-item.idealY)>2});
+  }
+  return placed;
+ };
+ for(const height of [30,44,80,180,360,720])for(const gap of [12,19,32])for(let seed=0;seed<10;seed++){
+  const items=Array.from({length:24},(_,i)=>({id:String(i),idealY:((i*37+seed*13)%height),priority:(i*17+seed)%11,selected:i===seed}));
+  assert.deepEqual(layoutChartPriceLabels(items,0,height,gap),reference(items,0,height,gap));
+ }
+ const items=Array.from({length:80},(_,i)=>({id:String(i),idealY:50,priority:80-i,selected:i===0}));
+ const huge=layoutChartPriceLabels(items,0,1e12,19);
+ assert.equal(huge.length,80);
+ assert.equal(huge[0].y,50);
+ assert.ok(huge.every((p,i)=>huge.slice(0,i).every(q=>Math.abs(p.y-q.y)>=19)));
+ assert.deepEqual(layoutChartPriceLabels(items,0,1e20),[]);
+ assert.deepEqual(layoutChartPriceLabels(items,NaN,100),[]);
+});
