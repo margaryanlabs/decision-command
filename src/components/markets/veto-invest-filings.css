@@ -137,7 +137,8 @@
 .veto-invest-history__metrics{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 .veto-invest-history__metrics button{min-height:var(--veto-ds-research-touch,44px);padding:8px 12px;border:1px solid var(--border);border-radius:7px;color:var(--foreground);background:var(--background)}
 .veto-invest-history__metrics button[aria-pressed=true]{color:#f5f5f6;background:#681a2b;border-color:#681a2b}
-.veto-invest-history__metrics button:focus-visible,.veto-invest-history__table:focus-visible{outline:2px solid #681a2b;outline-offset:3px}
+.veto-invest-history__metrics button:focus-visible,.veto-invest-history__table:focus-visible{outline:2px solid var(--qre-control-focus,var(--veto-ds-research-focus-dark,#efc9d1));outline-offset:3px}
+html[data-veto-appearance="light"] .veto-invest-history :is(.veto-invest-history__metrics button,.veto-invest-history__table):focus-visible{outline-color:var(--veto-ds-research-focus-light,#681a2b)}
 .veto-invest-history__bars{display:grid;gap:12px;margin:20px 0}
 .veto-invest-history__barrow{display:grid;grid-template-columns: minmax(80px,auto) minmax(0,1fr) minmax(65px,auto);gap:10px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
 .veto-invest-history__barrow strong{text-align:right;overflow-wrap:anywhere}
