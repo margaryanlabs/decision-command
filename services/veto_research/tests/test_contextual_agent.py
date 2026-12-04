@@ -801,6 +801,8 @@ class AgentTests(unittest.TestCase):
             report=a.deep_research_report(evidence,scope,NOW,manifest=manifest)
             self.assertIn(expected,report)
             self.assertIn(a.MACRO_SOURCE_LABELS["ecb_fx"][locale=="en"],report)
+            self.assertIn("макро: ограничено" if locale=="ru" else "macro: limited",report)
+            self.assertIn("не независимые голоса" if locale=="ru" else "not independent model votes",report)
 
     def test_core05_isolates_read_failure_and_includes_coverage(self):
         def read(name):

@@ -239,6 +239,10 @@ The existing hypothesis replay independently validates positive ordered finite p
 
 The existing native challenge response now explicitly names omitted supplemental dimensions: market regime, order book, open interest, funding and synchronized cross-asset comparison. It uses the existing reconciled reasoning inventory rather than collecting additional data or asserting independent verification. Presence of all five dimensions is not proof of complete research; absence does not establish absence of risk. No CoPilot code, response schema or paid infrastructure changes. Actual isolated Python 3.13.5 unittest run: 3/3 tests passed, including RU/EN partial coverage and complete-listed-coverage disclaimers. Local Git blob hashes be9accd18708105bd638c3b1f05ff13fbdf4de21 and d40e97b97310171c9e367ae1bb96937ef06c5fb7 match the candidate helper and tests. The response-level regression is added, not executed; full integration and hosted acceptance remain pending.
 
+### AI-NATIVE-036 local research council readiness review
+
+Added a deterministic analytical-role readiness review to the existing native Deep Research report. Four roles consume the already reconciled evidence: market analyst, challenger, macro analyst and memory reviewer. A current section without its required calculation, reasoning, complete core macro coverage or checkpoint is marked LIMITED, rather than promoting section availability into role readiness. Historical-only and unavailable sections remain distinct. This is a shared-evidence role inventory, not independently operating agents, new calculations or a replacement for the external Research Council. No external model calls or response schema changes. Three isolated Python 3.13.5 tests actually passed in this session; Git blobs of the tested helper and test are 67cb8b333e0c8e2f809ec77218703fd81de5d477 and 9c78c4d5b731d0a6d8d1897f96d655656d193ab5. Response integration regression added but not executed. Full native specialist methods, independence evaluation, hosted acceptance and complete master-plan item remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |

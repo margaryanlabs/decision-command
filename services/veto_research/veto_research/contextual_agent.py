@@ -676,6 +676,7 @@ def deep_research_manifest(evidence,scope,cutoff):
 def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     """Summarize reconciled evidence; section coverage is not source independence."""
     from .research_coverage import macro_coverage_line
+    from .native_council import render as render_native_council
     macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
     manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
     ru=scope["locale"]=="ru"
@@ -697,6 +698,7 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
         "; ".join((labels[k]+": "+display_states.get(v,"недоступен")) if ru else
                   en_labels[k]+": "+v for k,v in states.items()),
         macro_coverage_line(macro,gc.SOURCES,MACRO_SOURCE_LABELS,ru),
+        render_native_council(evidence,gc.SOURCES,ru),
         ("Проверка альтернатив: расчёт доступен, но не доказывает прогноз." if current_reasoning else
          "Проверка альтернатив: актуальное рассуждение не подтверждено.") if ru else
         ("Alternative assessment: calculation available, not a proven forecast." if current_reasoning else
