@@ -353,6 +353,39 @@ export function reviewPinnedChartLevel(context:ChartContext,pinned:PinnedChartLe
     confirmingBars:Object.freeze([...observed.confirmingBars]),persisted:false as const,authorizesTrade:false as const};
 }
 
+export type PinnedEvidenceReceipt = Readonly<{
+  identity:string;cutoff:number;state:"WAITING"|"ONE_CLOSE"|"CONFIRMED";
+  confirmedAt:number|null;bars:readonly Readonly<{time:number;values:string}>[];
+}>;
+export type PinnedEvidenceChange = "FIRST_CHECK"|"UNCHANGED"|"EXTENDED"|"STATE_CHANGED"|"REVISED"|"CLOCK_REGRESSION"|"UNAVAILABLE"|"RECOVERED"|"DIFFERENT_HYPOTHESIS";
+
+/** Exact session receipt, bounded to evaluated candles. No persisted verdict,
+ * hash authentication or inference about prices after the terminal condition. */
+export function capturePinnedEvidence(context:ChartContext,pinned:PinnedChartLevel|null,now:number,owner:string):PinnedEvidenceReceipt|null{
+  if(!pinned||!canEvaluateLocalChartWatch(context.result,context.interval,now))return null;
+  const r=reconstructPinnedLevel(context,pinned);
+  if(!r.ok)return null;
+  const bars=r.closed.filter(row=>row.closeTime>=r.watch.anchorCloseTime&&row.closeTime<=r.observed.lastEvaluatedAt);
+  if(!bars.length||bars.length>2048)return null;
+  const span=bars[1]?bars[1].closeTime-bars[0]!.closeTime:null;
+  if(bars[0]!.closeTime!==r.watch.anchorCloseTime||bars.at(-1)?.closeTime!==r.observed.lastEvaluatedAt||
+    bars.some((bar,i)=>i>0&&bar.closeTime-bars[i-1]!.closeTime!==span))return null;
+  return Object.freeze({identity:JSON.stringify([pinnedLevelScope(context,owner),r.watch.id,r.watch.levelKind,r.watch.threshold,r.watch.createdAt,r.watch.confirmationBars,pinned.originValues]),
+    cutoff:context.asOf,state:r.observed.status==="CONFIRMED"?"CONFIRMED":r.observed.consecutiveCloses===1?"ONE_CLOSE":"WAITING",
+    confirmedAt:r.observed.confirmedAt,bars:Object.freeze(bars.map(bar=>Object.freeze({time:bar.closeTime,values:candleValues(bar)})))});
+}
+export function comparePinnedEvidence(previous:PinnedEvidenceReceipt|null,current:PinnedEvidenceReceipt|null,wasUnavailable=false):PinnedEvidenceChange{
+  if(!current)return "UNAVAILABLE";
+  if(!previous)return "FIRST_CHECK";
+  if(previous.identity!==current.identity)return "DIFFERENT_HYPOTHESIS";
+  if(current.cutoff<previous.cutoff)return "CLOCK_REGRESSION";
+  const byTime=new Map(current.bars.map(bar=>[bar.time,bar.values]));
+  if(previous.bars.some(bar=>byTime.get(bar.time)!==bar.values))return "REVISED";
+  if(previous.state!==current.state||previous.confirmedAt!==current.confirmedAt)return "STATE_CHANGED";
+  if(wasUnavailable)return "RECOVERED";
+  return current.bars.length>previous.bars.length?"EXTENDED":"UNCHANGED";
+}
+
 function selectedLevelBreakout(context: ChartContext, ru: boolean, pinned: PinnedChartLevel | null, now?:number) {
   const unavailable = (conclusion: string) => ({ conclusion, evidence: [], evidenceIds: [] });
   if (context.replaying)
