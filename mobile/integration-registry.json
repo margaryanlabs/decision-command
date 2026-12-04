@@ -756,8 +756,8 @@
       {
         "id": "MFE-004",
         "area": "Signature splash",
-        "state": "OPEN",
-        "remaining": "Actual initialization, no artificial delay, offline and return"
+        "state": "CANDIDATE_IMPLEMENTED",
+        "remaining": "Static theme-aware launch shell until first React commit; real cold/offline/native startup and browser recovery verification pending"
       },
       {
         "id": "MFE-005",
@@ -897,6 +897,14 @@
     "naming": {
       "eye": "VETO EYE",
       "atlas": "PROPOSED_NOT_APPROVED"
+    },
+    "splash": {
+      "state": "CANDIDATE_IMPLEMENTED",
+      "completion": "FIRST_REACT_COMMIT",
+      "recovery": "SCRIPT_ERROR_OR_15S_WATCHDOG_NO_MINIMUM_DELAY",
+      "staticCache": "REGISTERED",
+      "browser": "NOT_RUN",
+      "native": "NOT_TESTED"
     }
   }
 }
