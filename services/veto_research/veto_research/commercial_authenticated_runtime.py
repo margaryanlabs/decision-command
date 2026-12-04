@@ -17,20 +17,40 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
                                  coverage, streaming, clock_ms, verify_actor,
                                  read_consent, read_endpoint, cancelled, emit,
                                  storage=None, verify_storage=None):
+    """Internal legacy callback seam, not the persisted entry point."""
+    def admission(actor, request):
+        consent = read_consent(actor, request, dispatch.export_sha256)
+        if (not isinstance(consent, Consent) or consent.actor != actor
+                or consent.request_id != request or consent.body_sha256 != dispatch.export_sha256
+                or consent.explicit is not True or consent.scope is not DataScope.PUBLIC):
+            return None
+        return consent, read_endpoint(dispatch)
+
+    if not callable(read_consent) or not callable(read_endpoint):
+        return Result("EXPORT_NOT_APPROVED")
+    return _commercial_run(env=env, client=client, connect=connect, dispatch=dispatch,
+        text=text, depth=depth, coverage=coverage, streaming=streaming, clock_ms=clock_ms,
+        verify_actor=verify_actor, read_pair=admission, persisted=False, cancelled=cancelled,
+        emit=emit, storage=storage, verify_storage=verify_storage)
+
+
+def _commercial_run(*, env, client, connect, dispatch, text, depth, coverage, streaming,
+                    clock_ms, verify_actor, read_pair, persisted, cancelled, emit,
+                    storage=None, verify_storage=None):
     def enabled():
         return all(env.get(flag) == "true" for flag in (
             "VETO_UHI_COMMERCIAL_RUNTIME_ENABLED", "VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED",
             "VETO_UHI_ENTITLEMENT_READER_ENABLED", "VETO_UHI_ORCHESTRATOR_ENABLED",
             "VETO_OPENROUTER_EXECUTION_ENABLED"
-        )) and (streaming is not True or env.get("VETO_OPENROUTER_STREAM_ENABLED") == "true")
+        )) and (streaming is not True or env.get("VETO_OPENROUTER_STREAM_ENABLED") == "true") and (
+            not persisted or env.get("VETO_UHI_PERSISTED_ADMISSION_ENABLED") == "true")
 
     if not enabled():
         return Result("DISABLED")
     if not isinstance(dispatch, Dispatch) or not isinstance(dispatch.actor, UUID) or not isinstance(dispatch.request_id, UUID):
         return Result("EXPORT_NOT_APPROVED")
     if (type(streaming) is not bool
-            or not all(callable(fn) for fn in (connect, verify_actor, clock_ms, read_consent,
-                                              read_endpoint, cancelled, emit))):
+            or not all(callable(fn) for fn in (connect, verify_actor, clock_ms, read_pair, cancelled, emit))):
         return Result("EXPORT_NOT_APPROVED")
 
     def owns(actor):
@@ -46,12 +66,14 @@ def commercial_authenticated_run(*, env, client, connect, dispatch, text, depth,
                                                 verify_actor=verify_actor, clock_ms=clock_ms)
         if not isinstance(entitlement, Entitlement) or entitlement.actor != actor:
             return None
-        consent = read_consent(actor, request, dispatch.export_sha256)
+        pair = read_pair(actor, request)
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            return None
+        consent, endpoint = pair
         if (not isinstance(consent, Consent) or consent.actor != actor
                 or consent.request_id != request or consent.body_sha256 != dispatch.export_sha256
                 or consent.explicit is not True or consent.scope is not DataScope.PUBLIC):
             return None
-        endpoint = read_endpoint(dispatch)
         if (not isinstance(endpoint, Endpoint) or endpoint.model_id != dispatch.model_id
                 or endpoint.provider_slug != dispatch.provider_slug
                 or endpoint.mode is not dispatch.mode or endpoint.quality_passed is not True
@@ -79,25 +101,14 @@ def persisted_commercial_run(*, env, client, connect, dispatch, text, depth,
         return Result("DISABLED")
     from .runtime_admission_reader import read_admission
 
-    def admission():
+    def admission(actor, request):
+        if actor != dispatch.actor or request != dispatch.request_id:
+            return None
+        # One joined DB snapshot per projection, no cross-read mixing or cache.
         return read_admission(env=env, connect=connect, verify_actor=verify_actor,
                               clock_ms=clock_ms, dispatch=dispatch)
 
-    def consent(actor, request, body):
-        if (actor != dispatch.actor or request != dispatch.request_id
-                or body != dispatch.export_sha256):
-            return None
-        result = admission()
-        return result[0] if result is not None else None
-
-    def endpoint(candidate):
-        if candidate != dispatch:
-            return None
-        result = admission()
-        return result[1] if result is not None else None
-
-    return commercial_authenticated_run(env=env, client=client, connect=connect,
-        dispatch=dispatch, text=text, depth=depth, coverage=coverage,
-        streaming=streaming, clock_ms=clock_ms, verify_actor=verify_actor,
-        read_consent=consent, read_endpoint=endpoint, cancelled=cancelled,
-        emit=emit, storage=storage, verify_storage=verify_storage)
+    return _commercial_run(env=env, client=client, connect=connect, dispatch=dispatch,
+        text=text, depth=depth, coverage=coverage, streaming=streaming, clock_ms=clock_ms,
+        verify_actor=verify_actor, read_pair=admission, persisted=True,
+        cancelled=cancelled, emit=emit, storage=storage, verify_storage=verify_storage)
