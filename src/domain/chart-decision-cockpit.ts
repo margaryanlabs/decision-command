@@ -149,6 +149,36 @@ export function summarizeHypothesisLifecycle(track:TrackedChartSetup,evaluation:
     evidenceIssue:evaluation.evidenceIssue,authorizesTrade:false as const,historicalPerformanceVerified:false as const};
 }
 
+/** Terminal observation review. Recompute from the original frozen hypothesis
+ * and current closed prefix; never trust a saved outcome or infer causation. */
+export function chartSetupAutopsy(track:TrackedChartSetup,context:ChartContext,ready:boolean){
+  const evaluation=evaluateChartSetup(track,context,ready);
+  const base={symbol:track.symbol,interval:track.interval,origin:track.origin+1,
+    authorizesTrade:false as const,causalAttribution:false as const,realizedPnl:null};
+  if(evaluation.evidenceIssue!==null||evaluation.state==="DATA_UNAVAILABLE")
+    return {...base,status:"INSUFFICIENT" as const,evidenceIssue:evaluation.evidenceIssue,review:null};
+  if(evaluation.state!=="INVALIDATED"&&evaluation.state!=="EXPIRED")
+    return {...base,status:"OPEN" as const,evidenceIssue:null,review:null};
+  const terminal=evaluation.events.at(-1);
+  const first=evaluation.events.find(e=>e.reason==="TWO_CLOSES");
+  const span=AUTO_CHART_INTERVALS[track.interval];
+  const terminalBar=terminal?context.result.rows.find(b=>b.closeTime===terminal.at-1):undefined;
+  const original=context.result.rows.find(b=>b.closeTime===track.origin);
+  if(!terminal||!terminalBar||!original)
+    return {...base,status:"INSUFFICIENT" as const,evidenceIssue:"GAP" as const,review:null};
+  const change=(terminalBar.close-original.close)/original.close*100;
+  const outcome=evaluation.state==="INVALIDATED"?(first?"INVALIDATED_AFTER_CONFIRMATION":"INVALIDATED_BEFORE_CONFIRMATION"):
+    first?"EXPIRED_AFTER_CONFIRMATION":"EXPIRED_UNCONFIRMED";
+  return {...base,status:"RECONSTRUCTED" as const,evidenceIssue:null,review:{
+    outcome,terminalAt:terminal.at,terminalClose:terminalBar.close,
+    terminalReason:terminal.reason,observedBars:(terminalBar.closeTime-track.origin)/span,
+    trigger:track.scenario.trigger,invalidation:track.scenario.invalidation,
+    firstConfirmationAt:first?.at??null,
+    failedBreaks:evaluation.events.filter(e=>e.reason==="BREAK_FAILED").length,
+    originToTerminalPricePct:Number.isFinite(change)?change:null,
+  }};
+}
+
 export function chartSetupPlan(track: TrackedChartSetup, evaluation: Evaluation) {
   if (evaluation.state !== "CONFIRMED" || evaluation.evidenceIssue !== null || !evaluation.confirmed || track.scenario.invalidation == null) return null;
   if(track.scenario.direction!=="ABOVE"&&track.scenario.direction!=="BELOW")return null;
