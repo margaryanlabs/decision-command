@@ -787,7 +787,7 @@
         "id": "MFE-009",
         "area": "AI-first home",
         "state": "PARTIAL",
-        "remaining": "Existing heading, suggestions and composer; approved general model and return workspace"
+        "remaining": "Existing AI home plus default-off independent Native First research surface; no general engine, active model selector or real gateway acceptance; return workspace pending"
       },
       {
         "id": "MFE-010",
@@ -923,7 +923,7 @@
       "action": "unified_turn",
       "history": "STATELESS_ONLY",
       "live": "NOT_TESTED",
-      "ui": "NOT_CONNECTED"
+      "ui": "DEFAULT_OFF_INDEPENDENT_NATIVE_HOME_CANDIDATE"
     }
   }
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {prepareUnifiedPreview as prepare,decodeUnifiedPreview as decode} from './unified-native-preview.mjs';
 import {mobileEnvelope,postMobileAi} from './ai-transport.mjs';
 import {requestUnifiedNative} from './unified-native-request.mjs';
+import {independentNativeAvailable,nativeHomeSuggestions,independentNativeInput,nativeHomeResult} from './native-home.mjs';
 const input={question:'analyze BTCUSDT',intent:'financial',symbol:'BTCUSDT',locale:'en'},req=prepare(input);
 const blocked={version:'unified-turn-v1',target:'general_engine_required',symbol:null,answer:null,state:'BLOCKED',reason:'GENERAL_ENGINE_REQUIRED',coverage:'gap',context_used:false,external_calls:0,grants_execution_authority:false};
 const native={...blocked,target:'native_pilot',symbol:'BTCUSDT',answer:{mode:'RULE_BASED',llm_calls_attempted:0},state:'NATIVE_RESPONSE',reason:null,coverage:'partial'};
@@ -62,4 +63,20 @@ test('late response after logout or abort cannot enter current conversation',asy
  assert.deepEqual(await requestUnifiedNative({...base,send:async()=>{current=false;return {state:'received',data:native}}}),{state:'superseded'});
  current=true;
  assert.deepEqual(await requestUnifiedNative({...base,signal,send:async()=>{signal.aborted=true;return {state:'received',data:native}}}),{state:'cancelled'});
+});
+
+test('native Home is independent and unavailable with chart, history, guest or busy contexts',()=>{
+ const base={enabled:true,authorized:true,active:true,busy:false,context:null,seed:null,requestedAsset:null,historyOpen:false,attachmentPending:false,listening:false};
+ assert.equal(independentNativeAvailable(base),true);
+ for(const patch of [{enabled:false},{authorized:false},{active:false},{busy:true},{context:{}},{seed:{}},{requestedAsset:'BTCUSDT'},{historyOpen:true},{attachmentPending:true},{listening:true}])assert.equal(independentNativeAvailable({...base,...patch}),false);
+});
+test('native Home suggestions are exact current commands without implicit context',()=>{
+ for(const ru of [false,true])for(const question of nativeHomeSuggestions(ru)){const candidate=independentNativeInput(question,ru?'ru':'en');assert.equal(candidate.symbol,null);assert.equal(candidate.intent,'auto');assert.ok(prepare(candidate));}
+ assert.equal(independentNativeInput('  ','en'),null);assert.equal(independentNativeInput('x'.repeat(1601),'en'),null);assert.equal(independentNativeInput('hello','xx'),null);
+});
+test('native Home preserves blocked, partial, unavailable and failure states without fake answers',()=>{
+ const reply={answer:'fixture',evidence:[]};assert.deepEqual(nativeHomeResult({state:'received',receipt:{state:'native',coverage:'partial',symbol:'BTCUSDT',reply,tradeAuthorized:false}}),{state:'native',coverage:'partial',symbol:'BTCUSDT',reply});
+ assert.deepEqual(nativeHomeResult({state:'received',receipt:{state:'blocked',coverage:'gap',reason:'GENERAL_ENGINE_REQUIRED',tradeAuthorized:false}}),{state:'blocked',reason:'GENERAL_ENGINE_REQUIRED'});
+ assert.deepEqual(nativeHomeResult({state:'unified-closed'}),{state:'error',reason:'unified-closed'});
+ assert.deepEqual(nativeHomeResult({state:'received',receipt:{state:'native',coverage:'partial',reply,tradeAuthorized:true}}),{state:'error',reason:'invalid-receipt'});
 });
