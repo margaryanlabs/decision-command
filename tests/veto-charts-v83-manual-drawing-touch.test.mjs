@@ -115,3 +115,35 @@ test("Aged horizontal levels remain editable without inventing an anchor; time-d
  assert.equal(applyDrawingHistoryAction(corrupt,"BTC","1h",observed,{kind:"delete",id:"level"}),corrupt);
  assert.equal(applyDrawingHistoryAction(created,"ETH","1h",observed,{kind:"undo"}),created);
 });
+
+test("OHLC magnet rejects corrupt candles and chooses deterministic observed prices",async()=>{
+ const {snapObservedOhlcPrice}=await import("../src/domain/veto-charts-v83-touch-target.ts");
+ const bar={open:100,high:120,low:90,close:110};
+ for(const [price,expected] of [[80,90],[95,100],[105,110],[115,110],[130,120],[100,100],[110,110],[90,90],[120,120]])
+  assert.equal(snapObservedOhlcPrice(bar,price),expected);
+ for(const price of [NaN,Infinity,-Infinity])assert.equal(snapObservedOhlcPrice(bar,price),null);
+ for(const patch of [{open:NaN},{close:Infinity},{low:0},{high:89},{open:121},{close:89},{low:111}])
+  assert.equal(snapObservedOhlcPrice({...bar,...patch},110),null);
+ assert.equal(snapObservedOhlcPrice({open:1e308,high:1.5e308,low:9e307,close:1.1e308},-1.7e308),9e307);
+ assert.equal(snapObservedOhlcPrice({open:100,high:100,low:100,close:100},99),100);
+ assert.equal(v83ObservedDrawingPoint({x:100,y:100},bounds,1000,snapObservedOhlcPrice({...bar,low:0},110)??NaN),null);
+});
+test("Drawing geometry refuses invalid snap previews and retains aged horizontal levels",async()=>{
+ const {drawingSegments}=await import("../src/domain/chart-drawings.ts");
+ const plot={left:0,right:400,top:10,bottom:250,x:t=>t/10,y:p=>200-p};
+ const a={time:1000,price:100},b={time:2000,price:110};
+ assert.deepEqual(drawingSegments("horizontal",[a],plot),[{x1:0,x2:400,y1:100,y2:100}]);
+ assert.equal(drawingSegments("trendline",[a,b],plot).length,1);
+ assert.equal(drawingSegments("fibonacci",[a,b],plot).length,7);
+ for(const price of [NaN,Infinity,-1,0])assert.deepEqual(drawingSegments("trendline",[a,{...b,price}],plot),[]);
+ assert.deepEqual(drawingSegments("trendline",[a],plot),[]);
+ assert.deepEqual(drawingSegments("trendline",[a,b],{...plot,y:()=>Infinity}),[]);
+ assert.deepEqual(drawingSegments("trendline",[a,b],{...plot,x:()=>NaN}),[]);
+ assert.equal(drawingSegments("horizontal",[a],{...plot,x:()=>NaN}).length,1);
+});
+test("Drawing body release checks final pointer coordinates even without a move event",()=>{
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(canvas.includes("drag.moved||drawingPointerMoved({x:drag.x,y:drag.y},{x:event.clientX,y:event.clientY})"));
+ assert.ok(canvas.includes("snapObservedOhlcPrice(bar,price)??NaN"));
+ assert.ok(canvas.includes("unchanged&&previewBodyTranslation(drag,event)"));
+});
