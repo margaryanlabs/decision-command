@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -364,4 +364,33 @@ test("Scenario autopsy reconstructs terminal outcomes without claiming causal at
   const bad=run(rows);assert.equal(bad.status,"INSUFFICIENT");assert.equal(bad.review,null);
  }
  assert.equal(chartSetupAutopsy(tracked,context([origin,bar(1,94)],{replaying:true}),true).status,"INSUFFICIENT");
+});
+
+test("Hypothesis memory distinguishes new evidence, same-cutoff corrections and unrelated observations",()=>{
+ const capture=(rows,track=tracked,ready=true)=>captureHypothesisRevision(track,context(rows),ready);
+ const a=capture([origin]),b=capture([origin,bar(1,104)]),c=capture([origin,bar(1,104),bar(2,105)]);
+ assert.equal(compareHypothesisRevisions(a,b).kind,"STATE_CHANGED");
+ assert.equal(compareHypothesisRevisions(b,c).currentState,"CONFIRMED");
+ assert.equal(compareHypothesisRevisions(c,c).kind,"UNCHANGED");
+ const corrected=capture([origin,bar(1,100),bar(2,105)]);
+ const revised=compareHypothesisRevisions(c,corrected);
+ assert.equal(revised.kind,"EVIDENCE_REVISED");
+ assert.deepEqual(revised.changedBars,[bar(1).closeTime]);
+ assert.equal(revised.currentState,"ACTIVE");
+ assert.equal(revised.authorizesTrade,false);
+ assert.equal(revised.persisted,false);
+ assert.equal(compareHypothesisRevisions(c,b).kind,"CLOCK_REGRESSION");
+ const different=capture([origin],{...tracked,scenario:{...tracked.scenario,trigger:102}});
+ assert.equal(compareHypothesisRevisions(a,different).kind,"DIFFERENT_HYPOTHESIS");
+ const unavailable=capture([origin,bar(1,104),bar(2,105)],tracked,false);
+ assert.equal(compareHypothesisRevisions(c,unavailable).kind,"INSUFFICIENT");
+ assert.equal(compareHypothesisRevisions(unavailable,c).kind,"RECOVERED");
+ const conflict=capture([bar(0,99),bar(1,104),bar(2,105)]);
+ assert.equal(compareHypothesisRevisions(c,conflict).kind,"EVIDENCE_CONFLICT");
+ const waiting=capture([origin,bar(1,100)]);
+ assert.equal(compareHypothesisRevisions(a,waiting).kind,"EVIDENCE_EXTENDED");
+ const terminal=capture([origin,bar(1,94)]);
+ const later=capture([origin,bar(1,94),bar(2,200)]);
+ assert.equal(compareHypothesisRevisions(terminal,later).kind,"UNCHANGED");
+ assert.equal(later.evidence.length,1);
 });
