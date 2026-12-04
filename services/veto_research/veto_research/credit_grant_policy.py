@@ -26,7 +26,11 @@ def welcome(economy, *, actor, confirmed_at, now, eligibility_approved, already_
         raise ValueError("INVALID_ELIGIBILITY")
     now=utc(now)
     confirmed=utc(confirmed_at)
-    end=confirmed+timedelta(days=economy.welcome_days)
+    # The staged SQL policy uses this fixed revision. Overrides require a
+    # synchronized approval/migration, never an implicit credit change.
+    if (economy.welcome_days,economy.welcome_credits,economy.welcome_budget_microusd)!=(7,100,100000):
+        return None
+    end=confirmed+timedelta(days=7)
     if (not eligibility_approved or already_issued or paid_active or not confirmed<=now<end
             or type(available_welcome_budget_microusd) is not int
             or available_welcome_budget_microusd<economy.welcome_budget_microusd
@@ -60,9 +64,9 @@ def free_month(economy, *, now, verified_free, trial_finished, approved):
     """Provisional UTC calendar window, no stacking with welcome/paid."""
     if any(type(x) is not bool for x in (verified_free,trial_finished,approved)):
         raise ValueError("INVALID_ELIGIBILITY")
-    if not (verified_free and trial_finished and approved) or economy.plans["FREE"].monthly_credits<=0:
+    if not (verified_free and trial_finished and approved) or (economy.plans["FREE"].monthly_credits,economy.plans["FREE"].external_budget_microusd)!=(50,50000):
         return None
     now=utc(now)
     start=now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)
     end=(start+timedelta(days=32)).replace(day=1)
-    return Grant("free:"+start.strftime("%Y-%m"),"monthly",economy.plans["FREE"].monthly_credits,end)
+    return Grant("free-monthly:"+start.strftime("%Y-%m"),"promotional",50,end)
