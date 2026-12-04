@@ -49,7 +49,13 @@ export function copilotReferenceRequest(snapshot, explicitConsent) {
 
 /** A retired Point & Ask selection cannot silently become a different reference. */
 export function currentCopilotPoint(point, available, sliceKey, objectId, visibleRows) {
-  return point && !point.retired && available === true && point.sliceKey === sliceKey &&
-    point.objectId === objectId && Number.isSafeInteger(point.closeTime) &&
-    Array.isArray(visibleRows) && visibleRows.some(row => row.closeTime === point.closeTime) ? point : null;
+  if(!point||point.retired||available!==true||typeof sliceKey!=="string"||!sliceKey||point.sliceKey!==sliceKey||
+    point.objectId!==objectId||!Number.isSafeInteger(point.closeTime)||point.closeTime<1e12||point.closeTime>4102444800000||
+    !Array.isArray(visibleRows))return null;
+  let matches=0;
+  for(const row of visibleRows){
+    if(!row||!Number.isSafeInteger(row.closeTime))return null;
+    if(row.closeTime===point.closeTime&&++matches>1)return null;
+  }
+  return matches===1?point:null;
 }
