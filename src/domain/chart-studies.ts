@@ -148,17 +148,20 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
     })];
   }
   if (id === "volume-ma") {
-    let sum = 0;
     let start = 0;
     return [rows.map((row, i) => {
       const previous = rows[i - 1];
-      if (!previous || row.openTime - previous.openTime !== step) {
-        sum = 0;
-        start = i;
+      if (!Number.isFinite(row.volume) || row.volume < 0) {
+        start = i + 1;
+        return null;
       }
-      sum += row.volume;
-      if (i - start >= period) sum -= rows[i - period]!.volume;
-      return i - start + 1 >= period ? sum / period : null;
+      if (!previous || row.openTime - previous.openTime !== step) start = i;
+      if (i - start + 1 < period) return null;
+      // Bounded window mean: no overflowing rolling sum or poisoned future bars.
+      let mean = 0;
+      for (let j = 0; j < period; j++)
+        mean += (rows[i - period + 1 + j]!.volume - mean) / (j + 1);
+      return Number.isFinite(mean) ? mean : null;
     })];
   }
   const moves = rows.map((row, index) => {
@@ -255,8 +258,9 @@ export function calculateChartStudy(
   }
 
   let start = 0;
-  let weighted = 0;
+  let weightedMean = 0;
   let weight = 0;
+  let volumeScale = 0;
   let ema: number | null = null;
   let anchorIntact = false;
   let sessionIntact = false;
@@ -277,17 +281,36 @@ export function calculateChartStudy(
     if (volumeAverage) {
       if (anchored && row.closeTime === anchorCloseTime) {
         anchorIntact = true;
-        weighted = 0;
+        weightedMean = 0;
         weight = 0;
+        volumeScale = 0;
       } else if (!anchored && row.openTime === day * 86_400_000) {
         sessionIntact = true;
-        weighted = 0;
+        weightedMean = 0;
         weight = 0;
+        volumeScale = 0;
       }
       if (anchored ? anchorIntact : sessionIntact) {
-        weight += row.volume;
-        weighted += ((row.high + row.low + row.close) / 3) * row.volume;
-        if (weight > 0) mid = weighted / weight;
+        if (![row.high,row.low,row.close].every(v=>Number.isFinite(v)&&v>0) ||
+            row.high<row.close||row.low>row.close||!Number.isFinite(row.volume)||row.volume<0) {
+          anchorIntact=false;
+          sessionIntact=false;
+        } else {
+          // A normalized cumulative weight avoids both price*volume overflow
+          // and overflow of the cumulative base volume itself.
+          if(row.volume>volumeScale){
+            weight*=volumeScale/row.volume;
+            volumeScale=row.volume;
+          }
+          const w=volumeScale>0?row.volume/volumeScale:0;
+          if(w>0){
+            const price=row.low+(row.high-row.low)/3+(row.close-row.low)/3;
+            const next=weight+w;
+            weightedMean+=(price-weightedMean)*(w/next);
+            weight=next;
+          }
+          if(weight>0&&Number.isFinite(weightedMean))mid=weightedMean;
+        }
       }
     } else if (i - start + 1 >= period) {
       if (id === "ema" && ema !== null) {
@@ -304,14 +327,18 @@ export function calculateChartStudy(
             ) /
             ((period * (period + 1)) / 2);
         if (id === "vwma") {
-          const volume = window.reduce((total, bar) => total + bar.volume, 0);
-          mid =
-            volume > 0
-              ? window.reduce(
-                  (total, bar) => total + bar.close * bar.volume,
-                  0,
-                ) / volume
-              : null;
+          const scale=Math.max(...window.map(bar=>bar.volume));
+          mid=null;
+          if(scale>0&&Number.isFinite(scale)&&window.every(bar=>Number.isFinite(bar.volume)&&bar.volume>=0&&Number.isFinite(bar.close)&&bar.close>0)){
+            let total=0,mean=0;
+            for(const bar of window){
+              const w=bar.volume/scale;
+              if(w===0)continue;
+              total+=w;
+              mean+=(bar.close-mean)*(w/total);
+            }
+            if(total>0&&Number.isFinite(mean))mid=mean;
+          }
         }
         if (id === "bollinger") {
           const mean = mid!;
@@ -325,7 +352,7 @@ export function calculateChartStudy(
         if (id === "donchian") {
           hi = Math.max(...window.map((bar) => bar.high));
           lo = Math.min(...window.map((bar) => bar.low));
-          mid = (hi + lo) / 2;
+          mid = lo + (hi - lo) / 2;
         }
       }
       if (id === "ema") ema = mid;
