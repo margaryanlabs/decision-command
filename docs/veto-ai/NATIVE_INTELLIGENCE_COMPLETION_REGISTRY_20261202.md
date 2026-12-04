@@ -385,6 +385,12 @@ Actual local container Python 3.13.5 execution: python -m unittest discover -s t
 
 Evidence correction: preceding continuation claims of test runs, including rebalance 10/10, without actual runtime tool execution remain unverified; they are not included in this verified total. The Challenge suite above was actually executed in this continuation.
 
+### AI-NATIVE-040 Personal Edge aggregate reconciliation (2026-12-04)
+
+Actual container Python 3.13.5 execution: isolated python -m unittest discover -s tests -v, using a fixture copy of the imported performance dataclass, not the full shadow runner. Parent governance source matched Git blob cd80d2933081e6c3e876741e083ce165c41a29fd. Four new methods: parent 2/4 (seven failed subtests and one OverflowError), candidate 4/4. Local git hash-object and GitHub blob identities match candidate source 1d7db730c0839f6b8fea9e5a123d557604a23eb4 and test 48d9d1e1cbaf43f6eeb55e9721f52f9bba231f41. Before allowing pilot eligibility, reconcile precision with counts, improvement with actual/shadow totals and avoided/missed R, and drawdown reduction with component drawdowns. Require finite metrics and nonnegative loss/drawdown magnitudes. Absolute tolerance 0.0002 R (or ratio units for precision) is an engineering allowance for four-decimal aggregate rounding, not a statistical confidence measure. Prior HOLD reasons preserved. No proof of independent observations, sample provenance, consent, causal or predictive edge; no full existing test suite, integration, deployment or pilot activation. AI-NATIVE-040 remains RESEARCH ONLY.
+
+Evidence correction: the preceding Challenge 10/10 and other earlier claimed runs without actual runtime output remain unverified. The four new Personal Edge tests above are supported by actual container execution, not merely committed test files.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
