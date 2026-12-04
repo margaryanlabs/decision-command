@@ -426,3 +426,15 @@ test("Price studies retain textbook means, finite large prices and warm-up after
  assert.equal(calc("ema",3,bad)[0][12],null);
  near(calc("ema",3,bad)[0][13],112);
 });
+
+test("AutoAnalysis clusters extreme but representable pivot prices without sum overflow",async()=>{
+ const {analyzeNativeFixedChart}=await import("../src/domain/auto-chart-analysis.ts");
+ const end=Date.UTC(2026,11,4,12),span=3600000;
+ const rows=Array.from({length:90},(_,i)=>({openTime:end-(90-i)*span,closeTime:end-(89-i)*span-1,
+  open:7e307,close:7e307,high:i%8===3?8e307:7.1e307,low:i%8===7?6e307:6.9e307,volume:1,trades:1}));
+ const result=analyzeNativeFixedChart(rows,"hyperliquid","1h",end);
+ assert.equal(result.status,"READY");
+ assert.ok(result.supports.some(x=>x.price===6e307&&x.touches>2));
+ assert.ok(result.resistances.some(x=>x.price===8e307&&x.touches>2));
+ assert.ok(result.fibonacci.every(x=>Number.isFinite(x.price)));
+});
