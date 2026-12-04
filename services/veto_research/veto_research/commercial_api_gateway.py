@@ -25,7 +25,7 @@ class SessionIdentity:
 
 @dataclass(frozen=True)
 class PreparedTurn:
-    dispatch: Dispatch
+    dispatch: Dispatch | None
     depth: Depth
     coverage: Coverage
 
