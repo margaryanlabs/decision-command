@@ -204,7 +204,7 @@ export function compareHypothesisRevisions(previous:HypothesisRevisionReceipt,cu
   if(previous.identity!==current.identity)return {...base,kind:"DIFFERENT_HYPOTHESIS" as const,changedBars:[] as number[]};
   if(!Number.isSafeInteger(previous.cutoff)||!Number.isSafeInteger(current.cutoff)||current.cutoff<previous.cutoff)
     return {...base,kind:"CLOCK_REGRESSION" as const,changedBars:[] as number[]};
-  if(current.evidenceIssue!==null)return {...base,kind:current.evidenceIssue==="REVISED"?"ORIGIN_EVIDENCE_REVISED" as const:"INSUFFICIENT" as const,changedBars:[] as number[]};
+  if(current.evidenceIssue!==null)return {...base,kind:current.evidenceIssue==="REVISED"?"EVIDENCE_CONFLICT" as const:"INSUFFICIENT" as const,changedBars:[] as number[]};
   if(previous.evidenceIssue!==null)return {...base,kind:"RECOVERED" as const,changedBars:[] as number[]};
   const currentBars=new Map(current.evidence);
   const changedBars=previous.evidence.filter(([t,key])=>currentBars.has(t)&&currentBars.get(t)!==key).map(([t])=>t);
