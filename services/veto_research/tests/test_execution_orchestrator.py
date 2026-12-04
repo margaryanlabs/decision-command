@@ -44,6 +44,7 @@ class Result:
     state: str
     answer: str | None = None
     generation_id: str | None = None
+    receipt: Receipt | None = None
 
 
 def load():
@@ -71,6 +72,7 @@ class OrchestratorTests(unittest.TestCase):
         self.m.Binding.return_value.body=self.d.export_sha256
         self.store=self.m.DispatchStore.return_value
         self.store.authorize.return_value='ready_new';self.store.claim.return_value=True
+        self.store.grant_export.return_value=True
         self.store.cancel_ready.return_value='cancelled_new';self.store.record.return_value='settled_new'
         self.check=Mock(return_value=True)
         self.env={'VETO_UHI_ORCHESTRATOR_ENABLED':'true','VETO_OPENROUTER_EXECUTION_ENABLED':'true','OPENROUTER_API_KEY':'fixture'}
@@ -81,13 +83,70 @@ class OrchestratorTests(unittest.TestCase):
         module.HybridResponseStore=Mock(return_value=getattr(self,'response',None))
         with patch.dict(sys.modules,{module.__name__:module}):
             return self.m.run(**args)
+    def test_export_grant_denied_never_executes(self):
+        self.store.grant_export.return_value=False
+        self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.claim.assert_not_called()
+        self.m.execute.assert_not_called()
+
+    def test_export_grant_ack_lost_releases_before_claim(self):
+        self.store.grant_export.side_effect=OSError('grant acknowledgement lost')
+        self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
+        self.store.cancel_ready.assert_called_once()
+        self.m.execute.assert_not_called()
+
+    def test_definitive_claim_denial_releases_ready(self):
+        self.store.claim.return_value=False
+        def transport(**kw):
+            self.assertFalse(kw['claim'](self.d,self.d.export_sha256))
+            return Result('DISPATCH_DENIED')
+        self.m.execute.side_effect=transport
+        self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
+        self.store.cancel_ready.assert_called_once()
+        self.store.uncertain.assert_not_called()
+
+    def test_storage_grant_denied_never_executes(self):
+        args=self.storage_args();self.response.grant.return_value=False
+        self.assertEqual(self.run_attempt(**args).state,'DISPATCH_DENIED')
+        self.store.grant_export.assert_called_once()
+        self.store.cancel_ready.assert_called_once()
+        self.m.execute.assert_not_called()
+
+    def test_storage_db_denial_preserves_confirmed_receipt(self):
+        args=self.storage_args();self.response.record.return_value='response_unavailable'
+        self.m.execute.side_effect=self.completed
+        r=self.run_attempt(**args)
+        self.assertEqual(r.state,'RESPONSE_STORAGE_UNAVAILABLE')
+        self.assertIsNone(r.answer);self.assertIsNotNone(r.receipt)
+        self.store.record.assert_not_called();self.store.uncertain.assert_not_called()
+        self.m.execute.assert_called_once()
+
+    def test_final_read_revoked_suppresses_answer(self):
+        args=self.storage_args();self.response.recover.return_value=None
+        self.m.execute.side_effect=self.completed
+        r=self.run_attempt(**args)
+        self.assertEqual(r.state,'RESPONSE_STORAGE_UNAVAILABLE')
+        self.assertIsNone(r.answer);self.assertIsNotNone(r.receipt)
+        self.response.recover.assert_called_once()
+        self.store.uncertain.assert_not_called()
+
+    def test_grant_sequence_precedes_claim(self):
+        args=self.storage_args();trace=Mock()
+        trace.attach_mock(self.store,'dispatch');trace.attach_mock(self.response,'storage')
+        self.m.execute.side_effect=self.completed
+        self.assertEqual(self.run_attempt(**args).state,'GENERAL_RESPONSE')
+        names=[c[0] for c in trace.mock_calls]
+        self.assertEqual(names,['dispatch.authorize','dispatch.grant_export','storage.grant',
+                                'dispatch.claim','storage.record','storage.recover'])
+
     def test_disabled(self):
         self.assertEqual(self.run_attempt(env={}).state,'DISABLED');self.store.authorize.assert_not_called()
     def test_replay_no_execution(self):
         self.store.authorize.return_value='replay_claimed'
         self.assertEqual(self.run_attempt().state,'DISPATCH_REPLAY_BLOCKED');self.m.execute.assert_not_called()
     def test_revocation_before_claim_releases_ready(self):
-        self.check.side_effect=[True,False]
+        self.check.side_effect=[True,True,False]
         def transport(**kw):
             self.assertFalse(kw['claim'](self.d,self.d.export_sha256));return Result('DISPATCH_DENIED')
         self.m.execute.side_effect=transport
@@ -101,7 +160,7 @@ class OrchestratorTests(unittest.TestCase):
         self.m.execute.assert_called_once()
 
     def test_preclaim_revalidation_exception_releases_ready(self):
-        self.check.side_effect=[True, OSError("consent read failed")]
+        self.check.side_effect=[True, True, OSError("consent read failed")]
         self.m.execute.side_effect=lambda **kw:kw['claim'](self.d,self.d.export_sha256)
         self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
         self.store.cancel_ready.assert_called_once()
@@ -153,8 +212,9 @@ class OrchestratorTests(unittest.TestCase):
 
     def storage_args(self):
         self.response=Mock();self.response.record.return_value='settled_new'
+        self.response.grant.return_value=True;self.response.recover.return_value='hello'
         self.env['VETO_UHI_RESPONSE_STORAGE_ENABLED']='true'
-        self.permission=self.m.StoragePermission(self.d.actor,self.d.request_id,UUID(int=3),'ru','a'*64)
+        self.permission=self.m.StoragePermission(self.d.actor,self.d.request_id,UUID(int=3),'ru','a'*64,1800,5000)
         return dict(storage=self.permission,revalidate_storage=Mock(return_value=True))
     def completed(self,**kw):
         self.assertTrue(kw['claim'](self.d,self.d.export_sha256))
@@ -172,12 +232,12 @@ class OrchestratorTests(unittest.TestCase):
         self.m.execute_stream.side_effect=self.completed
         self.assertEqual(self.run_attempt(**args).answer,'hello');self.response.record.assert_called_once();self.m.execute.assert_not_called()
     def test_storage_revoked_after_claim(self):
-        args=self.storage_args();args['revalidate_storage'].side_effect=[True,True,False]
+        args=self.storage_args();args['revalidate_storage'].side_effect=[True,True,True,True,False]
         self.m.execute.side_effect=self.completed
         r=self.run_attempt(**args);self.assertEqual(r.state,'RESPONSE_STORAGE_UNAVAILABLE');self.assertIsNone(r.answer)
         self.store.record.assert_called_once();self.response.record.assert_not_called()
     def test_storage_wrong_actor(self):
-        args=self.storage_args();args['storage']=self.m.StoragePermission(UUID(int=8),self.d.request_id,UUID(int=3),'ru','a'*64)
+        args=self.storage_args();args['storage']=self.m.StoragePermission(UUID(int=8),self.d.request_id,UUID(int=3),'ru','a'*64,1800,5000)
         self.assertEqual(self.run_attempt(**args).state,'EXPORT_NOT_APPROVED');self.store.authorize.assert_not_called()
     def test_storage_disabled(self):
         args=self.storage_args();del self.env['VETO_UHI_RESPONSE_STORAGE_ENABLED']
