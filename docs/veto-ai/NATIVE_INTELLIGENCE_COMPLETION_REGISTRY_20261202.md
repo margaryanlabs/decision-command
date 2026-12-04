@@ -199,6 +199,10 @@ Archive replay and Native response admission now share the existing per-source c
 
 The existing SEC-linked valuation research adapter now rechecks the report's actual period end and filing day at the archived evidence availability boundary. Invalid calendar dates, period ends after filing, same-day ambiguous filing availability and future filing dates fail closed before invoking the shared DCF engine. User FCFF, net debt and scenario assumptions remain distinct from reported OCF less capex. No new issuer adapter or valuation engine is introduced. Added regression cases for prior-day acceptance, same-day/future rejection and malformed dates. Full integration, hosted dialogue and live SEC acceptance remain pending.
 
+### AI-NATIVE-018/025/029 deterministic valuation uncertainty
+
+The existing valuation research response now supplies a typed uncertainty projection: bear-to-bull enterprise-value range, base terminal-value share and majority indicator, discount minus terminal growth, sensitivity step and valid/total grid-cell counts, and the range of valid sensitivity values. Invalid scenarios carry no uncertainty projection. The diagnostic is deterministic, not a confidence interval, calibrated probability, price target or trade authorization. It reuses the existing DCF results and adds no new data sources. The focused valuation suite passed 7/7 tests using Node 22.16.0 on source files matched by Git blob hashes; the two new tests failed on the parent implementation. Full build, client rendering, live SEC and hosted integration acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -247,7 +251,7 @@ The existing SEC-linked valuation research adapter now rechecks the report's act
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
 | AI-NATIVE-027 | Claim verification | PARTIAL | Native verifies spot return and volatility windows and exact calendar baselines for CPI comparisons from archived inputs. Synchronized pair claims carry both source receipts. Broader claim coverage and hosted evaluation remain pending. |
 | AI-NATIVE-028 | Self-critique | PARTIAL | Native abstains when an observed number disagrees with its closed bars or when projections of the same observation carry conflicting return receipts. Broader evaluation before conclusion remains pending. |
-| AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency. Calibrated forecasts and independent abstention evaluation pending. |
+| AI-NATIVE-029 | Uncertainty | PARTIAL | Descriptive sufficiency and deterministic DCF scenario/sensitivity uncertainty projection. Calibrated forecasts and independent abstention evaluation pending. |
 | AI-NATIVE-030 | Financial Memory | PARTIAL | Conversation storage, checkpoint and owner-scoped memory. Live lifecycle, consent and deletion verification pending. |
 | AI-NATIVE-031 | Multi-turn intelligence | PARTIAL | Current-topic cross-market routing and session-continuity fixes merged via #999/#1010. UHI scoped history work is open in #1044. Real persistence acceptance remains pending. |
 | AI-NATIVE-032 | Living Analysis | PARTIAL | On-demand comparison of two consecutive verified spot observations in the Native dialogue candidate. Versioned, consent-bound multi-session research remains pending. |

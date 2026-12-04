@@ -61,3 +61,32 @@ test("valuation independently enforces conservative report availability at the a
  const earlierCapture={...ctx,observation:{...ctx.observation,availableMs:Date.parse("2026-11-28T12:00:00Z")}};
  assert.equal(researchValuation(earlierCapture,{...equity,annual:[{...report,filed:"2026-11-29"}]},inputs).reason,"UNVERIFIED_REPORT");
 });
+
+test("uncertainty describes model sensitivity without inventing probabilities",()=>{
+ const r=researchValuation(ctx,equity,inputs), u=r.uncertainty;
+ assert.equal(u.basis,"DETERMINISTIC_SCENARIOS_NOT_PROBABILITIES");
+ assert.equal(u.version,"valuation-uncertainty-v1");
+ assert.deepEqual(u.scenarioEnterpriseValue,{min:r.scenarios[0].valuation.enterpriseValue,max:r.scenarios[2].valuation.enterpriseValue});
+ close(u.baseTerminalValueShare,1/(1.1**5));
+ close(u.baseDiscountLessTerminalGrowth,.1);
+ assert.equal(u.terminalValueMajority,true);
+ assert.equal(u.sensitivityStep,.01);
+ assert.equal(u.sensitivityValidCells,9);
+ assert.equal(u.sensitivityTotalCells,9);
+ const values=r.sensitivity.rows.flatMap(row=>row.values);
+ assert.deepEqual(u.sensitivityEnterpriseValue,{min:Math.min(...values),max:Math.max(...values)});
+ assert.equal(researchValuation(ctx,null,inputs).uncertainty,null);
+});
+test("uncertainty excludes invalid sensitivity cells and handles non-dominant terminal value",()=>{
+ const tight={...inputs,scenarios:[inputs.scenarios[0],{name:"BASE",growth:0,discount:.03,terminalGrowth:.02},
+ {name:"BULL",growth:.1,discount:.03,terminalGrowth:.02}]};
+ const r=researchValuation(ctx,equity,tight),u=r.uncertainty;
+ assert.equal(r.state,"SCENARIO_ONLY");
+ assert.equal(u.sensitivityValidCells,6);
+ assert.equal(u.sensitivityTotalCells,9);
+ const valid=r.sensitivity.rows.flatMap(row=>row.values).filter(v=>v!==null);
+ assert.deepEqual(u.sensitivityEnterpriseValue,{min:Math.min(...valid),max:Math.max(...valid)});
+ const low={...inputs,scenarios:[{name:"BEAR",growth:-.1,discount:.5,terminalGrowth:-.2},
+ {name:"BASE",growth:0,discount:.5,terminalGrowth:-.2},{name:"BULL",growth:.1,discount:.5,terminalGrowth:-.2}]};
+ assert.equal(researchValuation(ctx,equity,low).uncertainty.terminalValueMajority,false);
+});
