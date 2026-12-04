@@ -177,3 +177,34 @@ test("Compact phone drawing controls reserve only header space, expanded rail st
  assert.ok(recovery.includes('[data-vcd-pane-inactive="false"]'));
  assert.ok(recovery.includes(":not(.is-focused)"));
 });
+
+test("Primary fullscreen retains secondary pane identity while hiding interaction surfaces",()=>{
+ const primary=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const comparison=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const expression=primary.match(/\{(!replay && \(!focus\|\|designActive\) && workspace\.size > 1) && <ChartWorkspaceComparison workspace=\{workspace\} hidden=\{focus\}/);
+ assert.ok(expression);
+ const mounted=new Function("replay","focus","designActive","workspace","return "+expression[1]);
+ for(const size of [1,2,4])for(const focus of [true,false])for(const replay of [true,false])for(const design of [true,false])
+  assert.equal(mounted(replay,focus,design,{size}),!replay&&size>1&&(!focus||design));
+ assert.ok(comparison.includes('className="vc-chart-comparison-grid" hidden={hidden}'));
+ assert.ok(comparison.includes("inspectionBlocked:inspectionBlocked||hidden"));
+ assert.ok(css.includes('.vc-chart-comparison-grid[hidden]{display:none!important}'));
+ const effect=canvas.slice(canvas.indexOf("// Hidden or overlaid workspaces"),canvas.indexOf("const clip ="));
+ assert.ok(effect.includes("if(!inspectionBlocked)return;"));
+ assert.ok(effect.includes("abortPointerGesture()"));
+ assert.ok(!effect.includes("updatePriceRange")&&!effect.includes("onViewport("));
+});
+test("Explicit secondary latest commands release only an inherited linked cutoff",()=>{
+ const comparison=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const command=comparison.match(/onReturnToLatest=\{\(\)=>\{(if\(linked&&endTime!==null\)onLinkedLatest\(\);)\}\}/);
+ assert.ok(command);
+ const run=new Function("linked","endTime","onLinkedLatest",command[1]);
+ for(const linked of [true,false])for(const end of [null,3600000,7200000]){
+  let calls=0;run(linked,end,()=>calls++);assert.equal(calls,linked&&end!==null?1:0);
+ }
+ assert.equal((canvas.match(/onReturnToLatest\?\.\(\);/g)||[]).length,2);
+ assert.ok(comparison.includes("onLinkedLatest={onLatest}"));
+});
