@@ -106,7 +106,12 @@ export function visibleClosedCandles(rows:readonly PriceViewport[],range:PriceVi
  * never increase the allocated plot size. All inputs are CSS pixels. */
 export function availableChartHeight(containerHeight:number,containerTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number|null{
  if(![containerHeight,containerTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||containerHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return null;
- return Math.floor(containerHeight-(plotTop-containerTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+ const offset=plotTop-containerTop+scrollTop;
+ if(!Number.isFinite(offset))return null;
+ // A partially clipped or transiently translated plot must not allocate
+ // more than the container's entire content height.
+ const height=containerHeight-Math.max(0,offset)-dockHeight-footerHeight-paddingBottom-8;
+ return Number.isFinite(height)?Math.max(0,Math.floor(height)):null;
 }
 
 /** Decide by bounds, not object identity. A manual gesture may deliberately
