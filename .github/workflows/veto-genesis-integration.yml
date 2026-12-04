@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'services/veto_research/**'
+      - 'docs/veto-ai/sql/UHI_*.sql'
+      - 'docs/veto-ai/qa/**'
       - 'services/helix_execution/**'
       - 'src/components/ai/veto-synapse*'
       - 'src/lib/veto-synapse-evidence.server.ts'
@@ -25,6 +27,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: UHI isolated PostgreSQL acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use preinstalled native PostgreSQL; no remote DSN, install,
+          # database service, deployment or merchant/provider credentials.
+          pg_bin=""
+          for candidate in /usr/lib/postgresql/*/bin; do
+            if [[ -x "$candidate/initdb" && -x "$candidate/pg_ctl" && -x "$candidate/psql" && -x "$candidate/postgres" ]]; then
+              pg_bin="$candidate"
+            fi
+          done
+          if [[ -z "$pg_bin" ]]; then
+            echo "::error::No preinstalled PostgreSQL server binaries; UHI SQL acceptance blocked"
+            exit 1
+          fi
+          "$pg_bin/postgres" --version
+          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin"
       - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
       - run: python -m unittest discover -s services/veto_research/tests -v
   charts:
