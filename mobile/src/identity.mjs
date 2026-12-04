@@ -16,20 +16,53 @@ export function decodeAiAccess(status,data){
  if(status===403)return 'restricted';
  return status===200&&data?.code==='AUTHORIZED'&&['operator','dialogue'].includes(data.scope)?'authorized':'unavailable';
 }
+// Diagnostic only. No membership or error code can grant AI authorization.
+export function decodeAiReason(status,data){
+ if(decodeAiAccess(status,data)==='authorized')return null;
+ if(status===401)return 'sign-in-required';
+ if(status===403&&data?.code==='OPERATOR_REQUIRED')return 'consumer-access-not-granted';
+ if(status===403&&data?.code==='MOBILE_ORIGIN_RESTRICTED')return 'origin-restricted';
+ if(status===403)return 'access-denied';
+ if(status===0)return 'connection-unverified';
+ if(status===404)return 'gateway-unavailable';
+ return 'service-unavailable';
+}
+export function aiAccessMessage(reason,ru=false){
+ const messages={
+ 'consumer-access-not-granted':['Your account is verified, but consumer AI access has not been granted. A Charts plan does not confirm AI access.','Аккаунт подтверждён, но доступ к пользовательскому AI ещё не предоставлен. Тариф Charts не подтверждает доступ к AI.'],
+ 'origin-restricted':['AI access is restricted for this application address.','Доступ к AI ограничен для адреса приложения.'],
+ 'access-denied':['The server has not granted AI access.','Сервер не разрешил доступ к AI.'],
+ 'connection-unverified':['AI access could not be checked. Check your connection and retry.','Не удалось проверить доступ к AI. Проверьте соединение и повторите попытку.'],
+ 'gateway-unavailable':['The AI service is not available for this request.','AI-сервис недоступен для этого запроса.'],
+ 'service-unavailable':['AI access could not be verified. Try again later.','Не удалось подтвердить доступ к AI. Повторите попытку позже.']
+ };
+ return messages[reason]?.[ru?1:0]??null;
+}
 export async function readIdentityAccess(token,fetcher=fetch,signal){
  if(typeof token!=='string'||!token.trim())return {membership:{state:'signed-out'},ai:'signed-out'};
  const [m,a]=await readAccessPair(fetcher,API_ORIGIN,token,signal);
  const membership=decodeMembership(...m),ai=decodeAiAccess(...a);
- return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
+ return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai,aiReason:decodeAiReason(...a)};
 }
 
 // Exact mobile deployment origin; never share tokens across web and mobile origins.
 // Only the PKCE verifier survives a same-tab redirect, not access/refresh tokens.
 export const MOBILE_AUTH_ORIGIN='https://veto-mobile-pwa-preview.onrender.com';
+export const MOBILE_OFFICIAL_ORIGIN='https://app.vetointelligence.com';
 export const MOBILE_AUTH_STORAGE='veto-mobile-auth-v1';
 export const MOBILE_PKCE_KEY=MOBILE_AUTH_STORAGE+'-code-verifier';
-export function mobileOAuthRedirect(enabled,origin){return enabled===true&&origin===MOBILE_AUTH_ORIGIN?MOBILE_AUTH_ORIGIN+'/':null}
-export function mobileOAuthCode(href,enabled){try{const u=new URL(href);if(!mobileOAuthRedirect(enabled,u.origin)||u.pathname!=='/'||u.hash||u.username||u.password)return null;const values=u.searchParams.getAll('code');return values.length===1&&values[0]&&values[0].length<=2048&&[...u.searchParams.keys()].every(k=>k==='code')?values[0]:null}catch{return null}}
+export function mobileOAuthRedirect(enabled,origin,officialEnabled=false){return enabled===true&&(origin===MOBILE_AUTH_ORIGIN||officialEnabled===true&&origin===MOBILE_OFFICIAL_ORIGIN)?origin+'/':null}
+export function mobileOAuthCode(href,enabled,officialEnabled=false){try{const u=new URL(href);if(!mobileOAuthRedirect(enabled,u.origin,officialEnabled)||u.pathname!=='/'||u.hash||u.username||u.password)return null;const values=u.searchParams.getAll('code');return values.length===1&&values[0]&&values[0].length<=2048&&[...u.searchParams.keys()].every(k=>k==='code')?values[0]:null}catch{return null}}
+// Provider error messages are untrusted; discard them and show fixed local copy.
+export function mobileOAuthCancelled(href,enabled,officialEnabled=false){
+ try{const u=new URL(href);if(!mobileOAuthRedirect(enabled,u.origin,officialEnabled)||u.pathname!=='/'||u.username||u.password||u.searchParams.has('code'))return false;
+ const query=u.searchParams,hash=new URLSearchParams(u.hash.slice(1));
+ if(hash.has('access_token')||hash.has('refresh_token'))return false;
+ const allowed=['error','error_code','error_description'];
+ const isError=params=>params.has('error')&&[...params.keys()].every(k=>allowed.includes(k));
+ return (!u.hash&&isError(query))||(!u.search&&isError(hash));
+ }catch{return false}
+}
 export function mobileOAuthStorage(storage){const memory=new Map();return {getItem:k=>k===MOBILE_PKCE_KEY?storage?.getItem(k)??null:memory.get(k)??null,setItem:(k,v)=>{if(k===MOBILE_PKCE_KEY){if(!storage)throw Error('PKCE_STORAGE_UNAVAILABLE');storage.setItem(k,v)}else memory.set(k,v)},removeItem:k=>{if(k===MOBILE_PKCE_KEY)storage?.removeItem(k);else memory.delete(k)}}}
 export function mobileProviderUrl(value,origin){try{const u=new URL(value);return u.origin===origin&&u.pathname==='/auth/v1/authorize'&&!u.username&&!u.password&&u.searchParams.get('provider')==='google'?u.href:null}catch{return null}}
 

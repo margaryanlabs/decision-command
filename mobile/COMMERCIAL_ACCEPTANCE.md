@@ -132,3 +132,6 @@ Render dep-dc9b6ep7lnhs73dfkdm0 compiled and passed guest AI/ID, sheet, chart fo
 
 ## Mobile 1.0 CEO addendum — tranche A
 See MOBILE_1_0_OWNER_AUDIT_20261204.md for timestamped findings, dependencies, 21 gates and domain rollback. Source candidate adds closed-history scale guard, explicit Auto restore, dedicated VETO ID modal and original web Google mark. 2 adapted JS chart groups passed; browser/physical/auth not run. Existing live remains 876ef50; no deployment or infrastructure changes. HOLD.
+
+## Mobile 1.0 P0-B — consumer denial diagnostics and origin preparation
+Known server denial codes retained only for the dialogue access route; no arbitrary response strings or credentials presented. Verified PRO does not imply AI rights. VETO ID and blocked AI state present localized reasons and recheck action. Client accepts exact app.vetointelligence.com only with explicit new VITE_MOBILE_OFFICIAL_ORIGIN_READY flag, default off; Render origin remains unchanged. OAuth cancellation cleans callback error and transient verifier; no access granted. Server CORS, Supabase allowlist, DNS/TLS and consumer AI entitlement remain dependencies, no server changes or deployment. Memory-only sessions remain; restoration not implemented. Two isolated pure JS groups passed; actual Node/browser/auth tests not run. HOLD.

@@ -9,7 +9,12 @@ export async function readAccessPair(fetcher,origin,token,signal){
    if(requestSignal.aborted)return [0,null];
    const r=await fetcher(origin+path,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',signal:requestSignal});
    if(requestSignal.aborted)return [0,null];
-   const data=r.status===200?await r.json():null;
+   let data=null;
+   if(r.status===200)data=await r.json();
+   else if(path==='/api/veto-synapse?access=1'&&r.status===403){
+    // Only known machine codes survive. Never render provider or gateway text.
+    try{const body=await r.json();if(['OPERATOR_REQUIRED','MOBILE_ORIGIN_RESTRICTED'].includes(body?.code))data={code:body.code}}catch{}
+   }
    return requestSignal.aborted?[0,null]:[r.status,data];
   }catch{return [0,null]}
  }

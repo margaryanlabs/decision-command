@@ -1251,7 +1251,19 @@
       },
       "domain": "app.vetointelligence.com",
       "domainState": "PLANNED_NOT_SWITCHED",
-      "commercial": "HOLD"
+      "commercial": "HOLD",
+      "p0b": {
+        "state": "CANDIDATE",
+        "base": "95c73353acb2efb13c0e8c2e1a1d067e9c70029a",
+        "ai": "ALLOWLISTED_DENIAL_DIAGNOSTIC_ONLY",
+        "consumerEntitlement": "SERVER_BLOCKED_NOT_ACTIVATED",
+        "officialOrigin": "CLIENT_EXACT_DEFAULT_OFF_SERVER_CORS_AND_REDIRECT_PENDING",
+        "oauthCancellation": "CANDIDATE",
+        "session": "MEMORY_ONLY_RESTORATION_PENDING",
+        "isolatedGroups": 2,
+        "nodeBrowser": "NOT_RUN",
+        "deployment": "NONE"
+      }
     }
   }
 }
