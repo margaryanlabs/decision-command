@@ -758,9 +758,9 @@ export function VetoChartsExperience() {
       if(moreOpen){event.preventDefault();setMoreOpen(false);requestAnimationFrame(()=>{const trigger=document.querySelector<HTMLButtonElement>('[data-vcd-more-directory]');if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});else moreTriggerRef.current?.focus({preventScroll:true});});return;}
       // Escape closes the active professional section, not the drawing rail.
       // Do not mutate the market, viewport, saved drawings or Replay.
-      if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"||(panelOpen&&window.matchMedia("(max-width:900px)").matches))){
+      if(designRecovery&&!extendedResearch&&!analysisFullscreen&&(designSection!=="chart"||designDesktop!==null||(panelOpen&&window.matchMedia("(max-width:900px)").matches))){
         event.preventDefault();
-        const section=designSection;
+        const section=designDesktop??designSection;
         closePanel();setTimelineOpen(false);setHelixPanelOpen(false);setHelixMarker(null);setPositionPlanKey(null);
         requestAnimationFrame(()=>{
           const mobileChart=workspaceRef.current?.querySelector<HTMLButtonElement>('.vcd-mobile-dock button[data-vcd-section="chart"]');
@@ -789,7 +789,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection,setFocus,exitOwnedFullscreen]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection,designDesktop,setFocus,exitOwnedFullscreen]);
   const toggleFocus = async () => {
     if (focusIntent.current) {
       setFocus(false);
@@ -1420,16 +1420,8 @@ export function VetoChartsExperience() {
     if(!designRecovery || !timelineOpen)return;
     setDesignSection("more");setDesignDesktop("more");
   },[designRecovery,timelineOpen]);
-  useEffect(()=>{
-    if(!designRecovery||designSection==="chart")return;
-    const handler=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen&&!timeframeOpen){
-        event.preventDefault();setDesignSection("chart");setDesignDesktop(null);setTimelineOpen(false);
-      }
-    };
-    document.addEventListener("keydown",handler);
-    return()=>document.removeEventListener("keydown",handler);
-  },[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]);
+  // The shared Escape handler owns section closing and focus restoration.
+  // Do not register a second listener that can bypass active overlay priority.
   const openTab = (next: ContextTab) => {
     if (researchOnlySelected) {
       setResearchDock(next==="ask"?"ask":"scenarios");
@@ -1992,8 +1984,9 @@ export function VetoChartsExperience() {
     })),
     {id:"workspace-chart",group:"workspace",labelRu:"График",labelEn:"Chart",
       keywords:"main candles terminal основной рынок",featured:true,
-      active:!panelOpen && !timelineOpen,execute:()=> {
-        setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);
+      active:!panelOpen && !timelineOpen&&(!designRecovery||designSection==="chart"),execute:()=> {
+        if(designRecovery&&!researchActive&&!researchOnlySelected)designNavigate("chart");
+        else navigateDock("chart");
       }},
     {id:"workspace-analysis",group:"workspace",labelRu:"Аналитика",
       labelEn:"Market analysis",keywords:"обзор structure intelligence",
@@ -2156,8 +2149,8 @@ export function VetoChartsExperience() {
     if(name!=="decisions")setPositionPlanKey(null);
     setDesignSection(name);
     setDesignDesktop(name==="chart"?null:name);
-    if(name!=="chart")setDesignSize("half");
-    if(name==="intelligence"){setSpace("charts");setTab("overview");setPanelOpen(true);setInspectorCollapsed(false);setFocus(false);}
+    if(name!=="chart"){setDesignSize("half");setFocus(false);}
+    if(name==="intelligence"){setSpace("charts");setTab("overview");setPanelOpen(true);setInspectorCollapsed(false);}
     // No market, timeframe, view, drawings, selected scenario or replay mutation.
   };
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
