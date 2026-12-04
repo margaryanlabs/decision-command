@@ -86,3 +86,34 @@ test("Premium market brief connects existing AA AC MA AI chapters and discloses 
  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  assert.ok(css.includes('.vcd-intelligence-path{grid-template-columns:minmax(0,1fr)}'));
 });
+
+test("Decision chapter navigation distinguishes scenario browsing, tracking and Watch setup",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ const cockpit=read("src/components/charts/veto-decision-cockpit.tsx");
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ const context=read("src/components/charts/veto-charts-context-panel.tsx");
+ const open=shell.slice(shell.indexOf("const openTab ="),shell.indexOf("function askSelectedCandle"));
+ assert.ok(open.includes('next==="scenarios"'));
+ assert.ok(open.includes('setDecisionChapter("scenarios")'));
+ const follow=shell.slice(shell.indexOf("const followDecisionScenario ="),shell.indexOf("const askAboutReplay"));
+ assert.ok(follow.indexOf('openTab("scenarios")')<follow.indexOf('setDecisionChapter("watch")'));
+ assert.ok(follow.includes('candidate.contextKey!==chartSliceKey(context)'));
+ assert.ok(shell.includes('onTrackOpened:()=>setDecisionChapter("watch")'));
+ assert.ok(shell.includes('onWatch={() => { openTab("scenarios"); if(designActive)setDecisionChapter("watch");'));
+ const snippet=cockpit.match(/if\(currentTrack\?\.scenario\.id===item\.id\)\{onTrackOpened\?\.\(\);return;\}\s+const next = trackChartSetup\(context, item, sliceKey\);\s+if \(next\)\{setTracked\(next\);onTrackOpened\?\.\(\);\}/);
+ assert.ok(snippet);
+ for(const existing of [true,false])for(const valid of [true,false]){
+  let opens=0,saves=0,calls=0;
+  new Function("currentTrack","item","trackChartSetup","context","sliceKey","setTracked","onTrackOpened",snippet[0])(existing?{scenario:{id:"a"}}:null,{id:"a"},()=>{calls++;return valid?{scenario:{id:"a"}}:null;},{}, "slice",()=>saves++,()=>opens++);
+  assert.equal(opens,existing||valid?1:0);
+  assert.equal(saves,!existing&&valid?1:0);
+  assert.equal(calls,existing?0:1);
+ }
+ assert.ok(cockpit.includes('className="vdc-observation-history"'));
+ assert.ok(cockpit.includes('className="vdc-historical-proof"'));
+ assert.ok(css.includes('[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="watch"]) .vdc-observation-history{display:none}'));
+ assert.ok(css.includes('[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="evidence"]) .vdc-historical-proof{display:none}'));
+ assert.ok(context.includes('resolveChartScenarioWatchPrefill('));
+ assert.ok(cockpit.includes('data-trade-authorized="false"'));
+});
