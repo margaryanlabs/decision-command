@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -547,10 +547,11 @@ export function VetoChartsCanvas({
   const g = useMemo(() => {
     const window = closedWindow;
     if (!closedExtents) return null;
+    const vertical=chartVerticalGeometry(height,recoveryLayout);
+    if(!vertical)return null;
+    const {top,bottom}=vertical;
     const left = recoveryLayout ? (mobile ? 8 : 16) : (mobile ? 10 : 24),
-      right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
-      top = recoveryLayout ? 18 : 30,
-      bottom = height - 112;
+      right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92));
     if(![left,right,top,bottom].every(Number.isFinite)||right<=left||bottom<=top)return null;
     const followsMarket = !replaying && viewport.endTime == null;
     const candidate = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
@@ -578,10 +579,9 @@ export function VetoChartsCanvas({
     const atTime = (stamp: number) => candleIndex.get(stamp) ?? -1;
     return {
       ...window,
+      ...vertical,
       left,
       right,
-      top,
-      bottom,
       low,
       high,
       futureBars,
@@ -611,7 +611,7 @@ export function VetoChartsCanvas({
   // Quote-only updates inside the existing scale need no new closed paths.
   // The cache is owned by this view and bounded to one immutable row window.
   const v79BatchCandlePaths=useMemo(createV79ClosedMarkCache,[]);
-  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,g,g.bar,height-30,40,g.maxVolume):null,[g,height,rendererMode,v79BatchCandlePaths]);
+  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,g,g.bar,g.volumeBottom,g.volumeHeight,g.maxVolume):null,[g,rendererMode,v79BatchCandlePaths]);
   // Legacy DOM is constructed only during explicit A/B diagnostics; it never
   // loads alongside the batch renderer in the normal product experience.
   const legacyCandleMarks=useMemo(()=>rendererMode==="legacy"&&g?
@@ -628,11 +628,11 @@ export function VetoChartsCanvas({
   const legacyVolumeMarks=useMemo(()=>rendererMode==="legacy"&&g?
     g.rows.map((c,i)=><rect key={c.openTime}
       x={g.x(g.start+i)-g.bar/2} width={g.bar}
-      y={height-30-(c.volume/g.maxVolume)*40}
-      height={(c.volume/g.maxVolume)*40}
+      y={g.volumeBottom-(c.volume/g.maxVolume)*g.volumeHeight}
+      height={(c.volume/g.maxVolume)*g.volumeHeight}
       fill={c.close>=c.open?CHART_INK.bull:CHART_INK.bear}
       opacity=".35"
-    />):[],[g,height,rendererMode]);
+    />):[],[g,rendererMode]);
   // EMA polylines contain up to hundreds of segments. Keep stable between
   // hover frames while preserving the exact closed-bar prefix at Replay.
   const emaMarks = useMemo(
@@ -708,7 +708,7 @@ export function VetoChartsCanvas({
         )).map((index,tickIndex) => (
           <g key={index}>
             {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
-              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
+              y1={g.top} y2={g.volumeBottom} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
               textAnchor={recoveryLayout&&g.x(index)<48?"start":"middle"} className="v10-axis">
               {recoveryLayout?timeGridLabels[tickIndex]:new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
@@ -2162,7 +2162,7 @@ export function VetoChartsCanvas({
               <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
             </clipPath>
             {recoveryLayout&&<clipPath id={`${clip}-volume`}>
-              <rect x={g.left} y={height-70} width={g.right-g.left} height={40}/>
+              <rect x={g.left} y={g.volumeTop} width={g.right-g.left} height={g.volumeHeight}/>
             </clipPath>}
           </defs>
           {priceGridMarks}
@@ -2232,7 +2232,7 @@ export function VetoChartsCanvas({
             const bar = g.forming.row;
             const x = g.x(g.liveEnd);
             const ink = bar.close >= bar.open ? CHART_INK.bull : CHART_INK.bear;
-            const volume = bar.volume / g.maxVolume * 40;
+            const volume = bar.volume / g.maxVolume * g.volumeHeight;
             return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
               data-open={bar.open} data-high={bar.high} data-low={bar.low}
               data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
@@ -2242,7 +2242,7 @@ export function VetoChartsCanvas({
                 width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
                 fill={ink} fillOpacity={recoveryLayout?".86":".55"} stroke={ink} strokeDasharray="2 1"/>
               </g>
-              <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
+              <rect x={x-g.bar/2} y={g.volumeBottom-volume} width={g.bar} height={volume}
                 fill={ink} fillOpacity=".45" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}/>
             </g>;
           })()}
@@ -2739,8 +2739,8 @@ export function VetoChartsCanvas({
               </text>
             </g>
           )}
-          <line x1={g.left} x2={g.right} y1={height - 91} y2={height - 91} stroke={CHART_INK.volumeRule} />
-          <text x={g.left} y={height - 77} className="v10-axis">
+          <line x1={g.left} x2={g.right} y1={g.volumeRule} y2={g.volumeRule} stroke={CHART_INK.volumeRule} />
+          <text x={g.left} y={g.volumeLabel} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
           {rendererMode==="batch"?<g data-volume-geometry="observed-base-volume" data-v79-batched="true"
