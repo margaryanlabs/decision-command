@@ -18,6 +18,10 @@ const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v
 const text=(v:unknown):v is string=>typeof v==="string"&&v.length>0&&v.length<=1024&&!/[\u0000-\u001f\u007f]/.test(v);
 const date=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const hour=3600000;
+const filingDuration=(start:string,end:string,frequency:"ANNUAL"|"QUARTER")=>{
+ const days=(Date.parse(end)-Date.parse(start))/86400000+1;
+ return frequency==="ANNUAL"?days>=350&&days<=380:days>=65&&days<=115;
+};
 function validFact(f:Fact,key:string,cutoff:number):boolean{
  if(!f||f.key!==key||!text(f.instrumentId)||!text(f.source)||!hash(f.receiptId)||
   typeof f.value!=="number"||!Number.isFinite(f.value)||!stamp(f.observedMs)||!stamp(f.availableMs)||
@@ -34,7 +38,8 @@ function validFact(f:Fact,key:string,cutoff:number):boolean{
   if(!/^(equity|depositary_receipt):/.test(f.instrumentId)||f.source!=="SEC_EDGAR"||
    !["SEC_REVENUE","SEC_NET_INCOME","SEC_DILUTED_EPS"].includes(f.metric)||
    f.unit!==(f.metric==="SEC_DILUTED_EPS"?"USD_PER_SHARE":"USD")||
-   !["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||p.start>p.end||
+   !["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||!filingDuration(p.start,p.end,p.frequency)||
+   Date.parse(p.end)+86400000>f.availableMs||
    typeof p.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(p.accession))return false;
  }else return false;
  const logical=JSON.stringify([f.instrumentId,f.metric,f.unit,p.kind,...(p.kind==="CLOSED_BAR"?[p.endMs,p.hours]:[p.frequency,p.start,p.end])]);
@@ -49,7 +54,7 @@ function index(a:ArchivedKnowledge){
  let count=0;
  for(const e of s.entries){
   if(!e||!text(e.key)||out.has(e.key)||!Array.isArray(e.versions)||
-   (count+=e.versions.length)>1024||!e.versions.every(f=>validFact(f,e.key,s.cutoffMs))||
+   (count+=e.versions.length)>1024||!Array.from(e.versions).every(f=>validFact(f,e.key,s.cutoffMs))||
    new Set(e.versions.map(f=>f.revisionKey)).size!==e.versions.length)return null;
   if(e.state==="OBSERVED"&&e.versions.length===1&&e.selectedRevisionKey===e.versions[0]?.revisionKey){
    out.set(e.key,{fact:e.versions[0]!,unresolved:false});
