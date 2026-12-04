@@ -64,10 +64,16 @@ export function verifyFinancialClaim(claim:NumericClaim,context:FinancialContext
     typeof p.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(p.accession))return {...blank,reason:"PERIOD_MISMATCH"};
   const rows=p.frequency==="ANNUAL"?e.annual:e.quarters;
   if(!Array.isArray(rows)||rows.length>100)return {...blank,reason:"EVIDENCE_MISMATCH"};
+  // A malformed inventory cannot establish uniqueness of the requested filing.
+  for(const r of rows){
+   if(!r||typeof r!=="object"||Array.isArray(r)||!date(r.start)||!date(r.end)||r.start>r.end||
+    typeof r.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(r.accession))return {...blank,reason:"EVIDENCE_MISMATCH"};
+  }
   const matches=rows.filter(r=>r.start===p.start&&r.end===p.end&&r.accession===p.accession);
   const r=matches[0];
   if(matches.length!==1||!r||!date(r.filed)||r.filed<r.end||Date.parse(r.filed)+86400000>o.availableMs)
     return {...blank,reason:"PERIOD_MISMATCH"};
+  if(!r.values||typeof r.values!=="object"||Array.isArray(r.values))return {...blank,reason:"MISSING_VALUE"};
   observed=metric==="SEC_REVENUE"?r.values.revenue:metric==="SEC_NET_INCOME"?r.values.netIncome:r.values.dilutedEps;
   if(!finite(observed))return {...blank,reason:"MISSING_VALUE"};
  }

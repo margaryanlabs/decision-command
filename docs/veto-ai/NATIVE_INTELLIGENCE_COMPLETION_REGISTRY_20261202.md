@@ -283,6 +283,14 @@ Added an exact RU/EN command vocabulary in the existing voice-enabled Mobile dia
 
 Hardened the existing non-persistent document intake: the strict financial CSV template now accepts LF/CRLF only, preserving physical record attribution; rejects bare CR and Unicode line separators. The restricted PNG envelope validates ancillary chunk lengths and basic sRGB/gAMA/pHYs fields and rejects metadata after any IDAT, including a zero-length initial IDAT. No pixel decompression, OCR, PDF parsing, financial-source verification, storage or external model invocation. Results remain UNVERIFIED_CONTENT and PNG STRUCTURE_ONLY. Actual Python 3.13.5 isolated unittest execution: 5/5 new tests passed after 12 failed assertions/subcases on the exact parent. Local Git blobs: parent 9ea772d034fc818fdf7e4c49ed9e4da17d45a707, candidate 1081f25a73cc40e9ea75b91f9555beb20ce79e75, tests bc486342f61ed198c88b12cf6a29db4309b4663d. Existing full suite, hosted endpoint, client, consent/retention and document-to-evidence integration not executed in this step. AI-NATIVE-049 remains PARTIAL; AI-NATIVE-050 remains RESEARCH ONLY. No production deployment.
 
+### AI-NATIVE-051/059 SEC numeric claim boundary
+
+The existing Claim Verifier now rejects malformed filing inventories before establishing uniqueness of the requested accession and fiscal period. Missing or malformed metric value containers yield UNVERIFIABLE without leaking a value or receipt. Exact comparisons and the distinction between zero and missing remain unchanged. Actual container Node 22.16.0 run using --experimental-strip-types --test: parent 1/3 passed, candidate 3/3 passed. Local git hash-object verified original 2fe70bb6abffffa1963f560dbd3a30ce5510e43d, candidate 29d4a2788829d0c7d6567d14c43d06ff8b2b8e4e and regression 3f33fab16cd9c35b23606158e56d67fe53d6aa09. Synthetic SEC fixtures only; full existing suite, real SEC replay, client integration, and production acceptance not executed. No deployment.
+
+### QA evidence correction
+
+Earlier claimed local test executions in the portfolio simulation, hypothesis replay, Research Council, lifecycle, research checkpoint, watch admission, Personal Edge, typed action, Point & Ask, device voice, voice dialogue, voice commands and document intake entries lack independently available execution logs in the current conversation. Their reported pass/fail counts and local test-hash verification claims are withdrawn pending reproducible execution. The committed code and regression files remain; the entries describe implementation intent, not verified acceptance. This correction supersedes the test assertions in those entries. The Claim Verifier run above has actual execution evidence.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
