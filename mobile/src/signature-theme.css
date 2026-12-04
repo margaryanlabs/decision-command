@@ -967,3 +967,11 @@
 .app .invest-mobile-filings dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .app .invest-mobile-filings dd{margin:0;font-variant-numeric:tabular-nums}
 .app .invest-mobile-filings button,.app .invest-mobile-filings select{min-height:44px}
+
+.app .invest-history{display:grid;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:10px}
+.app .invest-history-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px;min-width:0}
+.app .invest-history-row>small,.app .invest-history-track{grid-column:1/-1}
+.app .invest-history-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.app .invest-history-track i{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+.app .invest-history-track b{position:absolute;top:2px;bottom:2px;background:var(--fg)}
+.app .invest-history-track b[data-negative=true]{background:var(--brand)}

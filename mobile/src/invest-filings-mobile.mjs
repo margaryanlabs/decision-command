@@ -22,7 +22,9 @@ export function decodeInvestFilings(raw,symbol,now=Date.now()){
    const fcf=values.operatingCashFlow!==null&&values.capex!==null&&values.capex>=0?values.operatingCashFlow-values.capex:null;
    if((r.freeCashFlow??null)!==fcf)return null;
    const ratio=x=>x!==null&&values.revenue!==null&&values.revenue>0&&Number.isFinite(x/values.revenue)?x/values.revenue:null;
-   seen.add(r.end);out.push({start:r.start,end:r.end,filed:r.filed,url,values,fcf,grossMargin:ratio(values.grossProfit),netMargin:ratio(values.netIncome)});
+   const prior=r.comparableRevenue, gap=prior&&date(prior.end)?(Date.parse(r.end)-Date.parse(prior.end))/86400000:NaN;
+   const comparableRevenue=prior&&gap>=350&&gap<=380&&values.revenue>0&&typeof prior.change==='number'&&Number.isFinite(prior.change)&&prior.change>-1?{end:prior.end,change:prior.change}:null;
+   seen.add(r.end);out.push({start:r.start,end:r.end,filed:r.filed,url,values,fcf,grossMargin:ratio(values.grossProfit),netMargin:ratio(values.netIncome),comparableRevenue});
   }
   return out.sort((a,b)=>b.end.localeCompare(a.end));
  }
@@ -38,4 +40,22 @@ export async function readInvestFilings(fetcher,symbol,signal,clock=Date.now){
  const body=await r.text();if(signal?.aborted||typeof body!=='string'||body.length>300000)return null;
  return decodeInvestFilings(JSON.parse(body),symbol,clock());
  }catch{return null}
+}
+
+// Display history only; no estimates, annualization, or interpolation across missing periods.
+export function investHistory(receipt,period,metric){
+ if(!admittedInvestSymbol(receipt?.symbol)||!['annual','quarter'].includes(period)||!['revenue','grossProfit','netIncome','fcf'].includes(metric)||!Array.isArray(receipt[period]))return null;
+ const rows=receipt[period];if(!rows.length||rows.length>(period==='annual'?5:12))return null;
+ const seen=new Set(),points=[];
+ for(const r of rows){
+  if(!date(r?.end)||!date(r.start)||!date(r.filed)||r.end>r.filed||seen.has(r.end))return null;
+  const duration=(Date.parse(r.end)-Date.parse(r.start))/86400000+1;
+  if(period==='annual'?(duration<350||duration>380):(duration<65||duration>115))return null;
+  const value=metric==='fcf'?r.fcf:r.values?.[metric];
+  if(!amount(value))return null;
+  seen.add(r.end);points.push({end:r.end,filed:r.filed,value,url:r.url});
+ }
+ points.sort((a,b)=>a.end.localeCompare(b.end));
+ const values=points.flatMap(x=>x.value===null?[]:[Math.abs(x.value)]),scale=Math.max(0,...values);
+ return {period,metric,points:points.map(x=>({...x,left:x.value===null?null:x.value<0?50-50*Math.abs(x.value)/(scale||1):50,width:x.value===null?null:50*Math.abs(x.value)/(scale||1)})),available:values.length};
 }
