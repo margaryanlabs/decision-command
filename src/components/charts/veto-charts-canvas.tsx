@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,chartPriceGestureOrigin,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -338,6 +338,7 @@ export function VetoChartsCanvas({
     drawingHeld?:boolean;
     timePanned?:boolean;
     pricePanned?:boolean;
+    priceOrigin:boolean;
     axis: "price" | "time" | null;
     priceZoom: number;
     priceRange:PriceViewport;
@@ -1266,7 +1267,7 @@ export function VetoChartsCanvas({
         : null;
     const start = position(event);
     const axis = !multiTouch && drawingTool === "cursor" && start
-      ? start.x >= g.right && start.y >= g.top && start.y <= g.bottom ? "price"
+      ? chartPriceGestureOrigin(start,g,true) ? "price"
         : start.y >= height - 29 && start.x >= g.left && start.x <= g.right ? "time" : null
       : null;
     const bodyId=(event.target as Element).closest("[data-drawing-id]")?.getAttribute("data-drawing-id");
@@ -1281,6 +1282,7 @@ export function VetoChartsCanvas({
       multiTouch,
       inspecting: false,
       axis,
+      priceOrigin:chartPriceGestureOrigin(multiTouch?midpoint:start,g,false),
       priceZoom,
       priceRange:manualPriceRef.current??{low:g.low,high:g.high},
       plotCssHeight:(g.bottom-g.top)*rect.height/height,
@@ -1325,7 +1327,7 @@ export function VetoChartsCanvas({
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
-    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom){
+    if (event.pointerType !== "touch" && p && chartPriceGestureOrigin(p,g,false)){
       if(drawingTool==="cursor"||observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds))queueHover({ index: g.index(p.x), price: g.price(p.y) });
       else resetHover();
     }
@@ -1391,7 +1393,7 @@ export function VetoChartsCanvas({
           );
           if(next)gestureFrames.schedule(next);
         }
-        if(axes.y&&g.bottom>g.top){
+        if(axes.y&&drag.priceOrigin&&g.bottom>g.top){
           const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
           const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
           // Invalid/no-op samples never switch off AutoScale.
@@ -1409,7 +1411,7 @@ export function VetoChartsCanvas({
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      if(recoveryLayout&&(drag.pricePanned||shouldPanPrice(dx,dy,manualPriceRef.current!==null))){
+      if(recoveryLayout&&drag.priceOrigin&&drawingTool==="cursor"&&(drag.pricePanned||shouldPanPrice(dx,dy,manualPriceRef.current!==null))){
         const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
         const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
         if(target){drag.pricePanned=true;updatePriceRange(target);}
@@ -2081,7 +2083,7 @@ export function VetoChartsCanvas({
           }}
           onDoubleClick={event => {
             const point = position(event);
-            if (point && point.x >= g.right && point.y >= g.top && point.y <= g.bottom){
+            if (chartPriceGestureOrigin(point,g,true)){
               updatePriceRange(null);setPriceZoom(1);
             }
           }}
