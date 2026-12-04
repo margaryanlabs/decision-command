@@ -1,8 +1,31 @@
 """Local role review of reconciled evidence, not independent agent votes."""
 
 
+TOOLS = frozenset(("market", "challenge", "macro", "memory"))
+
+
+def _sections(evidence):
+    if not isinstance(evidence, list) or len(evidence) > len(TOOLS):
+        return {}
+    sections = {}
+    for row in evidence:
+        if (not isinstance(row, dict) or set(row) != {"tool", "payload"}
+                or not isinstance(row["tool"], str) or row["tool"] not in TOOLS
+                or row["tool"] in sections or not isinstance(row["payload"], dict)):
+            return {}
+        sections[row["tool"]] = row["payload"]
+    return sections
+
+
+def _macro_complete(facts, sources):
+    return (isinstance(sources, (list, tuple)) and bool(sources)
+            and all(isinstance(source, str) and source for source in sources)
+            and len(set(sources)) == len(sources)
+            and all(isinstance(facts.get(source), dict) and bool(facts[source]) for source in sources))
+
+
 def review(evidence, macro_sources):
-    sections = {row["tool"]: row["payload"] for row in evidence}
+    sections = _sections(evidence)
     roles = []
     for tool, role, required in (
         ("market", "MARKET_ANALYST", "calculation_evidence"),
@@ -15,7 +38,7 @@ def review(evidence, macro_sources):
             status = "HISTORICAL_ONLY" if payload.get("state") == "HISTORICAL_STALE" else "UNAVAILABLE"
         elif not isinstance(payload.get(required), dict) or not payload[required]:
             status = "LIMITED"
-        elif tool == "macro" and not all(source in payload[required] for source in macro_sources):
+        elif tool == "macro" and not _macro_complete(payload[required], macro_sources):
             status = "LIMITED"
         else:
             status = "AVAILABLE"
