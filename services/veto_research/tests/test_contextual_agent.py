@@ -765,6 +765,29 @@ class AgentTests(unittest.TestCase):
             self.assertIn("PARTIAL_OR_UNAVAILABLE",out["answer"])
             planner.assert_not_called()
 
+    def test_deep_research_progress_counts_attempts_and_finishes_after_manifest(self):
+        events=[]
+        read=Mock(return_value={"state":"UNAVAILABLE"})
+        out=a.answer("deep research",SCOPE,read,as_of_ms=NOW,on_research_progress=events.append)
+        self.assertEqual([e["phase"] for e in events],["READING"]*4+["RECONCILING","REPORT_READY"])
+        self.assertEqual([e["attempted_sections"] for e in events],[0,1,2,3,4,4])
+        self.assertTrue(events[-1]["coverage_finalized"])
+        self.assertEqual(out["research"]["observed"],0)
+        self.assertEqual(read.call_count,4)
+
+    def test_deep_research_cancellation_between_reads_or_before_report(self):
+        from veto_research.research_lifecycle import ResearchCancelled
+        for target,count in (("READING",1),("RECONCILING",4)):
+            events=[]
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            def cancelled():
+                return any(e["phase"]==target and e["attempted_sections"]==count for e in events)
+            with self.assertRaisesRegex(ResearchCancelled,"RESEARCH_CANCELLED"):
+                a.answer("deep research",SCOPE,read,as_of_ms=NOW,
+                         on_research_progress=events.append,should_cancel_research=cancelled)
+            self.assertEqual(read.call_count,count)
+            self.assertFalse(any(e["phase"]=="REPORT_READY" for e in events))
+
     def test_core05_private_or_invalid_scope_never_expands(self):
         for question in ("deep research on my portfolio","deep research funding",
                          "deep research Sentinel watch","deep research api_key=secret",

@@ -710,8 +710,10 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     return "\n\n".join(lines)
 
 
-def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
+def answer(question,scope,read_tool,*,planner=None,as_of_ms=None,
+           on_research_progress=None,should_cancel_research=None):
     from .agent_evidence import check_common,reconcile_common
+    from .research_lifecycle import checkpoint
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
     topic,_=dialogue_topic(question)
     comparison=cross_market.comparison_request(topic,scope["symbol"])
@@ -736,7 +738,12 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     macro_sources,macro_comparisons=macro_snapshot_plan(topic)
     requested=comparison or volatility or conversion
     evidence=[]
+    def progress(phase):
+        if deep:
+            checkpoint(phase,len(evidence),len(sections),on_progress=on_research_progress,
+                       should_cancel=should_cancel_research)
     for name in sections:
+        progress("READING")
         try:
             result=({"state":"UNAVAILABLE"} if requested and requested.reason
                     else checked_result(name,read_tool(name),scope))
@@ -757,6 +764,7 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
+    progress("RECONCILING")
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
                 comparison=comparison,volatility=volatility,conversion=conversion,symbol=scope["symbol"])
@@ -768,4 +776,5 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
     if manifest is not None:
         result["research"]=manifest
+    progress("REPORT_READY")
     return result

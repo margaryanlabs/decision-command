@@ -243,6 +243,10 @@ The existing native challenge response now explicitly names omitted supplemental
 
 Added a deterministic analytical-role readiness review to the existing native Deep Research report. Four roles consume the already reconciled evidence: market analyst, challenger, macro analyst and memory reviewer. A current section without its required calculation, reasoning, complete core macro coverage or checkpoint is marked LIMITED, rather than promoting section availability into role readiness. Historical-only and unavailable sections remain distinct. This is a shared-evidence role inventory, not independently operating agents, new calculations or a replacement for the external Research Council. No external model calls or response schema changes. Three isolated Python 3.13.5 tests actually passed in this session; Git blobs of the tested helper and test are 67cb8b333e0c8e2f809ec77218703fd81de5d477 and 9c78c4d5b731d0a6d8d1897f96d655656d193ab5. Response integration regression added but not executed. Full native specialist methods, independence evaluation, hosted acceptance and complete master-plan item remain pending.
 
+### AI-NATIVE-037 cooperative native research lifecycle
+
+Added optional trusted-server progress and cancellation hooks to the bounded synchronous Deep Research answer path. Progress reports attempted sections only, reconciliation begins after the reads, and REPORT_READY is emitted only after final rendering and manifest creation. Cancellation is cooperative at safe boundaries, not interruption of an in-flight source request. No public API, job persistence, resume, external model, export or entitlement changes. Ordinary non-research replies do not emit lifecycle events. Four isolated Python 3.13.5 helper tests actually passed in this session; local Git blob hashes 348ba1f13aa236ac3cdda29d610fffbe161fd4fc and 31c05b7b4d4dc149de5bf3d93835e23d0c59c566. Two integration regressions added but not executed. Durable lifecycle, API/client wiring and hosted acceptance remain pending; AI-NATIVE-037 stays PARTIAL.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
