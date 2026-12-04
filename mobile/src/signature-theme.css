@@ -859,3 +859,13 @@
 .app .live-dialogue .new-dialogue-confirm small{color:var(--muted);font-size:var(--font-caption)}
 .app .live-dialogue .new-dialogue-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
 .app .live-dialogue .new-dialogue-confirm button{min-height:44px;flex:1 1 108px;white-space:normal}
+
+/* Financial answer typography: explicit table alignment, readable inline math/code literals. */
+.app .native-answer-body strong{font-weight:650;color:var(--fg)}
+.app .native-answer-body .answer-inline-code{font-size:.92em;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--inset);white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.app .native-answer-body h2{font-size:18px;letter-spacing:-.02em}
+.app .native-answer-body h3{font-size:16px;letter-spacing:-.01em}
+.app .answer-table-scroll :is(th,td)[data-align=end]{text-align:end}
+.app .answer-table-scroll :is(th,td)[data-align=center]{text-align:center}
+.app .answer-table-scroll :is(th,td)[data-align=start]{text-align:start}
+.app .answer-table-scroll tbody tr:nth-child(even){background:var(--inset)}
