@@ -449,13 +449,14 @@ export function prepareIntelligenceFusion(context,projection){
  // Capture only the validated time/replay identity for EYE. No retained rows,
  // user drawings or cross-session cache are needed by the clock projection.
  const eyeScope=Object.freeze({status:"READY_LOCAL",scope:Object.freeze({replay:scope.replay,anchor_close_ms:cutoff})});
+ const provenance=Object.freeze({symbol,venue:scope.venue,marketType:scope.market_type,instrument:scope.instrument,timeframe:scope.timeframe,source:projection.source,cutoff,replay:scope.replay,closedBars:context.result.rows.length,firstCloseTime:context.result.rows[0].closeTime,lastCloseTime:cutoff-1,revision:typeof projection.sliceKey==="string"&&projection.sliceKey?projection.sliceKey:null,revisionAuthenticated:false});
  return (eye,now)=>{
-   if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
+   if(!Number.isSafeInteger(now)||now<1e12||now>4102444800000)return unavailable("CONTEXT");
    if(cutoff>now)return unavailable("SLICE");
    const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
    const reference=ma?.status==="INDEPENDENT_REFERENCE"?ma:null;
    const quality=assessFusionQuality(ac,aa,marketActivity,priceVolume,blindSpots,reference,eyeScope.scope,span,cutoff,now);
-   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,marketActivity,priceVolume,blindSpots,quality,ma:reference,
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,provenance,ac,aa,marketActivity,priceVolume,blindSpots,quality,ma:reference,
      sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
  };
 }
@@ -478,6 +479,7 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
  const evidence=[tr("Closed chart cutoff: ","Срез закрытых свечей: ")+new Date(f.cutoff).toISOString(),
   "AC · "+tr("admitted local objects: ","допущенные локальные объекты: ")+f.ac.objectCount+" · "+tr("excluded: ","исключено: ")+f.ac.rejectedCount,
   "AA · "+(directions[f.aa.direction]??"—")+" · "+(f.aa.swingState??"—")];
+ evidence.push(tr("Source: ","Источник: ")+f.provenance.source+" · "+f.provenance.instrument+" · "+f.provenance.marketType+" · "+f.provenance.timeframe+" · "+f.provenance.closedBars+" "+tr("closed bars","закрытых свечей"));
  evidence.push("AC · "+tr("Expected evidence: ","Ожидаемые доказательства: ")+(f.ac.expectedCount??"—")+" · "+tr("missing: ","отсутствует: ")+(f.ac.missingCount??"—")+" · "+tr("duplicate entries: ","дубли записей: ")+f.ac.duplicateCount);
  const activity=f.marketActivity;
  if(activity?.volatility)evidence.push("AA · "+tr("Non-annualized RV 20: ","Негодовая RV 20: ")+activity.volatility.realized20Pct.toPrecision(4)+"% · "+activity.volatility.regime+" · NATR 14: "+activity.volatility.normalizedAtr14Pct.toPrecision(4)+"%");
