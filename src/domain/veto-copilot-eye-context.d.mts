@@ -4,11 +4,11 @@ export type EyeContextProjection=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"
 export function projectEyeContext(raw:unknown,projection:CopilotProjection,now:number):EyeContextProjection;
 
 import type {ChartContext,IntelligenceKind} from "./chart-intelligence.ts";
-export type BlindSpotCode="NO_CHART_OBJECTS"|"REJECTED_OBJECTS"|"DIRECTION_UNAVAILABLE"|"STRUCTURE_UNAVAILABLE"|"VOLATILITY_UNAVAILABLE"|"VOLUME_UNAVAILABLE"|"PRICE_VOLUME_UNAVAILABLE"|"PRICE_VOLUME_OPPOSITION"|"NO_TRADED_VOLUME"|"DIRECTION_STRUCTURE_CONFLICT";
+export type BlindSpotCode="NO_CHART_OBJECTS"|"REJECTED_OBJECTS"|"DUPLICATE_OBJECT_EVIDENCE"|"MISSING_CHART_EVIDENCE"|"CHART_COVERAGE_UNAVAILABLE"|"DIRECTION_UNAVAILABLE"|"STRUCTURE_UNAVAILABLE"|"VOLATILITY_UNAVAILABLE"|"VOLUME_UNAVAILABLE"|"PRICE_VOLUME_UNAVAILABLE"|"PRICE_VOLUME_OPPOSITION"|"NO_TRADED_VOLUME"|"DIRECTION_STRUCTURE_CONFLICT";
 export function blindSpotLabel(code:BlindSpotCode,ru:boolean):string;
 export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"SLICE"}|{
  status:"LOCAL_REFERENCE";cutoff:number;
- ac:Readonly<{objectCount:number;rejectedCount:number;objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
+ ac:Readonly<{objectCount:number;rejectedCount:number;duplicateCount:number;expectedCount:number|null;missingCount:number|null;coverage:"COMPLETE"|"INCOMPLETE"|"UNAVAILABLE";objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
  aa:Readonly<{direction:"UP"|"DOWN"|"RANGE"|null;swingState:string|null}>;
  marketActivity:Readonly<{intervalMs:number;cutoff:number;
   volatility:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartVolatility,"normalizedAtr14Pct"|"realized20Pct"|"previousRealized20Pct"|"regime">>|null;
