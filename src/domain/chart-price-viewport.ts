@@ -163,3 +163,11 @@ export function chartVerticalGeometry(height:number,recovery:boolean){
  if(bottom<=top)return null;
  return {top,bottom,volumeTop,volumeBottom,volumeHeight,volumeRule,volumeLabel};
 }
+
+/** A price gesture must start within the price plot or its dedicated axis.
+ * Volume, the time axis, and other non-price strips may pan time only.
+ * For a two-finger gesture the caller passes the initial midpoint. */
+export function chartPriceGestureOrigin(point:{x:number;y:number}|null,bounds:{left:number;right:number;top:number;bottom:number},axis:boolean):boolean{
+ if(!point||![point.x,point.y,bounds.left,bounds.right,bounds.top,bounds.bottom].every(Number.isFinite)||bounds.right<=bounds.left||bounds.bottom<=bounds.top)return false;
+ return point.y>=bounds.top&&point.y<=bounds.bottom&&(axis?point.x>=bounds.right:point.x>=bounds.left&&point.x<bounds.right);
+}
