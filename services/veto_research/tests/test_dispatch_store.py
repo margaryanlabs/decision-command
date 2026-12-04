@@ -80,7 +80,17 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.store.authorize(1,1001,True,now)
         self.connect.assert_not_called()
         self.result('ready_new')
-        self.assertEqual(self.store.authorize(2,1001,True,now),'ready_new')
+        self.assertEqual(self.store.authorize(2,1001,True,now,paid_order='vc_pro_monthly_12345678-1234-4123-8123-123456789abc',policy_revision='a'*64),'ready_new')
+
+    def test_exact_paid_binding(self):
+        now=datetime.now(timezone.utc)
+        with self.assertRaises(ValueError):self.store.authorize(2,1000,True,now)
+        with self.assertRaises(ValueError):self.store.authorize(2,1000,False,now,paid_order='vc_pro_monthly_12345678-1234-4123-8123-123456789abc',policy_revision='a'*64)
+        self.connect.assert_not_called()
+        self.result('ready_new')
+        self.assertEqual(self.store.authorize(2,1000,True,now,paid_order='vc_pro_monthly_12345678-1234-4123-8123-123456789abc',policy_revision='a'*64),'ready_new')
+        self.conn.execute.assert_called_once_with('select uhi_private.authorize_dispatch_bound(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+            (self.b.actor,self.b.request,self.b.authorization,self.b.body,2,1000,True,now,'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64))
 
     def test_settlement_couples_cost_and_credits(self):
         with self.assertRaises(ValueError):self.store.record('gen-one',1,1001,'c'*64)
