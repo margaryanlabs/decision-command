@@ -138,3 +138,12 @@ export function stableChartViewport(previous:ChartViewportSize|null,width:number
  if(previous?.width===width&&previous.height===visualHeight)return previous;
  return {width,height:visualHeight};
 }
+
+/** Focus and expanded panes use the measured available height, independent
+ * of plot width. A short viewport deliberately permits scrolling rather
+ * than shrinking the candle area below the usable minimum. */
+export function expandedChartHeight(viewportHeight:number,available:number|null):number{
+ const viewport=Number.isFinite(viewportHeight)&&viewportHeight>0?viewportHeight:800;
+ const measured=available!==null&&Number.isFinite(available)?available:viewport-160;
+ return Math.max(180,Math.floor(Math.min(viewport,measured)));
+}
