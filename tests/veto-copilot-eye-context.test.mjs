@@ -35,8 +35,9 @@ test('COP-021A current reference clock and coverage',()=>cases((ok,l)=>assert.ok
 test("AC/AA/MA fusion preserves evidence scope and never authorizes a trade",()=>{
  const t=1800000000000,cutoff=t-1000,source="Hyperliquid/candleSnapshot";
  const projection={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
- const object={id:"a",kind:"support_zone",symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",price:100,confirmedAt:cutoff-1,candleRefs:[cutoff-1],anchors:[{time:cutoff-1,confirmedAt:cutoff-1,price:100}]};
- const context={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows:[{closeTime:cutoff-1}],direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
+ const H=3600000,rows=Array.from({length:7},(_,i)=>({openTime:cutoff-(7-i)*H,closeTime:cutoff-(6-i)*H-1,open:110,high:115,low:i===3?100:105,close:110}));
+ const object={id:"a",kind:"support_zone",symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",side:"support",price:100,endPrice:100,endTime:cutoff-1,band:[100,100],confirmedAt:cutoff-1,candleRefs:rows.map(r=>r.closeTime),anchors:[{index:3,time:rows[3].closeTime,confirmedAt:cutoff-1,price:100}]};
+ const context={symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows,direction:"UP"},structure:{status:"READY",latestSwingState:"HH / HL"}};
  const eye={asOf:t,storage:"PROCESS_MEMORY",decision:"WAIT",authorizesTrade:false,crossDomainJoin:false,world:null,narrative:null,divergence:null};
  const run=(c=context,p=projection,e=eye,n=t)=>projectIntelligenceFusion(c,p,e,n);
  const x=run();
@@ -209,4 +210,27 @@ test("Fusion binds provider identity before admitting objects and local analytic
  assert.equal(run({market_type:"unknown"},bp,bc).status,"UNAVAILABLE");
  assert.equal(run({market_type:"perp"},bp,bc).status,"UNAVAILABLE");
  assert.equal(run({},bp,c).status,"UNAVAILABLE");
+});
+
+test("AC geometry admission rejects fabricated pivots, levels, trendlines and break crossings",()=>{
+ const cutoff=1800000000000,H=3600000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const rows=Array.from({length:20},(_,i)=>({openTime:cutoff-(20-i)*H,closeTime:cutoff-(19-i)*H-1,open:110,close:i===19?131:110,high:i===3?125:i===11?130:i===19?132:115,low:i===5?90:i===13?94:100}));
+ const anchor=(i,field)=>({index:i,time:rows[i].closeTime,confirmedAt:rows[i+3].closeTime,price:rows[i][field]});
+ const a=anchor(5,"low"),b=anchor(13,"low"),h=anchor(11,"high"),endTime=rows.at(-1).closeTime;
+ const base={id:"a",symbol:"BTC",interval:"1h",source,asOf:cutoff,endTime,candleRefs:rows.map(r=>r.closeTime)};
+ const zone={...base,kind:"support_zone",side:"support",state:"ACTIVE",anchors:[a,b],confirmedAt:b.confirmedAt,price:92,endPrice:92,band:[90,94]};
+ const line={...base,kind:"trendline",side:"support",state:"ACTIVE",anchors:[a,b],confirmedAt:b.confirmedAt,price:97,endPrice:97,parameters:{slopePerBar:.5}};
+ const swing={...base,kind:"swing",side:"resistance",state:"CONFIRMED",anchors:[h],confirmedAt:h.confirmedAt,price:130,endPrice:130};
+ const fib={...base,kind:"fibonacci",side:"neutral",state:"ACTIVE",anchors:[a,h],confirmedAt:h.confirmedAt,price:130,endPrice:130};
+ const event={...base,kind:"structure_event",side:"support",state:"CONFIRMED",label:"BOS_UP",anchors:[h,{index:19,time:endTime,confirmedAt:endTime,price:131}],confirmedAt:endTime,price:131,endPrice:131,parameters:{breakTolerance:.5}};
+ const run=(object,sourceRows=rows)=>projectIntelligenceFusion({symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects:[object],result:{status:"READY",lastCloseTime:cutoff-1,rows:sourceRows}},p,null,cutoff);
+ for(const object of [zone,line,swing,fib,event])assert.equal(run(object).ac.objectCount,1);
+ for(const object of [{...zone,price:93,endPrice:93},{...zone,band:[89,94]},{...zone,anchors:[a,{...b,price:93}]},{...zone,candleRefs:zone.candleRefs.filter(t=>t!==rows[2].closeTime)},{...zone,anchors:[a,{...b,confirmedAt:rows[15].closeTime}]},{...zone,anchors:[a,{...b,index:12}]},{...line,price:98,endPrice:98},{...line,parameters:{slopePerBar:1}},{...swing,price:129},{...fib,anchors:[a,b],confirmedAt:b.confirmedAt,price:94,endPrice:94},{...event,parameters:{breakTolerance:2}},{...event,state:"CONFIRMED",label:"SHIFT? UP"},{...event,anchors:[h,{...event.anchors[1],price:132}]}]){
+  const x=run(object);assert.equal(x.ac.objectCount,0);assert.equal(x.ac.rejectedCount,1);assert.ok(x.blindSpots.includes("REJECTED_OBJECTS"));
+ }
+ assert.equal(run(zone,rows.map((r,i)=>i===4?{...r,low:90}:r)).ac.objectCount,0);
+ assert.equal(run(zone,rows.map((r,i)=>i===4?{...r,openTime:r.openTime-1}:r)).ac.objectCount,0);
+ assert.equal(run(event,rows.map((r,i)=>i===18?{...r,open:131,close:131,high:132}:r)).ac.objectCount,0);
+ assert.equal(run({...event,state:"CANDIDATE",label:"SHIFT? UP"}).ac.objectCount,1);
 });
