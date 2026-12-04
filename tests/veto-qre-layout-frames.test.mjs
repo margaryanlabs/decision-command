@@ -83,3 +83,28 @@ test("Expanded charts use measured available height without a fixed desktop ceil
  assert.ok(primary.includes("workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}"));
  assert.ok(secondary.includes("workspaceExpanded={expandedPane===paneIndex}"));
 });
+
+test("Professional navigation closes conflicting surfaces without mutating chart state",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const start=source.indexOf("const designNavigate="),end=source.indexOf("const designGroupHeader=",start);
+ assert.ok(start>=0&&end>start);
+ const code=source.slice(start,end).replace('name:"chart"|"intelligence"|"decisions"|"live"|"more"',"name");
+ const setters=[...new Set(code.match(/\bset[A-Z]\w+(?=\()/g))];
+ const state={};
+ const navigate=new Function(...setters,code+";return designNavigate")(...setters.map(name=>value=>{state[name]=value;}));
+ for(const section of ["chart","intelligence","decisions","live","more"]){
+  for(const name of setters)state[name]="initial";
+  navigate(section);
+  assert.equal(state.setDesignSection,section);
+  assert.equal(state.setDesignDesktop,section==="chart"?null:section);
+  assert.equal(state.setFocus,section==="chart"?"initial":false);
+  assert.equal(state.setPanelOpen,section==="intelligence");
+  for(const name of ["setAssetOpen","setQuickOpen","setTimeframeOpen","setMoreOpen","setAnalysisFullscreen","setToolsExpanded","setLensOpen","setLensExpanded","setChartMoreOpen","setChartModeOpen"])assert.equal(state[name],false);
+  assert.equal(state.setTimelineOpen,section==="more"?"initial":false);
+  assert.equal(state.setPositionPlanKey,section==="decisions"?"initial":null);
+ }
+ for(const name of ["setView","setSymbol","setInterval","setReplay","setSelectedScenario","setHistories"])assert.equal(setters.includes(name),false);
+ assert.ok(source.includes('if(designRecovery&&!researchActive&&!researchOnlySelected)designNavigate("chart")'));
+ assert.ok(source.includes("const section=designDesktop??designSection"));
+ assert.ok(!source.includes('[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]'));
+});
