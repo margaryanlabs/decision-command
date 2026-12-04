@@ -3,51 +3,17 @@ import { supabase } from "@/lib/supabase";
 
 const USER_DECISION_MEMORY_TABLE = "veto_user_decision_memory";
 
-function toIso(value?: number) {
-  return typeof value === "number" ? new Date(value).toISOString() : null;
-}
-
-function toRow(userId: string, record: DecisionMemoryRecord) {
-  return {
-    user_id: userId,
-    decision_id: record.id,
-    created_at: new Date(record.createdAt).toISOString(),
-    symbol: record.symbol,
-    side: record.side,
-    verdict: record.verdict,
-    decision_score: record.decisionScore ?? null,
-    planned_notional_usd: record.plannedNotionalUsd ?? null,
-    planned_risk_usd: record.plannedRiskUsd ?? null,
-    primary_venue: record.primaryVenue ?? null,
-    backup_venue: record.backupVenue ?? null,
-    route_score: record.routeScore ?? null,
-    reasons: record.reasons,
-    evidence: record.evidence,
-    executed_at: toIso(record.executedAt),
-    closed_at: toIso(record.closedAt),
-    realized_pnl_usd: record.realizedPnlUsd ?? null,
-    fees_usd: record.feesUsd ?? null,
-    funding_usd: record.fundingUsd ?? null,
-    outcome: record.outcome,
-    updated_at: new Date().toISOString(),
-  };
-}
-
-export async function mirrorDecisionMemoryToCloud(records: DecisionMemoryRecord[]) {
-  if (!supabase || !records.length) return { synced: 0, reason: "UNAVAILABLE" as const };
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { synced: 0, reason: "SIGNED_OUT" as const };
-  const { error } = await supabase
-    .from(USER_DECISION_MEMORY_TABLE)
-    .upsert(records.map((record) => toRow(user.id, record)), { onConflict: "user_id,decision_id" });
-  if (error) throw error;
-  return { synced: records.length, reason: "SYNCED" as const };
+/** Legacy records carry no owner provenance. Never assign the current
+ * authenticated user to arbitrary browser records. Keep existing cloud rows
+ * intact until an owner-scoped migration and explicit write contract exist. */
+export async function mirrorDecisionMemoryToCloud(_records: DecisionMemoryRecord[]) {
+  return { synced: 0, reason: "UNAVAILABLE" as const };
 }
 
 export async function loadDecisionMemoryFromCloud(): Promise<DecisionMemoryRecord[]> {
   if (!supabase) return [];
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  const { data: { user }, error: identityError } = await supabase.auth.getUser();
+  if (identityError || !user) return [];
   const { data, error } = await supabase
     .from(USER_DECISION_MEMORY_TABLE)
     .select("decision_id,created_at,symbol,side,verdict,decision_score,planned_notional_usd,planned_risk_usd,primary_venue,backup_venue,route_score,reasons,evidence,executed_at,closed_at,realized_pnl_usd,fees_usd,funding_usd,outcome")
@@ -55,6 +21,8 @@ export async function loadDecisionMemoryFromCloud(): Promise<DecisionMemoryRecor
     .order("created_at", { ascending: true })
     .limit(500);
   if (error) throw error;
+  const { data: { user: verified }, error: verifyError } = await supabase.auth.getUser();
+  if (verifyError || !verified || verified.id !== user.id) return [];
   return (data ?? []).map((row) => ({
     id: row.decision_id,
     createdAt: new Date(row.created_at).getTime(),
