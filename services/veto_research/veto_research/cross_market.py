@@ -13,46 +13,67 @@ _CORRELATION_QUERY = re.compile(
     r"(?:(?:what is(?: the)?|show(?: me)?(?: the)?|compare|покажи(?:те)?|какая)\s+)?"
     r"(?:correlation|корреляци[яю])\b", re.IGNORECASE,
 )
-_CORRELATION_SCOPE = re.compile(
-    r"\s+(?:(?:between|между)\s+)?(?P<left>[\w./-]+)\s+(?:and|with|и|с)\s+(?P<right>[\w./-]+)"
+_RETURN_QUERY = re.compile(
+    r"(?:compare (?:the )?(?:relative )?(?:returns?|performance)|сравни(?:те)? (?:относительную )?доходность|"
+    r"(?:(?:show(?: me)?(?: the)?|покажи(?:те)?)\s+)?"
+    r"(?:relative (?:performance|returns?)|относительн(?:ая|ую) доходность))\b",
+    re.IGNORECASE,
+)
+_PAIR_SCOPE = re.compile(
+    r"\s+(?:(?:between|for|of|между)\s+)?(?P<left>[\w./-]+)\s+"
+    r"(?:and|with|against|vs\.?|versus|и|с)\s+(?P<right>[\w./-]+)"
     r"|\s+(?:with|с)\s+(?P<peer>[\w./-]+)", re.IGNORECASE,
 )
-_CORRELATION_WINDOW = re.compile(
+_PAIR_WINDOW = re.compile(
     r"(?:\s+(?:(?:over|for|за)\s+)?(?:(?:the last|last|последние)\s+)?"
     r"(?P<hours>[0-9]{1,4})\s*(?:h|hours?|ч|час(?:а|ов)?))?",
     re.IGNORECASE,
 )
 
 
-class CorrelationRequest(NamedTuple):
+class ComparisonRequest(NamedTuple):
+    metric: str
     peer: str | None = None
     hours: int | None = None
     reason: str | None = None
 
 
-def correlation_request(question, anchor):
-    """Return the explicit pair and hourly window, or a reason to ask for clarification."""
+def _comparison_prefix(question):
     text = question.strip().rstrip(".!?").strip()
+    metric = "correlation"
     intent = _CORRELATION_QUERY.match(text)
-    if not intent or intent.end() == len(text):
+    if not intent:
+        metric = "relative_performance"
+        intent = _RETURN_QUERY.match(text)
+    return text, metric, intent.end() if intent and intent.end() < len(text) else None
+
+
+def explicit_comparison(question):
+    return _comparison_prefix(question)[2] is not None
+
+
+def comparison_request(question, anchor):
+    """Return the explicit pair and hourly window, or a reason to ask for clarification."""
+    text, metric, start = _comparison_prefix(question)
+    if start is None:
         return None
-    scope = _CORRELATION_SCOPE.match(text, intent.end())
-    window = _CORRELATION_WINDOW.fullmatch(text, scope.end()) if scope else None
+    scope = _PAIR_SCOPE.match(text, start)
+    window = _PAIR_WINDOW.fullmatch(text, scope.end()) if scope else None
     if not window:
-        return CorrelationRequest(reason="UNRECOGNIZED_SCOPE")
+        return ComparisonRequest(metric, reason="UNRECOGNIZED_SCOPE")
     hours = int(window["hours"]) if window["hours"] else WINDOWS[0]
     if hours not in WINDOWS:
-        return CorrelationRequest(reason="UNSUPPORTED_WINDOW")
+        return ComparisonRequest(metric, reason="UNSUPPORTED_WINDOW")
     named = [value for value in scope.groupdict().values() if value is not None]
     symbols = {_ASSETS.get(value.casefold()) for value in named}
     if None in symbols or len(symbols) != len(named):
-        return CorrelationRequest(reason="UNSUPPORTED_PAIR")
+        return ComparisonRequest(metric, reason="UNSUPPORTED_PAIR")
     if len(symbols) == 2 and anchor not in symbols:
-        return CorrelationRequest(reason="ANCHOR_MISMATCH")
+        return ComparisonRequest(metric, reason="ANCHOR_MISMATCH")
     peers = symbols - {anchor}
     if len(peers) != 1:
-        return CorrelationRequest(reason="UNSUPPORTED_PAIR")
-    return CorrelationRequest(peer=peers.pop(), hours=hours)
+        return ComparisonRequest(metric, reason="UNSUPPORTED_PAIR")
+    return ComparisonRequest(metric, peer=peers.pop(), hours=hours)
 
 
 def metrics(left, right, end, hours):

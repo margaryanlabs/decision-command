@@ -152,43 +152,79 @@ def admit_cross_market(context, reasoning, anchor_available_ms, *, anchor_return
     return rows if len(rows) == len(pairs) else []
 
 
-def project_correlation(payload, peer, hours):
+def project_pair_comparison(payload, request):
     """Select one window from the existing replay-verified comparison."""
+    metric, peer, hours, _ = request
     reasoning = payload.get("reasoning", {})
     for row in reasoning.get("supplemental_context", []):
         if row["source"] != peer or "calculation_evidence" not in row:
             continue
         receipt = row["calculation_evidence"]
         window = next(w for w in receipt["windows"] if w["hours"] == hours)
+        comparison = {
+            "peer": peer,
+            "peer_evidence_id": row["evidence_id"],
+            "as_of_ms": reasoning["as_of_ms"],
+            "causal_attribution": False,
+        }
+        if metric == "relative_performance":
+            gap = window["relative_return_pp"]
+            higher_return = None
+            if gap != 0:
+                higher_return = payload["context"]["instrument"] if gap > 0 else peer
+            comparison.update(
+                version="native-relative-performance-v1",
+                state="TIED" if gap == 0 else "COMPARED",
+                higher_return_instrument=higher_return,
+                calculation_evidence={
+                    **{key: value for key, value in receipt.items() if key not in ("correlation_method", "windows")},
+                    "version": "relative-return-calculation-v1",
+                    "windows": [
+                        {key: value for key, value in window.items() if key not in ("correlation", "direction_agreement")}
+                    ],
+                },
+            )
+        else:
+            comparison.update(
+                version="native-correlation-v1",
+                state="UNDEFINED_LOW_VARIANCE" if window["correlation"] is None else "COMPUTED",
+                calculation_evidence={**receipt, "windows": [window]},
+            )
         return {
             **{key: payload[key] for key in ("state", "context", "evidence_id", "artifact_id",
                                             "observed_ms", "available_ms", "decision", "risk_authority")},
-            "correlation": {
-                "version": "native-correlation-v1",
-                "state": "UNDEFINED_LOW_VARIANCE" if window["correlation"] is None else "COMPUTED",
-                "peer": peer,
-                "peer_evidence_id": row["evidence_id"],
-                "as_of_ms": reasoning["as_of_ms"],
-                "causal_attribution": False,
-                "calculation_evidence": {**receipt, "windows": [window]},
-            },
+            metric: comparison,
         }
     return {"state": "UNAVAILABLE"}
 
 
-def render_correlation(payload, anchor, request, ru):
-    peer, hours, reason = request
+def render_pair_comparison(payload, anchor, request, ru):
+    metric, peer, hours, reason = request
     if reason == "ANCHOR_MISMATCH":
         return (f"Выбран {anchor}. Выберите один из активов запрошенной пары." if ru else
                 f"{anchor} is selected. Select one of the instruments in the requested pair.")
     if reason:
         return ("Укажите пару из BTC, ETH и SOL и период 24 или 48 часов." if ru else
                 "Specify a pair from BTC, ETH and SOL and a 24- or 48-hour window.")
-    if "correlation" not in payload:
+    if metric not in payload:
         return (f"{anchor} / {peer} · {hours} ч. Проверенные свечи с общим временем закрытия недоступны." if ru else
                 f"{anchor} / {peer} · {hours}h. Verified candles with a common close time are unavailable.")
-    correlation = payload["correlation"]
-    [window] = correlation["calculation_evidence"]["windows"]
+    comparison = payload[metric]
+    [window] = comparison["calculation_evidence"]["windows"]
+    citations = f"[{payload['evidence_id']}] [{comparison['peer_evidence_id']}]."
+    if metric == "relative_performance":
+        end = datetime.fromtimestamp(window["end_ms"]/1000, UTC).strftime("%Y-%m-%d %H:%M UTC")
+        returns = f"{anchor} {window['left_return_pct']:+.3f}%, {peer} {window['right_return_pct']:+.3f}%"
+        winner = comparison["higher_return_instrument"]
+        gap = abs(window["relative_return_pp"])
+        displayed_gap = f"{gap:.3f}" if gap >= 0.0005 else "<0.001"
+        if winner is None:
+            ranking = "Доходность одинакова, разница 0 п.п." if ru else "Returns were equal, a gap of 0 pp."
+        else:
+            ranking = (f"{winner} показал более высокую доходность с разницей {displayed_gap} п.п." if ru else
+                       f"{winner} had the higher return, by {displayed_gap} percentage points.")
+        period = f"Доходность по закрытиям за {hours} ч до {end}" if ru else f"{hours}h close-to-close returns through {end}"
+        return f"Binance.US Spot · {period}. {returns}. {ranking} {citations}"
     value = window["correlation"]
     if value is None:
         statistic = ("не определена из-за слишком низкой дисперсии" if ru else
@@ -198,7 +234,7 @@ def render_correlation(payload, anchor, request, ru):
     detail = (f"Корреляция Пирсона по {hours} часовым лог-доходностям: {statistic}." if ru else
               f"Pearson correlation across {hours} hourly log returns: {statistic}.")
     return (f"{anchor} / {peer} · Binance.US Spot · {detail} "
-            f"[{payload['evidence_id']}] [{correlation['peer_evidence_id']}]. "
+            f"{citations} "
             + ("Причинная связь не установлена." if ru else "No causal attribution established."))
 
 

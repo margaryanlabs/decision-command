@@ -102,6 +102,8 @@ def split_dialogue_question(question):
 def matched_sections(text):
     if macro_snapshot_plan(text)[0]:
         return ["macro"]
+    if cross_market.explicit_comparison(text):
+        return ["challenge"]
     text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
             (name=="challenge" and CROSS_MARKET_QUESTION.search(text)) or
@@ -140,7 +142,7 @@ def planner_allowed(question,scope):
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
-            and cross_market.correlation_request(dialogue_topic(question)[0],scope["symbol"]) is None
+            and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
@@ -350,14 +352,14 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru, *, macro_sources=(), correlation=None, symbol=None):
+def render(sections,evidence,ru, *, macro_sources=(), comparison=None, symbol=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
         tool,data=item["tool"],item["payload"]
-        if tool=="challenge" and correlation is not None:
-            from .reasoning_context import render_correlation
-            out.append(render_correlation(data,symbol,correlation,ru))
+        if tool=="challenge" and comparison is not None:
+            from .reasoning_context import render_pair_comparison
+            out.append(render_pair_comparison(data,symbol,comparison,ru))
             continue
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
@@ -656,10 +658,10 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     from .agent_evidence import check_common,reconcile_common
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
     topic,_=dialogue_topic(question)
-    correlation=cross_market.correlation_request(topic,scope["symbol"])
+    comparison=cross_market.comparison_request(topic,scope["symbol"])
     deep=deep_research_requested(question,scope)
     sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
-    if correlation:
+    if comparison:
         sections=["challenge"]
     mode="RULE_BASED"
     calls=0
@@ -675,7 +677,7 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     evidence=[]
     for name in sections:
         try:
-            result=({"state":"UNAVAILABLE"} if correlation and correlation.reason
+            result=({"state":"UNAVAILABLE"} if comparison and comparison.reason
                     else checked_result(name,read_tool(name),scope))
             if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
                 comparison_expected=compare_treasury and "treasury_yields" in result["facts"]
@@ -683,15 +685,15 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
                         or ("treasury_comparison" in result)!=comparison_expected):
                     raise ValueError("macro evidence does not match the active question")
             check_common(name,result,cutoff)
-            if correlation and not correlation.reason:
-                from .reasoning_context import project_correlation
-                result=project_correlation(result,correlation.peer,correlation.hours)
+            if comparison and not comparison.reason:
+                from .reasoning_context import project_pair_comparison
+                result=project_pair_comparison(result,comparison)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
-                correlation=correlation,symbol=scope["symbol"])
+                comparison=comparison,symbol=scope["symbol"])
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text

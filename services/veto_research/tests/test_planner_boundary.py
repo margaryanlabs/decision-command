@@ -155,9 +155,29 @@ class PlannerBoundaryTests(unittest.TestCase):
             ("Correlation BTC and ETH yesterday",(None,None,"UNRECOGNIZED_SCOPE")),
         ):
             with self.subTest(question=question):
-                self.assertEqual(cross_market.correlation_request(question,SCOPE["symbol"]),expected)
+                self.assertEqual(cross_market.comparison_request(question,SCOPE["symbol"]),("correlation",*expected))
                 self.assertFalse(self.env["planner_allowed"](question,SCOPE))
-        self.assertIsNone(cross_market.correlation_request("Compare cross-market correlation",SCOPE["symbol"]))
+        self.assertIsNone(cross_market.comparison_request("Compare cross-market correlation",SCOPE["symbol"]))
+
+    def test_scoped_relative_performance_resolves_the_active_pair(self):
+        for question,expected in (
+            ("Compare returns for BTC and ETH over 48 hours",("ETHUSDT",48,None)),
+            ("Сравни доходность ETH и BTC за 24 часа",("ETHUSDT",24,None)),
+            ("Relative performance of BTC vs. SOL",("SOLUSDT",24,None)),
+            ("Compare returns for BTC and NVDA",(None,None,"UNSUPPORTED_PAIR")),
+            ("Compare returns for ETH and SOL",(None,None,"ANCHOR_MISMATCH")),
+            ("Compare returns for BTC and ETH over 72h",(None,None,"UNSUPPORTED_WINDOW")),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(cross_market.comparison_request(question,SCOPE["symbol"]),
+                                 ("relative_performance",*expected))
+                self.assertEqual(self.env["local_plan"](question),["challenge"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for question in ("Show returns for BTC over 24h","relative performance","What drove US CPI?"):
+            self.assertIsNone(cross_market.comparison_request(question,SCOPE["symbol"]))
+        combined="Previous question / Предыдущий вопрос: Market price\nCurrent question / Текущий вопрос: "
+        combined+="Сравни доходность BTC и SOL за 48 часов"
+        self.assertEqual(self.env["local_plan"](combined),["challenge"])
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

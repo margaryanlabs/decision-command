@@ -284,7 +284,7 @@ class ContextualQuestion(BaseModel):
 
 @app.post("/v1/contextual-agent")
 def contextual_ask(request:ContextualQuestion,actor:Actor):
-    from .cross_market import correlation_request
+    from .cross_market import comparison_request
 
     if not contextual_agent.enabled():
         raise HTTPException(503,"CONTEXTUAL_AGENT_NOT_CONFIGURED")
@@ -296,7 +296,7 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
     cutoff=market_brief.now_ms()
     scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
     topic,_=contextual_agent.dialogue_topic(request.question)
-    correlation=correlation_request(topic,request.symbol)
+    comparison=comparison_request(topic,request.symbol)
     macro_sources,compare_treasury=contextual_agent.macro_snapshot_plan(topic)
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
@@ -312,13 +312,13 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
         observation,objects=cached.get()
         if (name=="challenge" and observation and observation["fresh"]
-                and contextual_agent.CROSS_MARKET_QUESTION.search(topic)):
+                and (comparison or contextual_agent.CROSS_MARKET_QUESTION.search(topic))):
             from .cross_market_context import configured as cross_market
             cross_context={}
             try:
                 cross_context=cross_market(db.session,actor,request.symbol,
                     observation["brief"]["evidence"]["observation_time_ms"],cutoff,
-                    **({"peer":correlation.peer} if correlation else {}))
+                    **({"peer":comparison.peer} if comparison else {}))
             except Exception:
                 pass  # Optional context failure never suppresses the verified base.
             return contextual_agent.project(name,observation,cutoff,objects,cross_context=cross_context)
@@ -327,7 +327,7 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             from .market_evolution import configured as compare_previous
             result["observation_comparison"]=compare_previous(db.session,actor,result,objects)
         return result
-    key=copilot.active_provider() if not (macro_sources or correlation) and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
+    key=copilot.active_provider() if not (macro_sources or comparison) and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,as_of_ms=cutoff))
     with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:

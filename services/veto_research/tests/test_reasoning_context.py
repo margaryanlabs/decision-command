@@ -150,13 +150,16 @@ class SynchronizedArchiveTests(unittest.TestCase):
                 artifact_id text, evidence_id text, raw_sha256 text, primary key(symbol, observed_ms)
             )""")
 
-            def record(symbol, hours, available, *, flat=False):
+            def record(symbol, hours, available, *, flat=False, scale=1):
                 close_time = BASE + hours * STEP
                 rows = market_fixture(hours)
                 if flat or symbol == "ETHUSDT":
                     for index, row in enumerate(rows):
                         price = 400 if flat else 400 + index // 2 + (-3 if index % 3 == 0 else 3)
                         row[1:5] = [str(price), str(price + 1), str(price - 1), str(price)]
+                if scale != 1:
+                    for row in rows:
+                        row[1:5] = [str(Decimal(value) * scale) for value in row[1:5]]
                 raw = json.dumps(rows).encode()
                 brief = market_brief.analyze(symbol, raw, close_time, close_time + 100)
                 raw_sha256 = store.put(raw)
@@ -307,12 +310,55 @@ class SynchronizedArchiveTests(unittest.TestCase):
                             **receipt, "windows": [w for w in receipt["windows"] if w["hours"] == hours],
                         })
 
+                for question, locale, hours, expected in (
+                    ("Compare returns for BTC and ETH over 48 hours", "en", 48, "48h close-to-close returns"),
+                    ("Сравни доходность ETH и BTC за 24 часа", "ru", 24, "Доходность по закрытиям за 24 ч"),
+                ):
+                    with self.subTest(question=question):
+                        reply = ask(question, locale)
+                        [item] = reply["evidence"]
+                        data = item["payload"]
+                        self.assertEqual((item["tool"], data["state"]), ("challenge", "OBSERVED"))
+                        self.assertEqual(reply["llm_calls_attempted"], 0)
+                        self.assertIn(expected, reply["answer"])
+                        self.assertIn(datetime.fromtimestamp(end/1000, UTC).strftime("%Y-%m-%d %H:%M UTC"),
+                                      reply["answer"])
+                        self.assertNotIn("SOLUSDT", reply["answer"])
+                        self.assertNotIn("correlation", data)
+                        self.assertEqual(indexed, [("BTCUSDT", cutoff), ("BTCUSDT", cutoff, end),
+                                                   ("ETHUSDT", cutoff, end)])
+                        scoped = data["relative_performance"]
+                        self.assertEqual(scoped["state"], "COMPARED")
+                        self.assertEqual(scoped["as_of_ms"], cutoff)
+                        self.assertEqual(scoped["peer_evidence_id"], comparison["evidence_id"])
+                        self.assertIn(scoped["peer_evidence_id"], reply["answer"])
+                        self.assertIn(data["evidence_id"], reply["answer"])
+                        calculation = scoped["calculation_evidence"]
+                        self.assertEqual(calculation["version"], "relative-return-calculation-v1")
+                        self.assertEqual(calculation["window_return_method"], "SIMPLE_CLOSE_TO_CLOSE_PERCENT")
+                        self.assertEqual((calculation["anchor_raw_sha256"], calculation["peer_raw_sha256"]),
+                                         (anchor_sha, peer_sha))
+                        [window] = calculation["windows"]
+                        self.assertEqual((window["hours"], window["samples"], window["start_ms"], window["end_ms"]),
+                                         (hours, hours, end - hours * STEP, end))
+                        left, right = ((closes[-1] / closes[-hours-1] - 1) * 100 for closes in (btc, eth))
+                        self.assertAlmostEqual(window["left_return_pct"], float(left), places=12)
+                        self.assertAlmostEqual(window["right_return_pct"], float(right), places=12)
+                        self.assertAlmostEqual(window["relative_return_pp"], float(left-right), places=12)
+                        self.assertEqual(scoped["higher_return_instrument"], "BTCUSDT" if left > right else "ETHUSDT")
+
                 missing = ask("Correlation BTC and SOL over 48h")
                 self.assertIn("BTCUSDT / SOLUSDT · 48h", missing["answer"])
                 self.assertEqual(missing["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
                 self.assertNotIn("ETHUSDT", missing["answer"])
 
-                for question in ("Correlation ETH and SOL", "Correlation BTC and ETH over 72h"):
+                missing_return = ask("Compare returns for BTC and SOL over 48h")
+                self.assertIn("BTCUSDT / SOLUSDT · 48h", missing_return["answer"])
+                self.assertEqual(missing_return["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+                self.assertNotIn("ETHUSDT", missing_return["answer"])
+
+                for question in ("Correlation ETH and SOL", "Correlation BTC and ETH over 72h",
+                                 "Compare returns for ETH and SOL", "Compare returns for BTC and ETH over 72h"):
                     blocked_reply = ask(question)
                     self.assertEqual(blocked_reply["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
                     self.assertEqual(indexed, [])
@@ -325,6 +371,21 @@ class SynchronizedArchiveTests(unittest.TestCase):
                 self.assertEqual(flat["state"], "UNDEFINED_LOW_VARIANCE")
                 self.assertIsNone(flat["calculation_evidence"]["windows"][0]["correlation"])
                 self.assertIn("undefined because return variance is too low", flat_reply["answer"])
+
+                flat_returns = ask("Compare returns for BTC and SOL over 48h")
+                flat_performance = flat_returns["evidence"][0]["payload"]["relative_performance"]
+                self.assertEqual(flat_performance["state"], "COMPARED")
+                self.assertEqual(flat_performance["calculation_evidence"]["windows"][0]["right_return_pct"], 0)
+                self.assertIn("SOLUSDT +0.000%", flat_returns["answer"])
+
+                database.execute("delete from genesis.market_observations where symbol = 'SOLUSDT' and observed_ms = ?", [end])
+                record("SOLUSDT", 80, end + 200, scale=2)
+                tie = ask("Compare returns for BTC and SOL over 48h")
+                tied_performance = tie["evidence"][0]["payload"]["relative_performance"]
+                self.assertEqual(tied_performance["state"], "TIED")
+                self.assertIsNone(tied_performance["higher_return_instrument"])
+                self.assertEqual(tied_performance["calculation_evidence"]["windows"][0]["relative_return_pp"], 0)
+                self.assertIn("Returns were equal, a gap of 0 pp.", tie["answer"])
 
 
 if __name__=='__main__':unittest.main()
