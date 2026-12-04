@@ -167,7 +167,7 @@ export function chartSetupAutopsy(track:TrackedChartSetup,context:ChartContext,r
   if(!terminal||!terminalBar||!original)
     return {...base,status:"INSUFFICIENT" as const,evidenceIssue:"GAP" as const,review:null};
   const change=(terminalBar.close-original.close)/original.close*100;
-  const outcome=evaluation.state==="INVALIDATED"?(first?"INVALIDATED_AFTER_CONFIRMATION":"INVALIDATED_BEFORE_CONFIRMATION"):
+  const outcome:"INVALIDATED_AFTER_CONFIRMATION"|"INVALIDATED_BEFORE_CONFIRMATION"|"EXPIRED_AFTER_CONFIRMATION"|"EXPIRED_UNCONFIRMED"=evaluation.state==="INVALIDATED"?(first?"INVALIDATED_AFTER_CONFIRMATION":"INVALIDATED_BEFORE_CONFIRMATION"):
     first?"EXPIRED_AFTER_CONFIRMATION":"EXPIRED_UNCONFIRMED";
   return {...base,status:"RECONSTRUCTED" as const,evidenceIssue:null,review:{
     outcome,terminalAt:terminal.at,terminalClose:terminalBar.close,
