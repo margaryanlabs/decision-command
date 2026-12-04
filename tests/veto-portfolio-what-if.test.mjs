@@ -77,3 +77,14 @@ test("Self-financing rebalances reject material tiny-account flows and avoid fee
  assert.ok(Number.isFinite(huge.netCapitalUsd));
  assert.equal(huge.oneWayTurnoverPct,100);
 });
+
+test("Native runtime guards and Global conservation rules remain compatible",()=>{
+ const row={instrumentId:"A",baseUsd:1000,proposedUsd:1000,shockPct:0};
+ for(const malformed of [null,undefined,{},42,"A",[],[null],[undefined],[{}],[{...row,instrumentId:1}],[{...row,instrumentId:[]}],[{...row,instrumentId:""}]]){
+  assert.equal(portfolioWhatIf(malformed),null);
+  assert.equal(portfolioRebalance(malformed,0),null);
+ }
+ assert.equal(portfolioRebalance([{...row,proposedUsd:1000.004}],0),null);
+ assert.equal(portfolioRebalance([{...row,baseUsd:.0001,proposedUsd:.000100005}],0),null);
+ assert.equal(portfolioRebalance([row],0).netCapitalUsd,1000);
+});
