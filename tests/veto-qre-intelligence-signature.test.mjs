@@ -145,3 +145,24 @@ test("LIVE REST receipts fail closed offline or hidden and never renew expired s
  assert.ok(cex.includes('data-cex-book-current={bookCurrent} data-current={bookCurrent}'));
  assert.ok(cex.includes('data-trade-authorized="false"'));
 });
+
+test("More directory uses existing product routes and preserves account admission policy",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const shell=read("src/components/charts/veto-charts-experience.tsx"),routes=read("src/routeTree.gen.ts"),css=read("src/components/charts/veto-chart-design-recovery.css");
+ const directory=shell.slice(shell.indexOf('<div className="vcd-more-directory">'),shell.indexOf('<details className="vcd-paper-workspace"'));
+ for(const route of ["/veto-ai","/eye","/markets","/portfolio","/support"]){
+  assert.ok(directory.includes('to="'+route+'"'));
+  assert.ok(routes.includes("fullPath: '"+route+"'"));
+ }
+ const policy=directory.match(/to=\{(memberSignedIn\?"\/account":existingUserOnly\?"\/login":"\/register")\}/);
+ assert.ok(policy);
+ const select=new Function("memberSignedIn","existingUserOnly","return "+policy[1]);
+ for(const signed of [true,false])for(const existing of [true,false])assert.equal(select(signed,existing),signed?"/account":existing?"/login":"/register");
+ for(const route of ["/account","/login","/register","/auth"])assert.ok(routes.includes("fullPath: '"+route+"'"));
+ assert.ok(directory.includes('href="/auth?next=%2Fveto-charts"'));
+ assert.ok(directory.includes('chooseSettingsCategory("workspace");setToolsExpanded(true)'));
+ const popup=shell.slice(shell.indexOf('<div id="v64-mobile-more"'),shell.indexOf('<VetoChartsCommandPalette open='));
+ for(const space of ["radar","research"])assert.ok(popup.includes('{!designActive&&<button type="button" onClick={() => chooseSpace("'+space+'")}'));
+ assert.ok(popup.includes('{!designActive&&memberExperienceEnabled && <Link'));
+ assert.ok(css.includes('.vcd-more-directory :is(a,button).vcd-section-action:focus-visible'));
+});
