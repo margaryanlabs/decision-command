@@ -8,8 +8,24 @@ STATES = frozenset(("OBSERVED", "HISTORICAL_STALE", "UNAVAILABLE",
                     "NO_CURRENT_MACRO_CONTEXT", "NOT_CONFIGURED", "NO_WATCHES", "NO_MICROSTRUCTURE"))
 
 
+def _check_mapping_keys(value):
+    # JSON silently coerces non-string keys, which can alias distinct evidence.
+    if isinstance(value, dict):
+        if any(not isinstance(key, str) for key in value):
+            raise ValueError("non-string research evidence key")
+        for item in value.values():
+            _check_mapping_keys(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _check_mapping_keys(item)
+
+
 def _canonical(value):
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    try:
+        _check_mapping_keys(value)
+        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    except (TypeError, RecursionError, UnicodeError) as exc:
+        raise ValueError("invalid research JSON") from exc
 
 
 def build_manifest(evidence, scope, cutoff):
