@@ -227,6 +227,10 @@ The native BTC/ETH/SOL Binance.US Spot cross-market builder now rejects noninteg
 
 The existing private portfolio research adapter now projects aggregate HHI, effective positive-position count, top-three allocation weight, gross adverse and favorable scenario impacts, and largest loss share from already reconciled USD scenario weights. It exposes no position identifiers and does not treat stress attribution as covariance-based risk attribution or independently verified holdings. Invalid or unauthorized portfolio scope remains fail-closed; covariance correlation stays unavailable. The standalone helper passed 3/3 Node 22.16.0 tests with exact local blob hashes b15544238bbc7e45015106665b9de153d08b774f and 19284051a62361cf32c290808afc9b1e4e44a251. Added integration regression, not run. Full build, actor-scoped server validation and client acceptance remain pending.
 
+### AI-NATIVE-022/023/024 deterministic simulation boundary
+
+The existing shared long-only portfolio What-If and Rebalance engine rejects malformed runtime position collections and nonstring instrument IDs without throwing. The capital reconciliation tolerance is capped at the smaller of USD 0.005 and one basis point of starting capital, preventing disproportionately large external flows from masquerading as small-portfolio rebalances. Fee multiplication now applies the normalized rate before multiplying to avoid avoidable intermediate numeric overflow. The relative rounding tolerance is an explicit engineering choice, not an execution policy. Node 22.16.0 focused tests: 9/9 passed (6 existing and 3 new); all 3 new tests failed against parent module 0b9f9367ad76203cb851f5395cb2028f1094a7c3. Candidate module and new test local Git hashes: 848591cfbfb6a6c8655b7b7ef9703b9a66b7afc2 and 780063cdc8c80687785806b89d990b400275d23d; original test hash 4d772f3f534581d43325503f3ecaf303bc664836. Full repository, client integration and live acceptance remain pending. No production deployment.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |

@@ -21,9 +21,9 @@ function measure(positions: readonly WhatIfPosition[], amount: "baseUsd" | "prop
 
 export function portfolioWhatIf(positions: readonly WhatIfPosition[]) {
   const ids = new Set<string>();
-  if (!positions.length || positions.length > 30) return null;
+  if (!Array.isArray(positions) || !positions.length || positions.length > 30) return null;
   for (const row of positions) {
-    if (!row.instrumentId || ids.has(row.instrumentId)
+    if (!row || typeof row.instrumentId !== "string" || !row.instrumentId || ids.has(row.instrumentId)
       || ![row.baseUsd, row.proposedUsd, row.shockPct].every(Number.isFinite)
       || row.baseUsd < 0 || row.proposedUsd < 0
       || row.shockPct < -100) return null;
@@ -40,15 +40,15 @@ export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps:
   const scenarios=portfolioWhatIf(positions);
   if(!scenarios?.base||!scenarios.proposed||!Number.isFinite(feeBps)||feeBps<0||feeBps>1000)return null;
   const capital=scenarios.base.total;
-  // Require equal capital to distinguish allocation changes from external funding.
-  if(Math.abs(capital-scenarios.proposed.total)>0.005)return null;
+  // Bound the rounding allowance by both half a cent and one basis point of capital.
+  if(Math.abs(capital-scenarios.proposed.total)>Math.min(0.005,capital*0.0001))return null;
   const changes=positions.map((row,i)=>({
     instrumentId:row.instrumentId,deltaUsd:row.proposedUsd-row.baseUsd,
     driftPctPoints:scenarios.proposed!.weights[i]!-scenarios.base!.weights[i]!,
   }));
   const buys=changes.reduce((n,r)=>n+Math.max(0,r.deltaUsd),0);
   const sells=changes.reduce((n,r)=>n+Math.max(0,-r.deltaUsd),0);
-  const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*feeBps/10000;
+  const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*(feeBps/10000);
   if(![buys,sells,grossTradedUsd,feeUsd].every(Number.isFinite)||feeUsd>capital)return null;
   return {capital,changes,buys,sells,grossTradedUsd,oneWayTurnoverPct:Math.max(buys,sells)/capital*100,
     feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:feeUsd};
