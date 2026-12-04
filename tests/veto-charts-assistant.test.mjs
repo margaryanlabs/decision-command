@@ -5,7 +5,7 @@ import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import { buildChartIntelligence } from "../src/domain/chart-intelligence.ts";
 import { answerChartQuestion, classifyChartQuestion, nearestConfirmedLevel } from "../src/domain/veto-charts-assistant.ts";
-import { askChartEvidence, pinChartLevel, selectedLevelQuestion, pinnedLevelScope } from "../src/domain/chart-analyst-tools.ts";
+import { askChartEvidence, pinChartLevel, selectedLevelQuestion, pinnedLevelScope, reviewPinnedChartLevel } from "../src/domain/chart-analyst-tools.ts";
 
 const base = {
   status: "READY", latestPrice: 100, lastCloseTime: 1_780_000_000_000,
@@ -213,4 +213,31 @@ test("Pinned observations and their local answers are retired at account or char
  assert.ok(panel.includes("turn.pinScope===undefined||turn.pinScope===pinScope"));
  assert.ok(panel.includes('answer:baseline,pinScope,fusionOwner:copilotOwnerKey'));
  assert.ok(panel.indexOf("if(isSelectedLevelBreakoutQuestion(q))")<panel.indexOf("if(isFusionQuestion(q))"));
+});
+
+test("Session Observer reconstructs original pin and never reports stale snapshots as current",()=>{
+ const {anchor,current,pinned}=levelFixture("resistance_zone",102,103);
+ const first={...current,asOf:current.asOf-hour,result:{...current.result,lastCloseTime:current.result.lastCloseTime-hour,rows:current.result.rows.slice(0,2)}};
+ const q=selectedLevelQuestion(false);
+ assert.equal(reviewPinnedChartLevel(anchor,pinned,anchor.asOf).state,"WAITING");
+ assert.equal(reviewPinnedChartLevel(first,pinned,first.asOf).state,"ONE_CLOSE");
+ const confirmed=reviewPinnedChartLevel(current,pinned,current.asOf);
+ assert.equal(confirmed.state,"CONFIRMED");
+ assert.equal(confirmed.confirmedAt,current.result.lastCloseTime);
+ assert.deepEqual(confirmed.confirmingBars,current.result.rows.slice(1).map(r=>r.closeTime));
+ assert.equal(confirmed.persisted,false);
+ assert.equal(confirmed.authorizesTrade,false);
+ assert.equal(pinned.watch.status,"WATCHING");
+ assert.equal(reviewPinnedChartLevel(current,pinned,current.result.lastCloseTime+hour-1).state,"CONFIRMED");
+ const stale=reviewPinnedChartLevel(current,pinned,current.result.lastCloseTime+hour);
+ assert.equal(stale.state,"STALE");assert.equal(stale.confirmedAt,null);assert.deepEqual(stale.confirmingBars,[]);
+ assert.match(askChartEvidence(q,current,false,pinned,current.result.lastCloseTime+hour).conclusion,/stale/);
+ assert.equal(reviewPinnedChartLevel({...current,replaying:true},pinned,current.asOf).state,"UNAVAILABLE");
+ assert.equal(reviewPinnedChartLevel({...current,result:{...current.result,rows:[bar(0,101),...current.result.rows.slice(1)]}},pinned,current.asOf).state,"UNAVAILABLE");
+ assert.equal(reviewPinnedChartLevel({...current,result:{...current.result,rows:[current.result.rows[0],current.result.rows[2]]}},pinned,current.asOf).state,"UNAVAILABLE");
+ assert.equal(reviewPinnedChartLevel(current,pinned,NaN).state,"STALE");
+ const panel=readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx",import.meta.url),"utf8");
+ assert.ok(panel.includes("reviewPinnedChartLevel(context,pinnedLevel,reviewClock)"));
+ assert.ok(panel.includes("askChartEvidence(q, context, ru, level, Date.now())"));
+ assert.ok(panel.includes("if(!canEvaluateLocalChartWatch(context.result,context.interval,Date.now()))return;"));
 });
