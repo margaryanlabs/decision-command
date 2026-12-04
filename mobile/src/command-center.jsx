@@ -1,5 +1,7 @@
 import {MobileProductHeading} from "./mobile-product-heading.jsx";
 import {PersonalExperience} from "./personal-experience.jsx";
+import {AccountPrivacy} from "./account-privacy.jsx";
+import "./account-privacy.css";
 import React,{useEffect,useRef,useState} from "react";
 import {UserRound,Wallet,BookOpen,ShieldCheck,ChevronRight,BrainCircuit,ChartCandlestick,Layers} from "lucide-react";
 import {membershipPresentation} from "./product-presentation.mjs";
@@ -39,9 +41,9 @@ function PrivateMemory({identity,ru}){
  <div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
  </section>
 }
-export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active,reviewMarket,onReviewAi,researchCount=0,personalScope=null,preferences=null,onPreferences,firstValue=null}){
+export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active,reviewMarket,onReviewAi,researchCount=0,personalScope=null,preferences=null,onPreferences,firstValue=null,devicePreferences,onResetDevice}){
  const t=(en,rus)=>ru?rus:en,verified=identity.status.state==="verified",membership=membershipPresentation(identity);
- const [memoryOpen,setMemoryOpen]=useState(false),[membershipOpen,setMembershipOpen]=useState(false);
+ const [memoryOpen,setMemoryOpen]=useState(false),[membershipOpen,setMembershipOpen]=useState(false),[privacyOpen,setPrivacyOpen]=useState(false);
  function openDetail(id){const detail=document.getElementById(id);if(detail){detail.open=true;detail.scrollIntoView({block:"nearest"})}}
  return <section className="workspace pcc-workspace personal-workspace"><MobileProductHeading kicker="VETO" title={t("Personal","Личный кабинет")} action={<UserRound size={24} aria-hidden="true"/>}/>
  <div className="profile-hero profile-hero-v2"><div className="profile-symbol"><UserRound size={24}/></div><div><span className="mobile-section-kicker">VETO ID</span><strong>{verified?t("Verified account","Подтверждённый аккаунт"):t("Guest workspace","Гостевое пространство")}</strong><small>{membership.tier?t("Charts plan","Тариф Charts")+" · "+membership.tier:t("Membership not verified","Подписка не подтверждена")}</small></div><button className="eye-watch" onClick={()=>openDetail("mobile-identity-detail")}>{verified?t("Account","Аккаунт"):t("Access","Доступ")}</button></div><div className="personal-overview"><button onClick={onAi}><BrainCircuit size={19}/><small>{t("Research receipts","Исследования")}</small><strong>{researchCount}</strong></button><button onClick={()=>openDetail("mobile-membership-detail")}><Layers size={19}/><small>{t("Membership","Подписка")}</small><strong>{membership.tier??"—"}</strong></button></div><div className="mobile-section-kicker">{t("Workspaces","Рабочие пространства")}</div>
@@ -51,6 +53,7 @@ export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,on
  {verified&&firstValue&&<p className="privacy-note">{t("First observed research this session","Первое исследование с подтверждённым наблюдением за сессию")} · {(firstValue.elapsedMs/1000).toFixed(1)} {t("s","с")}</p>}
  <div className="mobile-section-kicker">{t("Account & intelligence","Аккаунт и интеллект")}</div>
  <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail" onToggle={e=>setPrivacyOpen(e.currentTarget.open)}><summary><ShieldCheck size={19}/><span>{t("Privacy & data controls","Конфиденциальность и данные")}</span></summary>{active&&privacyOpen&&<AccountPrivacy key={identity.sessionEpoch} identity={identity} ru={ru} active={active} device={devicePreferences} profile={preferences?.profile??null} onResetDevice={onResetDevice}/>}</details>
  <details id="mobile-membership-detail" className="personal-detail" onToggle={event=>setMembershipOpen(event.currentTarget.open)}><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru} active={active&&membershipOpen}/></details>
  <details className="personal-detail"><summary><BrainCircuit size={19}/><span>{t("Decision intelligence","Интеллект решений")}</span></summary>{verified&&active&&reviewMarket?<DecisionReview key={identity.sessionEpoch} market={reviewMarket} epoch={identity.sessionEpoch} ru={ru} onAi={onReviewAi} onMemory={()=>{const d=document.getElementById("mobile-decision-memory");if(d){d.open=true;d.scrollIntoView({block:"nearest"})}}}/>:<p className="privacy-note">{t("Requires an admitted AI session.","Требуется допущенная сессия AI.")}</p>}</details>
  <details id="mobile-decision-memory" className="personal-detail" onToggle={event=>setMemoryOpen(event.currentTarget.open)}><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active&&memoryOpen?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{!enabled?t("Mobile memory is disabled pending acceptance.","Мобильная память отключена до приёмки."):!verified?t("Verify VETO ID to read your account receipts.","Подтвердите VETO ID для чтения записей аккаунта."):t("Open Decision Memory to read account receipts.","Откройте память решений для чтения записей аккаунта.")}</p>}</details>

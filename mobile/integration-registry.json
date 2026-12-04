@@ -829,7 +829,7 @@
         "id": "MFE-016",
         "area": "Account/privacy",
         "state": "PARTIAL",
-        "remaining": "Existing identity and gated account views; export/deletion/security/preferences"
+        "remaining": "Preferences-only explicit JSON export, optional current verified session preferences, confirmed interface reset, existing privacy/support routes. Full server account export/deletion, biometric access, secure persistence and remote session management remain unavailable."
       },
       {
         "id": "MFE-017",
@@ -949,6 +949,14 @@
       "usage": "NOT_REPORTED",
       "authority": "NONE",
       "checkout": "NOT_CONNECTED",
+      "browser": "NOT_RUN"
+    },
+    "accountPrivacy": {
+      "state": "PARTIAL",
+      "export": "ALLOWLISTED_PREFERENCES_ONLY",
+      "reset": "INTERFACE_ONLY",
+      "serverAccountDeletion": "NOT_CONNECTED",
+      "biometrics": "NOT_CONNECTED",
       "browser": "NOT_RUN"
     }
   }
