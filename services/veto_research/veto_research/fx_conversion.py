@@ -1,0 +1,98 @@
+"""Reference EUR/USD arithmetic over the existing verified ECB observation."""
+from decimal import Decimal
+from fractions import Fraction
+import re
+from typing import NamedTuple
+
+_VERB = r"convert|переведи(?:те)?|конвертируй(?:те)?"
+_COMMAND = re.compile(rf"^(?:{_VERB})\b", re.IGNORECASE)
+_REFERENCE_CURRENCY = re.compile(r"\b(?:EUR|USD)\b", re.IGNORECASE)
+_REQUEST = re.compile(
+    rf"(?:(?P<verb>{_VERB}|how much is|what is|сколько(?: будет)?)\s+)?(?P<amount>.+?)\s+(?P<source>[a-z]{{3}})"
+    r"\s+(?:to|into|in|в)\s+(?P<target>[a-z]{3})\b",
+    re.IGNORECASE,
+)
+_AMOUNT = re.compile(r"[+-]?(?:[0-9]{1,12}|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3}){1,3})(?:[.,][0-9]{1,2})?")
+_GROUPING = str.maketrans("", "", " \u00a0\u202f")
+_PAIR = {"EUR", "USD"}
+
+
+class ConversionRequest(NamedTuple):
+    amount: Decimal | None = None
+    source: str | None = None
+    target: str | None = None
+    reason: str | None = None
+
+
+def request(question):
+    text = question.strip().rstrip(".!?").strip()
+    match = _REQUEST.match(text)
+    if not match:
+        if _COMMAND.match(text) and _REFERENCE_CURRENCY.search(text):
+            return ConversionRequest(reason="INVALID_REQUEST")
+        return None
+    raw_amount = match["amount"]
+    source, target = match["source"].upper(), match["target"].upper()
+    if not re.match(r"[+-]?[0-9]", raw_amount) and not (match["verb"] and {source, target} & _PAIR):
+        return None
+    if match.end() != len(text):
+        return ConversionRequest(reason="INVALID_REQUEST")
+    if {source, target} != _PAIR:
+        return ConversionRequest(reason="UNSUPPORTED_PAIR")
+    if not _AMOUNT.fullmatch(raw_amount):
+        return ConversionRequest(reason="INVALID_AMOUNT")
+    amount = Decimal(raw_amount.translate(_GROUPING).replace(",", "."))
+    return ConversionRequest(amount if amount else Decimal("0"), source, target)
+
+
+def project(macro, conversion):
+    if macro.get("context_basis") != "REQUEST_SNAPSHOT":
+        return macro
+    rate_evidence = macro["facts"]["ecb_fx"]
+    rate = Decimal(rate_evidence["values"]["usd_per_eur"])
+    amount = Fraction(conversion.amount)
+    quote = Fraction(rate)
+    multiply = conversion.source == "EUR"
+    result = amount * quote if multiply else amount / quote
+    # Fraction rounds exact half-cent ties to even without intermediate rounding.
+    minor = round(result * 100)
+    rounded = Decimal(f"{minor}e-2")
+    return {**macro, "fx_conversion": {
+        "version": "ecb-reference-fx-conversion-v1",
+        "source_currency": conversion.source,
+        "target_currency": conversion.target,
+        "input_amount": f"{conversion.amount:.2f}",
+        "converted_amount": f"{rounded:.2f}",
+        "rate_usd_per_eur": format(rate, "f"),
+        "operation": "MULTIPLY_BY_RATE" if multiply else "DIVIDE_BY_RATE",
+        "rounding": "HALF_EVEN_TO_CENTS",
+        "observation_period": rate_evidence["observation_period"],
+        "evidence_id": rate_evidence["evidence_id"],
+    }}
+
+
+def render(payload, conversion, ru):
+    if conversion.reason == "UNSUPPORTED_PAIR":
+        return ("Пересчёт по справочному курсу ЕЦБ доступен для EUR и USD в обоих направлениях." if ru else
+                "ECB reference conversion supports EUR and USD in either direction.")
+    if conversion.reason:
+        return ("Укажите сумму и обе валюты, например «Переведи 1 250,50 EUR в USD». "
+                "Для групп разрядов используйте пробелы, для дробной части — до двух цифр." if ru else
+                "Specify an amount and both currencies, for example “Convert 1 250.50 EUR to USD”. "
+                "Use spaces to group digits and up to two decimal places.")
+    result = payload.get("fx_conversion")
+    if result is None:
+        return ("Подтверждённый справочный курс EUR/USD ЕЦБ для пересчёта недоступен." if ru else
+                "A verified ECB EUR/USD reference rate is unavailable for this conversion.")
+    source = f"{result['input_amount']} {result['source_currency']}"
+    target = f"{result['converted_amount']} {result['target_currency']}"
+    rate = f"1 EUR = {result['rate_usd_per_eur']} USD"
+    if ru:
+        source, target, rate = (value.replace(".", ",") for value in (source, target, rate))
+    date = result["observation_period"]
+    citation = f"[{result['evidence_id']}]"
+    if ru:
+        return (f"{source} ≈ {target} по справочному курсу ЕЦБ за {date} ({rate}). "
+                f"Справочная сумма округлена до центов. {citation}")
+    return (f"{source} ≈ {target} at the ECB reference rate for {date} ({rate}). "
+            f"The reference amount is rounded to cents. {citation}")

@@ -91,10 +91,68 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
                         self.assertNotIn("treasury_comparison",data)
                         self.assertNotIn("cpi_comparison",data)
+                        self.assertNotIn("fx_conversion",data)
                         self.assertEqual(data["original_cutoff_ms"],cutoff)
                         self.assertEqual(reply["llm_calls_attempted"],0)
                         self.assertIn(expected,reply["answer"])
                         self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact,receipts[source]["raw_sha256"]])
+
+                for question,locale,source,target,amount,total,operation,expected in (
+                    ("Переведи 1 250,50 EUR в USD","ru","EUR","USD","1250.50","1388.06","MULTIPLY_BY_RATE","1388,06 USD"),
+                    ("How much is 100 USD in EUR?","en","USD","EUR","100.00","90.09","DIVIDE_BY_RATE","90.09 EUR"),
+                    ("Convert 1.50 EUR to USD","en","EUR","USD","1.50","1.66","MULTIPLY_BY_RATE","1.66 USD"),
+                    ("Convert -0.50 EUR to USD","en","EUR","USD","-0.50","-0.56","MULTIPLY_BY_RATE","-0.56 USD"),
+                    ("0 USD to EUR","en","USD","EUR","0.00","0.00","DIVIDE_BY_RATE","0.00 EUR"),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        response=ask(question,locale)
+                        self.assertEqual(response.status_code,200)
+                        answer=response.json()
+                        [item]=answer["evidence"]
+                        data=item["payload"]
+                        self.assertEqual(data["requested_sources"],["ecb_fx"])
+                        self.assertEqual(data["facts"],{"ecb_fx":receipts["ecb_fx"]})
+                        self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertEqual(data["fx_conversion"],{
+                            "version":"ecb-reference-fx-conversion-v1","source_currency":source,"target_currency":target,
+                            "input_amount":amount,"converted_amount":total,"rate_usd_per_eur":"1.11",
+                            "operation":operation,"rounding":"HALF_EVEN_TO_CENTS","observation_period":"2026-11-27",
+                            "evidence_id":receipts["ecb_fx"]["evidence_id"],
+                        })
+                        self.assertEqual(answer["llm_calls_attempted"],0)
+                        self.assertFalse(answer["grants_execution_authority"])
+                        self.assertIn(expected,answer["answer"])
+                        self.assertIn("2026-11-27",answer["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                         [artifact,receipts["ecb_fx"]["raw_sha256"]])
+                        blocked=a.answer("EUR/USD reference rate",SCOPE,lambda _:data,as_of_ms=cutoff)
+                        self.assertEqual(blocked["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+                for question,expected in (
+                    ("Convert 1,000 EUR to USD","up to two decimal places"),
+                    ("Convert 100 GBP to USD","supports EUR and USD"),
+                    ("100 USD to EUR tomorrow","Specify an amount and both currencies"),
+                ):
+                    reads.reset_mock()
+                    reply=ask(question).json()
+                    self.assertEqual(reply["evidence"],[{"tool":"macro","payload":{"state":"UNAVAILABLE"}}])
+                    self.assertIn(expected,reply["answer"])
+                    reads.assert_not_called()
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":one_observation}):
+                    reads.reset_mock()
+                    missing_rate=ask("Convert 100 EUR to USD").json()
+                    self.assertEqual(missing_rate["evidence"][0]["payload"],{"state":"NO_CURRENT_MACRO_CONTEXT"})
+                    self.assertIn("reference rate is unavailable",missing_rate["answer"])
+                    self.assertEqual([c.args[0] for c in reads.call_args_list],[one_observation])
+
+                with patch.object(mb,"now_ms",return_value=STAMP+3*a.gc.DAY):
+                    reads.reset_mock()
+                    stale_rate=ask("Convert 100 EUR to USD").json()
+                    self.assertEqual(stale_rate["evidence"][0]["payload"],{"state":"NO_CURRENT_MACRO_CONTEXT"})
+                    self.assertIn("reference rate is unavailable",stale_rate["answer"])
+                    self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact])
 
                 for question,locale,expected in (
                     ("How has the US Treasury yield curve changed?","en","changed by +40.0 bps"),

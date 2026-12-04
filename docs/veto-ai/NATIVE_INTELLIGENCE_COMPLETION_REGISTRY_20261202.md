@@ -175,6 +175,14 @@ The existing Native route handles explicit English and Russian questions and can
 
 Local verification passed 239 Python tests and 25 Web dialogue tests. The stateless #1044 UHI route and Web decoder carried all 20 archive-fixture responses, including two localized CPI comparisons, one missing-history case and a combined CPI and Treasury comparison. Hosted data coverage and integration acceptance remain pending.
 
+### AI-NATIVE-006/015/020 reference EUR/USD conversion
+
+The follow-up to #1057 accepts explicit English and Russian EUR-to-USD and USD-to-EUR amount conversions. The amount parser accepts spaces between digit groups and a decimal point or comma with up to two fractional digits. Ambiguous amounts, other pairs and requests for a different date or rate yield clarification before archive access. A prior turn's conversion amount does not become the active amount in a vague follow-up.
+
+Native uses the existing approved ECB reference archive. The calculation multiplies EUR by USD per EUR or divides USD by the same quote. It uses exact rational arithmetic with half-even rounding to cents. The response records the currency direction, rate convention, observation date, cutoff and source receipt. Missing or stale evidence withholds the converted amount.
+
+Local verification passed 240 Python and 25 Web dialogue tests. The stateless #1044 UHI route and Web decoder carried five conversions, five control cases and 20 prior macro fixture replies. Hosted data coverage and integration acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -200,7 +208,7 @@ Local verification passed 239 Python tests and 25 Web dialogue tests. The statel
 | AI-NATIVE-003 | Runtime reconciliation | PARTIAL | Contextual agent and dialogue blobs match deployed API. Worker publication and model gateway differ. |
 | AI-NATIVE-004 | Security baseline | PARTIAL | Public admission, origin, role checks and historical QA database receipts. #1012 adds the hosted A/B runner. Real VETO ID sessions remain pending. |
 | AI-NATIVE-005 | Native Completion Registry | IMPLEMENTED | This source and runtime inventory. Update from new exact-SHA receipts. |
-| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded current-turn recognition now includes explicit combined return and volatility questions in RU and EN. Independent hidden intent, clarification and entity tests remain pending. |
+| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded RU and EN current-turn recognition includes combined return and volatility and localized amounts for EUR/USD conversion. Independent hidden intent, clarification and entity tests remain pending. |
 | AI-NATIVE-007 | Entity intelligence | PARTIAL | Global Instrument Registry and existing research mappings. Cross-class ambiguity and venue coverage pending. |
 | AI-NATIVE-008 | Universal context | PARTIAL | Financial-context and chart-reference projections. End-to-end context, availability and replay pending. |
 | AI-NATIVE-009 | Intelligence Router | PARTIAL | Existing Financial Router and bounded operator execution source. UHI #1044 owns shared turn planning. Financial task decomposition and broad public execution remain pending. |
@@ -209,12 +217,12 @@ Local verification passed 239 Python tests and 25 Web dialogue tests. The statel
 | AI-NATIVE-012 | Financial knowledge | PARTIAL | Versioned knowledge projection and LABS sources. Full methodology and provenance coverage pending. |
 | AI-NATIVE-013 | Knowledge retrieval | PARTIAL | Existing memory and knowledge projections. Query and permissions acceptance pending. |
 | AI-NATIVE-014 | Financial World Model | PARTIAL | Point-in-time public projections. Verified relationships and runtime access limited. |
-| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Existing risk, portfolio and valuation calculators. Verified returns, relative performance, 24h/48h Pearson correlation and adjacent 24h realized volatility use reproducible inputs and independent Decimal test calculations. Other method receipts remain pending. |
+| AI-NATIVE-015 | Mathematical intelligence | PARTIAL | Verified returns, relative performance, Pearson correlation and realized volatility use reproducible inputs. EUR/USD reference conversions preserve decimal precision and exact cent rounding. Other method receipts remain pending. |
 | AI-NATIVE-016 | Crypto Intelligence | PARTIAL | Authenticated BTC/ETH/SOL pilot source contract, Binance.US Spot 1h receipts. Live user and larger coverage pending. |
 | AI-NATIVE-017 | Equity Intelligence | PARTIAL | SEC-backed Invest and V3 official issuer projections. Public unified dialogue and source review pending. |
 | AI-NATIVE-018 | Valuation Intelligence | PARTIAL | Invest valuation and V3 scenario projection. Authorized dialogue and DCF acceptance pending. |
 | AI-NATIVE-019 | ETF and index intelligence | PARTIAL | V3 holdings and instrument projections. Rights and public research routes pending. |
-| AI-NATIVE-020 | Forex and fixed income | PARTIAL | Direct ECB EUR/USD reference and Treasury 2Y/10Y queries replay the pinned official source. Treasury comparisons report signed change between the two latest complete observations in the same capture. Wider coverage and hosted acceptance remain pending. |
+| AI-NATIVE-020 | Forex and fixed income | PARTIAL | Native uses the pinned official archive for ECB EUR/USD rate queries and bidirectional reference amount conversion. Treasury 2Y/10Y comparisons show signed spread changes in one capture. Wider coverage and hosted acceptance remain pending. |
 | AI-NATIVE-021 | Commodity intelligence | PARTIAL | Official energy reference projection. Additional coverage and rights pending. |
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed archival CPI-U, Treasury 2Y/10Y and EUR/USD requests use the current cutoff. The CPI path can compare consecutive year-over-year rates in one capture. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
