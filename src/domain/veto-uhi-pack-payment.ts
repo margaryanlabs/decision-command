@@ -50,12 +50,15 @@ export function verifyUhiPackReceipt(verifiedOwner:unknown,stored:unknown,receip
   return deny("RECEIPT_PRICE_MISMATCH");
  const state=receipt.payment_status;
  if(state==="finished"){
-  if(!["waiting","confirming","confirmed","sending","partially_paid","finished"].includes(String(stored.status)))
+  if(typeof stored.status!=="string"||!["waiting","confirming","confirmed","sending","partially_paid","finished"].includes(stored.status))
    return deny("STATE_TRANSITION");
   const paid=chartsCryptoAmount(receipt.actually_paid);
   if(paid===null||paid<quote)return deny("UNDERPAID");
  }else if(state==="refunded"){
-  if(stored.status!=="finished"&&stored.status!=="refunded")return deny("STATE_TRANSITION");
+  // Verified refund may arrive before local finished/grant. Persisting the
+  // refund tombstone must not require an already granted lot.
+  if(typeof stored.status!=="string"||!["created","waiting","confirming","confirmed","sending","partially_paid","finished","refunded"].includes(stored.status))
+   return deny("STATE_TRANSITION");
  }else return deny("UNSETTLED_RECEIPT");
  return {ok:true,proof:{owner:verifiedOwner,orderId:stored.order_id,credits:stored.credits,
   priceCents:UHI_PACK_PRICE_CENTS[stored.credits],policyRevision:UHI_PACK_POLICY_REVISION,
