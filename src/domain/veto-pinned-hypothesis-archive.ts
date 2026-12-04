@@ -1,6 +1,6 @@
 import type { ChartContext } from "./chart-intelligence.ts";
-import { pinnedLevelScope, type PinnedChartLevel } from "./chart-analyst-tools.ts";
-import { isScenarioWatch } from "./veto-charts-scenario-watch.ts";
+import { pinnedLevelScope, comparePinnedEvidence, type PinnedChartLevel, type PinnedEvidenceReceipt } from "./chart-analyst-tools.ts";
+import { advanceScenarioWatch, isScenarioWatch } from "./veto-charts-scenario-watch.ts";
 import { AUTO_CHART_INTERVALS } from "./auto-chart-analysis.ts";
 import { chartCandleSourceForSymbol } from "./chart-venue-capabilities.ts";
 import type { WatchArchiveStore } from "./veto-watch-archive.ts";
@@ -69,4 +69,72 @@ export function writePinnedArchive(store:WatchArchiveStore,context:Scope,owner:s
     store.setItem(key,raw);
     return store.getItem(key)===raw?{ok:true,raw}:{ok:false,reason:"UNAVAILABLE"};
   }catch{return {ok:false,reason:"UNAVAILABLE"};}
+}
+
+/** Bounded historical receipts. These are local observations, never current
+ * market proof, signed evidence or permission to trade. */
+export const PIN_EVIDENCE_LIMIT=4;
+function evidenceIdentity(context:Scope,owner:string,pin:PinnedChartLevel):string{
+  const w=pin.watch;
+  return JSON.stringify([pinnedLevelScope(context,owner),w.id,w.levelKind,w.threshold,w.createdAt,w.confirmationBars,pin.originValues]);
+}
+
+/** Recompute the historical verdict from exact closed-bar bytes. Reject
+ * fabricated states, chronology gaps and receipts from any other pin. */
+export function decodePinnedReceipt(value:unknown,context:Scope,owner:string,pin:PinnedChartLevel):PinnedEvidenceReceipt|null{
+  if(!decodeSavedPin({version:1,scope:pinnedLevelScope(context,owner),level:pin},context,owner))return null;
+  const row=record(value);
+  if(!row||Object.keys(row).length!==5||row["identity"]!==evidenceIdentity(context,owner,pin))return null;
+  const cutoff=row["cutoff"],bars=row["bars"],watch=pin.watch,span=AUTO_CHART_INTERVALS[watch.interval];
+  if(typeof cutoff!=="number"||!Number.isSafeInteger(cutoff)||cutoff<=watch.anchorCloseTime||
+    cutoff>4102444800001||!Array.isArray(bars)||bars.length===0||bars.length>2048)return null;
+  const candles: {openTime:number;closeTime:number;open:number;high:number;low:number;close:number;volume:number;trades:number}[]=[];
+  const receipts:{time:number;values:string}[]=[];
+  for(const [i,value] of bars.entries()){
+    const bar=record(value);
+    if(!bar||Object.keys(bar).length!==2||typeof bar["values"]!=="string"||bar["values"].length>512||
+      bar["time"]!==watch.anchorCloseTime+i*span)return null;
+    const encoded=bar["values"];
+    const fields=encoded.split("|").map(Number);
+    if(fields.length!==8||fields.some(n=>!Number.isFinite(n))||fields.join("|")!==encoded)return null;
+    const [openTime,closeTime,open,high,low,close,volume,trades]=fields;
+    if(openTime===undefined||closeTime===undefined||open===undefined||high===undefined||low===undefined||
+      close===undefined||volume===undefined||trades===undefined||
+      !Number.isSafeInteger(openTime)||openTime<=0||closeTime!==bar["time"]||closeTime>=cutoff||
+      ![span-1,span].includes(closeTime-openTime)||open<=0||close<=0||low<=0||
+      low>Math.min(open,close)||high<Math.max(open,close)||volume<0||!Number.isSafeInteger(trades)||trades<0||
+      (i===0&&encoded!==pin.originValues))return null;
+    candles.push({openTime,closeTime,open,high,low,close,volume,trades});
+    receipts.push({time:closeTime,values:encoded});
+  }
+  const observed=advanceScenarioWatch(watch,candles);
+  const state=observed.status==="CONFIRMED"?"CONFIRMED":observed.consecutiveCloses===1?"ONE_CLOSE":"WAITING";
+  if(observed.status==="DATA_GAP"||observed.lastEvaluatedAt!==candles.at(-1)?.closeTime||
+    (cutoff-1-watch.anchorCloseTime)%span!==0||
+    (observed.status==="WATCHING"&&observed.lastEvaluatedAt!==cutoff-1)||
+    row["state"]!==state||row["confirmedAt"]!==observed.confirmedAt)return null;
+  return Object.freeze({identity:evidenceIdentity(context,owner,pin),cutoff,state,confirmedAt:observed.confirmedAt,
+    bars:Object.freeze(receipts.map(bar=>Object.freeze(bar)))});
+}
+
+/** Verify all input, not just the newest receipt. Equal-cutoff corrections
+ * are retained; backwards clocks never overwrite the last observation. */
+export function appendPinnedReceipt(history:unknown,current:unknown,context:Scope,owner:string,pin:PinnedChartLevel):
+  {ok:true;history:readonly PinnedEvidenceReceipt[];changed:boolean}|{ok:false;reason:"INVALID"|"CLOCK_REGRESSION"}{
+  if(!Array.isArray(history)||history.length>PIN_EVIDENCE_LIMIT)return {ok:false,reason:"INVALID"};
+  const verified:PinnedEvidenceReceipt[]=[];
+  for(const value of history){
+    const next=decodePinnedReceipt(value,context,owner,pin);
+    if(!next)return {ok:false,reason:"INVALID"};
+    const previous=verified.at(-1);
+    if(previous&&(next.cutoff<previous.cutoff||comparePinnedEvidence(previous,next)==="UNCHANGED"))return {ok:false,reason:"INVALID"};
+    verified.push(next);
+  }
+  const next=decodePinnedReceipt(current,context,owner,pin);
+  if(!next)return {ok:false,reason:"INVALID"};
+  const previous=verified.at(-1)??null;
+  const change=comparePinnedEvidence(previous,next);
+  if(change==="CLOCK_REGRESSION")return {ok:false,reason:"CLOCK_REGRESSION"};
+  if(change==="UNCHANGED")return {ok:true,history:Object.freeze(verified),changed:false};
+  return {ok:true,history:Object.freeze([...verified,next].slice(-PIN_EVIDENCE_LIMIT)),changed:true};
 }
