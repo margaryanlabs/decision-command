@@ -202,7 +202,39 @@ function reconstructStructureEvidence(rows,span){
   const price=a.price+slope*(end-a.index);
   if(positive(price))lines.set(side,{first:a.index,second:b.index,end,state,atr,tolerance:atr*.12,slope,price});
  }
- return {events:events.slice(-12),lines};
+ const swingLabels=new Map(),latest=[];
+ for(const [side,points] of [["high",highs],["low",lows]]){
+  let prior=null,label=null;
+  for(const p of points){
+   const tolerance=Math.max(atrAt(p.index+3)*.12,rows[p.index+3].close*.00005);
+   if(!Number.isFinite(tolerance))return null;
+   label=prior===null||Math.abs(p.price-prior)<=tolerance?(side==="high"?"EH":"EL"):
+    side==="high"?(p.price>prior?"HH":"LH"):(p.price>prior?"HL":"LL");
+   swingLabels.set(side+":"+p.index,label);prior=p.price;
+  }
+  if(label)latest.push(label);
+ }
+ // AutoAnalysis direction uses Wilder ATR and EMA20/50, not the
+ // prefix-local simple TR thresholds used by structure events.
+ let atr=null,seed=0;
+ for(let i=1;i<rows.length;i++){
+  const r=rows[i],p=rows[i-1],tr=Math.max(r.high-r.low,Math.abs(r.high-p.close),Math.abs(r.low-p.close));
+  if(atr!==null)atr+=(tr-atr)/14;
+  else{seed+=(tr-seed)/i;if(i===14)atr=seed;}
+ }
+ const ema=period=>{
+  if(rows.length<period)return null;
+  let value=0;
+  for(let i=0;i<period;i++)value+=(rows[i].close-value)*(1/(i+1));
+  for(let i=period;i<rows.length;i++)value+=(rows[i].close-value)*(2/(period+1));
+  return positive(value)?value:null;
+ };
+ const fast=ema(20),slow=ema(50),last=rows.at(-1).close;
+ const delta=rows.length>=21?(last-rows.at(-21).close)/rows.at(-21).close*100:null;
+ const floor=atr===null?null:Math.max(.2,atr/last*100*.4);
+ const direction=rows.length>=60&&fast!==null&&slow!==null&&Number.isFinite(delta)&&Number.isFinite(floor)?
+  fast>slow&&delta>floor?"UP":fast<slow&&delta< -floor?"DOWN":"RANGE":null;
+ return {events:events.slice(-12),lines,swingLabels,latestSwingState:rows.length>=65?latest.join(" / ")||null:null,direction};
 }
 
 function verifyObjectGeometry(o,rows,indexByTime,span,structure){
@@ -244,7 +276,8 @@ function verifyObjectGeometry(o,rows,indexByTime,span,structure){
    o.band[0]===Math.min(...anchors.map(a=>a.price))&&o.band[1]===Math.max(...anchors.map(a=>a.price));
  }
  if(o.kind==="swing")return anchors.length===1&&["support","resistance"].includes(o.side)&&
-  o.state==="CONFIRMED"&&pivot(anchors[0],o.side)&&o.price===anchors[0].price&&o.endPrice===o.price;
+  o.state==="CONFIRMED"&&pivot(anchors[0],o.side)&&o.price===anchors[0].price&&o.endPrice===o.price&&
+  (rows.length<65||structure?.swingLabels.get((o.side==="support"?"low":"high")+":"+anchors[0].index)===o.label);
  if(o.kind==="fibonacci"){
   if(anchors.length!==2||o.state!=="ACTIVE"||o.side!=="neutral")return false;
   const [a,b]=anchors;
@@ -308,7 +341,7 @@ export function prepareIntelligenceFusion(context,projection){
  }
  const indexByTime=new Map(context.result.rows.map((row,i)=>[row.closeTime,i]));
  const span={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000}[scope.timeframe];
- const reconstructed=context.objects.some(o=>o?.kind==="trendline"||o?.kind==="structure_event")?reconstructStructureEvidence(context.result.rows,span):null;
+ const reconstructed=reconstructStructureEvidence(context.result.rows,span);
  const ids=new Map();
  for(const o of context.objects){if(o&&typeof o.id==="string")ids.set(o.id,(ids.get(o.id)??0)+1);}
  const kinds=["support_zone","resistance_zone","trendline","swing","structure_event","fibonacci"];
@@ -318,14 +351,14 @@ export function prepareIntelligenceFusion(context,projection){
    Number.isFinite(o.price)&&o.price>0&&times.has(o.confirmedAt)&&o.confirmedAt<cutoff&&
    Array.isArray(o.candleRefs)&&o.candleRefs.length>0&&o.candleRefs.every(t=>times.has(t)&&t<cutoff)&&
    Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0)&&verifyObjectGeometry(o,context.result.rows,indexByTime,span,reconstructed));
- const direction=["UP","DOWN","RANGE"].includes(context.result.direction)?context.result.direction:null;
+ const direction=reconstructed?.direction&&reconstructed.direction===context.result.direction?reconstructed.direction:null;
  const structure=context.structure?.status==="READY"?context.structure:null;
  const counts=new Map();
  for(const o of objects)counts.set(o.kind,(counts.get(o.kind)??0)+1);
  const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
    objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
  const marketActivity=projectLocalMarketActivity(context.result,scope,cutoff);
- const aa=Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null});
+ const aa=Object.freeze({direction,swingState:structure&&reconstructed?.latestSwingState===structure.latestSwingState?reconstructed.latestSwingState:null});
  const priceVolume=projectPriceVolume(context.result,scope,cutoff);
  const blindSpots=buildBlindSpots(ac,aa,marketActivity,priceVolume);
  // Capture only the validated time/replay identity for EYE. No retained rows,
