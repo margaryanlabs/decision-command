@@ -19,7 +19,8 @@ def read_current_entitlement(*, env, connect, actor, verify_actor, clock_ms):
     if not isinstance(actor, UUID) or not all(callable(x) for x in (connect, verify_actor, clock_ms)):
         return None
     try:
-        if verify_actor() != actor:
+        owner = verify_actor()
+        if not isinstance(owner, UUID) or owner != actor:
             return None
         with connect() as conn:
             if conn.autocommit is not False:
@@ -29,11 +30,14 @@ def read_current_entitlement(*, env, connect, actor, verify_actor, clock_ms):
                 return None
             snapshot = row[0]
         # Only use the projection after transaction completion.
-        if verify_actor() != actor or not isinstance(snapshot, dict) or set(snapshot) != KEYS:
+        owner = verify_actor()
+        if not isinstance(owner, UUID) or owner != actor or not isinstance(snapshot, dict) or set(snapshot) != KEYS:
             return None
         if snapshot["actor"] != str(actor):
             return None
         plan, source = snapshot["plan"], snapshot["source"]
+        if type(plan) is not str or type(source) is not str:
+            return None
         order, revision = snapshot["order_id"], snapshot["policy_revision"]
         start, end, now = snapshot["starts_ms"], snapshot["ends_ms"], clock_ms()
         if any(type(v) is not int for v in (start, end, now)) or not 0 < start <= now < end <= 253402300799000:
