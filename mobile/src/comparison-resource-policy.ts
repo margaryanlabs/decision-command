@@ -19,3 +19,17 @@ export function comparisonPollDelay(visible:boolean,online:boolean,interrupted:b
  if(!visible||!online)return null;
  return Math.max(0,backoffRemaining,interrupted?0:normalDelay);
 }
+
+// Merge only fields changed by the originating pane action. A callback from
+// a retired market/interval must not overwrite a newer scope or another pane.
+type ComparisonPaneState={market:string|null;interval:string;end?:number;bars?:number;study?:string;viewCount?:number;futureBars?:number};
+export function mergeComparisonPane<T extends ComparisonPaneState>(current:T,expected:T,next:T):T{
+ if(current.market!==expected.market||current.interval!==expected.interval)return current;
+ const patch:Partial<ComparisonPaneState>={};
+ for(const key of ['market','interval','end','bars','study','viewCount','futureBars'] as const){
+  if(!Object.is(expected[key],next[key]))Object.assign(patch,{[key]:next[key]});
+ }
+ if(next.market!==expected.market||next.interval!==expected.interval){patch.end=undefined;patch.futureBars=undefined;}
+ if(!Object.keys(patch).length)return current;
+ return Object.assign({},current,patch);
+}

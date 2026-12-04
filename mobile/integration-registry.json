@@ -996,6 +996,24 @@
           "liveBrowser": "NOT_RUN",
           "timeframeAndMultichart": "NOT_RUN"
         }
+      },
+      "integratedQaE": {
+        "state": "HOLD",
+        "reviewedHead": "67852d21280c9eccff8f95aed3af6d4d2b6c5eee",
+        "ci": {
+          "run": 47321272267,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "SECONDARY_SCOPE_SAFE_PATCH",
+          "RETIRED_CURSOR_CLEANUP",
+          "ACTIVE_CONTEXT_INVALIDATION"
+        ],
+        "isolatedGroups": 8,
+        "primary8h": "EXTENDED_RESEARCH_NOT_UNIFIED",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "performance": "NOT_MEASURED"
       }
     },
     "continuation": [

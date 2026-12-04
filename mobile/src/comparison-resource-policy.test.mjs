@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {comparisonOwnerDemand,comparisonPollDelay} from './comparison-resource-policy.ts';
+import {comparisonOwnerDemand,comparisonPollDelay,mergeComparisonPane} from './comparison-resource-policy.ts';
 const sources=[{kind:'FETCH',leader:0},{kind:'SHARED',leader:0},{kind:'FETCH',leader:2}];
 const demand=(active,pane,plan=sources)=>[...comparisonOwnerDemand(plan,active,pane)];
 test('wide grid retains every independent owner without duplicate subscriptions',()=>{
@@ -32,4 +32,20 @@ test('resume after interruption preserves provider backoff and normal cadence',(
  assert.equal(comparisonPollDelay(true,true,true,15000,120000),120000);
  assert.equal(comparisonPollDelay(true,true,false,15000,1000),15000);
  assert.equal(comparisonPollDelay(true,true,false,15000,300000),300000);
+});
+
+test('retired market or interval callback cannot overwrite new pane scope',()=>{
+ const base={market:'BTC',interval:'1h',viewCount:42,end:123};
+ for(const current of [{...base,market:'ETH'},{...base,interval:'8h'}])assert.equal(mergeComparisonPane(current,base,{...base,viewCount:60}),current);
+});
+test('same scope merges only changed fields and retains concurrent independent settings',()=>{
+ const base={market:'BTC',interval:'1h',viewCount:42,study:'ema20'};
+ const current={...base,study:'sma50',end:123};
+ assert.deepEqual(mergeComparisonPane(current,base,{...base,viewCount:60}),{...current,viewCount:60});
+ assert.equal(mergeComparisonPane(current,base,base),current);
+});
+test('explicit timeframe or market change retires prior historical cutoff and future margin',()=>{
+ const base={market:'BTC',interval:'1h',viewCount:42};
+ const current={...base,end:123,futureBars:4,study:'sma50'};
+ for(const next of [{...base,interval:'8h'},{...base,market:'ETH'}])assert.deepEqual(mergeComparisonPane(current,base,next),{...current,market:next.market,interval:next.interval,end:undefined,futureBars:undefined});
 });
