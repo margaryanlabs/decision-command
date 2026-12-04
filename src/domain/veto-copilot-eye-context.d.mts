@@ -11,6 +11,7 @@ export type FusionQuality=Readonly<{state:FusionQualityState;chartFreshness:"HIS
 export function fusionQualityLabel(state:FusionQualityState,ru:boolean):string;
 export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"SLICE"}|{
  status:"LOCAL_REFERENCE";cutoff:number;
+ provenance:Readonly<{symbol:string;venue:"hyperliquid"|"binance";marketType:"spot"|"perp";instrument:string;timeframe:string;source:"Hyperliquid/candleSnapshot"|"Binance/klines";cutoff:number;replay:boolean;closedBars:number;firstCloseTime:number;lastCloseTime:number;revision:string|null;revisionAuthenticated:false}>;
  ac:Readonly<{objectCount:number;rejectedCount:number;duplicateCount:number;expectedCount:number|null;missingCount:number|null;coverage:"COMPLETE"|"INCOMPLETE"|"UNAVAILABLE";objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
  aa:Readonly<{direction:"UP"|"DOWN"|"RANGE"|null;swingState:string|null}>;
  marketActivity:Readonly<{intervalMs:number;cutoff:number;
