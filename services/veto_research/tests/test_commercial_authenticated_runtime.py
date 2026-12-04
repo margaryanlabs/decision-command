@@ -41,6 +41,10 @@ def load():
             model_id: str
             provider_slug: str
             mode: policy.Mode
+            output_cap: int = 128
+            prompt_price_per_million: int = 1
+            completion_price_per_million: int = 2
+            cap_microusd: int = 1000
         @dataclass(frozen=True)
         class Result:
             state: str
@@ -62,13 +66,21 @@ def load():
             body_sha256: str
             scope: policy.DataScope
             explicit: bool
+            valid_until_ms: int = 3000
         @dataclass(frozen=True)
         class Endpoint:
             model_id: str
             provider_slug: str
+            provider_name: str
             mode: policy.Mode
             quality_passed: bool
             privacy_passed: bool
+            streaming: bool = False
+            prompt_price_per_million: int = 1
+            completion_price_per_million: int = 2
+            max_output: int = 128
+            quoted_cap_microusd: int = 1000
+            valid_until_ms: int = 4000
         @dataclass(frozen=True)
         class StoragePermission:
             actor: UUID
@@ -82,18 +94,19 @@ def load():
         real("ai_entitlement_projection")
         real("runtime_entitlement_reader")
         real("authenticated_hybrid_runtime")
+        admission = real("runtime_admission_reader")
         module = real("commercial_authenticated_runtime")
-    return module, auth, execution, policy, Dispatch, Consent, Endpoint
+    return module, auth, execution, policy, Dispatch, Consent, Endpoint, admission
 
 
 class CommercialRuntimeTests(unittest.TestCase):
     def setUp(self):
-        self.m, self.auth, self.exec, policy, D, C, E = load()
+        self.m, self.auth, self.exec, policy, D, C, E, self.admission = load()
         self.actor = UUID(int=1)
         self.d = D(self.actor, UUID(int=2), "a"*64, "test/model", "test-provider", policy.Mode.PULSE)
         self.owner = Mock(return_value=self.actor)
         self.consent = Mock(return_value=C(self.actor,self.d.request_id,self.d.export_sha256,policy.DataScope.PUBLIC,True))
-        self.endpoint = Mock(return_value=E(self.d.model_id,self.d.provider_slug,self.d.mode,True,True))
+        self.endpoint = Mock(return_value=E(self.d.model_id,self.d.provider_slug,"Test Provider",self.d.mode,True,True))
         self.conn = Mock(autocommit=False)
         self.cm = Mock()
         self.cm.__enter__ = Mock(return_value=self.conn)
@@ -187,3 +200,58 @@ class CommercialRuntimeTests(unittest.TestCase):
         check=self.exec.run.call_args.kwargs["revalidate"]
         self.args["env"]["VETO_OPENROUTER_STREAM_ENABLED"]="false"
         self.assertFalse(check("approval"))
+
+    def persisted_setup(self):
+        self.args["env"]["VETO_UHI_PERSISTED_ADMISSION_ENABLED"]="true"
+        self.admission_row=dict(actor=str(self.actor),request_id=str(self.d.request_id),
+            body_sha256=self.d.export_sha256,consent_until_ms=3000,endpoint_revision="b"*64,
+            model_id=self.d.model_id,provider_slug=self.d.provider_slug,provider_name="Test Provider",
+            mode="pulse",streaming=False,prompt_price_per_million=1,completion_price_per_million=2,
+            max_output=128,cap_microusd=1000,endpoint_until_ms=4000)
+        def execute(sql,args):
+            value=self.row if "read_current_ai_activation" in sql else self.admission_row
+            return Mock(fetchone=Mock(return_value=(value,)))
+        self.conn.execute.side_effect=execute
+
+    def persisted_call(self):
+        args={k:v for k,v in self.args.items() if k not in ("read_consent","read_endpoint")}
+        with patch.dict(sys.modules,{self.admission.__name__:self.admission}):
+            return self.m.persisted_commercial_run(**args)
+
+    def test_persisted_joined_snapshot_once_per_check(self):
+        self.persisted_setup()
+        self.assertEqual(self.persisted_call().state,"GENERAL_RESPONSE")
+        self.assertEqual(self.conn.execute.call_count,2)
+        self.consent.assert_not_called();self.endpoint.assert_not_called()
+        c=self.auth.issue.call_args.kwargs["consent"]
+        e=self.auth.issue.call_args.kwargs["endpoint"]
+        self.assertEqual(c.body_sha256,self.d.export_sha256)
+        self.assertEqual(e.quoted_cap_microusd,self.d.cap_microusd)
+        check=self.exec.run.call_args.kwargs["revalidate"]
+        self.assertTrue(check("approval"))
+        self.assertEqual(self.conn.execute.call_count,4)
+
+    def test_persisted_revocation_denies_fresh_check(self):
+        self.persisted_setup()
+        self.assertEqual(self.persisted_call().state,"GENERAL_RESPONSE")
+        check=self.exec.run.call_args.kwargs["revalidate"]
+        self.admission_row=None
+        self.assertFalse(check("approval"))
+
+    def test_persisted_wrong_price_denies_initial_approval(self):
+        self.persisted_setup()
+        self.admission_row["cap_microusd"]=999
+        self.assertEqual(self.persisted_call().state,"EXPORT_NOT_APPROVED")
+        self.exec.run.assert_not_called()
+
+    def test_persisted_switch_revoked_during_read(self):
+        self.persisted_setup()
+        original=self.conn.execute.side_effect
+        def execute(sql,args):
+            result=original(sql,args)
+            if "read_request_admission" in sql:
+                self.args["env"]["VETO_UHI_PERSISTED_ADMISSION_ENABLED"]="false"
+            return result
+        self.conn.execute.side_effect=execute
+        self.assertEqual(self.persisted_call().state,"EXPORT_NOT_APPROVED")
+        self.exec.run.assert_not_called()
