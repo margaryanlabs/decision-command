@@ -1,3 +1,4 @@
+import {readActivity} from './activity-read.mjs';
 import {readAccessPair} from './identity-access-read.mjs';
 import {postMobileAi} from './ai-transport.mjs';
 import {readDecisionMemory} from './pcc-memory.mjs';
@@ -80,27 +81,24 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
    return result;
   }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}
  },
- async activityRequest(unread=false,cursor=null){
+ async activityRequest(unread=false,cursor=null,signal){
   const args=activityArgs(unread,cursor);
   if(!args||!inboxReader)return {state:'unavailable'};
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
+  if(signal?.aborted)return {state:'cancelled'};
   if(pending.size)return {state:'busy'};
   const id=revision,controller=new AbortController(),candidate=session;pending.add(controller);
-  const timer=setTimeout(()=>controller.abort(),15000);
-  const current=()=>id===revision&&!controller.signal.aborted&&session===candidate&&candidate.expires_at*1000>Date.now();
+  const stop=()=>controller.abort();
+  signal?.addEventListener('abort',stop,{once:true});
+  const timer=setTimeout(stop,15000);
+  const current=()=>id===revision&&session===candidate&&candidate.expires_at*1000>Date.now();
   try{
-   const before=await auth.getUser(candidate.access_token);
+   const result=await readActivity({auth,inboxReader,decodeActivity,args,candidate,signal:controller.signal,isCurrent:current});
    if(!current())return {state:'superseded'};
-   if(before.error||before.data?.user?.id!==candidate.user.id)return {state:'unavailable'};
-   const result=await inboxReader(args,controller.signal,candidate);
-   if(!current())return {state:'superseded'};
-   const after=await auth.getUser(candidate.access_token);
-   if(!current())return {state:'superseded'};
-   if(after.error||after.data?.user?.id!==candidate.user.id||result.error)return {state:'unavailable'};
-   const page=decodeActivity(result.data);
-   return page?{state:'received',page}:{state:'unavailable'};
-  }catch{return {state:'unavailable'}}
-  finally{clearTimeout(timer);pending.delete(controller)}
+   if(signal?.aborted)return {state:'cancelled'};
+   if(controller.signal.aborted)return {state:'unavailable'};
+   return result;
+  }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}
  },
  hasSession(now=Date.now()){if(session&&(!Number.isFinite(session.expires_at)||session.expires_at*1000<=now)){++revision;clear()}return Boolean(session)}
  };

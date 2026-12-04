@@ -8,17 +8,17 @@ const delivery={NOT_QUEUED:["Not queued","Не в очереди"],PENDING:["Que
 function Inbox({identity,ru}){
  const t=(en,rus)=>ru?rus:en;
  const [page,setPage]=useState(null),[unread,setUnread]=useState(false),[cursors,setCursors]=useState([]),[state,setState]=useState("idle");
- const generation=useRef(0),lock=useRef(false);
- useEffect(()=>()=>{generation.current++},[]);
+ const generation=useRef(0),lock=useRef(false),request=useRef(null);
+ useEffect(()=>()=>{generation.current++;request.current?.abort();request.current=null},[]);
  async function read(filter=unread,stack=cursors){
   if(lock.current)return;
-  lock.current=true;const id=++generation.current;setState("loading");setPage(null);
-  try{const r=await identity.activityRequest(filter,stack.at(-1)??null);
-   if(id!==generation.current||!identity.isCurrentSession())return;
+  lock.current=true;const id=++generation.current,controller=new AbortController();request.current=controller;setState("loading");setPage(null);
+  try{const r=await identity.activityRequest(filter,stack.at(-1)??null,controller.signal);
+   if(id!==generation.current||controller.signal.aborted||!identity.isCurrentSession())return;
    if(r.state!=="received"){setState("error");return}
    setUnread(filter);setCursors(stack);setPage(r.page);setState("ready");
   }catch{if(id===generation.current)setState("error")}
-  finally{lock.current=false}
+  finally{if(request.current===controller){request.current=null;lock.current=false}}
  }
  const last=page?.rows.at(-1);
  return <section className="pcc-section"><div className="workspace-bar"><h2>{t("Price alert inbox","Ценовые уведомления")}</h2><button className="primary" disabled={state==="loading"} onClick={()=>read()}>{t("Refresh","Обновить")}</button></div>

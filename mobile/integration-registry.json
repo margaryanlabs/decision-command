@@ -617,6 +617,17 @@
       "serverRls": "NOT_TESTED",
       "walletMutation": "DISABLED",
       "privateDocumentGateway": "NOT_TESTED"
+    },
+    "activitySecurity": {
+      "state": "ISOLATED_TESTS_PASS",
+      "scope": "owner checks and inbox cancellation",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "liveAccounts": "NOT_TESTED",
+      "sdkOwnerCheckCancellation": "NOT_SUPPORTED_BY_THIS_ADAPTER"
     }
   }
 }

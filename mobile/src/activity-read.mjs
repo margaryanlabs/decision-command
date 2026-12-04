@@ -1,0 +1,17 @@
+// Private notification read. The caller owns session identity and request admission.
+export async function readActivity({auth,inboxReader,decodeActivity,args,candidate,signal,isCurrent}){
+ const gate=()=>!isCurrent()?'superseded':signal.aborted?'cancelled':null;
+ try{
+  let denied=gate();if(denied)return {state:denied};
+  const before=await auth.getUser(candidate.access_token);
+  denied=gate();if(denied)return {state:denied};
+  if(before.error||before.data?.user?.id!==candidate.user.id)return {state:'unavailable'};
+  const result=await inboxReader(args,signal,candidate);
+  denied=gate();if(denied)return {state:denied};
+  const after=await auth.getUser(candidate.access_token);
+  denied=gate();if(denied)return {state:denied};
+  if(after.error||after.data?.user?.id!==candidate.user.id||result.error)return {state:'unavailable'};
+  const page=decodeActivity(result.data);
+  return page?{state:'received',page}:{state:'unavailable'};
+ }catch{return {state:gate()??'unavailable'}}
+}
