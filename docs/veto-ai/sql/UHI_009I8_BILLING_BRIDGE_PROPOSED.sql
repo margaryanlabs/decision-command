@@ -1,7 +1,7 @@
 -- PROPOSED ONLY; requires actual billing schema compatibility and staged QA.
--- Current known billing columns are from the existing server reader, not an
--- inspected live schema. No webhook changes, no production migration.
--- Lock contract: company -> order -> membership. Never invoke from inside
+-- Billing columns and settlement lock order reviewed against repository
+-- 20261112172617 and 20261120133000 Charts migrations; live schema unverified. No webhook changes, no production migration.
+-- Lock contract: company -> order -> actor advisory lock -> membership. Never invoke from inside
 -- billing settlement transaction that already holds billing locks. Reconcile
 -- in a separate transaction after verified billing commit.
 begin;
@@ -14,11 +14,13 @@ begin
  or p_start is null or p_end is null then return false; end if;
  select * into o from public.vc_billing_orders where order_id=p_order and user_id=p_actor for update;
  if not found then return false; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
  select * into m from public.vc_billing_memberships where user_id=p_actor for update;
  if not found then return false; end if;
  cutoff:=clock_timestamp();
  if o.status is distinct from 'finished' or o.plan_code is distinct from p_plan
  or o.billing_cycle is distinct from 'monthly' or o.price_currency is distinct from 'usd'
+ or o.provider is distinct from 'NOWPAYMENTS'
  or o.price_usd_cents is distinct from (case p_plan when 'PLUS' then 1900 else 4900 end)
  or o.provider_payment_id is null or o.provider_payment_id::text !~ '^[1-9][0-9]{0,31}$'
  or o.pay_currency is null or o.pay_currency not in ('usdttrc20','usdterc20','btc','eth')
@@ -34,7 +36,8 @@ begin
  if o.pay_amount::text::numeric<=0 then return false; end if;
  if p_order !~ ('^vc_'||lower(p_plan)||'_monthly_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$') then return false; end if;
  if not exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
-  and e.provider_payment_id=o.provider_payment_id and e.state='finished')
+  and e.provider_payment_id=o.provider_payment_id and e.state='finished'
+  and e.payload_sha256 ~ '^[a-f0-9]{64}$')
  or exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
   and e.provider_payment_id=o.provider_payment_id and e.state='refunded')
  then return false; end if;
@@ -60,9 +63,12 @@ begin
  cutoff:=clock_timestamp();
  select * into t from uhi_private.ai_paid_terms where order_id=p_order for update;
  if not found or t.actor is distinct from p_actor or t.plan is distinct from p_plan
- or t.starts_at is distinct from p_start or t.ends_at is distinct from p_end
+ -- JS/Python read projections have millisecond precision. Match that
+ -- precision, then use the exact approved DB timestamps for all checks.
+ or date_trunc('milliseconds',t.starts_at) is distinct from date_trunc('milliseconds',p_start)
+ or date_trunc('milliseconds',t.ends_at) is distinct from date_trunc('milliseconds',p_end)
  or t.policy_revision is distinct from p_revision then return 'denied'; end if;
- if not uhi_private.lock_current_billing_proof(p_actor,p_order,p_plan,p_start,p_end)
+ if not uhi_private.lock_current_billing_proof(p_actor,p_order,p_plan,t.starts_at,t.ends_at)
  then return 'denied'; end if;
  if exists(select 1 from uhi_private.paid_refund_tombstones where order_id=p_order)
  then return 'denied'; end if;
@@ -95,11 +101,13 @@ begin
  if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
  -- Confirm the persisted provider-verified refund, not the caller's flag.
  perform 1 from public.vc_billing_orders o where o.order_id=p_order and o.user_id=p_actor
-  and o.status='refunded' and o.provider_payment_id is not null
+  and o.status='refunded' and o.provider='NOWPAYMENTS' and o.provider_payment_id is not null
   and exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
-   and e.provider_payment_id=o.provider_payment_id and e.state='refunded')
+   and e.provider_payment_id=o.provider_payment_id and e.state='refunded'
+   and e.payload_sha256 ~ '^[a-f0-9]{64}$')
  for update of o;
  if not found then return 'denied'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
  select * into t from uhi_private.ai_paid_terms where order_id=p_order for update;
  if found and t.actor is distinct from p_actor then return 'denied'; end if;
  select actor into refund_actor from uhi_private.paid_refund_tombstones where order_id=p_order;
