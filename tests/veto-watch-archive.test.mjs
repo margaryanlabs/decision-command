@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive } from "../src/domain/veto-watch-archive.ts";
+import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive, watchArchiveKey } from "../src/domain/veto-watch-archive.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
 const KEY = "veto-charts-scenario-watches-v1";
@@ -168,4 +168,40 @@ test("revoked or forbidden browser storage becomes UNAVAILABLE without exception
   const poisoned = { get storageArea() { throw new Error("SecurityError"); }, key: KEY, newValue: "forged" };
   assert.equal(classifyWatchArchiveStorageEvent(
     poisoned, () => current, KEY, "watch bytes"), "UNAVAILABLE");
+});
+
+test("Owner-scoped Observer archives never implicitly adopt legacy bytes",()=>{
+ const a=watchArchiveKey("owner-a"),b=watchArchiveKey("owner-b"),guest=watchArchiveKey(null);
+ assert.equal(watchArchiveKey("guest"),guest);
+ assert.equal(new Set([KEY,a,b,guest]).size,4);
+ assert.notEqual(watchArchiveKey("a:b"),watchArchiveKey("a%3Ab"));
+ const original=JSON.stringify([watch("legacy")]);
+ const bytes=new Map([[KEY,original]]);
+ const db={getItem:k=>bytes.get(k)??null,setItem:(k,v)=>bytes.set(k,v)};
+ assert.deepEqual(readWatchArchive(db,a,10),{ok:true,raw:null,watches:[]});
+ assert.ok(writeWatchArchive(db,a,null,[watch("a")],10).ok);
+ assert.equal(readWatchArchive(db,a,10).watches[0].id,"a");
+ assert.equal(readWatchArchive(db,b,10).watches.length,0);
+ assert.equal(readWatchArchive(db,guest,10).watches.length,0);
+ assert.ok(writeWatchArchive(db,b,null,[watch("b")],10).ok);
+ assert.equal(readWatchArchive(db,a,10).watches[0].id,"a");
+ assert.equal(bytes.get(KEY),original);
+ assert.equal(classifyWatchArchiveStorageEvent({storageArea:db,key:b,newValue:"changed"},()=>db,a,bytes.get(a)),"IGNORE");
+ assert.equal(classifyWatchArchiveStorageEvent({storageArea:db,key:a,newValue:"changed"},()=>db,a,bytes.get(a)),"CONFLICT");
+});
+test("Observer and account cabinet bind storage to active owner",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const observer=read("src/components/charts/veto-charts-scenario-watch.tsx");
+ const center=read("src/components/charts/veto-charts-v127-watch-center.tsx");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ const chart=read("src/components/charts/veto-charts-experience.tsx");
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ assert.ok(observer.includes("key={watchArchiveKey(props.owner)}"));
+ assert.ok(observer.includes("const STORAGE_KEY=watchArchiveKey(owner)"));
+ assert.ok(center.includes("key={watchArchiveKey(owner)}"));
+ assert.ok(center.includes("readWatchArchive(window.localStorage,storageKey"));
+ assert.ok(account.includes("<VetoChartsWatchCenter owner={member.user.id}/>"));
+ assert.ok(panel.includes("owner={copilotOwnerKey}"));
+ assert.ok(chart.includes("noticeSession.owner===memberOwnerId?noticeSession.items:[]"));
+ assert.ok(chart.includes("mounted&&!authChanged"));
 });
