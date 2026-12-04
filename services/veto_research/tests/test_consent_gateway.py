@@ -22,7 +22,7 @@ class GatewayTests(unittest.TestCase):
         self.offer_calls = []
         self.dispatch = object()
         self.terms = dict(actor=str(self.actor), session=str(self.session), request_id=str(self.request),
-                          body_sha256='a'*64, cap_microusd=1000)
+                          body_sha256='a'*64, cap_microusd=1000, expires_ms=2000)
         self.patchers = [patch.object(g, 'verify_charts_session', return_value=self.identity),
                          patch.object(g, '_session', side_effect=lambda verify, clock: verify()),
                          patch.object(g, 'ConsentOffer', NS),
@@ -88,6 +88,25 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(kw['action'], 'capture')
         self.assertEqual(kw['request'], self.request)
         self.assertIs(kw['read_offer'](self.actor, self.request).dispatch, self.dispatch)
+
+    def test_capture_guard_tracks_live_switch(self):
+        self.input |= dict(action='capture', body_sha256='a'*64, confirmation='b'*64)
+        self.assertEqual(self.run_gateway().status, 200)
+        guard = self.mocks[5].call_args.kwargs['capture_allowed']
+        self.assertTrue(guard())
+        self.env['VETO_UHI_TRUSTED_PLANNER_ENABLED'] = 'false'
+        self.assertFalse(guard())
+
+    def test_preview_expired_at_delivery(self):
+        self.terms['expires_ms'] = 1000
+        self.assertEqual(self.run_gateway().status, 403)
+
+    def test_preview_flag_disabled_during_terms(self):
+        def disable(**kwargs):
+            self.env['VETO_UHI_TRUSTED_PLANNER_ENABLED'] = 'false'
+            return self.terms
+        self.mocks[4].side_effect = disable
+        self.assertEqual(self.run_gateway().status, 404)
 
     def test_revoke_no_planner_required(self):
         self.env.pop('VETO_UHI_TRUSTED_PLANNER_ENABLED')
