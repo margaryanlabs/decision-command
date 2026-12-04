@@ -112,8 +112,17 @@ export function prepareIntelligenceFusion(context,projection){
  if(projection?.status!=="READY_LOCAL"||!context)return reject("CONTEXT");
  const scope=projection.scope,cutoff=scope?.anchor_close_ms;
  if(!Number.isSafeInteger(cutoff)||cutoff<1e12||cutoff>4102444800000||!scope)return reject("SLICE");
- const symbol=scope.venue==="hyperliquid"?scope.instrument:
-   scope.venue==="binance"?"BINANCE:"+(scope.market_type==="spot"?"SPOT":"USDM")+":"+scope.instrument:null;
+ // Do not accept a source merely because all local objects repeat its label.
+ const supported=["BTC","ETH","SOL"];
+ const hyper=scope.venue==="hyperliquid"&&projection.source==="Hyperliquid/candleSnapshot"&&
+   scope.market_type==="perp"&&supported.includes(scope.instrument);
+ const binance=scope.venue==="binance"&&projection.source==="Binance/klines"&&
+   ["spot","perp"].includes(scope.market_type)&&supported.some(b=>scope.instrument===b+"USDT");
+ const base=hyper?scope.instrument:binance?scope.instrument.slice(0,-4):null;
+ if(!base||typeof scope.replay!=="boolean"||
+    !["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d","1w","1M"].includes(scope.timeframe)||
+    (scope.base!==undefined&&scope.base!==base)||(scope.quote!==undefined&&scope.quote!==(hyper?"USD":"USDT")))return reject("CONTEXT");
+ const symbol=hyper?scope.instrument:"BINANCE:"+(scope.market_type==="spot"?"SPOT":"USDM")+":"+scope.instrument;
  if(!symbol||context.symbol!==symbol||context.interval!==scope.timeframe||context.replaying!==scope.replay||
    context.asOf!==cutoff||context.result?.status!=="READY"||
    context.result.lastCloseTime!==cutoff-1||context.result.rows?.at(-1)?.closeTime!==cutoff-1||
