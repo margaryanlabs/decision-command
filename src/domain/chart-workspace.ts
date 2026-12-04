@@ -148,7 +148,14 @@ export function workspacePaneViewport(pane:WorkspacePane,sharedEnd:number|null):
  const endTime=Number.isFinite(end)?end:null;
  return {count,endTime,futureBars:endTime===null?Math.min(pane.futureBars??0,48,Math.round(count*.6)):0};
 }
-export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport):WorkspacePane{
+export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport,sharedEnd:number|null=null):WorkspacePane{
+ // A zoom-only change on a linked historical cut must not persist that
+ // inherited timestamp as the pane's independent historical preference.
+ const inherited=sharedEnd!==null&&next.endTime===workspacePaneViewport(pane,sharedEnd).endTime;
+ if(inherited){
+  const count=Number.isFinite(next.count)?Math.max(20,Math.min(10000,Math.round(next.count))):pane.viewCount??42;
+  return {...pane,viewCount:count};
+ }
  const span=NATIVE_FIXED_CHART_INTERVALS[pane.interval];
  const end=next.endTime;
  const validEnd=end!==null&&Number.isSafeInteger(end)&&end>=0&&end<253402300799999&&(end+1)%span===0;
