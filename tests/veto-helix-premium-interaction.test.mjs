@@ -61,10 +61,10 @@ test("compact mobile PASS and VETO controls are accessible, readable and nontrad
   assert.match(styles, /\.vl-flagship \.hkg-section/);
   assert.match(component, /aria-pressed=\{scenario==="pass"\}/);
   assert.match(component, /aria-pressed=\{scenario==="shock"\}/);
-  assert.match(component, /aria-label=\{motionText\.passed\}/);
+  assert.match(component, /aria-label=\{embedded \? `PASS · \$\{motionText\.passed\}` : motionText\.passed\}/);
   assert.match(localeCopy, /passed: "Риск пройден"/);
   assert.match(localeCopy, /passed: "Risk passed"/);
-  assert.match(component, /aria-label=\{motionText\.shock\}/);
+  assert.match(component, /aria-label=\{embedded \? `VETO · \$\{motionText\.shock\}` : motionText\.shock\}/);
   assert.match(localeCopy, /shock: "Шок волатильности"/);
   assert.match(localeCopy, /shock: "Volatility shock"/);
   assert.match(component, /className="hkg-scenario-result" aria-live="polite"/);
