@@ -31,9 +31,17 @@ def check_common(name, payload, cutoff):
         if payload.get("risk_authority") is not False:
             raise ValueError("invalid risk authority")
         reasoning = payload.get("reasoning")
-        if reasoning is not None and (payload["state"] != "OBSERVED"
-                or reasoning.get("as_of_ms") != cutoff):
-            raise ValueError("reasoning must use the current request cutoff")
+        if reasoning is not None and (not isinstance(reasoning, dict)
+                or payload["state"] != "OBSERVED"
+                or reasoning.get("version") != "financial-reasoning-v1"
+                or not isinstance(reasoning.get("scope"), dict)
+                or reasoning["scope"] != payload.get("context")
+                or reasoning.get("evidence_id") != payload["evidence_id"]
+                or not stamp(reasoning.get("observed_ms")) or reasoning["observed_ms"] != observed
+                or not stamp(reasoning.get("as_of_ms")) or reasoning["as_of_ms"] != cutoff
+                or reasoning.get("decision") != "WAIT"
+                or reasoning.get("grants_execution_authority") is not False):
+            raise ValueError("reasoning must match the current observation and research authority")
     if name == "memory" and payload.get("quality_claim") != "NOT_ESTABLISHED":
         raise ValueError("unsupported memory quality claim")
 
