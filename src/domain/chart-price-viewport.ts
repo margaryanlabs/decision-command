@@ -43,6 +43,24 @@ export function automaticPriceViewport(lo:number,hi:number,zoom:number):PriceVie
  return validPriceViewport(next)?next:null;
 }
 
+/** Closed candles own the plot. A malformed optional live overlay must
+ * never blank the verified history. If live expansion cannot be represented,
+ * withhold both live overlays for that frame and retain the closed fit. */
+export function resolveLivePlotFrame<T extends {row:PlotCandle}>(closed:{lo:number;hi:number;maxVolume:number},
+  forming:T|null,mid:number|null,zoom:number,manual:PriceViewport|null){
+ const closedAuto=automaticPriceViewport(closed.lo,closed.hi,zoom);
+ const acceptedManual=validPriceViewport(manual)?manual:null;
+ if(!closedAuto&&!acceptedManual)return null;
+ const bar=forming&&validPlotCandle(forming.row)?forming:null;
+ const quote=mid!==null&&Number.isFinite(mid)&&mid>0?mid:null;
+ const lo=Math.min(closed.lo,bar?.row.low??closed.lo,quote??closed.lo);
+ const hi=Math.max(closed.hi,bar?.row.high??closed.hi,quote??closed.hi);
+ const liveAuto=automaticPriceViewport(lo,hi,zoom);
+ if(!liveAuto)return {range:acceptedManual??closedAuto!,forming:null,mid:null,maxVolume:closed.maxVolume,liveWithheld:forming!==null||mid!==null};
+ return {range:acceptedManual??liveAuto,forming:bar,mid:quote,maxVolume:Math.max(closed.maxVolume,bar?.row.volume??0),
+  liveWithheld:(forming!==null&&!bar)||(mid!==null&&quote===null)};
+}
+
 export function resolvePriceViewport(auto:PriceViewport,manual:PriceViewport|null):PriceViewport{
  return validPriceViewport(manual)?manual:auto;
 }
