@@ -173,7 +173,7 @@ begin
   released:=released+1;
  end loop;
  return released;
-end $maintenance$
+end $maintenance$;
 
 revoke all on function uhi_private.expire_ready_dispatches(integer) from public,anon,authenticated,service_role;
 grant execute on function uhi_private.expire_ready_dispatches(integer) to service_role;
