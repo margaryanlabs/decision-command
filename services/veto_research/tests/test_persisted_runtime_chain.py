@@ -256,3 +256,82 @@ class RuntimeChainTests(unittest.TestCase):
         self.assertEqual(self.mutations()[-1][0],'record_dispatch')
         self.assertNotIn('record_hybrid_response',[n for n,_ in self.calls])
         self.client.stream.assert_called_once()
+
+    def test_session_revoked_after_first_delta_suppresses_later_delivery(self):
+        self.stream_setup()
+        self.fragments.insert(1,dict(id='gen-qa',choices=[dict(index=0,delta=dict(content=' private'),finish_reason=None)]))
+        active=True
+        def emit(event):
+            nonlocal active
+            self.events.append(event)
+            if event['type']=='delta':active=False
+        result=self.streamed(emit=emit,verify_actor=lambda:self.actor if active else None)
+        self.assertEqual(result.state,'SESSION_REVOKED')
+        self.assertIsNone(result.answer);self.assertIsNone(result.receipt);self.assertIsNone(result.generation_id)
+        self.assertEqual([e['text'] for e in self.events if e['type']=='delta'],['Привет'])
+        self.assertEqual(self.mutations()[-1][0],'record_dispatch')
+        self.client.stream.assert_called_once()
+
+    def test_session_lost_before_nonstream_delivery(self):
+        def chunks():
+            self.revoked=True
+            yield json.dumps(self.payload).encode()
+        self.revoked=False
+        self.response.iter_bytes.side_effect=chunks
+        result=self.invoke(verify_actor=lambda:None if self.revoked else self.actor)
+        self.assertEqual(result.state,'SESSION_REVOKED')
+        self.assertIsNone(result.answer);self.assertIsNone(result.receipt)
+        self.assertEqual(self.mutations()[-1][0],'record_dispatch')
+        self.client.stream.assert_called_once()
+
+    def test_session_verifier_failure_is_latched(self):
+        self.stream_setup()
+        self.fragments.insert(1,dict(id='gen-qa',choices=[dict(index=0,delta=dict(content=' hidden'),finish_reason=None)]))
+        failed=False
+        def owner():
+            nonlocal failed
+            if any(e['type']=='delta' for e in self.events) and not failed:
+                failed=True
+                raise OSError('session unavailable')
+            return self.actor
+        result=self.streamed(verify_actor=owner)
+        self.assertEqual(result.state,'SESSION_REVOKED')
+        self.assertEqual([e['text'] for e in self.events if e['type']=='delta'],['Привет'])
+        self.assertEqual(self.mutations()[-1][0],'record_dispatch')
+
+    def lose_commit(self, name):
+        lost=False
+        def commit(*args):
+            nonlocal lost
+            if not lost and self.calls and self.calls[-1][0]==name:
+                lost=True
+                raise OSError('commit acknowledgement lost')
+            return False
+        self.cm.__exit__.side_effect=commit
+
+    def test_lost_reservation_commit_never_retries(self):
+        self.lose_commit('authorize_dispatch_bound')
+        self.assertEqual(self.invoke().state,'RECONCILIATION_REQUIRED')
+        self.assertEqual([n for n,_ in self.mutations()],['authorize_dispatch_bound'])
+        self.client.stream.assert_not_called()
+
+    def test_lost_claim_commit_never_sends(self):
+        self.lose_commit('claim_dispatch')
+        self.assertEqual(self.invoke().state,'RECONCILIATION_REQUIRED')
+        self.assertEqual([n for n,_ in self.mutations()],['authorize_dispatch_bound','grant_export_permission','claim_dispatch','mark_uncertain'])
+        self.client.stream.assert_not_called()
+
+    def test_lost_settlement_commit_never_recharges(self):
+        self.lose_commit('record_dispatch')
+        result=self.invoke()
+        self.assertEqual(result.state,'RECONCILIATION_REQUIRED')
+        self.assertIsNone(result.answer)
+        self.assertEqual([n for n,_ in self.mutations()],['authorize_dispatch_bound','grant_export_permission','claim_dispatch','record_dispatch','mark_uncertain'])
+        self.client.stream.assert_called_once()
+
+    def test_lost_cancel_commit_never_retries(self):
+        self.claim=False
+        self.lose_commit('cancel_ready_dispatch')
+        self.assertEqual(self.invoke().state,'RECONCILIATION_REQUIRED')
+        self.assertEqual([n for n,_ in self.mutations()],['authorize_dispatch_bound','grant_export_permission','claim_dispatch','cancel_ready_dispatch'])
+        self.client.stream.assert_not_called()
