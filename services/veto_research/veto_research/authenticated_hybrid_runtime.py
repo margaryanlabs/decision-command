@@ -20,9 +20,26 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
     if not all(callable(fn) for fn in (verify_actor, load_projections, clock_ms)):
         return Result("EXPORT_NOT_APPROVED")
 
+    identity_lost = False
+
     def owner():
-        actor = verify_actor()
-        return isinstance(actor, UUID) and actor == dispatch.actor
+        # A failed verification latches denial for this request. A subsequent
+        # successful read cannot resurrect an in-flight delivery authorization.
+        nonlocal identity_lost
+        if identity_lost:
+            return False
+        try:
+            actor = verify_actor()
+            identity_lost = not isinstance(actor, UUID) or actor != dispatch.actor
+        except Exception:
+            identity_lost = True
+        return not identity_lost
+
+    def guarded_emit(event):
+        # Keep draining bounded provider output for accounting, but never
+        # deliver subsequent events after observed identity loss.
+        if owner():
+            emit(event)
 
     def projections():
         if not owner():
@@ -40,7 +57,7 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
             return False
         return (owner() and permission.actor == dispatch.actor
                 and permission.request == dispatch.request_id
-                and verify_storage(permission) is True)
+                and verify_storage(permission) is True and owner())
 
     try:
         initial = projections()
@@ -59,7 +76,12 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
         except Exception:
             return False
 
-    return run(env=env, client=client, connect=connect, approval=approval,
+    result = run(env=env, client=client, connect=connect, approval=approval,
                text=text, clock_ms=clock_ms, revalidate=revalidate,
-               cancelled=cancelled, emit=emit, storage=storage,
+               cancelled=cancelled, emit=guarded_emit, storage=storage,
                revalidate_storage=storage_valid if storage is not None else None)
+    # Final delivery is independent of settlement. Never expose the answer,
+    # receipt or generation identifier to an unverified session.
+    if not owner():
+        return Result("SESSION_REVOKED")
+    return result
