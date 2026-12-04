@@ -61,15 +61,22 @@ class DispatchStore:
                 raise RuntimeError("INVALID_DB_RESULT")
         return value
 
-    def authorize(self, credits, cap, paid, expires):
+    def authorize(self, credits, cap, paid, expires, *, paid_order=None, policy_revision=None):
         amount(credits, 1, 10000000)
         amount(cap, 1)
         if credits < (cap + 999)//1000 or type(paid) is not bool:
             raise ValueError("INVALID_RESERVATION")
         if not isinstance(expires, datetime) or expires.tzinfo is None or expires.utcoffset() is None:
             raise ValueError("INVALID_EXPIRY")
-        return self._call("select uhi_private.authorize_dispatch(%s,%s,%s,%s,%s,%s,%s,%s)",
-            (self.binding.body, credits, cap, paid, expires.astimezone(timezone.utc)),
+        if paid:
+            if (not isinstance(paid_order, str)
+                    or not re.fullmatch(r"vc_(plus|pro)_monthly_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", paid_order)
+                    or not isinstance(policy_revision, str) or not HASH.fullmatch(policy_revision)):
+                raise ValueError("INVALID_PAID_TERM")
+        elif paid_order is not None or policy_revision is not None:
+            raise ValueError("INVALID_PAID_TERM")
+        return self._call("select uhi_private.authorize_dispatch_bound(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (self.binding.body, credits, cap, paid, expires.astimezone(timezone.utc), paid_order, policy_revision),
             ("ready_new", "replay_ready", "replay_claimed", "replay_uncertain", "replay_settled", "replay_over_cap", "replay_cancelled"))
 
     def grant_export(self, expires, *, verified_explicit_consent):
