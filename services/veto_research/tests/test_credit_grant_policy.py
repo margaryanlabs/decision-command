@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import datetime,timedelta,timezone
 from uuid import UUID
 from veto_research.commercial_economy import load_economy
@@ -40,5 +41,19 @@ class GrantPolicyTests(unittest.TestCase):
     def test_free_month(self):
         g=free_month(self.e,now=self.now,verified_free=True,trial_finished=True,approved=True)
         self.assertEqual((g.source,g.credits,g.expires_at),
-            ("free:2026-12",50,datetime(2027,1,1,tzinfo=timezone.utc)))
+            ("free-monthly:2026-12",50,datetime(2027,1,1,tzinfo=timezone.utc)))
         self.assertIsNone(free_month(self.e,now=self.now,verified_free=True,trial_finished=False,approved=True))
+    def test_welcome_confirmation_window_not_grant_time(self):
+        g=self.welcome(now=self.now+timedelta(days=6))
+        self.assertEqual(g.expires_at,self.now+timedelta(days=7))
+        self.assertIsNone(self.welcome(now=self.now+timedelta(days=7)))
+    def test_fixed_subsidy_override_requires_policy_revision(self):
+        self.e=replace(self.e,welcome_credits=200)
+        self.assertIsNone(self.welcome())
+        self.e=load_economy({})
+        self.e=replace(self.e,plans=dict(self.e.plans,FREE=replace(self.e.plans["FREE"],monthly_credits=51)))
+        self.assertIsNone(free_month(self.e,now=self.now,verified_free=True,trial_finished=True,approved=True))
+    def test_free_source_and_paid_exclusion(self):
+        g=free_month(self.e,now=self.now,verified_free=True,trial_finished=True,approved=True)
+        self.assertEqual((g.source,g.kind),("free-monthly:2026-12","promotional"))
+        self.assertIsNone(free_month(self.e,now=self.now,verified_free=False,trial_finished=True,approved=True))
