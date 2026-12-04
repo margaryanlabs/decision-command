@@ -3229,7 +3229,7 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>}
               </div></div>
-            {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
+            {!replay && (!focus||designActive) && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace} hidden={focus}
               {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid,inspectionBlocked:candleInspectionBlocked}:{})}
               drawingAccess={{histories,setHistories,ready:storageReady&&!storageError&&!replay,magnet}}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
