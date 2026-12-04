@@ -294,13 +294,12 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
     cutoff=market_brief.now_ms()
     scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
     topic,_=contextual_agent.dialogue_topic(request.question)
-    macro_source=contextual_agent.macro_snapshot_source(topic)
+    macro_sources,compare_treasury=contextual_agent.macro_snapshot_plan(topic)
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
-        if name=="macro" and macro_source:
-            return contextual_agent.project_macro_snapshot(macro_source,cutoff,
-                compare_treasury=contextual_agent.treasury_comparison_requested(topic))
+        if name=="macro" and macro_sources:
+            return contextual_agent.project_macro_snapshot(macro_sources,cutoff,compare_treasury=compare_treasury)
         if name=="microstructure":
             from .microstructure_context import configured
             context=configured(request.symbol,market_brief.now_ms())
@@ -324,7 +323,7 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             from .market_evolution import configured as compare_previous
             result["observation_comparison"]=compare_previous(db.session,actor,result,objects)
         return result
-    key=copilot.active_provider() if not macro_source and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
+    key=copilot.active_provider() if not macro_sources and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,as_of_ms=cutoff))
     with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:

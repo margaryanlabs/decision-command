@@ -75,6 +75,18 @@ def macro_snapshot_source(question):
     return next((source for source,pattern in MACRO_SNAPSHOT_TOPICS.items() if re.fullmatch(pattern,text)),None)
 
 
+def macro_snapshot_plan(question):
+    """Resolve a bounded list only when every requested metric is supported."""
+    text=re.sub(r"^(?:compare|сравни(?:те)?)\s+","",question.strip(),flags=re.IGNORECASE)
+    clauses=re.split(r"\s*,\s*(?:(?:and|и)\s+)?|\s+(?:and|и)\s+",text,maxsplit=3,flags=re.IGNORECASE)
+    if len(clauses)>3:
+        return (),False
+    sources=tuple(macro_snapshot_source(clause) for clause in clauses)
+    if None in sources:
+        return (),False
+    return tuple(dict.fromkeys(sources)),any(treasury_comparison_requested(clause) for clause in clauses)
+
+
 def split_dialogue_question(question):
     """Remove transport labels from topic matching; never use this to admit private input."""
     prefix="Previous question / Предыдущий вопрос: "
@@ -87,7 +99,7 @@ def split_dialogue_question(question):
 
 
 def matched_sections(text):
-    if macro_snapshot_source(text):
+    if macro_snapshot_plan(text)[0]:
         return ["macro"]
     text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
@@ -126,7 +138,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
-            and not macro_snapshot_source(dialogue_topic(question)[0])
+            and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
@@ -253,8 +265,11 @@ def _macro_payload(current, basis):
     return payload
 
 
-def project_macro_snapshot(source, cutoff, *, compare_treasury=False):
-    return _macro_payload(gc.configured_context(cutoff,sources=(source,),compare_treasury=compare_treasury),"REQUEST_SNAPSHOT")
+def project_macro_snapshot(sources, cutoff, *, compare_treasury=False):
+    result=_macro_payload(gc.configured_context(cutoff,sources=sources,compare_treasury=compare_treasury),"REQUEST_SNAPSHOT")
+    if result["state"]=="OBSERVED":
+        result["requested_sources"]=list(sources)
+    return result
 
 
 def project(section,observation,now_ms,objects, *, cross_context=None):
@@ -333,14 +348,14 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru, *, macro_source=None):
+def render(sections,evidence,ru, *, macro_sources=()):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
         tool,data=item["tool"],item["payload"]
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
-            label=MACRO_SOURCE_LABELS[macro_source][0 if ru else 1] if tool=="macro" and macro_source else tool
+            label=", ".join(MACRO_SOURCE_LABELS[source][0 if ru else 1] for source in macro_sources) if tool=="macro" and macro_sources else tool
             out.append(f"{label}: "+("подтверждённые данные недоступны." if ru else "verified evidence unavailable."))
             continue
         prefix=("Исторический срез, не текущий рынок. " if ru else "Historical snapshot, not current market. ") if state=="HISTORICAL_STALE" else ""
@@ -515,6 +530,12 @@ def checked_result(name,result,scope):
                 or not isinstance(missing,dict) or not set(missing)<=set(gc.METRICS)
                 or missing.keys() & result["facts"].keys() or result["causal_attribution"] is not False):
             raise ValueError("invalid macro snapshot")
+        if basis=="REQUEST_SNAPSHOT":
+            requested=result["requested_sources"]
+            returned=result["facts"].keys() | missing.keys()
+            if (not isinstance(requested,list) or len(requested)!=len(returned)
+                    or set(requested)!=returned or not returned<=set(gc.SOURCES)):
+                raise ValueError("inconsistent coverage for requested macro sources")
         for source,row in result["facts"].items():
             gc.validate_receipt(source,row)
             if row["captured_ms"]>created:
@@ -640,16 +661,22 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             mode="LLM_ROUTED"
         except Exception:
             mode="RULE_BASED_FALLBACK"
+    macro_sources,compare_treasury=macro_snapshot_plan(dialogue_topic(question)[0])
     evidence=[]
     for name in sections:
         try:
             result=checked_result(name,read_tool(name),scope)
+            if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
+                comparison_expected=compare_treasury and "treasury_yields" in result["facts"]
+                if (result["requested_sources"]!=list(macro_sources)
+                        or ("treasury_comparison" in result)!=comparison_expected):
+                    raise ValueError("macro evidence does not match the active question")
             check_common(name,result,cutoff)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
-    text=render(sections,evidence,scope["locale"]=="ru",macro_source=macro_snapshot_source(dialogue_topic(question)[0]))
+    text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources)
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text
