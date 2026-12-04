@@ -14,6 +14,7 @@ import {VetoEyeWorldBrief,VetoEyeResearchTools} from "./veto-eye-world-brief";
 import {buildEyeGlobalDesk} from "@/domain/eye-global-research";
 import {useEyeEvidenceClock} from "./use-eye-evidence-clock";
 import {EyeCouncilEntry} from "@/components/ai/veto-synapse";
+import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -163,6 +164,7 @@ export function VetoEyeLitePage() {
         </div>
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
           marketState={marketState} onRetry={reloadMarket}/>
+        <VetoDecisionAiHandoff symbol={selectedMarket} ru={ru}/>
       </section>
       <section className="vi-eye-section vel-workspace-panel" data-eye-workspace="analysis" hidden={workspace!=="analysis"} aria-label="Market Pulse">
         <VetoEyeMarketPulse ru={ru} selectedMarket={selectedMarket} market={marketReport}
