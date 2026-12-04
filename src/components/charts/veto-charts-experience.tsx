@@ -597,7 +597,11 @@ export function VetoChartsExperience() {
   },[designRecovery]);
   const settingsNames:Record<SettingsCategory,readonly [string,string]>={appearance:["Внешний вид","Appearance"],scales:["Шкалы и сетка","Scales & Grid"],layout:["Компоновка","Layout"],indicators:["Индикаторы","Indicators"],layers:["Слои AutoCharts","AutoCharts Layers"],drawings:["Инструменты рисования","Drawing Tools"],navigation:["Навигация и жесты","Navigation & Gestures"],workspace:["Рабочая область","Workspace"],export:["Экспорт","Export"]};
   const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
-    [focus, setFocus] = useState(false);
+    [focus, setFocusState] = useState(false);
+  // Keep the synchronous intent separate from the asynchronous browser API.
+  const focusIntent=useRef(false);
+  const ownedFullscreen=useRef(false);
+  const setFocus=useCallback((next:boolean)=>{focusIntent.current=next;setFocusState(next);},[]);
   useEffect(()=>{if(focus||replay||extendedResearch){setActiveWorkspacePane(0);setExpandedWorkspacePane(null);setWorkspaceCursorState(null);}},[focus,!!replay,extendedResearch]);
   const [decisionBeside, setDecisionBeside] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
@@ -664,6 +668,17 @@ export function VetoChartsExperience() {
     };
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const exitOwnedFullscreen=useCallback(()=>{
+    if(workspaceRef.current&&document.fullscreenElement===workspaceRef.current)
+      void document.exitFullscreen().catch(()=>{});
+  },[]);
+  // Every route out of chart focus (including navigation and Replay) must
+  // release only our own native fullscreen, never another component's.
+  useEffect(()=>{if(!focus)exitOwnedFullscreen();},[focus,exitOwnedFullscreen]);
+  useEffect(()=>{
+    const root=workspaceRef.current;
+    return()=>{if(root&&document.fullscreenElement===root)void document.exitFullscreen().catch(()=>{});};
+  },[]);
   // The Android keyboard can shrink the visual viewport without changing
   // the layout viewport. Bound auxiliary surfaces, never resize the plot.
   useEffect(()=>{
@@ -760,18 +775,25 @@ export function VetoChartsExperience() {
       setFocus(false);
       setMoreOpen(false);
     };
-    const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
+    const fullscreen = () => {
+      const own=!!workspaceRef.current&&document.fullscreenElement===workspaceRef.current;
+      const wasOwned=ownedFullscreen.current;
+      ownedFullscreen.current=own;
+      if(own&&!focusIntent.current){exitOwnedFullscreen();return;}
+      if(wasOwned&&!own)setFocus(false);
+      // Unrelated fullscreen events must not close mobile in-app focus.
+    };
     document.addEventListener("keydown", escape);
     document.addEventListener("fullscreenchange", fullscreen);
     return () => {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel,quickOpen,lensOpen,designSection,setFocus,exitOwnedFullscreen]);
   const toggleFocus = async () => {
-    if (focus) {
+    if (focusIntent.current) {
       setFocus(false);
-      if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+      exitOwnedFullscreen();
     } else {
       setFocus(true);
       setPanelOpen(false);
@@ -780,6 +802,7 @@ export function VetoChartsExperience() {
       if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;
       try {
         await workspaceRef.current?.requestFullscreen?.();
+        if(!focusIntent.current)exitOwnedFullscreen();
       } catch {
         /* in-app focus */
       }
@@ -2068,7 +2091,7 @@ export function VetoChartsExperience() {
   const researchActive=professionalPreview&&extendedResearch!==null&&extendedView!==null&&extendedKey!==null;
   function exitExtendedResearch(){
     setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);setExtendedResearch(null);setReload(n=>n+1);setDesignSection("chart");setDesignDesktop(null);
-    setFocus(false);if(document.fullscreenElement===workspaceRef.current)void document.exitFullscreen().catch(()=>{});
+    setFocus(false);exitOwnedFullscreen();
   }
   function chooseExtendedMarket(next:string){
     if(!extendedResearch||!extendedView||next===symbol||!isChartMarketCoin(next)||
