@@ -358,7 +358,7 @@ export function prepareIntelligenceFusion(context,projection){
  const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
    objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
  const marketActivity=projectLocalMarketActivity(context.result,scope,cutoff);
- const aa=Object.freeze({direction,swingState:structure&&reconstructed?.latestSwingState===structure.latestSwingState?reconstructed.latestSwingState:null});
+ const aa=Object.freeze({direction,swingState:structure&&reconstructed?.latestSwingState&&reconstructed.latestSwingState===structure.latestSwingState?reconstructed.latestSwingState:null});
  const priceVolume=projectPriceVolume(context.result,scope,cutoff);
  const blindSpots=buildBlindSpots(ac,aa,marketActivity,priceVolume);
  // Capture only the validated time/replay identity for EYE. No retained rows,
