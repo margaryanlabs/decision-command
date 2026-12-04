@@ -351,6 +351,10 @@ The existing public knowledge comparison now rejects SEC fiscal durations incons
 
 Evidence scope correction: prior continuation entries claiming execution of claim-verifier and council tests are not independently substantiated by an actual runtime tool output in those turns; those results remain unverified until genuinely reproduced. This continuation's four knowledge-memory tests have actual local execution output and exact Git blob comparison.
 
+### AI-NATIVE-034 blind spot coverage metadata (2026-12-04)
+
+The existing coverage disclosure now treats unknown regime labels, missing/expired microstructure receipts, mismatched cross-market anchor identities and malformed projection inventories as uncovered dimensions. This validates coverage metadata on already reconciled server projections, not raw source authenticity or complete risk coverage. Actual container Python 3.13.5 execution: initial five focused tests on original blob be9accd18708105bd638c3b1f05ff13fbdf4de21 yielded one pass, three failures and one error. Final isolated suite (three existing tests with realistic receipt fixtures and five expanded boundary tests) passed 8/8 via python -m unittest discover -s tests -v. Local Git blob hashes matched committed source 37b20ef875a22bc8feaf80e636afd82339674f92, updated tests 212af956694142a86de64c7d16a74c0a60853ce9 and new boundary tests 1a7d75482d9942d3331fb8e83dd301d549e5f307. Initial and final test sets differ in fixture coverage. No full runtime suite, live data or device acceptance. No deployment, provider calls or status promotion.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
