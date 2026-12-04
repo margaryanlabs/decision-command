@@ -841,13 +841,13 @@
         "id": "MFE-018",
         "area": "Brand naming",
         "state": "PARTIAL",
-        "remaining": "Central public naming config; EYE unchanged until approval"
+        "remaining": "Central public display naming config used by app header, welcome, markets, research rooms, Charts link and public share; manifest/static launch already match. EYE and HELIX unchanged; native and complete product naming audit pending."
       },
       {
         "id": "MFE-019",
         "area": "Customer journey analytics",
-        "state": "OPEN",
-        "remaining": "Existing analytics integration; privacy-safe real events and retention"
+        "state": "PARTIAL",
+        "remaining": "Default-off in-memory observed launch, prior welcome marker, completion, browser install event, verified session, first observed receipt time and validated saved history opening. No telemetry, durable identity, cohort or revenue/retention metrics; existing analytics transport not confirmed."
       },
       {
         "id": "MFE-020",
@@ -967,6 +967,15 @@
       "haptics": "NOT_CONNECTED",
       "browser": "NOT_RUN",
       "physical": "NOT_TESTED"
+    },
+    "journey": {
+      "state": "DEFAULT_OFF_LOCAL_DIAGNOSTICS",
+      "clientFlag": "VITE_MOBILE_JOURNEY_DIAGNOSTICS_ENABLED",
+      "transport": "NONE",
+      "storage": "MEMORY_ONLY",
+      "retention": "NOT_MEASURED",
+      "commerce": "NOT_MEASURED",
+      "browser": "NOT_RUN"
     }
   }
 }

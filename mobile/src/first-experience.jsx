@@ -1,5 +1,6 @@
 import React,{useEffect,useRef} from 'react';
 import {VetoMark} from './signature-core.jsx';
+import {VETO_BRAND} from './mobile-brand.mjs';
 import {WELCOME_STAGES,nextWelcome} from './first-experience.mjs';
 const copy={
  en:{
@@ -25,8 +26,8 @@ export function FirstExperience({stage,onStage,onFinish,lang,onLanguage,light,on
  if(index<0)return null;
  return <dialog ref={dialog} className="first-experience" data-first-experience={stage} aria-labelledby="first-experience-title" onCancel={e=>{e.preventDefault();onFinish('guest')}}>
   <div className="mfe-layout">
-   <div className="mfe-top"><span>VETO INTELLIGENCE</span><div><button type="button" aria-label={c.lang} onClick={onLanguage}>{lang.toUpperCase()}</button><button type="button" aria-label={c.theme} aria-pressed={light} onClick={onTheme}>{light?c.dark:c.light}</button></div></div>
-   <div className="mfe-scene" key={stage}><div className="mfe-symbol" aria-hidden="true"><VetoMark/></div><p className="mfe-kicker">FINANCIAL INTELLIGENCE OPERATING SYSTEM</p><h1 id="first-experience-title" ref={heading} tabIndex={-1}>{c[stage][0]}</h1><p>{c[stage][1]}</p></div>
+   <div className="mfe-top"><span>{VETO_BRAND.name.toUpperCase()}</span><div><button type="button" aria-label={c.lang} onClick={onLanguage}>{lang.toUpperCase()}</button><button type="button" aria-label={c.theme} aria-pressed={light} onClick={onTheme}>{light?c.dark:c.light}</button></div></div>
+   <div className="mfe-scene" key={stage}><div className="mfe-symbol" aria-hidden="true"><VetoMark/></div><p className="mfe-kicker">{VETO_BRAND.system.toUpperCase()}</p><h1 id="first-experience-title" ref={heading} tabIndex={-1}>{c[stage][0]}</h1><p>{c[stage][1]}</p></div>
    <div className="mfe-bottom">
     {!access?<><div className="mfe-progress" role="progressbar" aria-label={lang==='ru'?'Знакомство':'Introduction'} aria-valuemin={1} aria-valuemax={3} aria-valuenow={index+1}>{WELCOME_STAGES.slice(0,3).map((s,i)=><span key={s} data-current={i===index}/>)}</div><button type="button" className="primary" onClick={()=>onStage(nextWelcome(stage))}>{c.next}</button><button type="button" onClick={()=>onFinish('guest')}>{c.skip}</button></>:<>{identityState==='signed-out'?<><button type="button" className="primary" onClick={()=>onFinish('sign-in')}>{c.login}</button><a href="https://vetointelligence.com/register" target="_blank" rel="noopener noreferrer">{c.create}</a></>:identityState==='disabled'?<p>{c.identityDisabled}</p>:null}<button type="button" className={identityState==='signed-out'?'':'primary'} onClick={()=>onFinish('guest')}>{c.guest}</button></>}
    </div>

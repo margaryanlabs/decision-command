@@ -1,0 +1,6 @@
+import React from 'react';
+export function JourneyDiagnostics({view,ru}){
+ if(!view)return null;
+ const t=(en,r)=>ru?r:en,p=view.public,a=view.private,mark=v=>v?t('Observed','Зафиксировано'):t('Not observed','Не зафиксировано');
+ return <details className="personal-detail"><summary>{t('Local journey diagnostics','Локальная диагностика пути пользователя')}</summary><p className="privacy-note">{t('Development diagnostics only. In memory, not sent to analytics. No conversion or retention metrics.','Только диагностика разработки. В памяти, без отправки в аналитику. Не метрики конверсии или удержания.')}</p><dl>{[[t('App mounted','Приложение открыто'),p.launch],[t('Previously completed welcome marker','Предыдущий маркер знакомства'),p.returningWelcome],[t('Welcome completed this run','Знакомство завершено в этом запуске'),p.welcomeCompleted],[t('Browser install event','Событие установки браузера'),p.browserInstallEvent],...(a?[[t('Verified session','Подтверждённая сессия'),a.verified],[t('Saved history opened','Открыта сохранённая история'),a.savedHistoryOpened]]:[])].map(([label,value])=><React.Fragment key={label}><dt>{label}</dt><dd>{mark(value)}</dd></React.Fragment>)}{a&&<><dt>{t('First observed research','Первое исследование с наблюдением')}</dt><dd>{a.firstObservedMs===null?mark(false):a.firstObservedMs+' ms'}</dd></>}</dl></details>
+}
