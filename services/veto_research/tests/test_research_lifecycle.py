@@ -30,3 +30,23 @@ class ResearchLifecycleTests(unittest.TestCase):
         events = []
         checkpoint("REPORT_READY", 4, 4, on_progress=events.append, should_cancel=lambda: bool(events))
         self.assertEqual(events[0]["phase"], "REPORT_READY")
+
+    def test_invalid_phase_and_counts_emit_no_progress(self):
+        events = []
+        for phase, attempted, total in (("UNKNOWN", 0, 4), ("READING", -1, 4), ("READING", 5, 4),
+                                         ("READING", True, 4), ("READING", 0, True), ("READING", 0, 0),
+                                         ("READING", 0, 5), ("READING", 0.0, 4)):
+            with self.subTest(phase=phase, attempted=attempted, total=total), self.assertRaises(ValueError):
+                checkpoint(phase, attempted, total, on_progress=events.append)
+        self.assertEqual(events, [])
+
+    def test_report_and_reconciliation_require_all_attempts(self):
+        for phase in ("RECONCILING", "REPORT_READY"):
+            with self.subTest(phase=phase), self.assertRaises(ValueError):
+                checkpoint(phase, 3, 4, on_progress=lambda _: self.fail("premature progress"))
+
+    def test_valid_partial_plan_and_terminal_boundary(self):
+        events = []
+        for phase, count in (("READING", 0), ("READING", 1), ("RECONCILING", 2), ("REPORT_READY", 2)):
+            checkpoint(phase, count, 2, on_progress=events.append)
+        self.assertEqual([e["coverage_finalized"] for e in events], [False, False, False, True])
