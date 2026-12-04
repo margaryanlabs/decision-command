@@ -174,3 +174,43 @@ test("Legacy ownerless browser memory cannot be automatically merged or uploaded
   assert.equal(current({current:sameRequest?controller:{}},controller,{current:sameScope?"scope":"other"},"scope"),sameRequest&&!aborted&&sameScope);
  }
 });
+
+test("Institutional browser journals isolate two owners, quarantine v1 and reject stale scope handles",()=>{
+ const source=read("src/domain/decision-memory.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const map=new Map([["veto:decision-memory:v1",JSON.stringify([{id:"unowned-legacy"}])]]);
+ const browser={localStorage:{getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)}};
+ const exports={};
+ new Function("window","exports",compiled)(browser,exports);
+ const {bindDecisionMemoryOwner:bind,loadDecisionMemory:load,saveDecisionMemory:save,rememberDecision:remember,subscribeDecisionMemory:subscribe,notifyDecisionMemoryStorage:notify}=exports;
+ const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
+ let changes=0;const unsubscribe=subscribe(()=>changes++);
+ assert.deepEqual(load(),[]);
+ assert.equal(save([{id:"unowned"}]),false);
+ assert.throws(()=>remember({id:"no-owner"}),/DECISION_MEMORY_OWNER_REQUIRED/);
+ const a=bind(ownerA);assert.ok(a);assert.deepEqual(load(),[]);
+ assert.equal(save([{id:"a"}],a),true);
+ const b=bind(ownerB);assert.ok(b);assert.deepEqual(load(),[]);
+ assert.deepEqual(load(a),[]);
+ assert.equal(save([{id:"stale-a"}],a),false);
+ assert.equal(save([{id:"b"}],b),true);
+ const a2=bind(ownerA);assert.notEqual(a,a2);
+ assert.deepEqual(load(),[{id:"a"}]);
+ assert.equal(save([{id:"old-session"}],a),false);
+ assert.equal(save([{id:"unscoped"}]),false);
+ const previous=changes;notify(b.key);assert.equal(changes,previous);notify(a2.key);assert.equal(changes,previous+1);
+ bind(null);assert.deepEqual(load(),[]);assert.equal(save([{id:"signed-out"}],a2),false);
+ assert.equal(bind("not-an-owner"),null);
+ assert.equal(map.get("veto:decision-memory:v1"),JSON.stringify([{id:"unowned-legacy"}]));
+ assert.equal(map.get(b.key),JSON.stringify([{id:"b"}]));
+ assert.equal(map.get(a.key),JSON.stringify([{id:"a"}]));
+ unsubscribe();
+ const bridge=read("src/components/system/cloud-memory-hydrator.tsx"),hook=read("src/data/decision/use-decision-memory.ts");
+ assert.match(bridge,/bindDecisionMemoryOwner\(null\)/);
+ assert.match(bridge,/request!==revision/);
+ assert.match(bridge,/client.auth.getUser\(token\)/);
+ assert.match(bridge,/latest.data.session.access_token!==token/);
+ assert.match(hook,/eventScope===scope\?reconcileDecisionMemory/);
+ assert.match(hook,/eventScope!==scope\|\|scope!==currentDecisionMemoryScope\(\)/);
+ assert.match(hook,/useSyncExternalStore\(/);
+});
