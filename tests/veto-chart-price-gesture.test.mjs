@@ -87,3 +87,24 @@ test("Live overlay rejection retains the closed candle frame and independent man
  assert.equal(resolveLivePlotFrame(closed,null,null,NaN,null),null);
  assert.deepEqual(resolveLivePlotFrame(closed,null,null,NaN,manual).range,manual);
 });
+
+test("Price ticks survive narrow high-offset and subnormal viewports without duplicate labels",async()=>{
+ const {premiumPriceTicks,premiumPriceTickLabels}=await import("../src/domain/chart-premium-axis.ts");
+ assert.deepEqual(premiumPriceTicks(100,200,260),[100,120,140,160,180,200]);
+ for(const [lo,hi,height] of [[1e16,1e16+2,520],[1e308,1e308+2e292,520],[Number.MIN_VALUE,2*Number.MIN_VALUE,520],[-1e-300,1e-300,260],[100,101,10]]){
+  const ticks=premiumPriceTicks(lo,hi,height);
+  assert.ok(ticks.length>=2&&ticks.length<=11);
+  assert.ok(ticks.every((v,i)=>Number.isFinite(v)&&v>=lo&&v<=hi&&(i===0||v>ticks[i-1])));
+  assert.equal(new Set(premiumPriceTickLabels(ticks,()=> "same")).size,ticks.length);
+ }
+ for(const args of [[0,0,400],[0,Infinity,400],[0,1,0],[-Number.MAX_VALUE,Number.MAX_VALUE,400]])
+  assert.deepEqual(premiumPriceTicks(...args),[]);
+});
+test("Bounded plot height never grows above its container on a translated or clipped frame",async()=>{
+ const {availableChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ assert.equal(availableChartHeight(660,56,200,0,48,36,12),412);
+ assert.equal(availableChartHeight(660,56,160,40,48,36,12),412);
+ assert.equal(availableChartHeight(660,56,-100,0,48,36,12),556);
+ assert.equal(availableChartHeight(660,56,900,0,48,36,12),0);
+ assert.equal(availableChartHeight(660,-Number.MAX_VALUE,Number.MAX_VALUE,0,0,0,0),null);
+});
