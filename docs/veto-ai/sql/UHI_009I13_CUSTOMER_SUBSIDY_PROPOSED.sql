@@ -2,6 +2,8 @@
 -- Fixed provisional catalogue: FREE 50/calendar month UTC, Welcome 100/7 days once.
 -- No actual free enrollment, payment, pack issuance, provider or scheduler.
 -- Owner-managed activation and cumulative subsidy cap; default off.
+-- Existing candidate policy: seven days from verified email confirmation;
+-- FREE after trial, no stacking with a current paid membership.
 begin;
 create table uhi_private.free_activations (
  actor uuid primary key references auth.users(id),
@@ -41,6 +43,15 @@ alter table uhi_private.subsidy_grants enable row level security;
 revoke all on uhi_private.free_activations,uhi_private.subsidy_config,uhi_private.subsidy_grants
  from public,anon,authenticated,service_role;
 
+-- Conservative exclusion of a current paid term or Charts paid membership.
+-- Does not establish any AI entitlement. No row locks in this predicate.
+create function uhi_private.subsidy_paid_active(p_actor uuid,p_cutoff timestamptz)
+ returns boolean language sql stable set search_path='' as $paid_active$
+ select exists(select 1 from uhi_private.ai_paid_terms t where t.actor=p_actor
+  and t.lot_id is not null and t.revoked_at is null and t.starts_at<=p_cutoff and t.ends_at>p_cutoff)
+ or exists(select 1 from public.vc_billing_memberships m where m.user_id=p_actor
+  and m.status in ('active','cancel_at_period_end') and m.active_from<=p_cutoff and m.active_until>p_cutoff)
+$paid_active$;
 -- Only trusted authenticated server may call this after separate abuse review.
 -- Caller cannot select credit quantity, source key, cost or expiry. Owner must
 -- approve activation independently; verified email alone never grants access.
@@ -48,21 +59,26 @@ create function uhi_private.grant_customer_subsidy(p_actor uuid,p_kind text)
  returns text language plpgsql security definer set search_path='' as $subsidy$
 declare b uhi_private.company_budget%rowtype; c uhi_private.subsidy_config%rowtype;
  a uhi_private.free_activations%rowtype; g uhi_private.subsidy_grants%rowtype;
- cutoff timestamptz; expiry timestamptz; source text; lot_kind text; n bigint; cost bigint; total bigint; lot uuid;
+ cutoff timestamptz; confirmed_at timestamptz; trial_end timestamptz; expiry timestamptz; source text; lot_kind text; n bigint; cost bigint; total bigint; lot uuid;
 begin
  if p_actor is null or p_kind is null or p_kind not in ('welcome','free_monthly') then return 'denied'; end if;
  select * into b from uhi_private.company_budget where singleton for update;
  if not found or not b.enabled then return 'disabled'; end if;
  select * into c from uhi_private.subsidy_config where singleton for update;
  if not found or not c.enabled then return 'disabled'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
  cutoff:=clock_timestamp();
  select * into a from uhi_private.free_activations where actor=p_actor for update;
- if not found or a.revoked_at is not null or a.approved_at>cutoff or a.active_until<=cutoff
- or not exists(select 1 from auth.users u where u.id=p_actor and u.is_anonymous is false
- and u.email_confirmed_at is not null and u.email_confirmed_at<=cutoff) then return 'denied'; end if;
+ if not found or a.revoked_at is not null or a.approved_at>cutoff or a.active_until<=cutoff then return 'denied'; end if;
+ select u.email_confirmed_at into confirmed_at from auth.users u
+ where u.id=p_actor and u.is_anonymous is false and u.email_confirmed_at<=cutoff;
+ if not found or confirmed_at is null or uhi_private.subsidy_paid_active(p_actor,cutoff) then return 'denied'; end if;
+ trial_end:=confirmed_at+interval '168 hours';
  if p_kind='welcome' then
-  source:='welcome:v1'; lot_kind:='welcome'; n:=100; expiry:=cutoff+interval '168 hours';
+  if cutoff>=trial_end then return 'denied'; end if;
+  source:='welcome:v1'; lot_kind:='welcome'; n:=100; expiry:=trial_end;
  else
+  if cutoff<trial_end then return 'denied'; end if;
   source:='free-monthly:'||to_char(cutoff at time zone 'UTC','YYYY-MM');
   lot_kind:='promotional'; n:=50;
   expiry:=(date_trunc('month',cutoff at time zone 'UTC')+interval '1 month') at time zone 'UTC';
@@ -70,7 +86,7 @@ begin
  cost:=n*1000;
  select * into g from uhi_private.subsidy_grants where actor=p_actor and source_key=source;
  if found then
-  if g.activation_id<>a.activation_id or g.expires_at<=cutoff then return 'denied'; end if;
+  if g.activation_id<>a.activation_id or g.expires_at<=cutoff or g.expires_at is distinct from expiry then return 'denied'; end if;
   if not exists(select 1 from uhi_private.lots l where l.actor=p_actor and l.lot_id=g.lot_id
    and l.source_key=source and l.kind=lot_kind and l.issued=n and l.expires_at=g.expires_at
    and l.revoked_at is null) then raise exception 'SUBSIDY_LOT_INTEGRITY'; end if;
@@ -107,10 +123,15 @@ language sql stable set search_path='' as $eligibility$
       where g.actor=l.actor and g.lot_id=l.lot_id and g.source_key=l.source_key
       and g.credits=l.issued and g.expires_at=l.expires_at
       and a.revoked_at is null and a.approved_at<=p_cutoff and a.active_until>p_cutoff
+      and p_order is null and p_revision is null
+      and not uhi_private.subsidy_paid_active(l.actor,p_cutoff)
       and exists(select 1 from auth.users u where u.id=l.actor and u.is_anonymous is false
-        and u.email_confirmed_at is not null and u.email_confirmed_at<=p_cutoff)
-      and ((g.kind='welcome' and l.kind='welcome')
-        or (g.kind='free_monthly' and l.kind='promotional' and p_order is null)))
+        and u.email_confirmed_at is not null and u.email_confirmed_at<=p_cutoff
+        and ((g.kind='welcome' and l.kind='welcome'
+          and p_cutoff<u.email_confirmed_at+interval '168 hours'
+          and g.expires_at=u.email_confirmed_at+interval '168 hours')
+         or (g.kind='free_monthly' and l.kind='promotional'
+          and p_cutoff>=u.email_confirmed_at+interval '168 hours'))))
    when l.kind='promotional' then true
    when l.kind='monthly' then p_order is not null and p_revision is not null
     and exists(select 1 from uhi_private.ai_paid_terms t
@@ -128,7 +149,8 @@ $eligibility$;
 -- remains the internal accounting primitive, not a consumer endpoint.
 revoke all on function uhi_private.grant_welcome(uuid,bigint,bigint,timestamptz),
  uhi_private.grant_customer_subsidy(uuid,text),
- uhi_private.credit_lot_eligible(uuid,uuid,text,text,timestamptz)
+ uhi_private.credit_lot_eligible(uuid,uuid,text,text,timestamptz),
+ uhi_private.subsidy_paid_active(uuid,timestamptz)
  from public,anon,authenticated,service_role;
 grant execute on function uhi_private.grant_customer_subsidy(uuid,text) to service_role;
 commit;
