@@ -118,3 +118,18 @@ html[data-veto-appearance="light"] .vel-shell[data-veto-eye-lite="market-intelli
  .vel-shell[data-veto-eye-lite="market-intelligence-v6"] :is(.vel-topic-filters button,.vel-news-filter input,.vel-feed-tabs button){min-height:var(--veto-ds-research-touch,44px)}
  .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-filter input{font-size:16px}
 }
+
+/* Owner recovery: a workspace has one compact navigation hierarchy.
+   Keep the globe visible at the measured container size, not a 250px
+   minimum that could overflow a folded device's content area. */
+.vel-shell :is(.vel-workspace-shortcuts,.vel-research-footer)[hidden]{display:none!important}
+.vel-shell[data-eye-active-workspace="world"] .vel-globe-canvas{min-inline-size:0;max-inline-size:100%;overflow:hidden}
+.vel-shell[data-eye-active-workspace="world"] .vel-globe-source-ribbon{min-width:0;flex-wrap:wrap;gap:6px}
+.vel-shell[data-eye-active-workspace="world"] :is(.vel-globe-layer-buttons button,.vel-globe-source-ribbon>button,.vel-globe-hub-nav button,.vel-globe-controls button){min-height:44px;min-width:44px}
+.vel-shell[data-eye-active-workspace="world"] :is(.vel-globe-layer-buttons button,.vel-globe-source-ribbon>button,.vel-globe-hub-nav button,.vel-globe-controls button,.vel-globe-hub-picker summary):focus-visible{outline:2px solid var(--eye-focus);outline-offset:-2px}
+@media(max-width:600px){
+ .vel-shell[data-eye-active-workspace="world"] .vel-observatory-masthead .vel-intro-rail{display:none}
+ .vel-shell[data-eye-active-workspace="world"] .vel-global-tape-heading{padding-block:4px}
+ .vel-shell[data-eye-active-workspace="world"] .vel-globe-source-ribbon{padding:6px 8px}
+ .vel-shell[data-eye-active-workspace="world"] .vel-globe-controls{gap:4px}
+}
