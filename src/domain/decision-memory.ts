@@ -66,9 +66,8 @@ export function loadDecisionMemory(): DecisionMemoryRecord[] {
 export function saveDecisionMemory(records: DecisionMemoryRecord[]) {
   const next = records.slice(-500);
   if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  void import("@/lib/decision-memory-cloud")
-    .then(({ mirrorDecisionMemoryToCloud }) => mirrorDecisionMemoryToCloud(next))
-    .catch(() => undefined);
+  // Legacy browser records have no verified owner. Never mirror them into
+  // an authenticated account. Preserve the existing local copy unchanged.
 }
 
 export function rememberDecision(
