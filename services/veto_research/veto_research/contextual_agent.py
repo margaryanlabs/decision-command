@@ -12,7 +12,7 @@ import re
 import math
 
 from . import copilot, market_brief as mb, global_context as gc, scenario_sentinel as sentinel
-from . import cross_market
+from . import cross_market, market_volatility
 from .market import canonical,digest
 from .objects import configured_objects
 
@@ -104,6 +104,8 @@ def matched_sections(text):
         return ["macro"]
     if cross_market.explicit_comparison(text):
         return ["challenge"]
+    if market_volatility.request(text,None) is not None:
+        return ["market"]
     text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
             (name=="challenge" and CROSS_MARKET_QUESTION.search(text)) or
@@ -143,6 +145,7 @@ def planner_allowed(question,scope):
             and not PRIVATE_PLANNER_TEXT.search(question)
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
             and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
+            and market_volatility.request(dialogue_topic(question)[0],scope["symbol"]) is None
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
@@ -352,7 +355,7 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru, *, macro_sources=(), comparison=None, symbol=None):
+def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatility=None, symbol=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
@@ -360,6 +363,9 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, symbol=No
         if tool=="challenge" and comparison is not None:
             from .reasoning_context import render_pair_comparison
             out.append(render_pair_comparison(data,symbol,comparison,ru))
+            continue
+        if tool=="market" and volatility is not None:
+            out.append(market_volatility.render(data,symbol,volatility,ru))
             continue
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
@@ -659,10 +665,13 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
     topic,_=dialogue_topic(question)
     comparison=cross_market.comparison_request(topic,scope["symbol"])
+    volatility=market_volatility.request(topic,scope["symbol"])
     deep=deep_research_requested(question,scope)
     sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
     if comparison:
         sections=["challenge"]
+    elif volatility:
+        sections=["market"]
     mode="RULE_BASED"
     calls=0
     # External routing is optional; known private inputs stay local.
@@ -674,10 +683,11 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
         except Exception:
             mode="RULE_BASED_FALLBACK"
     macro_sources,compare_treasury=macro_snapshot_plan(topic)
+    requested=comparison or volatility
     evidence=[]
     for name in sections:
         try:
-            result=({"state":"UNAVAILABLE"} if comparison and comparison.reason
+            result=({"state":"UNAVAILABLE"} if requested and requested.reason
                     else checked_result(name,read_tool(name),scope))
             if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
                 comparison_expected=compare_treasury and "treasury_yields" in result["facts"]
@@ -688,12 +698,14 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             if comparison and not comparison.reason:
                 from .reasoning_context import project_pair_comparison
                 result=project_pair_comparison(result,comparison)
+            elif volatility and not volatility.reason:
+                result=market_volatility.project(result,volatility,cutoff)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
-                comparison=comparison,symbol=scope["symbol"])
+                comparison=comparison,volatility=volatility,symbol=scope["symbol"])
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text

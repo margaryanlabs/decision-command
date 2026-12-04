@@ -9,7 +9,7 @@ import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
-from veto_research import cross_market
+from veto_research import cross_market, market_volatility
 
 SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
@@ -178,6 +178,24 @@ class PlannerBoundaryTests(unittest.TestCase):
         combined="Previous question / Предыдущий вопрос: Market price\nCurrent question / Текущий вопрос: "
         combined+="Сравни доходность BTC и SOL за 48 часов"
         self.assertEqual(self.env["local_plan"](combined),["challenge"])
+
+    def test_realized_volatility_resolves_scope_before_planning(self):
+        for question, expected in (
+            ("Show realized volatility for BTC over the last 24 hours", (False,None)),
+            ("Какая волатильность BTC за последние 24 часа?", (False,None)),
+            ("How has realized volatility changed?", (True,None)),
+            ("How has BTC realized volatility changed?", (True,None)),
+            ("Как изменилась волатильность BTC?", (True,None)),
+            ("Realized volatility BTC over 48h", (False,"UNSUPPORTED_WINDOW")),
+            ("Implied volatility for BTC", (False,"UNSUPPORTED_METHOD")),
+            ("Volatility for ETH", (False,"INSTRUMENT_MISMATCH")),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(market_volatility.request(question,SCOPE["symbol"]),expected)
+                self.assertEqual(self.env["local_plan"](question),["market"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for question in ("What is volatility?", "Volatility regime", "CPI and volatility"):
+            self.assertIsNone(market_volatility.request(question,SCOPE["symbol"]))
 
     def test_followup_research_mode_is_current_turn_only(self):
         prefix="Previous question / Предыдущий вопрос: "

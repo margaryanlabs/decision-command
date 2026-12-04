@@ -444,6 +444,134 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(payload["state"], "HISTORICAL_STALE")
             self.assertEqual(payload["calculation_evidence"], market["calculation_evidence"])
 
+    def test_realized_volatility_uses_two_closed_windows_from_one_archive(self):
+        from fastapi.testclient import TestClient
+        from veto_research import api, observatory
+
+        end = NOW - 1000
+        actor = UUID("11111111-1111-4111-8111-111111111111")
+        token = "x" * 48
+        headers = {"Authorization": "Bearer " + token, "X-Veto-Actor": str(actor)}
+        rows = fixture(81)
+        for i, row in enumerate(rows[-25:-1]):
+            price = Decimal(row[4]) + (10 if i % 2 else -8)
+            row[1:5] = [str(p) for p in (price, price+1, price-1, price)]
+        rows[-1][1:5] = ["20000", "21000", "19000", "21000"]
+        raw = json.dumps(rows).encode()
+        brief = mb.analyze(SCOPE["symbol"], raw, end, end + 100)
+        closes = [Decimal(row[4]) for row in rows[:-1]]
+
+        def reference(series):
+            logs = [(right/left).ln() for left, right in zip(series, series[1:])]
+            self.assertEqual(len(logs), 24)
+            mean = sum(logs) / len(logs)
+            return (sum((value-mean)**2 for value in logs) / (len(logs)-1)).sqrt() * 100
+
+        previous, latest = reference(closes[-49:-24]), reference(closes[-25:])
+        self.assertGreater(latest, previous)
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            readable = {
+                "artifact_id": store.put(canonical(brief)), "raw_sha256": store.put(raw),
+                "evidence_id": brief["evidence"]["id"], "observed_ms": end, "available_ms": end+200,
+            }
+            cutoff = NOW
+            row = readable
+            db = Mock()
+
+            def lookup(_, params):
+                self.assertEqual(params, (SCOPE["symbol"], cutoff))
+                return Mock(**{"fetchone.return_value": row})
+
+            db.execute.side_effect = lookup
+
+            @contextmanager
+            def session(session_actor):
+                self.assertEqual(session_actor, actor)
+                yield db
+
+            flags = {"VETO_RESEARCH_GATEWAY_TOKEN": token, "VETO_CONTEXTUAL_AGENT_ENABLED": "true",
+                     "VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED": "true"}
+            with patch.dict("os.environ", flags), patch.object(api.db, "session", session), \
+                 patch.object(api.db, "quota", return_value=True), patch.object(mb, "now_ms", side_effect=lambda: cutoff), \
+                 patch.object(a, "configured_objects", return_value=store), \
+                 patch.object(store, "get", wraps=store.get) as reads, patch.object(api.copilot, "active_provider") as provider, \
+                 patch.object(observatory, "capture_agent", side_effect=lambda _, reply: reply), TestClient(api.app) as client:
+                def ask(question, locale="en", external_planner=True):
+                    db.execute.reset_mock()
+                    reads.reset_mock()
+                    response = client.post("/v1/contextual-agent", headers=headers, json={
+                        "symbol": SCOPE["symbol"], "locale": locale, "question": question,
+                        "external_planner": external_planner,
+                    })
+                    self.assertEqual(response.status_code, 200)
+                    reply = response.json()
+                    self.assertEqual((reply["llm_calls_attempted"], reply["decision"]), (0, "WAIT"))
+                    self.assertFalse(reply["grants_execution_authority"])
+                    [item] = reply["evidence"]
+                    self.assertEqual(item["tool"], "market")
+                    return item["payload"], reply["answer"]
+
+                for question, locale, comparison, text in (
+                    ("Show realized volatility for SOL over the last 24 hours", "en", False, "without annualization"),
+                    ("Какая волатильность SOL за последние 24 часа?", "ru", False, "без годового пересчёта"),
+                    ("How has SOL volatility changed?", "en", True, "Previous 24h"),
+                    ("Как изменилась волатильность SOL?", "ru", True, "Предыдущие 24 ч"),
+                ):
+                    with self.subTest(question=question):
+                        payload, answer = ask(question, locale)
+                        self.assertEqual(payload["state"], "OBSERVED")
+                        proof = payload["volatility"]
+                        self.assertEqual(proof["method"], "SAMPLE_STDEV_HOURLY_LOG_RETURNS")
+                        self.assertFalse(proof["annualized"])
+                        self.assertEqual(proof["unit"], "PERCENT")
+                        self.assertEqual((proof["as_of_ms"], proof["raw_sha256"]), (cutoff, readable["raw_sha256"]))
+                        self.assertEqual(payload["evidence_id"], readable["evidence_id"])
+                        current = proof["recent"]
+                        self.assertEqual((current["start_ms"], current["end_ms"], current["samples"]),
+                                         (end-24*STEP, end, 24))
+                        self.assertAlmostEqual(current["volatility_pct"], float(latest), places=12)
+                        self.assertEqual("previous" in proof, comparison)
+                        self.assertEqual("change_pp" in proof, comparison)
+                        if comparison:
+                            old = proof["previous"]
+                            self.assertEqual((old["start_ms"], old["end_ms"], old["samples"]),
+                                             (end-48*STEP, end-24*STEP, 24))
+                            self.assertAlmostEqual(old["volatility_pct"], float(previous), places=12)
+                            self.assertAlmostEqual(proof["change_pp"], float(latest-previous), places=12)
+                        self.assertIn(text, answer)
+                        self.assertIn("[" + readable["evidence_id"] + "]", answer)
+                        self.assertEqual([call.args[0] for call in reads.call_args_list],
+                                         [readable["artifact_id"], readable["raw_sha256"]])
+                        db.execute.assert_called_once()
+
+                for question in ("Realized volatility SOL over 48h", "Annualized volatility for SOL", "Volatility for BTC"):
+                    payload, _ = ask(question)
+                    self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                    db.execute.assert_not_called()
+                    reads.assert_not_called()
+                provider.assert_not_called()
+
+                row = None
+                payload, answer = ask("Realized volatility for SOL")
+                self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                self.assertIn("Current verified hourly candles", answer)
+                reads.assert_not_called()
+
+                row = readable
+                cutoff = end + 2*STEP
+                payload, _ = ask("Realized volatility for SOL")
+                self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                generic, _ = ask("Market price", external_planner=False)
+                self.assertEqual(generic["state"], "HISTORICAL_STALE")
+                self.assertNotIn("volatility", generic)
+
+            verified = a.verify_observation(readable, SCOPE["symbol"], NOW, store)
+            forged = a.project("market", verified, NOW, store)
+            forged["facts"]["realized_hourly_log_volatility_24h_pct"] += 10
+            blocked = a.answer("Realized volatility for SOL", SCOPE, lambda _: forged, as_of_ms=NOW)
+            self.assertEqual(blocked["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+
     def test_core05_deep_research_bounded_public_plan(self):
         for question,locale in (("Deep research on SOL","en"),("Глубокое исследование SOL","ru"),
                                 ("Углублённый анализ SOL","ru")):
