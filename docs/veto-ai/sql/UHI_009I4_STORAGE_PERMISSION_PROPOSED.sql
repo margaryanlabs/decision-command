@@ -151,7 +151,7 @@ begin
   removed:=removed+1;
  end loop;
  return removed;
-end $maintenance$
+end $maintenance$;
 revoke all on function uhi_private.purge_expired_hybrid_responses(integer) from public,anon,authenticated,service_role;
 grant execute on function uhi_private.purge_expired_hybrid_responses(integer) to service_role;
 
