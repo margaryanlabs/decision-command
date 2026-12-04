@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   askChartEvidence,
+  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, type PinnedChartLevel,
   describeChartObject,
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
@@ -203,9 +204,14 @@ export function VetoChartsContextPanel({
   const displayObjectState = (object: ChartIntelligenceObject) =>
     chartObjectReviewStatusLabel(object.state, reviewForObject(object).state, ru);
   const [input, setInput] = useState("");
+  const pinScope=pinnedLevelScope(context,copilotOwnerKey);
+  const [pinSession,setPinSession]=useState<{scope:string;level:PinnedChartLevel}|null>(null);
+  const pinnedLevel=pinSession?.scope===pinScope?pinSession.level:null;
+  useLayoutEffect(()=>{setPinSession(old=>old?.scope===pinScope?old:null);},[pinScope]);
+  const levelToPin=open&&space==="charts"&&tab==="ask"&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
   const nextTurnId=useRef(0);
   const previousRevealTurns=useRef(turns);
   const [revealId,setRevealId]=useState<number|null>(null);
@@ -279,7 +285,8 @@ export function VetoChartsContextPanel({
   // A transcript turn is evidence for one exact chart context: live answers
   // from an old symbol/timeframe/source must not appear as current evidence
   // after navigation, just as replay answers must not leak future observations.
-  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey) && (!turn.archive||turn.archiveOwner===copilotOwnerKey));
+  useLayoutEffect(()=>{setTurns(old=>old.some(turn=>turn.pinScope!==undefined&&turn.pinScope!==pinScope)?old.filter(turn=>turn.pinScope===undefined||turn.pinScope===pinScope):old);},[pinScope]);
+  const visibleTurns = turns.filter((turn) => (turn.pinScope===undefined||turn.pinScope===pinScope) && turn.answer.contextKey === key && (turn.fusionOwner===undefined||turn.fusionOwner===copilotOwnerKey) && (!turn.archive||turn.archiveOwner===copilotOwnerKey));
   // An explicit Ask action brings the new answer into view. Keep keyboard
   // focus for composer submissions; tool/prompt actions focus the answer.
   // No automatic focus or scroll on background updates.
@@ -523,15 +530,19 @@ export function VetoChartsContextPanel({
     revealAskAnswer.current=reveal;
     submit(question);
   }
-  function submit(question: string) {
+  function submit(question: string, level=pinnedLevel) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
     // A sent Time Capsule suggestion must not erase a subsequent manually
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = false;
     setInput("");
-    const baseline = askChartEvidence(q, context, ru);
+    const baseline = askChartEvidence(q, context, ru, level);
     const id=++nextTurnId.current;
+    if(isSelectedLevelBreakoutQuestion(q)){
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:baseline,pinScope,fusionOwner:copilotOwnerKey}]);
+      return;
+    }
     if(isFusionQuestion(q)){
       const ref=fusionReference.current;
       const eye=ref?.key===key&&ref.owner===copilotOwnerKey?ref.raw:null;
@@ -1671,6 +1682,15 @@ export function VetoChartsContextPanel({
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
             </summary>
             <div className="v10-prompts">
+              {levelToPin&&<button type="button" onClick={()=>{
+                setPinSession({scope:pinScope,level:levelToPin});
+                revealAskAnswer.current="focus";
+                submit(selectedLevelQuestion(ru),levelToPin);
+              }}>{ru?"Закрепить уровень для проверки":"Pin level for review"}</button>}
+              {pinnedLevel&&!context.replaying&&<>
+                <button type="button" disabled={!ready||(selected!=null&&selected.id!==pinnedLevel.watch.id)} onClick={()=>submitAndReveal(selectedLevelQuestion(ru),"focus")}>{selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}</button>
+                <button type="button" onClick={()=>setPinSession(null)}>{ru?"Снять закрепление":"Unpin level"}</button>
+              </>}
               {(ru
                 ? [
                     "Почему это построение?",
