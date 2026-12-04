@@ -835,7 +835,7 @@
         "id": "MFE-017",
         "area": "Native details",
         "state": "PARTIAL",
-        "remaining": "Safe areas, keyboard, back, deep links, offline, native share/haptic, updates and device QA"
+        "remaining": "Existing safe areas, viewport and Fold layout; added explicit keyboard dismiss, contextual in-app back/Escape, capability-checked public Web Share. OS hardware back, native haptic/share fallback, deep links, pull refresh and physical acceptance remain pending."
       },
       {
         "id": "MFE-018",
@@ -958,6 +958,15 @@
       "serverAccountDeletion": "NOT_CONNECTED",
       "biometrics": "NOT_CONNECTED",
       "browser": "NOT_RUN"
+    },
+    "nativeDetails": {
+      "state": "PARTIAL",
+      "back": "IN_APP_ONLY",
+      "share": "WEB_SHARE_PUBLIC_URL_ONLY",
+      "hardwareBack": "NOT_CONNECTED",
+      "haptics": "NOT_CONNECTED",
+      "browser": "NOT_RUN",
+      "physical": "NOT_TESTED"
     }
   }
 }
