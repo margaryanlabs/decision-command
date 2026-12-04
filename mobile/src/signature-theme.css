@@ -915,3 +915,14 @@
 .app .point-reference-detail .point-reference-price{font-size:16px;font-variant-numeric:tabular-nums}
 .app .point-reference-state{font-size:var(--font-caption);color:var(--muted);border-inline-start:2px solid var(--brand);padding-inline-start:6px}
 .app .point-reference button{min-height:44px;white-space:normal}
+
+.app .copilot-observer{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--inset)}
+.app .copilot-observer header{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.app .copilot-observer header>small{margin-inline-start:auto}
+.app .copilot-observer small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.app .copilot-observer-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .copilot-observer-counts>div,.app .copilot-observer-events>div{display:grid;gap:3px;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px}
+.app .copilot-observer-counts strong{font-size:18px;font-variant-numeric:tabular-nums}
+.app .copilot-observer-events{display:grid;gap:4px}
+.app .copilot-observer p{margin:0;font-size:13px}
+.app .copilot-observer button{min-height:44px;justify-self:start}

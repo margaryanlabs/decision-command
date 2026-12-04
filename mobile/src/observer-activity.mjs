@@ -37,3 +37,23 @@ export function activityFilter(rows,kind="ALL",symbol="ALL"){
 export function admitForegroundObserver(rows,chartVisible,pageVisible){
  return chartVisible===true&&pageVisible===true&&Array.isArray(rows)&&rows.length<=20;
 }
+
+// CoPilot projection of existing session records, scoped to the exact chart cutoff.
+// Never include a later observation in a pinned historical view or imply a server watch.
+export function copilotObserverView(rows,scope,status,mode){
+ if(!Array.isArray(rows)||!scope||scope.venue!=='hyperliquid'||scope.market_type!=='perp'||scope.quote!=='USD'||!['BTC','ETH','SOL'].includes(scope.instrument)||scope.base!==scope.instrument||!Object.hasOwn(durations,scope.timeframe)||!stamp(scope.anchor_close_ms)||scope.replay!==false||!['FOLLOW','PIN'].includes(mode))return null;
+ const cutoff=scope.anchor_close_ms;
+ const seen=new Set(),entries=[];
+ for(const r of rows){
+  if(!r||typeof r.id!=='string'||seen.has(r.id)||r.symbol!==scope.instrument||r.interval!==scope.timeframe||!stamp(r.close)||!stamp(r.observedAt)||r.close>=r.observedAt||r.close>=cutoff)continue;
+  if(r.kind==='observer'){
+   if(r.source!=='Hyperliquid PERP'||!['STRUCTURE_DIRECTION_CHANGED','BOS_CONFIRMED','SHIFT_CANDIDATE','DIRECTION_DISAGREEMENT','ATR_CHANGE','LEVEL_ADDED','LEVEL_UPDATED','LEVEL_NO_LONGER_DETECTED'].includes(r.event))continue;
+  }else if(r.kind==='watch'){
+   if(r.source!=='Charts local watch'||!['ABOVE','BELOW'].includes(r.direction)||!price(r.level)||![1,2].includes(r.bars))continue;
+  }else continue;
+  seen.add(r.id);entries.push(r);
+ }
+ entries.sort((a,b)=>b.close-a.close||b.observedAt-a.observedAt||a.id.localeCompare(b.id));
+ const counts={observer:entries.filter(r=>r.kind==='observer').length,watch:entries.filter(r=>r.kind==='watch').length};
+ return {mode,status:mode==='PIN'?'PINNED':['CHART_READY','PAUSED','DEGRADED','OFFLINE'].includes(status)?status:'DEGRADED',counts,entries:entries.slice(0,3)};
+}
