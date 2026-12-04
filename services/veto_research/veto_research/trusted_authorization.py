@@ -5,6 +5,7 @@ Only the existing general public-text transport is eligible in this phase.
 """
 from dataclasses import dataclass
 from uuid import UUID
+import re
 from .unified_intelligence_policy import Mode, Depth, Coverage, DataScope, DEFAULT_DEPTH
 from .openrouter_execution import Dispatch, body_for, digest
 from .openrouter_streaming import stream_body_for
@@ -21,6 +22,8 @@ class Entitlement:
     active: bool
     valid_until_ms: int
     limited_modes_approved: frozenset[Mode]
+    paid_order_id: str | None = None
+    paid_policy_revision: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,15 @@ def issue(*, economy, dispatch, text, depth, coverage, entitlement, consent,
             or e.plan not in economy.plans or not isinstance(e.limited_modes_approved, frozenset)
             or any(not isinstance(mode, Mode) for mode in e.limited_modes_approved)):
         return None
+    if e.plan == 'FREE':
+        if e.paid_order_id is not None or e.paid_policy_revision is not None:
+            return None
+    elif (e.plan not in ('PLUS', 'PRO')
+          or not isinstance(e.paid_order_id, str)
+          or not re.fullmatch(r'vc_'+e.plan.lower()+r'_monthly_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', e.paid_order_id)
+          or not isinstance(e.paid_policy_revision, str)
+          or not re.fullmatch(r'[0-9a-f]{64}', e.paid_policy_revision)):
+        return None
     plan = economy.plans[e.plan]
     if (d.mode not in plan.modes or (d.mode in plan.limited_modes and d.mode not in e.limited_modes_approved)
             or type(d.cap_microusd) is not int or not 0 < d.cap_microusd <= plan.external_budget_microusd):
@@ -97,7 +109,8 @@ def issue(*, economy, dispatch, text, depth, coverage, entitlement, consent,
             return None
     except (ValueError, TypeError, AttributeError):
         return None
-    return Approval(d, m.provider_name, e.plan != 'FREE', streaming, min(deadlines))
+    return Approval(d, m.provider_name, e.plan != 'FREE', streaming, min(deadlines),
+                    e.paid_order_id, e.paid_policy_revision)
 
 
 def still_valid(previous, **current):
