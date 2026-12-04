@@ -4,6 +4,7 @@ No DSN argument, no remote server, no persistent database, no paid inference.
 The auth/billing fixture is synthetic: passing is not real Supabase acceptance.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -26,6 +27,32 @@ STAGES = (
     ("UHI_009I13_CUSTOMER_SUBSIDY_PROPOSED.sql", "UHI_009I13_CUSTOMER_SUBSIDY_QA.sql"),
     ("UHI_009I18_REQUEST_ADMISSION_PROPOSED.sql", "UHI_009I18_REQUEST_ADMISSION_QA.sql"),
 )
+
+
+CLUSTER_PROBE = """select json_build_object(
+    'data_directory', current_setting('data_directory'),
+    'socket_dir', current_setting('unix_socket_directories'),
+    'listen_addresses', current_setting('listen_addresses'),
+    'role', current_user, 'database', current_database(),
+    'unix_socket', inet_server_addr() is null, 'port', current_setting('port'))"""
+
+
+def verify_local_cluster(psql, *, data, sock, port, env):
+    """Fail before staged writes unless the new cluster identifies itself exactly."""
+    result = subprocess.run([str(x) for x in [psql, "-X", "-w", "-qAt", "-v",
+        "ON_ERROR_STOP=1", "-h", sock, "-p", port, "-U", "uhi_qa_owner",
+        "-d", "postgres", "-c", CLUSTER_PROBE]], env=env, check=True,
+        timeout=30, capture_output=True, text=True)
+    expected = {"data_directory": str(data), "socket_dir": str(sock),
+                "listen_addresses": "", "role": "uhi_qa_owner",
+                "database": "postgres", "unix_socket": True, "port": str(port)}
+    try:
+        actual = json.loads(result.stdout)
+    except (ValueError, TypeError):
+        raise RuntimeError("ISOLATED_CLUSTER_IDENTITY_MISMATCH") from None
+    if (type(actual) is not dict or actual != expected
+            or actual.get("unix_socket") is not True):
+        raise RuntimeError("ISOLATED_CLUSTER_IDENTITY_MISMATCH")
 
 
 def main():
@@ -63,6 +90,8 @@ def main():
             opts = "-c listen_addresses='' -k " + str(sock) + " -p " + port
             run([tools["pg_ctl"], "-D", data, "-l", root / "postgres.log", "-o", opts, "-w", "start"])
             started = True
+            verify_local_cluster(tools["psql"], data=data, sock=sock, port=port, env=env)
+            print("Verified new local Unix-socket cluster identity", flush=True)
             for path in files:
                 print("QA:", path.name, flush=True)
                 run([tools["psql"], "-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", sock,
