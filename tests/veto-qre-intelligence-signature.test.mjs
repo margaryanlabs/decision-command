@@ -190,3 +190,25 @@ test("EYE globe ignores cancelled and foreign pointer events, and respects the a
  assert.ok(css.includes('.vel-shell :is(.vel-workspace-shortcuts,.vel-research-footer)[hidden]{display:none!important}'));
  assert.ok(css.includes('min-height:44px;min-width:44px'));
 });
+
+test("EYE annual comparisons disclose unequal periods and daily charts preserve calendar spacing",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const annual=read("src/components/charts/veto-eye-world-economy.tsx"),daily=read("src/components/charts/veto-eye-daily-relationship.tsx");
+ const expr=annual.match(/\{(\(status==="partial"\|\|\(status==="ready"&&!compare\)\)&&data)&&<div/);
+ assert.ok(expr);
+ const show=new Function("status","compare","data","return "+expr[1]);
+ for(const status of ["idle","loading","unavailable","partial","ready"])for(const compare of [null,{}])for(const data of [null,{}]){
+  assert.equal(!!show(status,compare,data),!!data&&(status==="partial"||(status==="ready"&&!compare)));
+ }
+ assert.ok(annual.includes("no spread is calculated."));
+ assert.ok(annual.includes("data-eye-annual-period-mismatch"));
+ assert.ok(annual.includes("compare.latest.year"));
+ const dateX=daily.match(/const timeX=\(date:string\)=>([^;]+);/);
+ assert.ok(dateX);
+ const calc=new Function("firstDate","lastDate","date","return "+dateX[1]);
+ const start=Date.parse("2026-11-02"),end=Date.parse("2026-11-09");
+ for(let i=0;i<=7;i++)assert.equal(calc(start,end,new Date(start+i*86400000).toISOString().slice(0,10)),12+48*i);
+ assert.ok(daily.includes('data-eye-date-scale="calendar"'));
+ assert.ok(daily.includes('timeX(p.date).toFixed(2)'));
+ assert.ok(daily.includes('Missing observations are not filled.'));
+});
