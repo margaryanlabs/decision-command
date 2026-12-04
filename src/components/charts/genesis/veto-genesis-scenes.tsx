@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
@@ -6,24 +7,96 @@ import { VetoHelixOriginalMark } from "../veto-helix-original-mark";
 
 type Props = { ru: boolean; onNavigate: (target: string) => void };
 
+type ReplayCase = NonNullable<typeof import("@/domain/veto-landing-btc-archive").LANDING_BTC_WAIT_CASE>;
+
 export function VetoGenesisAI({ ru, onNavigate }: Props) {
+  const [episode, setEpisode] = useState<ReplayCase | null>(null);
+  const [step, setStep] = useState(0);
+  const [load, setLoad] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const bar = episode?.closes[step];
+  const number = (value: number) => new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 2 }).format(value);
+  const time = bar ? new Date(bar.closeTime + 1).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "";
+  const aiHref = "/veto-ai?symbol=BTC&interval=4h" + (ru ? "&lang=ru" : "");
+  async function beginReplay() {
+    setLoad("loading");
+    onNavigate("genesis_ai_replay_start");
+    try {
+      const { LANDING_BTC_WAIT_CASE } = await import("@/domain/veto-landing-btc-archive");
+      if (!LANDING_BTC_WAIT_CASE) { setLoad("unavailable"); return; }
+      setEpisode(LANDING_BTC_WAIT_CASE);
+      setStep(0);
+      setLoad("ready");
+    } catch {
+      setLoad("unavailable");
+    }
+  }
+  const questions = ru
+    ? ["Что нужно для подтверждения?", "Достаточно ли одного закрытия?", "Что изменилось после следующей свечи?"]
+    : ["What would confirm the thesis?", "Is one close enough?", "What changed after the next candle?"];
+  const answers = ru
+    ? ["Два последовательных закрытия ниже уровня. До появления новых данных вывод остаётся открытым.", "Одно закрытие ниже уровня — только часть условия. Ждём следующую завершённую свечу.", "Цена закрылась выше уровня. Условие двух последовательных закрытий не выполнено: пробой не подтверждён."]
+    : ["Two consecutive closes below the level. Until new evidence arrives, the conclusion stays open.", "One close below support only meets part of the condition. Wait for the next completed candle.", "Price closed back above support. The two-close condition was not met: the break is unconfirmed."];
   return <section id="veto-ai-showcase" className="genesis-band genesis-ai" aria-labelledby="genesis-ai-title">
     <div className="genesis-shell genesis-ai-grid">
       <div>
-        <p className="genesis-kicker">VETO AI</p>
+        <p className="genesis-kicker">VETO AI / {ru ? "ПРОВЕРЯЕМЫЙ ДИАЛОГ" : "EVIDENCE-LED DIALOGUE"}</p>
         <h2 id="genesis-ai-title">{ru ? "Начните с вопроса." : "Start with a question."}</h2>
-        <p>{ru ? "Спросите о рынке, гипотезе или макроконтексте. Доступ к диалогу определяется вашим аккаунтом."
-          : "Ask about a market, challenge a thesis, or research the macro context. Dialogue access follows your VETO account."}</p>
-        <a className="genesis-button" href={"/veto-ai" + (ru ? "?lang=ru" : "")} onClick={() => onNavigate("genesis_ai")}>
+        <p>{ru ? "Не просто ответ. Проследите, как новые данные меняют вывод, и проверьте его основания."
+          : "More than an answer. Follow how new evidence changes a conclusion, and inspect the reasoning behind it."}</p>
+        <a className="genesis-button" href={aiHref} onClick={() => onNavigate("genesis_ai")}>
           {ru ? "Открыть VETO AI" : "Open VETO AI"}<ArrowUpRight size={17} aria-hidden="true"/>
         </a>
       </div>
-      <figure className="genesis-ai-frame">
-        <img src={`/assets/genesis/ai-workspace-${ru ? "ru" : "en"}.webp`} width={621} height={167} loading="lazy" decoding="async"
-          alt={ru ? "Открытый интерфейс VETO AI с вопросами о рынке, гипотезах, памяти и макроконтексте."
-            : "Public VETO AI workspace with prompts about markets, hypotheses, financial memory and macro context."}/>
-        <figcaption>{ru ? "Открытый интерфейс VETO AI" : "Public VETO AI workspace"}</figcaption>
-      </figure>
+      <div className="genesis-ai-replay">
+        <div className="genesis-analysis-brand">
+          <img src="/veto-mark.svg" width={30} height={30} alt=""/>
+          <strong>VETO AI</strong>
+          <small>{ru ? "Архивный диалог · не live" : "Archived dialogue · not live"}</small>
+        </div>
+        <p className="genesis-replay-disclosure">{ru ? "Воспроизведение исторического BTC-кейса. Ответы заранее описаны, данные архивные; запросы к AI и списание кредитов не выполняются."
+          : "A replay of the historical BTC case. Answers are scripted and data is archived; no AI requests or credits are used."}</p>
+        {load !== "ready" ? <div className="genesis-replay-start">
+          <h3>{ru ? "Проверьте гипотезу в три шага." : "Challenge a thesis in three turns."}</h3>
+          <button type="button" className="genesis-button" disabled={load === "loading"} onClick={() => void beginReplay()}>
+            {load === "loading" ? (ru ? "Загрузка архива…" : "Loading archive…") : load === "unavailable" ? (ru ? "Повторить" : "Retry") : (ru ? "Начать диалог" : "Start dialogue")}
+          </button>
+          <p role="status">{load === "unavailable" ? (ru ? "Архив недоступен. Можно открыть рабочее пространство VETO AI." : "Archive unavailable. You can still open the VETO AI workspace.") : ""}</p>
+        </div> : episode && bar && <>
+          <div className="genesis-replay-turn" aria-live="polite" aria-atomic="true">
+            <div className="genesis-replay-meta"><span>BTC-PERP / 4H</span><span>{step + 1} / 3</span></div>
+            <h3>{questions[step]}</h3>
+            <p>{answers[step]}</p>
+            <dl className="genesis-replay-facts">
+              <div><dt>{ru ? "Закрытие" : "Close"}</dt><dd>{number(bar.close)} USD</dd></div>
+              <div><dt>{ru ? "Уровень" : "Support"}</dt><dd>{number(episode.support.price)} USD</dd></div>
+            </dl>
+            <details className="genesis-proof" key={step}>
+              <summary>{ru ? "Проверить данные" : "Inspect evidence"}</summary>
+              <dl>
+                <div><dt>{ru ? "Время закрытия" : "Closed at"}</dt><dd>{time}</dd></div>
+                <div><dt>OHLC</dt><dd>{[bar.open, bar.high, bar.low, bar.close].map(number).join(" / ")}</dd></div>
+                <div><dt>{ru ? "Источник" : "Source"}</dt><dd><a href="https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint#candle-snapshot">Hyperliquid</a></dd></div>
+              </dl>
+            </details>
+          </div>
+          <div className="genesis-replay-actions">
+            <button type="button" className="genesis-button" onClick={() => {
+              if (step < 2) { setStep(step + 1); onNavigate("genesis_ai_replay_advance"); }
+              else { setStep(0); onNavigate("genesis_ai_replay_reset"); }
+            }}>{step < 2 ? (ru ? "Следующее закрытие" : "Reveal next close") : (ru ? "Начать сначала" : "Replay from start")}</button>
+            <a className="genesis-link" href="#capabilities" onClick={() => onNavigate("genesis_ai_replay_chart")}>{ru ? "Проверить на графике" : "Verify on chart"}<ArrowUpRight size={15} aria-hidden="true"/></a>
+          </div>
+        </>}
+        <details className="genesis-replay-workspace">
+          <summary>{ru ? "Посмотреть настоящий интерфейс" : "View the actual workspace"}</summary>
+          <figure className="genesis-ai-frame">
+            <img src={`/assets/genesis/ai-workspace-${ru ? "ru" : "en"}.webp`} width={621} height={167} loading="lazy" decoding="async"
+              alt={ru ? "Открытый интерфейс VETO AI с вопросами о рынке, гипотезах, памяти и макроконтексте."
+                : "Public VETO AI workspace with prompts about markets, hypotheses, financial memory and macro context."}/>
+            <figcaption>{ru ? "Снимок открытого интерфейса VETO AI" : "Capture of the public VETO AI workspace"}</figcaption>
+          </figure>
+        </details>
+      </div>
     </div>
   </section>;
 }
