@@ -419,3 +419,30 @@ test("Visual priority excludes invisible or ambiguous objects; highlights retain
  const selected=chartHighlightTiers([...candidates,zone("chosen",0,{selected:true})],"smart",180);
  assert.equal(selected.get("chosen"),"CRITICAL");
 });
+
+test("Inspector selection is unique, enabled and independent of absent Fibonacci evidence",async()=>{
+ const {resolveV60Selection,toggleV60Layer,v60VisualPreset}=await import("../src/domain/veto-charts-v60-display.ts");
+ const zone={id:"zone",layer:"levels"},fib={id:"fib",layer:"fibonacci"};
+ const view={mode:"intelligence",layers:["levels"],selectedId:"zone",viewport:{count:60,endTime:null},studies:[{id:"ema",period:20}]};
+ const layerOf=o=>o.layer;
+ assert.equal(resolveV60Selection([zone,fib],view,layerOf),zone);
+ for(const objects of [[],[fib],[zone,{...zone}]])assert.equal(resolveV60Selection(objects,view,layerOf),null);
+ assert.equal(resolveV60Selection([zone],{...view,mode:"clean"},layerOf),null);
+ assert.equal(resolveV60Selection([zone],{...view,layers:[]},layerOf),null);
+ assert.equal(resolveV60Selection([zone],{...view,selectedId:null},layerOf),null);
+ const enabled=toggleV60Layer(view,"fibonacci","levels",null);
+ assert.equal(enabled.selectedId,"zone");
+ assert.deepEqual(enabled.layers,["levels","fibonacci"]);
+ assert.equal(toggleV60Layer(view,"fibonacci","levels","fib").selectedId,"fib");
+ assert.equal(toggleV60Layer(view,"levels","levels",null).selectedId,null);
+ assert.equal(toggleV60Layer(view,"trendlines","levels",null).selectedId,"zone");
+ for(const mode of ["clean","smart","pro"]){
+  const next={...view,...v60VisualPreset(mode)};
+  assert.equal(next.viewport,view.viewport);assert.equal(next.studies,view.studies);
+  assert.equal(next.selectedId,null);
+ }
+ assert.deepEqual(view.layers,["levels"]);
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ assert.ok(shell.includes("resolveV60Selection(objects,view,chartObjectLayer)"));
+ assert.ok(shell.includes('if(result.status==="READY"&&view.selectedId&&!selected)'));
+});
