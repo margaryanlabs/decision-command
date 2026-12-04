@@ -239,3 +239,16 @@ test("Invest preserves exact SEC error codes only with matching HTTP status and 
  assert.ok(route.includes('href={trailing.annual.filingUrl}'));
  assert.ok(css.includes('.veto-invest-period-receipt>a'));
 });
+
+test("Portfolio Ledger protects unvalidated CSV edits and reports dated valuation coverage",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const ledger=read("src/components/portfolio/portfolio-ledger.tsx"),scenario=read("src/routes/_shell.portfolio-scenarios.tsx"),css=read("src/components/markets/veto-portfolio-ledger.css");
+ const expr=ledger.match(/const draftDirty=([^;]+);/);
+ assert.ok(expr);
+ const dirty=new Function("csv","committed","return "+expr[1]);
+ for(const csv of ["header","header\\nrow",""])for(const committed of ["header","header\\nrow",""])assert.equal(dirty(csv,committed),csv!==committed);
+ for(const part of ['if(draftDirty)return;','if(draftDirty||!report)return;','if (draftDirty||performance?.status !== "ready") return;','disabled={!report||draftDirty} onClick={save}','disabled={draftDirty} onClick={restore}','disabled={draftDirty} onClick={openPerformance}','type="submit" disabled={draftDirty}','setCsv(committed);setError(null);setNotice("")','data-ledger-report={draftDirty?"previous-validated":"validated"}','data-ledger-coverage={report.missingMarks>0?"partial":"complete"}','report.positions.length-report.missingMarks','Historical user-entered valuations, not live quotes.'])assert.ok(ledger.includes(part),part);
+ assert.ok(scenario.includes("An empty allocation means zero for that scenario"));
+ assert.ok(scenario.includes('placeholder={input.id==="shockPct"?tr("Required","Обязательно"):"0"}'));
+ assert.ok(css.includes(".veto-ledger-draft-warning,.veto-ledger-coverage"));
+});
