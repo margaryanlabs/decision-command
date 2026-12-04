@@ -36,30 +36,30 @@ try{
  assert.equal(await nav.count(),1,'one uniquely named global app navigation');
  assert.equal(await page.locator('.product-markets').count(),0,'market workspace must not mount on cold AI startup');
  assert.equal(await page.locator('.embedded-terminal').count(),0,'terminal must not mount on cold AI startup');
- const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||/\\.js(?:\\?|$)/.test(e.name));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
+ const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||new URL(e.name,location.href).pathname.endsWith('.js'));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
  console.log('MOBILE COLD START MEASURED (Chromium, no device SLA): '+JSON.stringify(coldStart));
  await nav.getByRole('button').nth(1).click();
  await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
  assert.equal(await nav.getByRole('button').nth(1).getAttribute('aria-current'),'page','public workspace restored');
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  await page.getByLabel('Resume last public workspace',{exact:false}).uncheck();
- await page.keyboard.press('Escape');await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ await page.keyboard.press('Escape');await page.locator('.app-settings').waitFor({state:'hidden'});await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
  assert.equal(await nav.getByRole('button').nth(0).getAttribute('aria-current'),'page','disabled resume starts AI');
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  await page.getByLabel('Resume last public workspace',{exact:false}).check();
  await page.keyboard.press('Escape');await page.locator('.app-settings').waitFor({state:'hidden'});
  assert.equal(await page.locator('.app-settings').isVisible(),false);
- await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
+ await page.locator('[data-header-action=settings]').click();assert.equal(await page.locator('.app-settings').isVisible(),true);
  await page.keyboard.press('Escape');
  await page.locator('.app-settings').waitFor({state:'hidden'});
- assert.equal(await page.locator('.app>header button').nth(2).evaluate(e=>e===document.activeElement),true);
+ assert.equal(await page.locator('[data-header-action=settings]').evaluate(e=>e===document.activeElement),true);
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
  let checked=0;
  for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:width>1000?900:844});
   for(const mode of ['dark','light']){
-   const theme=page.locator('.app>header button').nth(1);
+   const theme=page.locator('[data-header-action=theme]');
    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
    const tile=mode==='light'?'rgb(255, 255, 255)':'rgb(10, 10, 12)';
    const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
@@ -68,7 +68,7 @@ try{
    const palette=await page.locator('.app').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color,brand:s.getPropertyValue('--burgundy').trim(),target:s.getPropertyValue('--touch-target').trim()}});
    assert.equal(palette.bg,mode==='light'?'rgb(245, 245, 246)':'rgb(10, 10, 12)');assert.equal(palette.fg,ink);assert.equal(palette.brand.toUpperCase(),'#681A2B');assert.equal(palette.target,'44px');
    for(const language of ['en','ru']){
-    const lang=page.locator('.app>header button').first();
+    const lang=page.locator('[data-header-action=language]');
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
     for(let i=0;i<5;i++){
      await nav.getByRole('button').nth(i).click();
@@ -88,7 +88,7 @@ try{
  }
  // Cold guest AI uses the same workspace; no live composer or fake answer.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(0).click();
  const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
  await ai.waitFor();
@@ -129,7 +129,7 @@ try{
  // Embedded Charts must expose one global navigation and preserve every original section.
  for(const width of [320,390,720]){
   await page.setViewportSize({width,height:844});
-  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
   await nav.getByRole('button').nth(2).click();
   const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
   await terminal.locator('[data-mobile-chart-presentation=true]').waitFor({timeout:25000});
@@ -238,7 +238,7 @@ try{
   for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
    await page.setViewportSize({width,height});
    for(const mode of ['dark','light']){
-    const theme=page.locator('.app>header button').nth(1);
+    const theme=page.locator('[data-header-action=theme]');
     if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
     for(const [i,name] of ['ai','markets','charts','activity','you'].entries()){
      await nav.getByRole('button').nth(i).click();
@@ -258,7 +258,7 @@ try{
   const {join}=await import('node:path');
   const out=process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-screenshots';
   await mkdir(out,{recursive:true});
-  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
   for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
    await page.setViewportSize({width,height});
    await nav.getByRole('button').nth(2).click();
@@ -340,9 +340,9 @@ try{
  // The optional Point & Ask test can leave a latent second workspace on narrow screens.
  // Explicitly restore one workspace before comparing widths; never confuse split with grid.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(2).click();
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  const secondWorkspace=page.locator('.app-settings').getByLabel('Second workspace',{exact:true});
  await secondWorkspace.waitFor({state:'visible'});
  await secondWorkspace.selectOption('ai');
@@ -397,7 +397,7 @@ try{
  }
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(3).click();
  const activity=page.locator('.pane-slot:not([hidden]) .activity-product');
  await activity.getByLabel('Activity type',{exact:true}).selectOption('observer');
@@ -409,7 +409,7 @@ try{
  console.log('MOBILE_OBSERVER_ACTIVITY PASS filters, guest absence of synthetic receipts, direct gated memory navigation');
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(1).click();
  await page.getByRole('button',{name:/Global registry/}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
@@ -466,7 +466,7 @@ try{
  assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
  console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  await page.locator('.dual select').selectOption('charts');
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();

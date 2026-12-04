@@ -887,7 +887,30 @@
       ],
       "browser": "NOT_RUN",
       "physical": "NOT_TESTED",
-      "owner": "NOT_ACCEPTED"
+      "owner": "NOT_ACCEPTED",
+      "integratedQa": {
+        "state": "HOLD",
+        "reviewedHead": "0e39eab06cdd7799e52ce2d6049c1c6bf652c293",
+        "ci": {
+          "run": 47314177011,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "sourceCorrections": [
+          "STABLE_HEADER_SELECTORS",
+          "KEYBOARD_POINTER_FOCUS",
+          "PERSONAL_EDIT_CANCEL",
+          "STALE_EXPORT_PREVIEW",
+          "COLD_START_RESOURCE_FILTER"
+        ],
+        "isolatedGroups": {
+          "native": 15,
+          "personal": 9
+        },
+        "fullNode": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "production": "UNCHANGED"
+      }
     },
     "continuation": [
       "R18",

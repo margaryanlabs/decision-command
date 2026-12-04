@@ -11,6 +11,7 @@ export function normalizePreferences(input){
 export function preferenceView(entry,scope){return scope!==null&&entry?.scope===scope?entry:null}
 export function applyPreference(entry,scope,current,action,input){
  if(scope===null||scope!==current)return entry;
+ if(action==='skip'&&entry?.scope===scope&&entry.profile)return entry;
  if(action==='skip'||action==='delete')return {scope,choice:action,profile:null};
  const profile=action==='save'?normalizePreferences(input):null;
  return profile?{scope,choice:'save',profile}:entry;
