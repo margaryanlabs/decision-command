@@ -146,3 +146,34 @@ test("Hydration and scenario selection preserve canonical zero future margin",()
  assert.ok(source.includes("[key, defaultCount, designRecovery]"));
  assert.ok(source.includes("[key,defaultCount,designRecovery]"));
 });
+
+test("Global sections and inactive panes close candle details without discarding the selected candle",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const secondary=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const line=source.split("\n").find(line=>line.includes("const candleInspectionBlocked="));
+ const names=["designActive","designSection","designDesktop","assetOpen","quickOpen","moreOpen","toolsExpanded","panelOpen","chartMoreOpen","chartModeOpen","timeframeOpen","lensOpen"];
+ const decide=new Function(...names,line+";return candleInspectionBlocked");
+ const defaults=[true,"chart",null,...Array(9).fill(false)];
+ assert.equal(decide(...defaults),false);
+ for(let i=1;i<names.length;i++){
+  const next=[...defaults];next[i]=i===1?"live":i===2?"more":true;
+  assert.equal(decide(...next),true,names[i]);
+  next[0]=false;assert.equal(decide(...next),false,names[i]);
+ }
+ assert.ok(canvas.includes("if(inspectionBlocked)setCandleDetailsOpen(false)"));
+ assert.ok(canvas.includes("candleDetailsOpen && !inspectionBlocked &&"));
+ assert.ok(canvas.includes('event.stopPropagation();closeCandleInspector();'));
+ assert.ok(!canvas.includes('!recoveryLayout&&<div className="v20-candle-time">'));
+ assert.ok(source.includes("inspectionBlocked:candleInspectionBlocked"));
+ assert.ok(secondary.includes("inspectionBlocked={inspectionBlocked||activePane!==paneIndex}"));
+});
+test("Compact phone drawing controls reserve only header space, expanded rail stays in flow",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const recovery=css.slice(css.indexOf("/* Owner recovery: compact rail shares"));
+ assert.ok(recovery.includes("position:static;inset:auto;display:flex;flex-direction:row"));
+ assert.ok(recovery.includes("overflow-x:auto;overflow-y:hidden"));
+ assert.ok(recovery.includes("min-height:48px;padding-inline-start:48px"));
+ assert.ok(recovery.includes('[data-vcd-pane-inactive="false"]'));
+ assert.ok(recovery.includes(":not(.is-focused)"));
+});
