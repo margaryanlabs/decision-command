@@ -285,7 +285,7 @@ export function VetoChartsIntelligencePanel({
     </div><VetoChartsScenarioWatch ru={ru} result={result} symbol={symbol} interval={interval}
       ready={ready} replaying={replaying} onSelectLevel={onSelectLevel}
       onWatchEvents={() => { /* Legacy panel: no app-shell notification channel. */ }}
-      watchPrefill={null}/></>}
+      watchPrefill={null} owner={null}/></>}
     {tab==="memory"&&<div className="v3-memory-body">
       <p>{ru ? "Локальные снимки только в этом браузере. Не серверный журнал прогнозов." :
         "Local snapshots in this browser only. Not a server prediction ledger."}</p>
