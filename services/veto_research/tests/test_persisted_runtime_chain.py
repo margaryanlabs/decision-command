@@ -247,3 +247,12 @@ class RuntimeChainTests(unittest.TestCase):
         self.assertIsNone(result.answer);self.assertEqual(result.receipt.charged_credits,1)
         self.assertEqual(self.mutations()[-1][0],'record_dispatch')
         self.client.stream.assert_called_once()
+
+    def test_stream_unstorable_text_preserves_verified_receipt(self):
+        self.stream_setup(text='Hello\x00world');kw=self.storage_setup()
+        result=self.streamed(**kw)
+        self.assertEqual(result.state,'RESPONSE_STORAGE_UNAVAILABLE')
+        self.assertIsNone(result.answer);self.assertEqual(result.receipt.charged_credits,1)
+        self.assertEqual(self.mutations()[-1][0],'record_dispatch')
+        self.assertNotIn('record_hybrid_response',[n for n,_ in self.calls])
+        self.client.stream.assert_called_once()
