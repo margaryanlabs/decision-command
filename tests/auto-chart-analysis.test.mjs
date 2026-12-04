@@ -361,3 +361,36 @@ test("Price versus signed volume uses the same twenty settled returns and never 
   assert.equal(measureAutoChartPriceVolume(rows.map((r,i)=>i===50?{...r,volume:-1}:r),SPAN,cutoff),null);
  }
 });
+
+test("Volume-weighted studies avoid intermediate overflow and preserve gap and anchor semantics",async()=>{
+ const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+ const rows=series(6).map((bar,i)=>({...bar,open:100+i,high:100+i,low:100+i,close:100+i,volume:i%2?1e308:5e307}));
+ const calc=(id,period=3,bars=rows,anchor=null)=>calculateChartStudy(bars,SPAN,{id,period},anchor)[0];
+ const approx=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a/b-1)<1e-12);
+ approx(calc("volume-ma")[2],(2/3)*1e308);
+ approx(calc("vwma")[2],101);
+ approx(calc("anchored-vwap",1,rows,rows[0].closeTime)[2],101);
+ const ordinary=rows.map((b,i)=>({...b,volume:i+1}));
+ approx(calc("vwma",3,ordinary)[2],608/6);
+ approx(calc("anchored-vwap",1,ordinary,ordinary[0].closeTime)[2],608/6);
+ const huge=rows.map(b=>({...b,open:1e308,high:1e308,low:1e308,close:1e308}));
+ approx(calc("vwma",3,huge)[2],1e308);
+ approx(calc("anchored-vwap",1,huge,huge[0].closeTime)[5],1e308);
+ approx(calc("donchian",3,huge)[2],1e308);
+ const zero=ordinary.map(b=>({...b,volume:0}));
+ assert.ok(calc("vwma",3,zero).every(v=>v===null));
+ assert.ok(calc("anchored-vwap",1,zero,zero[0].closeTime).every(v=>v===null));
+ const gap=rows.filter((_,i)=>i!==2);
+ assert.equal(calc("volume-ma",3,gap)[2],null);
+ assert.equal(calc("vwma",3,gap)[3],null);
+ assert.ok(calc("anchored-vwap",1,gap,gap[0].closeTime).slice(2).every(v=>v===null));
+ const invalid=rows.map((b,i)=>i===2?{...b,volume:-1}:b);
+ assert.equal(calc("volume-ma",3,invalid)[4],null);
+ approx(calc("volume-ma",3,invalid)[5],(5/6)*1e308);
+ assert.equal(calc("vwma",3,invalid)[4],null);
+ assert.ok(calc("anchored-vwap",1,invalid,invalid[0].closeTime).slice(2).every(v=>v===null));
+ const utc=Date.UTC(2026,0,1);
+ const day=rows.map((b,i)=>({...b,openTime:utc+i*SPAN,closeTime:utc+(i+1)*SPAN-1}));
+ approx(calc("vwap",1,day)[2],101);
+ assert.ok(calc("vwap",1,day.slice(1)).every(v=>v===null));
+});
