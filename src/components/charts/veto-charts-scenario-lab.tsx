@@ -156,7 +156,7 @@ export function VetoChartsScenarioLab({
                             ? ru
                               ? "Противоположная граница не подтверждена."
                               : "Opposing boundary unconfirmed."
-                            : `${ru ? "Закрытие" : "Close"} ${s.direction === "ABOVE" ? "<" : ">"} ${price(s.invalidation)}`}
+                            : `${ru ? "Закрытие" : "Close"} ${s.direction === "ABOVE" ? "≤" : "≥"} ${price(s.invalidation)}`}
                       </dd>
                     </div>
                     <div>

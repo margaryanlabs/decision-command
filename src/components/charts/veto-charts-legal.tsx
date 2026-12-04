@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
+import { CHARTS_BILLING_POLICY_REVISION, CHARTS_PAYMENT_SUPPORT, type PublishedChartsSeller } from "@/domain/veto-charts-commerce";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
 import { collectChartBrowserData, removeChartBrowserData } from "@/domain/veto-charts-local-data";
 import {
@@ -65,9 +67,46 @@ const legal: Record<VetoLegalKind, LegalDocument> = {
         )] },
       { heading: c("7. Questions and updates", "7. Вопросы и изменения"),
         text: [c(
-          "Questions, legal requests and issue reports: margaryanlabs@gmail.com. A legally binding final version must identify the responsible operating entity and applicable jurisdiction before public commercial launch. Material updates will be dated here.",
-          "Вопросы, юридические обращения и сообщения об ошибках: margaryanlabs@gmail.com. До коммерческого запуска окончательная юридически обязательная редакция должна указывать ответственное юридическое лицо и применимую юрисдикцию. Существенные изменения будут датироваться на этой странице."
+          "Contact margaryanlabs@gmail.com for product or legal questions. Sales open after the seller disclosure and billing terms are approved for the intended markets. The billing and refund policies describe the payment process and how to request help.",
+          "По продуктовым и юридическим вопросам пиши на margaryanlabs@gmail.com. Продажи открываются после утверждения сведений о продавце и условий продажи для выбранных рынков. Порядок оплаты и обращений описан в правилах оплаты и возврата."
         )] },
+    ],
+  },
+  billing: {
+    title: c("Billing and cancellation", "Оплата и отмена подписки"),
+    subtitle: c("How a Charts or HELIX order is paid, activated and renewed.", "Как оплатить, активировать и продлить доступ к Charts или HELIX."),
+    sections: [
+      { heading: c("How do I pay?", "Как оплатить?"), text: [c(
+        "Sign in, choose your plan and billing period, then create an invoice. Creating an invoice does not charge you. The invoice shows the amount, asset and network. Sending the stated amount on that network is the payment step. Use the invoice only while it is open.",
+        "Войди в аккаунт, выбери тариф и период, затем создай счёт. Создание счёта не списывает средства. На счёте указаны сумма, валюта и сеть. Оплата происходит при переводе указанной суммы по этой сети. Используй счёт, пока он открыт."
+      ), c(
+        "Access starts when VETO Charts verifies the completed payment. You can view your orders, the payment status and the end date in your account. If a transfer has already been sent and access is missing, check the existing order or contact payment support with your order ID.",
+        "Доступ начинается после проверки завершённого платежа VETO Charts. История заказов, статус оплаты и дата окончания указаны в кабинете. Если перевод уже отправлен, а доступ ещё не появился, проверь существующий заказ или сообщи его номер платёжной поддержке."
+      )] },
+      { heading: c("Will I be charged automatically?", "Будут ли автоматические списания?"), text: [c(
+        "Each purchase is a one-time payment for the chosen period. Renewal is manual and becomes available near the end of your term. A same-plan renewal extends the paid period. Plan changes can be purchased when the current term ends.",
+        "Каждая покупка — разовый платёж за выбранный период. Продление выполняется вручную и открывается незадолго до окончания срока. Продление того же тарифа добавляет новый период к оплаченному. Другой тариф можно купить после окончания текущего периода."
+      ), c(
+        "You can mark your membership to end in the account. Paid access continues through the displayed end date. A refund request is handled separately under the refund policy.",
+        "В кабинете можно отметить, что подписка закончится по истечении срока. Оплаченный доступ действует до указанной даты. Заявка на возврат рассматривается отдельно по правилам возврата."
+      )] },
+    ],
+  },
+  refund: {
+    title: c("Refunds and payment issues", "Возвраты и проблемы с оплатой"),
+    subtitle: c("How to report a duplicate payment, missing access or an incorrect transfer.", "Как сообщить о повторном платеже, отсутствии доступа или ошибочном переводе."),
+    sections: [
+      { heading: c("Submit a request", "Подать заявку"), text: [c(
+        `Write to ${CHARTS_PAYMENT_SUPPORT} from your account email. Include your order ID, the transaction hash if available, the asset and network, and the issue. Keep wallet recovery phrases, private keys and login codes private.`,
+        `Напиши с почты аккаунта на ${CHARTS_PAYMENT_SUPPORT}. Укажи номер заказа, хеш транзакции при наличии, валюту, сеть и причину обращения. Храни seed-фразу, приватные ключи и коды входа в тайне.`
+      )] },
+      { heading: c("How requests are reviewed", "Как рассматриваются обращения"), text: [c(
+        "We match the request to the order and the payment provider’s record. Partial payments, expired invoices and transfers in the wrong asset or network require review. Contact support before sending another payment for the same order.",
+        "Мы сверяем обращение с заказом и записью платёжного сервиса. Недоплата, просроченный счёт и перевод в другой валюте или сети требуют проверки. Перед повторным переводом по тому же заказу обратись в поддержку."
+      ), c(
+        "The outcome depends on the circumstances, the confirmed transaction and applicable consumer rights. These procedures preserve mandatory rights to cancellation, withdrawal and refunds. A verified refund updates the associated order and its access status.",
+        "Результат зависит от обстоятельств, подтверждённой транзакции и применимых прав покупателя. Этот порядок сохраняет обязательные права на отказ от договора и возврат. После подтверждения возврата обновляются заказ и связанный с ним доступ."
+      )] },
     ],
   },
   privacy: {
@@ -89,6 +128,9 @@ const legal: Record<VetoLegalKind, LegalDocument> = {
         text: [c(
           "Fetching market data can contact third-party services, including Hyperliquid. Those providers and site hosting/security infrastructure may receive network details such as your IP address, request time and user agent according to their own policies. We do not control their independent retention.",
           "При получении рыночных данных браузер может обращаться к сторонним сервисам, включая Hyperliquid. Эти сервисы, а также хостинг и средства безопасности сайта могут получать сетевые сведения (IP-адрес, время запроса, user-agent) по своим правилам. Мы не контролируем сроки их независимого хранения."
+        ), c(
+          "Billing uses NOWPayments. Charts links the order to your account and stores the selected plan, period, amounts, asset, provider reference, payment status and relevant timestamps. These records support access, reconciliation, support and refunds. The provider receives the order reference, quoted amount, selected asset and payment callback URL.",
+          "Оплата проходит через NOWPayments. Charts связывает заказ с аккаунтом и хранит тариф, период, суммы, валюту, идентификатор платёжного сервиса, статус и даты обработки. Эти сведения нужны для выдачи доступа, сверки, поддержки и возвратов. Платёжному сервису передаются идентификатор заказа, сумма, выбранная валюта и адрес для уведомлений."
         )] },
       { heading: c("3. Optional product analytics", "3. Необязательная продуктовая аналитика"),
         text: [c(
@@ -113,8 +155,8 @@ const legal: Record<VetoLegalKind, LegalDocument> = {
         )] },
       { heading: c("6. Children and changes", "6. Дети и изменения"),
         text: [c(
-          "VETO Charts concerns speculative financial markets and is not designed for children. This policy will be revised when new data-processing, payment or cloud services are enabled and when the responsible legal entity and jurisdiction are finalized.",
-          "VETO Charts посвящён спекулятивным финансовым рынкам и не предназначен для детей. Политика будет пересматриваться при включении новых способов обработки данных, платежей или облачных сервисов, а также после подтверждения юридического лица и юрисдикции."
+          "VETO Charts concerns speculative financial markets and is not designed for children. This policy will be updated when processing or payment arrangements change.",
+          "VETO Charts посвящён спекулятивным финансовым рынкам и не предназначен для детей. При изменении обработки данных или способа оплаты политика будет обновлена."
         )] },
     ],
   },
@@ -275,6 +317,17 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
   const ru = locale === "ru";
   const l = ru ? "ru" : "en";
   const doc = legal[kind];
+  const usesSeller = kind === "terms" || kind === "billing" || kind === "refund" || kind === "privacy";
+  const [seller,setSeller] = useState<PublishedChartsSeller|null>(null);
+  useEffect(() => {
+    if(!usesSeller)return;
+    const request = new AbortController();
+    void fetch("/api/vc-billing/availability", {cache:"no-store", signal:request.signal})
+      .then(async response => response.ok ? await response.json() as {seller?:PublishedChartsSeller} : null)
+      .then(payload => { if(!request.signal.aborted)setSeller(payload?.seller??null); })
+      .catch(() => {});
+    return () => request.abort();
+  }, [usesSeller]);
   return <div className="v45-legal">
     <a className="v45-legal-skip" href="#veto-legal-document">{ru ? "К содержанию" : "Skip to document"}</a>
     <header className="v45-legal-header">
@@ -283,17 +336,17 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
             <span className="v45-legal-mark" aria-hidden="true">V</span>
             <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
           </Link>
-        : <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
+        : <a className="v45-legal-brand" href={localizedPublicHref("/veto-charts", ru ? "ru" : "en")} aria-label="VETO Charts">
             <span className="v45-legal-mark" aria-hidden="true">V</span>
             <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
           </a>}
       {import.meta.env.VITE_CHARTS_REVIEW === "true"
         ? <Link className="v45-legal-back" to="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</Link>
-        : <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
+        : <a className="v45-legal-back" href={localizedPublicHref("/veto-charts", ru ? "ru" : "en")}>{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
     </header>
     <main className="v45-legal-layout" id="veto-legal-document">
       <aside className="v45-legal-side">
-        <span className="v45-legal-eyebrow">TRUST / 01—04</span>
+        <span className="v45-legal-eyebrow">VETO CHARTS</span>
         <VetoLegalLinks ru={ru}/>
         <p>{ru ? "Документы для VETO Charts. Не заменяют отдельные условия ChatGPT-плагина." :
           "Documents for VETO Charts. Separate from the ChatGPT plugin policies."}</p>
@@ -303,9 +356,16 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
         <h1>{doc.title[l]}</h1>
         <p className="v45-legal-subtitle">{doc.subtitle[l]}</p>
         <p className="v45-legal-date">
-          {ru ? "Редакция от 6 ноября 2026" : "Revised 6 November 2026"}
-          <span>{ru ? "Предпусковая редакция — юридическая проверка обязательна" : "Pre-launch edition — legal review required"}</span>
+          {usesSeller?CHARTS_BILLING_POLICY_REVISION:(ru ? "Редакция от 6 ноября 2026" : "Revised 6 November 2026")}
+          {!seller&&<span>{ru ? "Предпусковая редакция" : "Pre-launch edition"}</span>}
         </p>
+        {usesSeller&&seller&&<section className="v45-legal-section">
+          <h2>{ru?"Продавец":"Seller"}</h2>
+          <p>{seller.name} · {seller.country} · {seller.type==="individual"?(ru?"физическое лицо":"individual"):(ru?"юрлицо":"company")}</p>
+          {seller.registration&&<p>{seller.registration}</p>}
+          {seller.address&&<p>{seller.address}</p>}
+          <p><a href={`mailto:${CHARTS_PAYMENT_SUPPORT}`}>{CHARTS_PAYMENT_SUPPORT}</a></p>
+        </section>}
         {doc.sections.map(s => <section className="v45-legal-section" key={s.heading.en}>
           <h2>{s.heading[l]}</h2>
           {s.text.map((p, i) => <p key={i}>{p[l]}</p>)}
@@ -315,8 +375,8 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
           <VetoChartsBrowserDataControls ru={ru}/>
         </>}
         <section className="v45-legal-contact">
-          <span>{ru ? "Вопросы и запросы о данных" : "Questions & data requests"}</span>
-          <a href="mailto:margaryanlabs@gmail.com">margaryanlabs@gmail.com</a>
+          <span>{kind==="support"||usesSeller?(ru?"Помощь с оплатой":"Payment support"):(ru ? "Вопросы и запросы о данных" : "Questions & data requests")}</span>
+          <a href={kind==="support"||usesSeller?`mailto:${CHARTS_PAYMENT_SUPPORT}`:"mailto:margaryanlabs@gmail.com"}>{kind==="support"||usesSeller?CHARTS_PAYMENT_SUPPORT:"margaryanlabs@gmail.com"}</a>
         </section>
         <footer className="v45-legal-footer">
           <VetoLegalLinks ru={ru} compact/>

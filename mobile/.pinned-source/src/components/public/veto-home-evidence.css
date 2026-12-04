@@ -1,0 +1,300 @@
+/*
+ * VETO / EVIDENCE DESK — homepage only.
+ * Editorial information hierarchy without affecting market calculations,
+ * data provenance, private trading workspaces or original three method cards.
+ */
+
+.veto-public-home .veto-home-source-desk {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin: 0 0 clamp(37px, 5.2vw, 78px);
+  padding: clamp(23px, 3.3vw, 42px);
+  overflow: visible;
+  border: 1px solid rgba(199, 216, 233, .12);
+  border-radius: clamp(18px, 2.2vw, 27px);
+  background:
+    radial-gradient(ellipse at 97% 0%, rgba(234, 111, 88, .075), transparent 46%),
+    linear-gradient(150deg, #131a21, #0b0f14 88%);
+  box-shadow: 0 25px 64px rgba(0, 0, 0, .14), inset 0 1px rgba(255,255,255,.035);
+}
+
+.veto-public-home .veto-home-source-desk__heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px 34px;
+  padding-bottom: clamp(22px, 2.6vw, 31px);
+  border-bottom: 1px solid rgba(222,235,247,.09);
+}
+
+.veto-public-home .veto-home-source-desk__copy {
+  min-width: 0;
+  max-width: 750px;
+}
+
+.veto-public-home .veto-home-source-desk__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #efa18e;
+  font-size: 11px;
+  font-weight: 740;
+  letter-spacing: .11em;
+  line-height: 1.5;
+}
+
+.veto-public-home .veto-home-source-desk__heading h2 {
+  max-width: 710px;
+  margin: 15px 0 0;
+  color: #f3f5f7;
+  font-size: clamp(26px, 3.2vw, 44px);
+  font-weight: 650;
+  letter-spacing: -.052em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+.veto-public-home .veto-home-source-desk__heading p {
+  max-width: 660px;
+  margin-top: 15px;
+  color: #b9c5d0;
+  font-size: clamp(13px, 1.1vw, 15px);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.veto-public-home .veto-home-source-desk__action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 45px;
+  padding: 11px 16px;
+  border: 1px solid rgba(243, 159, 140, .31);
+  border-radius: 11px;
+  background: rgba(239, 118, 95, .075);
+  color: #ffc5b7;
+  font-size: 12px;
+  font-weight: 760;
+  text-decoration: none;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.veto-public-home .veto-home-source-desk__action:hover {
+  border-color: rgba(251, 169, 150, .65);
+  background: rgba(239, 118, 95, .13);
+}
+
+.veto-public-home .veto-home-source-desk__asset {
+  min-width: 0;
+  padding: clamp(17px, 2.1vw, 26px) 0 0;
+}
+
+/* No interference with the shared asset selector's source or risk logic. */
+.veto-public-home .veto-home-source-desk__asset > * { max-width: 100%; }
+
+.veto-public-home .veto-home-source-desk__disclosure {
+  min-width: 0;
+  margin-top: 17px;
+  border: 1px solid rgba(207, 222, 238, .12);
+  border-radius: 13px;
+  background: rgba(6, 10, 14, .42);
+  overflow: clip;
+}
+
+.veto-public-home .veto-home-source-desk__disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 62px;
+  padding: 13px 18px;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+.veto-public-home .veto-home-source-desk__disclosure > summary::-webkit-details-marker { display: none; }
+
+.veto-public-home .veto-home-source-desk__disclosure > summary:hover {
+  background: rgba(255,255,255,.035);
+}
+.veto-public-home .veto-home-source-desk__disclosure[open] > summary {
+  border-bottom: 1px solid rgba(225, 236, 246, .09);
+}
+
+.veto-public-home .veto-home-source-desk__disclosure > summary > span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: #e5e9ee;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.veto-public-home .veto-home-source-desk__disclosure > summary > span:last-child {
+  color: #f1a590;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.veto-public-home .veto-home-source-desk__disclosure > summary > span:last-child svg {
+  transition: transform 180ms ease;
+}
+.veto-public-home .veto-home-source-desk__disclosure[open] > summary > span:last-child svg {
+  transform: rotate(90deg);
+}
+
+.veto-public-home .veto-home-source-desk__details {
+  min-width: 0;
+  padding: 12px 14px 15px;
+}
+
+.veto-public-home .veto-home-source-desk__details > .vss,
+.veto-public-home .veto-home-source-desk__details > [aria-label="VETO Intelligence Wire"] {
+  margin-block: 12px;
+}
+
+/* The first fold is followed by evidence, not by another collection of
+ * indistinguishable pale-bordered marketing cards. */
+.veto-public-home .veto-home-firewall {
+  padding-block: clamp(39px, 5vw, 64px);
+}
+
+.veto-public-home .veto-home-firewall__grid { gap: 12px; }
+
+.veto-public-home .veto-home-firewall__card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 244px;
+  padding: clamp(19px, 2vw, 27px);
+  border: 1px solid rgba(203, 222, 237, .115);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(240, 123, 98, .06), transparent 57%),
+    linear-gradient(155deg, #131920, #0a0e13 86%);
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+
+.veto-public-home .veto-home-firewall__card:hover {
+  border-color: rgba(245, 157, 137, .37);
+  transform: translateY(-3px);
+}
+
+.veto-public-home .veto-home-firewall__card > div:first-child > span {
+  color: #abb9c8;
+  font-size: 11px;
+  letter-spacing: .07em;
+}
+
+.veto-public-home .veto-home-firewall__card h3 {
+  margin-top: 26px;
+  color: #f3f5f8;
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 680;
+  letter-spacing: -.03em;
+  line-height: 1.24;
+}
+
+.veto-public-home .veto-home-firewall__card p {
+  margin-top: 12px;
+  color: #b9c5d1;
+  font-size: 13px;
+  line-height: 1.72;
+}
+
+.veto-public-home .veto-home-firewall__card:last-child {
+  border-color: rgba(235, 142, 121, .20);
+}
+
+.veto-public-home :is(.veto-home-source-desk__action,.veto-home-source-desk__disclosure > summary):focus-visible,
+.veto-public-home .veto-home-firewall__card:focus-within {
+  outline: 2px solid #f8ae9c;
+  outline-offset: 3px;
+}
+
+/* Appearance switch affects all newly introduced shells. Third-party/public
+ * metrics components keep their own semantic data-status palette. */
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk {
+  border-color: #d7e0e8;
+  background: linear-gradient(147deg, #ffffff, #f1f5f9);
+  box-shadow: 0 19px 45px rgba(28, 49, 69, .065);
+}
+
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__heading {
+  border-bottom-color: #dce3eb;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__eyebrow { color: #9d4b40; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__heading h2 { color: #162333; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__heading p { color: #4d5e70; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__action {
+  border-color: #d7aaa0;
+  background: #fdf4f1;
+  color: #80392f;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__disclosure {
+  border-color: #d3dce5;
+  background: #ffffff;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__disclosure > summary > span {
+  color: #293c50;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__disclosure > summary > span:last-child {
+  color: #9f4c3c;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-source-desk__disclosure > summary:hover {
+  background: #f0f4f7;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-firewall__card {
+  border-color: #d8e0e8;
+  background: linear-gradient(155deg, #ffffff, #f1f5f8);
+  box-shadow: 0 6px 18px rgba(20, 35, 55, .035);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-firewall__card h3 { color: #1e3144; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-firewall__card p { color: #516478; }
+
+@media (max-width: 980px) {
+  .veto-public-home .veto-home-source-desk__heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .veto-public-home .veto-home-source-desk__action { align-self: flex-start; }
+  .veto-public-home .veto-home-firewall__card { min-height: 205px; }
+}
+
+@media (max-width: 640px) {
+  .veto-public-home .veto-home-source-desk {
+    margin-bottom: 39px;
+    padding: 19px 16px;
+    border-radius: 18px;
+  }
+  .veto-public-home .veto-home-source-desk__heading { gap: 18px; padding-bottom: 18px; }
+  .veto-public-home .veto-home-source-desk__eyebrow { font-size: 10px; letter-spacing: .075em; }
+  .veto-public-home .veto-home-source-desk__heading h2 { font-size: clamp(26px, 7vw, 34px); }
+  .veto-public-home .veto-home-source-desk__heading p { font-size: 13px; line-height: 1.66; }
+  .veto-public-home .veto-home-source-desk__action { width: 100%; }
+  .veto-public-home .veto-home-source-desk__disclosure > summary {
+    min-height: 62px;
+    padding: 12px;
+  }
+  .veto-public-home .veto-home-source-desk__disclosure > summary > span { font-size: 11px; }
+  .veto-public-home .veto-home-source-desk__disclosure > summary > span:last-child { font-size: 10px; }
+  .veto-public-home .veto-home-source-desk__details { padding: 7px; }
+  .veto-public-home .veto-home-firewall__card { min-height: 0; padding: 22px; }
+  .veto-public-home .veto-home-firewall__card h3 { margin-top: 21px; font-size: 19px; }
+  .veto-public-home .veto-home-firewall__card p { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-public-home .veto-home-source-desk__action,
+  .veto-public-home .veto-home-source-desk__disclosure > summary,
+  .veto-public-home .veto-home-source-desk__disclosure > summary svg,
+  .veto-public-home .veto-home-firewall__card { transition: none; }
+  .veto-public-home .veto-home-firewall__card:hover { transform: none; }
+}

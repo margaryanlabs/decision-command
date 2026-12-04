@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Candle } from "@/data/market/market-intelligence";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import {
-  benchmarkClosedCandleLevels, LEVEL_BENCHMARK_HORIZON,
+  benchmarkClosedCandleLevels, LEVEL_BENCHMARK_HORIZON, LEVEL_BENCHMARK_MIN_HOLDOUT_TOUCHES,
   type BenchmarkMethod, type LevelBenchmarkStats,
 } from "@/domain/veto-charts-v69-level-benchmark";
 import "./veto-level-benchmark-panel.css";
@@ -12,7 +12,13 @@ const labels: Record<BenchmarkMethod,{ru:string;en:string}> = {
   ROLLING20:{ru:"Минимум/максимум 20 свечей",en:"Rolling 20-bar extrema"},
   PLACEBO:{ru:"Случайный контроль",en:"Seeded placebo"},
 };
-const fraction=(n:number|null)=>n===null?"—":(n*100).toFixed(1)+"%";
+const sampleReadout=(stats:LevelBenchmarkStats,ru:boolean)=>{
+  const resolved=stats.reacted+stats.broken;
+  // Until the sample threshold is reached, show sample coverage instead of a misleading percentage.
+  return resolved<LEVEL_BENCHMARK_MIN_HOLDOUT_TOUCHES
+    ? resolved+"/"+LEVEL_BENCHMARK_MIN_HOLDOUT_TOUCHES+" "+(ru?"исходов":"outcomes")
+    : stats.resolvedReactionShare===null?"—":(stats.resolvedReactionShare*100).toFixed(1)+"%";
+};
 function EvidenceRow({method,stats,ru}:{
   method:BenchmarkMethod;stats:LevelBenchmarkStats;ru:boolean;
 }){
@@ -20,7 +26,7 @@ function EvidenceRow({method,stats,ru}:{
   return <div className="v69-row" data-v69-method={method}>
     <div className="v69-row-head">
       <strong>{ru?labels[method].ru:labels[method].en}</strong>
-      <span>{fraction(stats.resolvedReactionShare)}</span>
+      <span data-v189-sample-state={denominator<LEVEL_BENCHMARK_MIN_HOLDOUT_TOUCHES?"COLLECTING":"REPORTABLE"}>{sampleReadout(stats,ru)}</span>
     </div>
     <small>
       {ru?"Реакций / разрешённых касаний":"Reactions / resolved touches"}
@@ -67,8 +73,8 @@ export function VetoLevelBenchmarkPanel({candles,interval,enabled,ru}:{
         </div>
         {report.status!=="REPORTABLE" && <p className="v69-withheld" data-v69-insufficient>
           {ru
-            ?"Недостаточно разрешённых касаний в отложенной выборке для вывода о преимуществе. Результат исследовательский."
-            :"Too few resolved holdout touches to claim any advantage. Exploratory only."}
+            ?"Исследование продолжается: для оценки нужно минимум 30 разрешённых исходов. Здесь показана выборка, а не процент эффективности."
+            :"Research continues: at least 30 resolved outcomes are needed. Sample coverage is shown, not a performance percentage."}
         </p>}
         <details className="v69-details">
           <summary>{ru?"Что именно измеряется?":"What is actually measured?"}</summary>

@@ -1,0 +1,36 @@
+/* V122 owner-only chart receipt passport — restrained VETO burgundy. */
+.vc122-passport{display:grid;gap:12px;padding:13px;margin-top:11px;
+ border:1px solid #5d3a40;border-radius:11px;
+ background:linear-gradient(145deg,#26191d,#151418);color:#eadfe0;min-width:0}
+.vc122-passport header{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.vc122-passport header>div{min-width:0}
+.vc122-passport header span{color:#bb858a;font:800 9px/1.6 ui-monospace,monospace;letter-spacing:.11em}
+.vc122-passport header h5{font-size:13px;color:#f2e7e8;margin:4px 0 0}
+.vc122-passport header svg{color:#c0979a;flex:none}
+.vc122-passport>p{display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.6;color:#baaeb1;margin:0}
+.vc122-passport-error{border:1px solid #775053;border-radius:8px;background:#332226;padding:10px;color:#e8c4c6!important}
+.vc122-passport-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vc122-passport-grid>div{display:grid;gap:6px;min-width:0;padding:9px;
+ border:1px solid #45383c;border-radius:7px;background:#191719}
+.vc122-passport-grid small{font-size:10px;color:#ae9fa3}
+.vc122-passport-grid strong{font-size:12px;color:#eadadf;overflow-wrap:anywhere}
+.vc122-passport-chain{display:grid;gap:6px;border-top:1px solid #4b383e;padding-top:11px}
+.vc122-passport-chain span{font-size:11px;color:#ddc1c3;font-weight:750}
+.vc122-passport-chain code{font:10px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;color:#bd9b9e}
+.vc122-passport-chain small{font-size:10px;line-height:1.5;color:#ab9da1}
+.vc122-passport-hypotheses{display:grid;gap:8px}
+.vc122-passport-hypotheses>strong{display:flex;gap:7px;align-items:center;
+ font-size:11px;color:#ddc6c8}
+.vc122-passport-hypotheses article{display:grid;gap:5px;padding:9px;
+ background:#1e191c;border:1px solid #45363c;border-radius:8px;min-width:0}
+.vc122-passport-hypotheses article>div{display:flex;align-items:center;
+ flex-wrap:wrap;justify-content:space-between;gap:6px}
+.vc122-passport-hypotheses b{font-size:12px}
+.vc122-passport-hypotheses article span{font-size:10px;color:#c7a1a5}
+.vc122-passport-hypotheses p{font-size:11px;color:#baaeb2;line-height:1.5;margin:0}
+.vc122-passport-hypotheses small{font-size:10px;overflow-wrap:anywhere;color:#a99ea2}
+.vc122-passport-boundary{border-top:1px solid #523d42;padding-top:11px;
+ color:#c4b4b7!important;font-size:10px!important;line-height:1.65!important}
+@media(max-width:370px){.vc122-passport{padding:10px}
+ .vc122-passport-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.vc122-passport *{transition:none!important;animation:none!important}}

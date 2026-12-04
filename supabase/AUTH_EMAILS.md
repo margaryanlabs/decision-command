@@ -1,5 +1,19 @@
 # VETO Supabase Auth email templates
 
+## VETO Charts production
+
+Use project `veto-charts` (`zomtqhwbkzvgbaxfzxvs`) and the storefront `https://vetointelligence.com`.
+In **Authentication → Emails → Templates**, use `supabase/templates/charts-access.html` in both slots.
+
+| Template | Subject |
+| --- | --- |
+| Confirm sign up | `Confirm your VETO Charts access` |
+| Magic Link | `Your VETO Charts sign-in code` |
+
+Keep both `{{ .ConfirmationURL }}` and `{{ .Token }}`. Verify a new signup and a returning sign-in after saving the hosted templates. The Charts storefront supplies an allowlisted post-auth path on `vetointelligence.com`. SMTP controls delivery, while the Charts project's Auth templates control the message.
+
+## Decision Command production
+
 Production project: `veto-decision-command-production`
 
 Canonical app URL: `https://veto-decision-command.vercel.app`

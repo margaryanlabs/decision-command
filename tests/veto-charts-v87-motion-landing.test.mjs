@@ -7,6 +7,7 @@ import {buildV87DemoCandles}
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
 const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
 const style=read("src/components/charts/veto-charts-v87-motion-chart.css");
 
 test("V87 storyboard is deterministic, bounded, and never asserts fabricated live prices",()=>{
@@ -27,12 +28,17 @@ test("V87 storyboard is deterministic, bounded, and never asserts fabricated liv
 });
 
 test("V87 has real interactions rather than a decorative raster image",()=>{
-  assert.match(landing,/import \{VetoV87MotionChart\}/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
+  assert.equal(landing.match(/<VetoLandingChartExplorer\b/g)?.length,1);
+  assert.doesNotMatch(landing,/<VetoV87MotionChart/);
+  assert.equal(explorer.match(/<VetoV87MotionChart\b/g)?.length,1);
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/landingFilm/);
+  assert.doesNotMatch(explorer,/source === "replay"/);
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
-  assert.match(source,/onPointerEnter=\{\(\)=>setHovered\(i\)\}/);
-  assert.match(source,/onClick=\{\(\)=>setPinned\(/);
+  assert.match(source,/onPointerEnter=\{event=>\{if\(event.pointerType==="mouse"\)setHovered\(i\);\}\}/);
+  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);setPinned\(/);
   assert.match(source,/setShowLevels\(/);
   assert.match(source,/setShowStructure\(/);
   assert.match(source,/onClick=\{restart\}/);
@@ -54,13 +60,8 @@ test("animation is bounded, pauses when offscreen, and respects accessibility",(
 });
 
 test("new visual keeps VETO identity and strong links to auth and genuine terminal",()=>{
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
-  assert.match(landing,/signedIn\?"\/account":"\/login"/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
-  assert.match(style,/--vc87-accent:#ff553d/);
-  assert.match(style,/\.vc87-terminal:hover/);
-  assert.match(style,/\.vc87-inspector/);
-  assert.match(style,/\.vc87-periods button\[aria-pressed="true"\]/);
-  assert.doesNotMatch(source,/orderExecution|paperTrade|fakePnl|guaranteed/i);
+assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
+  
 });

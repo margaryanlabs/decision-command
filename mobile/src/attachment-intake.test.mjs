@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectAttachment,MAX_ATTACHMENT_BYTES} from './attachment-intake.mjs';
+const file=(name,type,header,size=32)=>({name,type,size,slice:(a,b)=>{assert.equal(a,0);assert.equal(b,16);return {arrayBuffer:async()=>Uint8Array.from(header).buffer}}});
+test('recognizes only allowed header candidates, returns metadata not bytes',async()=>{for(const [name,type,header] of [['a.png','image/png',[137,80,78,71,13,10,26,10]],['a.jpg','image/jpeg',[255,216,255]],['a.webp','image/webp',[82,73,70,70,0,0,0,0,87,69,66,80]],['a.pdf','application/pdf',[37,80,68,70,45]]])assert.deepEqual(await inspectAttachment(file(name,type,header)),{state:'selected',name,type,size:32})});
+test('rejects spoofed MIME, executable names and mismatched headers',async()=>{assert.equal((await inspectAttachment(file('a.pdf','image/png',[]))).state,'unsupported');assert.equal((await inspectAttachment(file('a.svg','image/svg+xml',[]))).state,'unsupported');assert.equal((await inspectAttachment(file('a.pdf','application/pdf',[137,80,78,71]))).state,'signature')});
+test('limits size before reading and rejects unsafe display names',async()=>{const f=file('a.pdf','application/pdf',[],MAX_ATTACHMENT_BYTES+1);f.slice=()=>assert.fail('read oversized');assert.equal((await inspectAttachment(f)).state,'size');for(const name of ['../a.pdf','a\u202e.pdf','a\u0000.pdf'])assert.equal((await inspectAttachment(file(name,'application/pdf',[]))).state,'invalid-name')});
+test('read failure does not retain a file',async()=>{const f=file('a.pdf','application/pdf',[]);f.slice=()=>{throw Error('read')};assert.deepEqual(await inspectAttachment(f),{state:'unavailable'})});

@@ -1,0 +1,29 @@
+# PROPOSED: adopt only existing AI QA services. Do not auto-sync.
+# Not a production deployment. Review adoption plan before approval.
+services:
+  - type: web
+    runtime: static
+    name: veto-ai-model-lab-node-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: qa/veto-ai-product-acceptance-20261129
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      env -i PATH="$PATH" HOME="$HOME" CI=true npm ci --no-audit --no-fund &&
+      bash docs/veto-ai/run_rc_offline_gate.sh "$RENDER_GIT_COMMIT" node &&
+      mkdir -p .veto-ai-qa-public &&
+      printf '%s\n' 'Offline build gate completed. Not a product preview.' > .veto-ai-qa-public/index.html
+    staticPublishPath: .veto-ai-qa-public
+  - type: web
+    runtime: python
+    name: veto-ai-model-lab-python-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: qa/veto-ai-product-acceptance-20261129
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      env -i PATH="$PATH" HOME="$HOME" CI=true python -m pip install -r services/veto_research/requirements.txt &&
+      bash docs/veto-ai/run_rc_offline_gate.sh "$RENDER_GIT_COMMIT" python &&
+      mkdir -p .veto-ai-qa-public &&
+      printf '%s\n' 'Offline Python gate completed. Not a product preview.' > .veto-ai-qa-public/index.html
+    startCommand: python -m http.server "${PORT:-10000}" --directory .veto-ai-qa-public

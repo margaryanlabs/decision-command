@@ -1,0 +1,49 @@
+/* V210 VETO Charts only — Bot Command UI. Live remains server fail-closed. */
+.vc73-auth .vc210-bots{--vc210-ink:#F5F5F6;--vc210-burgundy:#681A2B;--vc210-obsidian:#0A0A0C;min-width:0}
+.vc73-auth .vc210-bots .vc125-bots-head{margin-bottom:20px}
+.vc73-auth .vc210-bot-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:16px 0 24px}
+.vc73-auth .vc210-bot-modes>button{
+  appearance:none;display:flex;align-items:center;text-align:left;gap:14px;min-width:0;
+  padding:18px 20px;min-height:91px;cursor:pointer;
+  border:1px solid #39393E;border-radius:13px;
+  color:#F5F5F6;background:#131316;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.vc73-auth .vc210-bot-modes>button:hover{border-color:#681A2B;background:#191318;transform:translateY(-1px)}
+.vc73-auth .vc210-bot-modes>button[data-selected="true"]{
+  border-color:#873346;background:linear-gradient(110deg,rgba(104,26,43,.27),#121215 74%);
+  box-shadow:inset 3px 0 0 #681A2B,0 10px 33px rgba(0,0,0,.15);
+}
+.vc73-auth .vc210-bot-modes>button svg{flex:none;color:#C4C4CA}
+.vc73-auth .vc210-bot-modes>button>span{display:grid;min-width:0;gap:7px}
+.vc73-auth .vc210-bot-modes>button strong{font:750 16px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.018em}
+.vc73-auth .vc210-bot-modes>button small{font:550 11px/1.45 Inter,system-ui,sans-serif;color:#B9B9C0}
+.vc73-auth .vc210-bot-modes>button:focus-visible{outline:2px solid #F5F5F6;outline-offset:3px}
+.vc73-auth .vc210-bot-note{padding:13px 15px;margin:0 0 17px;border-left:2px solid #681A2B;background:#131316;color:#C5C5CC;font-size:12px;line-height:1.5}
+.vc73-auth .vc210-paper-mode,.vc73-auth .vc210-live-mode{min-width:0;width:100%}
+.vc73-auth .vc210-live-gate{
+  display:flex;align-items:flex-start;gap:13px;min-width:0;margin:0 0 18px;
+  padding:18px;border:1px solid #59303B;border-radius:13px;
+  background:linear-gradient(115deg,rgba(104,26,43,.2),#121215 70%);
+  color:#F5F5F6;
+}
+.vc73-auth .vc210-live-gate>svg{flex:none;margin-top:1px;color:#C5A1AA}
+.vc73-auth .vc210-live-gate strong{font:760 13px/1.45 Inter,system-ui,sans-serif}
+.vc73-auth .vc210-live-gate p{color:#C2BFC3;font:550 12px/1.65 Inter,system-ui,sans-serif;margin:8px 0 0}
+.vc73-auth .vc210-live-mode .vc-exchange-hub{margin-top:16px}
+.vc73-auth .vc210-live-mode .vhx-root{margin-top:28px;min-width:0}
+@media(max-width:640px) {
+ .vc73-auth .vc210-bot-modes{gap:8px;margin-block:14px 18px}
+ .vc73-auth .vc210-bot-modes>button{padding:14px 11px;min-height:90px;gap:8px;align-items:flex-start;flex-direction:column}
+ .vc73-auth .vc210-bot-modes>button svg{width:19px;height:19px}
+ .vc73-auth .vc210-bot-modes>button strong{font-size:13px}
+ .vc73-auth .vc210-bot-modes>button small{font-size:10px}
+ .vc73-auth .vc210-live-gate{padding:15px;gap:9px}
+}
+@media(max-width:350px) {
+ .vc73-auth .vc210-bot-modes>button{padding:12px 9px}
+ .vc73-auth .vc210-bot-modes>button strong{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .vc73-auth .vc210-bot-modes>button{transition:none!important;transform:none!important}
+}

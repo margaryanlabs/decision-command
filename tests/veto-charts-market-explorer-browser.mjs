@@ -45,6 +45,10 @@ try {
         } },
       }));
     }, capture);
+    await context.route("https://data-api.binance.vision/api/v3/exchangeInfo", route =>
+      route.fulfill({ status: 503, body: "No Binance Spot listings in this fixture" }));
+    await context.route("https://fapi.binance.com/fapi/v1/exchangeInfo", route =>
+      route.fulfill({ status: 451, body: "USD-M is restricted in this fixture" }));
     let unsupportedRequests = 0;
     let metaRequests = 0;
     await context.route("https://api.hyperliquid.xyz/info", route => {
@@ -59,6 +63,9 @@ try {
           ],
         }) });
       }
+      if (body?.type === "perpDexs") return route.fulfill({
+        contentType: "application/json", body: "[null]",
+      });
       if (body?.type === "spotMeta") return route.fulfill({
         contentType: "application/json", body: JSON.stringify({
           tokens: [{ index: 0, name: "USDC" }, { index: 150, name: "HYPE" }],
@@ -168,6 +175,10 @@ try {
       symbol: "@107", interval: "4h", views: {},
     }));
   });
+  await missingCatalog.route("https://data-api.binance.vision/api/v3/exchangeInfo", route =>
+    route.fulfill({ status: 503, body: "Provider metadata unavailable" }));
+  await missingCatalog.route("https://fapi.binance.com/fapi/v1/exchangeInfo", route =>
+    route.fulfill({ status: 451, body: "USD-M is restricted in this fixture" }));
   await missingCatalog.route("https://api.hyperliquid.xyz/info", route =>
     route.fulfill({ status: 503, body: "Provider metadata unavailable" }));
   const restoredPage = await missingCatalog.newPage();
@@ -178,7 +189,11 @@ try {
   // Closed native <details> hides the caption; test visible degraded
   // source text only after opening the user-facing market picker.
   await restoredSummary.click();
-  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
+  await restoredPage.locator(".v43-market-warning").getByText(
+    /Hyperliquid Spot · unavailable/,
+  ).waitFor({ timeout: 9000 });
+  await restoredPage.waitForFunction(() =>
+    document.querySelector("[data-v43-market-picker] > summary")?.textContent?.includes("MARKET UNVERIFIED"));
   assert.equal(await restoredSummary.getAttribute("data-market-verified"), "false");
   const unavailableText = await restoredSummary.innerText();
   assert.match(unavailableText, /@107/);

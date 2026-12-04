@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
+import type {WorkspaceInterval,WorkspaceSize} from "@/domain/chart-workspace";
+import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
+import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
-  Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Activity, ArrowUpRight, BarChart3, BellRing, ChartCandlestick, ChevronDown, Clock3, Crosshair, MessageSquare,
+  Globe2, Layers3, Columns2, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import { buildVetoNow } from "@/domain/veto-charts-now";
+import { buildVetoNow, type VetoNowCondition } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
-import { VetoLiveMidQuote } from "./veto-live-mid-quote";
+import { VetoLiveMidQuote, type useChartMidQuote } from "./veto-live-mid-quote";
 import { V60_VISUAL_DESCRIPTIONS, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import {v198ChartMoreActions} from "@/domain/veto-charts-v198-mobile-commands";
 import "./veto-charts-v60-display.css";
 
 export type TerminalSymbol = string;
@@ -26,31 +31,54 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
       <img src="/veto-mark.svg" width={33} height={33} alt="" />
       <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
     </a>
-    <span className="v18-header-edition">MARKET RESEARCH TERMINAL</span>
+    <span className="v18-header-edition">VETO Charts</span>
+    <Link to="/eye-lite" className="v18-eye-lite-link" aria-label="Open VETO Eye"><Globe2 size={15} aria-hidden="true"/><span>VETO Eye</span></Link>
     <div className="v18-header-actions">{actions}</div>
   </header>;
 }
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk, onRetryCatalog,
+  markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
+  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,assetOpen,onAssetOpenChange,timeframeOpen,onTimeframeOpenChange,
 }: {
-  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
+  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean; compact?:boolean; chartActions?:ReactNode;
+  onResearchTimeframe?:(tf:WorkspaceInterval)=>void;
+  assetOpen?:boolean;onAssetOpenChange?:(open:boolean)=>void;
+  timeframeOpen?:boolean;onTimeframeOpenChange?:(open:boolean)=>void;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
   markets: readonly VetoMarket[];
   catalogStatus: "loading" | "ready" | "degraded";
   perpOk: boolean; spotOk: boolean;
+  binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
+  catalogSources?: ChartMarketCatalog["sources"];
+  condition: VetoNowCondition | null;
+  liveMid: ReturnType<typeof useChartMidQuote>;
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
+  const selectedMarket = resolveVerifiedSelectedMarket(
+    symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  );
   const last = result.rows.at(-1);
-  const change = result.lastChangePct;
+  const receiptProvider = selectedMarket?.venue === "Binance"
+    ? selectedMarket.binanceMarket === "spot"
+      ? "Binance Spot /api/v3/klines"
+      : "Binance USD-M /fapi/v1/klines"
+    : symbol.startsWith("BINANCE:")
+      ? "Binance / unverified listing"
+      : "Hyperliquid / candleSnapshot";
   const receipt = buildChartSourceReceipt({
     status: result.status, replaying, loading, failed,
-    fetchedAt, lastCloseTime: result.lastCloseTime, now,
+    fetchedAt, lastCloseTime: result.lastCloseTime, interval, now,
+    provider: receiptProvider,
   });
+  // A 20-bar regime return must never be presented as a one-candle move.
+  // Hide the figure when the source is stale, invalid, or revalidating.
+  const change = receipt.state === "ready" || receipt.state === "replay"
+    ? (result.closeToOpenPct ?? null) : null;
   const receiptState = ({
     replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
     error: ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR",
@@ -84,45 +112,21 @@ export function VetoTerminalMarket({
     stale: "STALE DATA", ready: "CLOSED BARS VERIFIED",
     insufficient: "INSUFFICIENT",
   } as const)[receipt.state];
-  return <section className="v18-market" data-v18-market>
-    <div className="v18-market-hero">
-      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
-        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
-        onRetry={onRetryCatalog}
-        onSelect={(selected) => onMarket(selected)}/>
-      <div className="v18-quote" data-v27-quote-state={receipt.state}>
-        <VetoLiveMidQuote symbol={symbol}
-          enabled={!replaying && receipt.state === "ready" &&
-            !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
-          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
-        <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
-          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
-        </span>
-      </div>
-      <div className="v18-bar-stats">
-        <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
-        <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
-        <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
-      </div>
-    </div>
-    <div className="v18-market-meta">
-      <div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
-        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
-          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
-      </div>
-      <details className="v18-feed v27-source-receipt"
+  const sourceReceipt=(<details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
           title={receiptState}>
           <i aria-hidden="true"/>
-          <span><strong aria-live="polite">{state}</strong><small>{observed}</small></span>
+          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small className="vc-terminal-observation">
+            <b>{selectedMarket?.venue ?? (symbol.startsWith("BINANCE:") ? "Binance" : "Hyperliquid")}</b>
+            <span aria-hidden="true">·</span>{observed}
+          </small></span>
           <small className="v28-source-tag" aria-hidden="true">
             {receipt.state === "error" ? "ERR" :
               receipt.state === "stale" ? "OLD" :
               receipt.state === "loading" ? "SYNC" :
               receipt.state === "replay" ? "HIST" :
-              receipt.state === "insufficient" ? "N/A" : "DATA"}
+              receipt.state === "insufficient" ? (ru ? "Н/Д" : "N/A") : (ru ? "Свечи" : "Bars")}
           </small>
           <ChevronDown size={13} className="v27-source-chevron" aria-hidden="true"/>
         </summary>
@@ -134,6 +138,18 @@ export function VetoTerminalMarket({
               <dd data-v27-provider>{receipt.provider}</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
+            <div><dt>{ru ? "Открытие → закрытие" : "Open → close"}</dt>
+              <dd data-v172-bar-change>{change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(3) + "%"}</dd></div>
+            <div><dt>{ru ? "Пред. закрытие → закрытие" : "Previous close → close"}</dt>
+              <dd data-v172-close-change>{receipt.state === "ready" || receipt.state === "replay"
+                ? result.closeToPrevClosePct == null ? "—" : (result.closeToPrevClosePct >= 0 ? "+" : "") + result.closeToPrevClosePct.toFixed(3) + "%"
+                : "—"}</dd></div>
+            <div><dt>{ru ? "20 закрытых свечей" : "20 settled bars"}</dt>
+              <dd data-v172-regime-change>{receipt.state === "ready" || receipt.state === "replay"
+                ? result.regimeReturn20BarsPct == null ? "—" : (result.regimeReturn20BarsPct >= 0 ? "+" : "") + result.regimeReturn20BarsPct.toFixed(3) + "%"
+                : "—"}</dd></div>
+            {!replaying && <div><dt>{ru ? "С момента закрытия" : "Time since candle close"}</dt>
+              <dd>{chartReceiptElapsed(receipt.closeAgeMs) ?? "—"}</dd></div>}
             <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
               <dd data-v27-last-fetch>{chartReceiptUtc(receipt.fetchedAt) ?? "—"}</dd></div>
             <div><dt>{ru ? "С момента ответа" : "Time since fetch"}</dt>
@@ -141,21 +157,57 @@ export function VetoTerminalMarket({
           </dl>
           <p className="v27-source-note">{receiptNote}</p>
         </div>
-      </details>
-      <div className="v18-market-actions">
+      </details>);
+  return <section className="v18-market" data-v18-market data-vcd-market={compact?"true":undefined}>
+    <div className="v18-market-hero">
+      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
+        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
+        {...(catalogSources === undefined ? {} : {sources: catalogSources})}
+        onRetry={onRetryCatalog}
+        {...(assetOpen===undefined?{}:{controlledOpen:assetOpen,onOpenChange:onAssetOpenChange!})}
+        onSelect={(selected) => onMarket(selected)}/>
+      <div className="v18-quote" data-v27-quote-state={receipt.state}>
+        <VetoLiveMidQuote symbol={symbol}
+          mid={liveMid}
+          enabled={!replaying &&
+            !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
+          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
+          sourceState={receipt.state} interval={interval} condition={condition} compact={compact}/>
+        <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
+          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
+          <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
+        </span>
+      </div>
+      {compact&&sourceReceipt}
+      {!compact&&<div className="v18-bar-stats">
+        <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
+        <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
+        <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
+      </div>}
+    </div>
+    <div className="v18-market-meta">
+      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(timeframeOpen===undefined?{}:{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange})} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
+          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
+      </div>}
+      {compact&&chartActions}
+      {!compact&&sourceReceipt}
+      {!compact&&<div className="v18-market-actions">
         <button type="button" onClick={onRefresh} aria-label={ru ? "Обновить источник" : "Refresh source"}>
           <RefreshCw size={16}/>
         </button>
         <button type="button" onClick={onFocus} aria-pressed={focus}
           aria-label={ru ? "Развернуть рынок" : "Market fullscreen"}><Maximize2 size={16}/></button>
-      </div>
+      </div>}
     </div>
   </section>;
 }
 
 export type TerminalSection = "chart" | "analysis" | "scenarios" | "history";
-export function VetoTerminalTabs({ru, active, onChange}:{
+export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
   ru:boolean;active:TerminalSection;onChange:(s:TerminalSection)=>void;
+  researchOnly?:boolean;
 }) {
   const tabs: Array<[TerminalSection, string]> = [
     ["chart", ru ? "График" : "Chart"],
@@ -166,6 +218,7 @@ export function VetoTerminalTabs({ru, active, onChange}:{
   return <nav className="v18-tabs" aria-label={ru ? "Рабочие разделы" : "Workspace sections"}
     data-v18-tabs>
     {tabs.map(([key,title]) => <button type="button" key={key}
+      disabled={researchOnly && (key === "analysis" || key === "scenarios")}
       aria-current={active === key ? "page" : undefined}
       onClick={() => onChange(key)}>
       {key === "history" ? <Clock3 size={14}/> : null}{title}
@@ -174,46 +227,118 @@ export function VetoTerminalTabs({ru, active, onChange}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, onTools, onMode, onEvidence, onHistory, onFocus,
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false, compact=false,
+  secondaryOpen=false, onSecondaryOpenChange=()=>{},
+  modeMenuOpen, onModeMenuOpenChange,
+  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,workspaceSize=1,onWorkspaceSize,
+  onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;mode:V60VisualMode;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;compact?:boolean;
+  researchOnly?:boolean;
+  secondaryOpen?:boolean;
+  onSecondaryOpenChange?:(open:boolean)=>void;
+  modeMenuOpen?:boolean;
+  onModeMenuOpenChange?:(open:boolean)=>void;
+  comparisonEnabled?:boolean;
+  comparisonAvailable?:boolean;
+  onCompareToggle?:(()=>void)|undefined;
+  workspaceSize?:WorkspaceSize;
+  onWorkspaceSize?:(size:WorkspaceSize)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
-  const [menuOpen,setMenuOpen]=useState(false);
+  // Keep standalone/research embedding functional if no parent coordinator
+  // is supplied. The chart workspace itself provides both controlled props.
+  const [localModeOpen,setLocalModeOpen]=useState(false);
+  const menuOpen=modeMenuOpen??localModeOpen;
+  const setMenuOpen=onModeMenuOpenChange??setLocalModeOpen;
   const menuRef=useRef<HTMLDivElement>(null);
+  const modeTriggerRef=useRef<HTMLButtonElement>(null);
+  const moreOpen=secondaryOpen;
+  const setMoreOpen=onSecondaryOpenChange;
+  const moreRef=useRef<HTMLDivElement>(null);
+  const moreTriggerRef=useRef<HTMLButtonElement>(null);
+  const secondaryActions=v198ChartMoreActions(researchOnly);
   useEffect(()=>{
     if(!menuOpen)return;
     const outside=(event:PointerEvent)=>{
       if(menuRef.current&&!menuRef.current.contains(event.target as Node))setMenuOpen(false);
     };
-    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenuOpen(false);};
-    document.addEventListener("pointerdown",outside);
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key!=="Escape")return;
+      if(event.defaultPrevented)return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMenuOpen(false);
+      modeTriggerRef.current?.focus({preventScroll:true});
+    };
+    document.addEventListener("pointerdown",outside,true);
     document.addEventListener("keydown",escape);
-    return()=>{document.removeEventListener("pointerdown",outside);
+    return()=>{document.removeEventListener("pointerdown",outside,true);
       document.removeEventListener("keydown",escape);};
   },[menuOpen]);
-  return <div className="v18-chart-tools" data-v18-chart-tools>
-    <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
-      <small>HYPERLIQUID / OHLCV</small>
-    </span>
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const outside=(event:PointerEvent)=>{
+      if(moreRef.current&&!moreRef.current.contains(event.target as Node))setMoreOpen(false);
+    };
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key!=="Escape")return;
+      if(event.defaultPrevented)return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMoreOpen(false);
+      moreTriggerRef.current?.focus({preventScroll:true});
+    };
+    const mobile=window.matchMedia("(max-width:700px)");
+    const resize=()=>{if(!mobile.matches)setMoreOpen(false);};
+    document.addEventListener("pointerdown",outside);
+    document.addEventListener("keydown",escape);
+    mobile.addEventListener("change",resize);
+    return()=>{
+      document.removeEventListener("pointerdown",outside);
+      document.removeEventListener("keydown",escape);
+      mobile.removeEventListener("change",resize);
+    };
+  },[moreOpen]);
+  return <div className="v18-chart-tools" data-v18-chart-tools data-vcp-command-bar={professionalPreview ? "true" : undefined}>
+    {!compact&&<span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
+      <small>{sourceLabel}</small>
+    </span>}
     <div className="v18-chart-buttons">
-      <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button" data-v60-mode-trigger data-v60-active-mode={mode}
+      {compact&&<span className="vcd-candle-kind" title={ru?"Свечной график":"Candlestick chart"} aria-label={ru?"Свечной график":"Candlestick chart"}><ChartCandlestick size={16}/></span>}
+      {professionalPreview && <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
+        {(["clean","smart","pro"] as V60VisualMode[]).map(choice => <button key={choice} type="button"
+          data-vcp-mode={choice} aria-pressed={mode===choice}
+          title={V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}
+          onClick={()=>{setMenuOpen(false);setMoreOpen(false);onMode(choice);}}>
+          {choice==="clean"?"Clean":choice==="smart"?"Smart":"Pro"}
+        </button>)}
+      </div>}
+      {(!professionalPreview||compact)&&<div className={"v60-mode-anchor"+(professionalPreview?" vcd-compact-mode":"")} ref={menuRef} data-v60-mode-picker>
+        <button type="button" ref={modeTriggerRef}
+          data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
-          onClick={()=>setMenuOpen(open=>!open)}>
-          <Layers3 size={18}/>
+          onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
+          {compact?<><span>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</span><ChevronDown size={12}/></>:<Layers3 size={18}/>}
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
           hidden={!menuOpen} data-v60-mode-menu>
-          <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+          <div className="v60-mode-heading">
+            <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+            <button type="button" className="v60-mode-close"
+              aria-label={ru?"Закрыть меню графика":"Close chart mode menu"}
+              onClick={()=>{setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
           {(["clean","smart","pro"] as V60VisualMode[]).map(choice=>(
             <button key={choice} type="button" data-v60-option={choice}
               aria-pressed={mode===choice}
-              onClick={()=>{onMode(choice);setMenuOpen(false)}}>
+              onClick={()=>{onMode(choice);setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
               <span>{choice==="clean"?(ru?"Чистый":"Clean"):
                 choice==="smart"?"Smart":"Pro"}</span>
               <small>{V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}</small>
@@ -221,25 +346,83 @@ export function VetoTerminalChartActions({
           ))}
           <p>{ru?"Режим меняет только отображение, не рыночные данные.":"Display only; source prices never change."}</p>
         </div>
-      </div>
+      </div>}
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
-        aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
-      <button type="button" onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
-        <Crosshair size={18}/>
+        aria-label={compact?(ru?"Настройки графика":"Chart settings"):(ru ? "Инструменты и индикаторы" : "Tools and indicators")}><SlidersHorizontal size={18}/></button>
+      <button type="button" data-v198-desktop-secondary="evidence" disabled={researchOnly}
+        title={researchOnly
+          ? (ru ? "Торговые решения VETO здесь ещё не подключены. Технические слои доступны."
+                : "VETO trading decisions are not connected here. Technical layers work.")
+          : (ru ? "Открыть доказательства" : "Open evidence")}
+        onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
+        <ShieldCheck size={18}/>
       </button>
-      <button type="button" onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
-      <button type="button" onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
+      {compact&&onWorkspaceSize?<label className="vcd-layout-selector" title={ru?"Компоновка графиков":"Chart layout"}>
+        <Columns2 size={16} aria-hidden="true"/>
+        <select data-vcd-layout-selector aria-label={ru?"Количество графиков":"Chart layout"} value={workspaceSize} disabled={!comparisonAvailable} onChange={e=>{const n=Number(e.currentTarget.value);if(n===1||n===2||n===4)onWorkspaceSize(n);}}>
+          {([1,2,4] as const).map(n=><option key={n} value={n}>{n} {ru?"граф.":"charts"}</option>)}
+        </select>
+      </label>:onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
+        aria-label={ru ? (comparisonEnabled ? "Закрыть дополнительные графики" : "Открыть второй график") :
+          (comparisonEnabled ? "Close comparison charts" : "Open comparison chart")}
+        title={ru ? (comparisonEnabled ? "Закрыть сравнение" : "Сравнить графики") :
+          (comparisonEnabled ? "Close comparison" : "Compare charts")}
+        disabled={!comparisonAvailable} onClick={onCompareToggle}>
+        <Columns2 size={18} aria-hidden="true"/>
+      </button>}
+      <button type="button" data-v198-desktop-secondary="history"
+        onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
+      <button type="button" data-v198-desktop-secondary="focus"
+        onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
         <Maximize2 size={18}/>
       </button>
+      <div className="v198-mobile-more-anchor" ref={moreRef} data-v198-mobile-tools>
+        <button type="button" ref={moreTriggerRef}
+          aria-label={ru?"Дополнительные действия графика":"More chart actions"}
+          aria-expanded={moreOpen} aria-controls="v198-mobile-more-actions"
+          title={ru?"Доказательства, история и фокус":"Evidence, Time Machine and focus"}
+          onClick={()=>{setMenuOpen(false);setMoreOpen(!moreOpen);}}>
+          <MoreHorizontal size={19} aria-hidden="true"/>
+        </button>
+        <div id="v198-mobile-more-actions" className="v198-mobile-more-menu"
+          role="group" aria-label={ru?"Дополнительные действия графика":"More chart actions"}
+          hidden={!moreOpen} data-v198-more-menu>
+          <strong>{ru?"ДЕЙСТВИЯ С ГРАФИКОМ":"CHART ACTIONS"}</strong>
+          {secondaryActions.map(action=>(
+            <button type="button" key={action.id}
+              disabled={!action.enabled} data-v198-action={action.id}
+              title={action.enabled?undefined:
+                (ru?"Сценарии VETO недоступны для этого рынка":
+                  "VETO scenarios are not available for this market")}
+              onClick={()=>{
+                if(!action.enabled)return;
+                setMoreOpen(false);
+                if(action.id==="evidence")onEvidence();
+                else if(action.id==="history")onHistory();
+                else onFocus();
+              }}>
+              {action.id==="evidence"?<ShieldCheck size={17} aria-hidden="true"/>:
+               action.id==="history"?<Clock3 size={17} aria-hidden="true"/>:
+               <Maximize2 size={17} aria-hidden="true"/>}
+              <span>{action.id==="evidence"?(ru?"Доказательства":"Evidence"):
+                action.id==="history"?"Time Machine":
+                (ru?"Фокус на графике":"Chart focus")}</span>
+            </button>
+          ))}
+          <small>{ru?"Эти действия не открывают сделки.":"These actions never place trades."}</small>
+        </div>
+      </div>
     </div>
   </div>;
 }
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  replaying, sliceKey, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
+  replaying, sliceKey, venue, interval, historicalViewport,
+  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario, embedded=false,
 }: {
-  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;embedded?:boolean;
+  venue:string|null;interval:AutoChartInterval;historicalViewport:boolean;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
   onWatch:()=>void;
@@ -261,7 +444,7 @@ export function VetoTerminalIntelligence({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const contextVisible = !compactReview || moreContextOpen;
+  const contextVisible = (!embedded && !compactReview) || moreContextOpen;
   const now = buildVetoNow(result, scenarios, replaying, sliceKey);
   const nearest = now.nearest;
   const followable = now.followable;
@@ -275,25 +458,27 @@ export function VetoTerminalIntelligence({
     : result.direction === "UP" ? (ru ? "Восходящий" : "Bullish")
     : result.direction === "DOWN" ? (ru ? "Нисходящий" : "Bearish")
     : (ru ? "Диапазон" : "Range");
-  const structure = !ready ? result.status
+  const structure = !ready ? (result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data"))
     : result.direction === "UP" ? (ru ? "Структура роста" : "Rising structure")
     : result.direction === "DOWN" ? (ru ? "Структура снижения" : "Falling structure")
     : (ru ? "Консолидация" : "Consolidation");
   return <section className="v18-insight" data-v18-insight aria-label="VETO Intelligence">
-    <header className="v18-insight-header">
-      <div className="v18-insight-title">
+    <header className="v18-insight-header" hidden={embedded}>
+      {!embedded&&<div className="v18-insight-title">
         <img src="/veto-mark.svg" width={25} height={25} alt=""/>
         <div><strong>VETO Intelligence</strong><small>{ru ? "Исследовательский контекст рынка" : "Evidence-based market context"}</small></div>
-      </div>
+      </div>}
       <span className="v18-insight-integrity"><ShieldCheck size={15}/>
-        {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
+        {ready ? (ru ? "СВЕЧИ ПРОВЕРЕНЫ" : "CLOSED BARS VERIFIED") :
+          result.status === "STALE" ? (ru ? "СВЕЧИ УСТАРЕЛИ" : "STALE BARS") :
+          (ru ? "НЕДОСТАТОЧНО ДАННЫХ" : "INSUFFICIENT DATA")}
       </span>
     </header>
     <div className="v30-now" data-v30-now data-now-state={now.state}
       aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
       <div className="v30-now-head">
-        <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
-        <span>{now.state === "LIVE" ? (ru ? "ТЕКУЩИЙ СРЕЗ" : "CURRENT SNAPSHOT")
+        <strong><Activity size={14} aria-hidden="true"/> {embedded?(ru?"Рыночный срез":"Market snapshot"):"VETO NOW"}</strong>
+        <span>{now.state === "LIVE" ? (ru ? "ПО ПРОВЕРЕННЫМ ЗАКРЫТИЯМ" : "VERIFIED CLOSED BARS")
           : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
           : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
       </div>
@@ -305,20 +490,24 @@ export function VetoTerminalIntelligence({
             : now.direction === "RANGE" ? (ru ? "Диапазон" : "Range")
             : (ru ? "Недостаточно данных" : "Not verified")}</strong>
           <span>{now.lastCloseTime != null
-            ? new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"
+            ? [venue, interval.toUpperCase(), new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"].filter(Boolean).join(" · ")
             : ru ? "Нет достоверного времени свечи" : "No verified candle timestamp"}</span>
         </div>
         <div className="v30-now-cell">
-          <small>{ru ? "БЛИЖАЙШЕЕ УСЛОВИЕ" : "NEAREST CONDITION"}</small>
+          <small>{ru ? "ЧЕГО ЖДЁМ" : "WHAT WE ARE WAITING FOR"}</small>
           {nearest ? <>
-            <strong>{nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
-              (ru ? "Ниже " : "Below ")}{number(nearest.trigger)}</strong>
+            <button type="button" className="v30-condition-chart" onClick={() => onScenario(nearest.scenario)}>
+              {nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
+                (ru ? "Ниже " : "Below ")}{number(nearest.trigger)} <ArrowUpRight size={14} aria-hidden="true"/>
+            </button>
+            <span>{ru ? "Нужны два последовательных закрытия за уровнем" : "Two consecutive closes beyond the boundary required"}</span>
             <span>{nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
-              ? (ru ? "Граница уже пройдена; нужны будущие подтверждения" :
-                "Boundary already passed; future confirmation required")
-              : (ru ? "Расстояние от закрытия: " : "Distance from close: ") +
+              ? (ru ? "Последняя свеча закрылась за уровнем" : "Last candle closed beyond the boundary")
+              : (ru ? "От закрытия " : "From the close ") + interval.toUpperCase() + ": " +
                 nearest.distancePct.toFixed(2) + "%" +
                 (nearest.distanceAtr != null ? " · " + nearest.distanceAtr.toFixed(2) + " ATR" : "")}</span>
+            {nearest.scenario.invalidation != null && Number.isFinite(nearest.scenario.invalidation) &&
+              <span>{ru ? "Отмена гипотезы · " : "Invalidation · "}{number(nearest.scenario.invalidation)}</span>}
           </> : <>
             <strong>{ru ? "Нет проверенного условия" : "No verified condition"}</strong>
             <span>{ru ? "VETO не создаёт уровни без доказательств" :
@@ -327,8 +516,10 @@ export function VetoTerminalIntelligence({
         </div>
       </div>
       <div className="v30-now-bottom">
-        <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
-          "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        <small>{historicalViewport && now.state === "LIVE"
+          ? (ru ? "График прокручен в историю. Здесь показаны условия последней свечи."
+            : "The chart shows history. These conditions come from the latest closed bar.")
+          : (ru ? "Наблюдение работает, пока терминал открыт" : "Watch runs while the terminal is open")}</small>
         {nearest && !nearest.watchable && now.state === "LIVE" && (
           <small role="status" data-v40-watch-target>
             {followingAlternative && followable ? (
@@ -375,7 +566,7 @@ export function VetoTerminalIntelligence({
       role="region" aria-label={ru ? "Дополнительные показатели рынка" : "Additional market indicators"}
       hidden={!contextVisible}>
     <div className="v19-research-brief" data-v19-research-brief>
-      <div className="v19-brief-primary">
+      <div className="v19-brief-primary" hidden={embedded}>
         <span className="v19-eyebrow"><Activity size={14}/>
           {ru ? "АНАЛИТИЧЕСКИЙ ОБЗОР" : "MARKET STRUCTURE BRIEF"}</span>
         <div className="v19-brief-title" data-bias={ready ? result.direction : "UNKNOWN"}>
@@ -396,7 +587,7 @@ export function VetoTerminalIntelligence({
                 "The observed market remains range-bound. No directional confirmation.")}</p>
       </div>
       <div className="v19-research-metrics">
-        <div><small>{ru ? "УКЛОН" : "BIAS"}</small>
+        <div hidden={embedded}><small>{ru ? "УКЛОН" : "BIAS"}</small>
           <strong data-bias={ready ? result.direction : "UNKNOWN"}>{bias}</strong>
         </div>
         <div><small>RSI · 14</small>
@@ -423,7 +614,7 @@ export function VetoTerminalIntelligence({
       </div>
     </div>
     </div>
-    {ready && (upper || lower) ? <div className="v18-conditional-rail"
+    {(!embedded||contextVisible)&&(ready && (upper || lower) ? <div className="v18-conditional-rail"
       data-v13-market-thesis data-v18-conditional-rail>
       <div className="v18-rail-label">{ru ? "УСЛОВИЯ, НЕ ПРОГНОЗ" : "CONDITIONS, NOT FORECAST"}</div>
       <div className="v18-condition-pair">
@@ -439,16 +630,16 @@ export function VetoTerminalIntelligence({
       <small>{ru ? "Подтверждение только по закрытым свечам" : "Confirmed by closed candles only"}</small>
     </div> : <div className="v18-conditional-empty">
       {ru ? "Подтверждённые условия пока недоступны" : "No verified conditions available"}
-    </div>}
+    </div>)}
     <div className="v18-insight-actions">
-      <button className="v18-insight-primary" type="button" onClick={onEvidence}>
-        <Sparkles size={17}/>{ru ? "Доказательства" : "View evidence"}<ArrowUpRight size={17}/>
-      </button>
-      <button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>
-      <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
+      {(!embedded||selectedObjectLabel)&&<button className="v18-insight-primary" type="button" onClick={onEvidence}>
+        <Sparkles size={17}/>{embedded?(ru?"Доказательства объекта":"Selected object evidence"):(ru ? "Доказательства" : "View evidence")}<ArrowUpRight size={17}/>
+      </button>}
+      {!embedded&&<button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>}
+      <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{embedded?(ru?"К решениям":"Open decisions"):(ru ? "Сценарии" : "Scenarios")}</button>
       <button type="button" onClick={onWatch} disabled={!ready || (!upper && !lower)}
         data-v29-watch-entry><BellRing size={16}/>{ru ? "Следить" : "Watch"}</button>
-      <button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>
+      {!embedded&&<button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>}
     </div>
     <p className="v18-insight-note">{ru ?
       "Закрытые свечи · без торговых рекомендаций · калиброванные вероятности недоступны" :

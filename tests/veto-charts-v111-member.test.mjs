@@ -5,14 +5,20 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("V111 member shell provides real navigation and conditional user data",()=>{
   const page=read("src/components/charts/veto-charts-account.tsx");
   assert.match(page,/data-v111-member-shell/);
-  assert.match(page,/aria-label="Разделы кабинета"/);
-  assert.match(page,/aria-pressed=\{tab==="cloud"\}/);
+  assert.match(page,/Разделы кабинета/);
+  assert.match(page,/id:"cloud"/);
   assert.match(page,/data-v111-cloud-settings/);
-  assert.match(page,/favoriteItems\.slice\(0,5\)/);
-  assert.match(page,/recentChart\?recentChart\.symbol/);
+  assert.match(page,/favoriteSymbols=\{favoriteItems\}/);
+  const overview=read("src/components/charts/veto-charts-member-command.tsx");
+  assert.match(overview,/const favoriteCount = favoriteSymbols\.length/);
+  assert.match(page,/lastSymbol=\{recentChart\?\.symbol/);
   assert.match(page,/chartLinkForSavedMarket/);
   assert.match(page,/member\?\.plan/);
-  assert.match(page,/navigate\(\{to:"\/account"\}\)/);
+  // ROUTE-01 supersedes the legacy /account reset; each tab is a shareable URL.
+  assert.match(page,/const href=accountHref\(next,null,next==="bots"\?botMode:"paper"\)/);
+  assert.match(page,/window\.history\.pushState\(window\.history\.state,"",href\)/);
+  assert.match(page,/window\.addEventListener\("popstate",onPop\)/);
+  assert.match(page,/setTabState\(readAccountTab\(window\.location\.search\)\)/);
   assert.doesNotMatch(page,/\$\d+,?\d* profit|mockPnl|fakeTrades/i);
 });
 test("Cloud remains an explicit owner-scoped preference backup with clear exclusions",()=>{

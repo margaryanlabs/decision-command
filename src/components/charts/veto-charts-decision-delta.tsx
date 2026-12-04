@@ -32,10 +32,10 @@ export function VetoChartsDecisionDelta({
   const usable = ready && delta.status === "READY" && delta.before && delta.after;
   const events: DeltaLevelEvent[] = usable ? delta.levelEvents : [];
 
-  return <div className="v4-decision-delta">
+  return <div className="v4-decision-delta" data-vcd-delta-kind="reconstructed" data-vcd-delta-available={!!usable}>
     <div className="v4-delta-intro">
       <div className="v4-delta-head"><GitCompareArrows size={19}/><div>
-        <strong>VETO Decision Delta</strong>
+        <strong>{ru?"Изменение рыночного контекста":"Decision evolution"}</strong>
         <span>{ru ? "Что изменилось между двумя срезами?" : "What changed between two market states?"}</span>
       </div></div>
       <p>{ru ? "Сравнение двух реконструированных анализов по закрытым свечам. Предыдущий срез пересчитывается отдельно, без будущих данных." :
@@ -51,10 +51,10 @@ export function VetoChartsDecisionDelta({
         "Requires fresh continuous closed bars, at least 60 for the earlier state. Stale sources are not compared."}</p>
     </div> : <>
       <div className="v4-delta-snapshots">
-        <div><span>BEFORE</span><strong>{stamp(delta.earlierTime,ru)}</strong>
+        <div><span>{ru?"РАНЬШЕ":"BEFORE"}</span><strong>{stamp(delta.earlierTime,ru)}</strong>
           <small>{direction(delta.change.directionBefore,ru)} · {price(delta.before!.latestPrice)}</small></div>
         <ArrowLeftRight size={19}/>
-        <div><span>AFTER</span><strong>{stamp(delta.currentTime,ru)}</strong>
+        <div><span>{ru?"ПОЗЖЕ":"AFTER"}</span><strong>{stamp(delta.currentTime,ru)}</strong>
           <small>{direction(delta.change.directionAfter,ru)} · {price(delta.after!.latestPrice)}</small></div>
       </div>
       <div className="v4-delta-metrics">

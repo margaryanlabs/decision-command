@@ -1,7 +1,12 @@
+import {nativeCandleSpan} from "../../domain/chart-native-intervals.ts";
 import {
-  combineMarkets, parsePerpMarkets, parseSpotMarkets,
+  combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
   type VetoMarket,
 } from "../../domain/veto-market-catalog.ts";
+import {
+  binanceInstrumentId, fetchBinanceMarketListings, fetchBinanceCandles,
+} from "./binance-markets.ts";
+import { scalpCatalogueSymbols } from "../../domain/veto-scalp-catalogue.ts";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
@@ -71,27 +76,210 @@ async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Fetches the actual listed Hyperliquid instruments, not a hardcoded
- * imitation of the global token universe. Both native perpetuals and
- * HyperCore spot pairs have candleSnapshot support; a newly listed market
- * can still legitimately return insufficient history for VETO analysis. */
+export type ChartCatalogSource = "hlPerp" | "hlSpot" | "hip3" | "binanceSpot" | "binanceUsdm";
+export type ChartCatalogSourceStatus =
+  | "loading" | "ready" | "partial" | "restricted" | "rate-limited"
+  | "timeout" | "unavailable" | "disabled";
+
+type CatalogSourceResult = {
+  markets: VetoMarket[];
+  status: ChartCatalogSourceStatus;
+};
+
+export type ChartMarketCatalog = {
+  markets: VetoMarket[];
+  perpOk: boolean;
+  spotOk: boolean;
+  binanceSpotOk: boolean;
+  binanceUsdmOk: boolean;
+  coverageComplete: boolean;
+  hip3Dexes: number;
+  sources: Record<ChartCatalogSource, ChartCatalogSourceStatus>;
+};
+
+const SOURCE_TIMEOUT_MS = 10_000;
+const SPOT_CATALOGUE_FALLBACK_MS = 7_000;
+const SCALP_CATALOGUE_MAX_AGE_MS = 5 * 60_000;
+const HIP3_TIMEOUT_MS = 15_000;
+const HIP3_CONCURRENCY = 6;
+
+function catalogFailure(error: unknown): ChartCatalogSourceStatus {
+  const code = error instanceof Error ? error.message.match(/(?:HTTP_|info )(\d{3})$/)?.[1] : null;
+  if (code === "451") return "restricted";
+  if (code === "429") return "rate-limited";
+  return "unavailable";
+}
+
+/** Enforce a deadline through both fetch and response parsing. Some transports
+ * settle after cancellation, so the caller also stops waiting on abort. */
+function catalogRequest<T>(
+  request: (signal: AbortSignal) => Promise<T>, signal: AbortSignal,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    void Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return request(signal);
+    }).then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
+async function readBrowserBinanceSpot(deadline: AbortSignal): Promise<CatalogSourceResult> {
+  const direct = AbortSignal.any([deadline, AbortSignal.timeout(SOURCE_TIMEOUT_MS)]);
+  try {
+    const markets = await catalogRequest(s => fetchBinanceMarketListings("spot", s), direct);
+    if (markets.length) return { markets, status: "ready" };
+  } catch (error) {
+    deadline.throwIfAborted();
+    if (error instanceof Error && /BINANCE_SOURCE_HTTP_(403|418|429|451)$/.test(error.message)) throw error;
+  }
+
+  return catalogRequest(async signal => {
+    const response = await fetch("/api/charts-scalp-catalogue?venue=binance-spot", {
+      signal, redirect: "error", cache: "no-store",
+    });
+    if (!response.ok) throw Error("BINANCE_SOURCE_HTTP_" + response.status);
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || Array.isArray(body))
+      throw Error("BINANCE_SPOT_CATALOGUE_INVALID");
+    const item = body as Record<string, unknown>;
+    const observedAt = typeof item["observedAt"] === "string" ? Date.parse(item["observedAt"]) : NaN;
+    const age = Date.now() - observedAt;
+    if (item["ok"] !== true || item["venue"] !== "binance-spot" || item["authorizesTrade"] !== false ||
+      !Number.isFinite(age) || age < -5_000 || age > SCALP_CATALOGUE_MAX_AGE_MS ||
+      !Array.isArray(item["symbols"]) || item["symbols"].length > 10_000)
+      throw Error("BINANCE_SPOT_CATALOGUE_INVALID");
+
+    // The Scalp endpoint admits only verified Binance Spot base+USDT listings.
+    const markets = scalpCatalogueSymbols(item["symbols"]).flatMap((base): VetoMarket[] => {
+      const symbol = base + "USDT";
+      const coin = binanceInstrumentId("spot", symbol);
+      return coin && base !== "USDT" ? [{
+        coin, base, quote: "USDT", kind: "spot", venue: "Binance",
+        binanceMarket: "spot", binanceSymbol: symbol, label: base + " / USDT", assetClass: "crypto",
+      }] : [];
+    });
+    return { markets, status: markets.length ? "partial" : "unavailable" };
+  }, deadline);
+}
+
+/** Discover each venue independently. Progress contains only exchange-reported
+ * listings from this attempt and never certifies the freshness of candles. */
 export async function fetchChartMarkets(
   signal?: AbortSignal,
-): Promise<{ markets: VetoMarket[]; perpOk: boolean; spotOk: boolean }> {
-  const [perps, spots] = await Promise.allSettled([
-    postInfo<unknown>({ type: "meta" }, signal),
-    postInfo<unknown>({ type: "spotMeta" }, signal),
-  ]);
+  options: {
+    includeBinance?: boolean;
+    onProgress?: (catalog: ChartMarketCatalog) => void;
+  } = {},
+): Promise<ChartMarketCatalog> {
   if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
-  const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
-  const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
-  if (!perpMarkets.length && !spotMarkets.length)
-    throw new Error("MARKET_CATALOG_UNAVAILABLE");
-  return {
-    markets: combineMarkets(perpMarkets, spotMarkets),
-    perpOk: perpMarkets.length > 0,
-    spotOk: spotMarkets.length > 0,
+  const includeBinance = options.includeBinance !== false;
+  const empty = (status: ChartCatalogSourceStatus): CatalogSourceResult => ({ markets: [], status });
+  const results: Record<ChartCatalogSource, CatalogSourceResult> = {
+    hlPerp: empty("loading"),
+    hlSpot: empty("loading"),
+    hip3: empty("loading"),
+    binanceSpot: empty(includeBinance ? "loading" : "disabled"),
+    binanceUsdm: empty(includeBinance ? "loading" : "disabled"),
   };
+  let hip3Dexes = 0;
+
+  const snapshot = (): ChartMarketCatalog => {
+    const { hlPerp, hlSpot, hip3, binanceSpot, binanceUsdm } = results;
+    return {
+      markets: combineMarkets(hlPerp.markets, hlSpot.markets, hip3.markets, binanceSpot.markets, binanceUsdm.markets),
+      perpOk: hlPerp.markets.length > 0 || hip3.markets.length > 0,
+      spotOk: hlSpot.status === "ready",
+      binanceSpotOk: binanceSpot.status === "ready" || binanceSpot.status === "partial",
+      binanceUsdmOk: binanceUsdm.status === "ready",
+      coverageComplete: hlPerp.status === "ready" && hlSpot.status === "ready" &&
+        hip3.status === "ready" && (!includeBinance ||
+          (binanceSpot.status === "ready" && binanceUsdm.status === "ready")),
+      hip3Dexes,
+      sources: {
+        hlPerp: hlPerp.status, hlSpot: hlSpot.status, hip3: hip3.status,
+        binanceSpot: binanceSpot.status, binanceUsdm: binanceUsdm.status,
+      },
+    };
+  };
+  const publish = () => {
+    if (!signal?.aborted) options.onProgress?.(snapshot());
+  };
+
+  const run = async (
+    source: ChartCatalogSource,
+    request: (deadline: AbortSignal) => Promise<CatalogSourceResult>,
+    timeout = SOURCE_TIMEOUT_MS,
+  ) => {
+    const timer = AbortSignal.timeout(timeout);
+    const deadline = signal ? AbortSignal.any([signal, timer]) : timer;
+    try {
+      results[source] = await request(deadline);
+    } catch (error) {
+      results[source] = empty(timer.aborted ? "timeout" : catalogFailure(error));
+    }
+    publish();
+  };
+  const listings = async (request: Promise<VetoMarket[]>): Promise<CatalogSourceResult> => {
+    const markets = await request;
+    return { markets, status: markets.length ? "ready" : "unavailable" };
+  };
+
+  const tasks = [
+    run("hlPerp", deadline => listings(
+      catalogRequest(s => postInfo<unknown>({ type: "meta" }, s), deadline).then(raw => parsePerpMarkets(raw)),
+    )),
+    run("hlSpot", deadline => listings(
+      catalogRequest(s => postInfo<unknown>({ type: "spotMeta" }, s), deadline).then(parseSpotMarkets),
+    )),
+    run("hip3", async deadline => {
+      const registry = await catalogRequest(s => postInfo<unknown>({ type: "perpDexs" }, s), deadline);
+      if (!Array.isArray(registry)) return empty("unavailable");
+      const names = parsePerpDexNames(registry);
+      const marketsByDex: VetoMarket[][] = names.map(() => []);
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(HIP3_CONCURRENCY, names.length) }, async () => {
+        while (next < names.length && !deadline.aborted) {
+          const index = next++;
+          const dex = names[index]!;
+          const perDexDeadline = AbortSignal.any([deadline, AbortSignal.timeout(SOURCE_TIMEOUT_MS)]);
+          try {
+            const raw = await catalogRequest(s => postInfo<unknown>({ type: "meta", dex }, s), perDexDeadline);
+            marketsByDex[index] = parsePerpMarkets(raw, dex);
+            if (!marketsByDex[index]!.length) continue;
+            hip3Dexes++;
+            results.hip3 = { markets: marketsByDex.flat(), status: "loading" };
+            publish();
+          } catch {
+            // Other builder catalogs and the native markets can still succeed.
+          }
+        }
+      }));
+      const markets = marketsByDex.flat();
+      if (registry.length <= 25 && hip3Dexes === names.length && !deadline.aborted)
+        return { markets, status: "ready" };
+      return { markets, status: markets.length ? "partial" : deadline.aborted ? "timeout" : "unavailable" };
+    }, HIP3_TIMEOUT_MS),
+  ];
+  if (includeBinance) {
+    tasks.push(
+      run("binanceSpot", deadline => typeof window === "undefined"
+        ? listings(catalogRequest(s => fetchBinanceMarketListings("spot", s), deadline))
+        : readBrowserBinanceSpot(deadline),
+      typeof window === "undefined" ? SOURCE_TIMEOUT_MS : SOURCE_TIMEOUT_MS + SPOT_CATALOGUE_FALLBACK_MS),
+      run("binanceUsdm", deadline => listings(catalogRequest(s => fetchBinanceMarketListings("usdm", s), deadline))),
+    );
+  }
+  await Promise.all(tasks);
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
+  const result = snapshot();
+  if (!result.markets.length) throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  return result;
 }
 
 export async function fetchCandles(
@@ -100,16 +288,21 @@ export async function fetchCandles(
   limit = 96,
   signal?: AbortSignal,
 ): Promise<Candle[]> {
-  const intervals: Record<string, number> = {
-    "1m": 60_000,
-    "5m": 300_000,
-    "15m": 900_000,
-    "1h": 3_600_000,
-    "4h": 14_400_000,
-    "1d": 86_400_000,
-  };
-  const intervalMs = intervals[interval];
-  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500)
+  if (symbol.startsWith("BINANCE:"))
+    return fetchBinanceCandles(symbol, interval, limit, signal);
+  if (limit > 500) throw new Error("UNSUPPORTED_CANDLE_REQUEST");
+  return fetchHyperliquidCandleHistory(symbol, interval, limit, signal);
+}
+
+/** Bounded research history with the same venue, time and OHLCV checks as fetchCandles. */
+export async function fetchHyperliquidCandleHistory(
+  symbol: string,
+  interval: string,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<Candle[]> {
+  const intervalMs = nativeCandleSpan("hyperliquid",interval);
+  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 3_000 || symbol.startsWith("BINANCE:"))
     throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;
@@ -187,20 +380,54 @@ export async function fetchCandles(
   return parsed;
 }
 
-export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
-  const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
+/** Top ten displayed levels per side; quote notional, not guaranteed executable liquidity.
+ * The caller supplies the clock so historical fixtures and live receipts use the same policy. */
+export function measureOrderBookDepth(symbol: string, book: OrderBookSnapshot, now: number) {
+  if (!book || book.symbol !== symbol || !Number.isSafeInteger(now) || now <= 0 ||
+      !Number.isSafeInteger(book.time) || book.time <= 0 ||
+      book.time > now || now - book.time > 30_000 ||
+      !Array.isArray(book.bids) || !Array.isArray(book.asks) ||
+      book.bids.length === 0 || book.asks.length === 0 ||
+      book.bids.length > 100 || book.asks.length > 100) return null;
+  const validSide = (levels: OrderBookLevel[], bid: boolean) => levels.every((level, i) =>
+    level && Number.isFinite(level.price) && level.price > 0 &&
+    Number.isFinite(level.size) && level.size > 0 &&
+    Number.isSafeInteger(level.orders) && level.orders > 0 &&
+    (i === 0 || (bid ? levels[i-1]!.price > level.price : levels[i-1]!.price < level.price)));
+  if (!validSide(book.bids, true) || !validSide(book.asks, false)) return null;
+  const bestBid = book.bids[0]!.price, bestAsk = book.asks[0]!.price;
+  if (bestBid >= bestAsk) return null;
+  const mid = bestBid + (bestAsk - bestBid) / 2;
+  const spreadBps = ((bestAsk - bestBid) / mid) * 10_000;
+  const bidDepth = book.bids.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const askDepth = book.asks.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
+  const totalDepth = bidDepth + askDepth;
+  if (![mid, spreadBps, bidDepth, askDepth, totalDepth].every(Number.isFinite) ||
+      bidDepth <= 0 || askDepth <= 0 || totalDepth <= 0) return null;
+  return {symbol, observedAt:book.time, bestBid, bestAsk, mid, spreadBps, bidDepth, askDepth,
+    totalDepth, orderBookImbalance:(bidDepth - askDepth) / totalDepth,
+    bidLevels:Math.min(book.bids.length,10),askLevels:Math.min(book.asks.length,10),
+    authorizesTrade:false as const};
+}
+
+export async function fetchOrderBook(symbol: string, signal?: AbortSignal): Promise<OrderBookSnapshot> {
+  // The existing Hyperliquid book adapter cannot be used as Binance evidence.
+  if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_BOOK_NOT_CONNECTED");
+  const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol }, signal);
+  if (!book || book.coin !== symbol || !Array.isArray(book.levels) ||
+      book.levels.length !== 2 || !book.levels.every(Array.isArray))
+    throw new Error("INVALID_ORDER_BOOK_SOURCE");
   const parse = (levels: RawBook["levels"][number]) =>
-    levels.map((level) => ({
-      price: Number(level.px),
-      size: Number(level.sz),
-      orders: level.n,
-    }));
-  return {
-    symbol: book.coin,
-    time: book.time,
-    bids: parse(book.levels[0] ?? []),
-    asks: parse(book.levels[1] ?? []),
-  };
+    levels.map((level) => {
+      if (!level || typeof level.px !== "string" || typeof level.sz !== "string" ||
+          !/^[0-9]+(?:\.[0-9]+)?$/.test(level.px) ||
+          !/^[0-9]+(?:\.[0-9]+)?$/.test(level.sz))
+        throw new Error("INVALID_ORDER_BOOK_SOURCE");
+      return {price:Number(level.px),size:Number(level.sz),orders:level.n};
+    });
+  const snapshot = {symbol:book.coin,time:book.time,bids:parse(book.levels[0]!),asks:parse(book.levels[1]!)};
+  if (!measureOrderBookDepth(symbol,snapshot,Date.now())) throw new Error("INVALID_ORDER_BOOK_SOURCE");
+  return snapshot;
 }
 
 function clamp(value: number, min = 0, max = 100) {
@@ -229,15 +456,9 @@ export function computeMicrostructure(
     : 0;
   const realizedVolPct = Math.sqrt(variance) * Math.sqrt(Math.max(1, returns.length));
 
-  const bestBid = book.bids[0]?.price ?? last;
-  const bestAsk = book.asks[0]?.price ?? last;
-  const mid = bestBid > 0 && bestAsk > 0 ? (bestBid + bestAsk) / 2 : last;
-  const spreadBps = mid > 0 ? ((bestAsk - bestBid) / mid) * 10_000 : 0;
-
-  const bidDepth = book.bids.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
-  const askDepth = book.asks.slice(0, 10).reduce((sum, level) => sum + level.price * level.size, 0);
-  const totalDepth = bidDepth + askDepth;
-  const orderBookImbalance = totalDepth > 0 ? (bidDepth - askDepth) / totalDepth : 0;
+  const depth = measureOrderBookDepth(symbol,book,Date.now());
+  if (!depth) throw new Error("INVALID_ORDER_BOOK_EVIDENCE");
+  const {spreadBps,totalDepth,orderBookImbalance} = depth;
 
   const momentumScore = Math.round(clamp(50 + trendPct * 7 + orderBookImbalance * 18));
   const volatilityScore = Math.round(clamp(realizedVolPct * 14));
@@ -291,10 +512,16 @@ export async function loadMarketIntelligence(symbol: string, fundingRate: number
 export async function fetchChartMidQuote(
   symbol: string, signal?: AbortSignal,
 ): Promise<number> {
+  if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_MID_NOT_CONNECTED");
   if (typeof symbol !== "string" ||
       !/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(symbol))
     throw new Error("INVALID_MID_SYMBOL");
-  const response = await postInfo<unknown>({ type: "allMids" }, signal);
+  // HIP-3 mid prices live in the builder DEX namespace. The native allMids
+  // response must never be used to invent a quote for xyz:NVDA.
+  const dex = symbol.includes(":") ? symbol.slice(0, symbol.indexOf(":")) : "";
+  const response = await postInfo<unknown>(
+    dex ? { type: "allMids", dex } : { type: "allMids" }, signal,
+  );
   if (signal?.aborted) throw new Error("MID_REQUEST_ABORTED");
   if (!response || typeof response !== "object" || Array.isArray(response) ||
       !Object.prototype.hasOwnProperty.call(response, symbol))

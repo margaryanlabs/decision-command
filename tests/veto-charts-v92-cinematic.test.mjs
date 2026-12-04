@@ -11,30 +11,28 @@ const accessCSS=read("src/components/charts/veto-charts-v92-access.css");
 const terminalCSS=read("src/components/charts/veto-charts-v92-terminal.css");
 
 test("V92 preview is visually distinct and preserves the real interactive chart",()=>{
-  assert.ok(landing.includes('data-v92-release="cinematic-rebuild"'));
-  assert.ok(landing.includes("V109 · RESEARCH CINEMA"));
-  assert.ok(landing.includes("vc92-visual-shell"));
-  assert.ok(landing.includes('<VetoV87MotionChart ru={ru}/>'));
-  assert.ok(landing.includes('to="/veto-charts"'));
-  assert.ok(landing.includes('signedIn?"/account":"/register"'));
-  assert.ok(landing.includes('signedIn?"/account":"/login"'));
-  assert.ok(heroCSS.includes(".vc92-cinematic .vc92-visual-shell"));
-  assert.ok(heroCSS.includes(".vc92-cinematic .vc92-scene"));
-  assert.ok(heroCSS.includes("#ff553d"));
-  assert.ok(heroCSS.includes("@media(max-width:550px)"));
-  assert.ok(heroCSS.includes("prefers-reduced-motion:reduce"));
-  assert.ok(landing.includes("ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ"));
+
+  const css=read("src/components/charts/veto-landing-flagship.css");
+  assert.match(landing,/vl-flagship/);
+  assert.match(landing,/Understand the market/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(css,/--vl-accent: #681a2b/);
+  assert.match(css,/prefers-reduced-motion: reduce/);
+  assert.match(heroCSS,/\.vc92-cinematic/);
 });
 
-test("V92 puts email input ahead of the test-only SMTP notice",()=>{
+test("V92 keeps the email code sign-in flow",()=>{
   assert.ok(account.includes('data-v92-access="rebuilt"'));
   assert.ok(account.includes("MEMBER SPACE"));
   assert.ok(account.includes("SECURE ACCESS"));
   assert.ok(account.includes("vc92-access-crest"));
   assert.ok(accessCSS.includes(".vc92-auth .vc73-card"));
   assert.ok(accessCSS.includes("@media(max-width:550px)"));
-  assert.ok(account.indexOf('id="vc73-email"') < account.indexOf('className="vc86-email-beta-note"'));
-  assert.ok(account.includes("Email-доступ проходит финальную проверку."));
+  assert.match(account, /id="vc73-email" type="email" autoComplete="email"/);
+  assert.match(account, /id="vc73-code"/);
   assert.ok(account.includes("signInWithOtp"));
   assert.ok(account.includes("verifyOtp"));
 });

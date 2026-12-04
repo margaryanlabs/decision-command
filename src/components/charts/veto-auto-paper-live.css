@@ -137,9 +137,21 @@
 .v75-drawer-header small{font:740 9px ui-monospace,monospace;color:var(--v19-muted)}
 .v75-drawer-header h2{font-size:21px;letter-spacing:-.035em;margin:6px 0 0}
 .v75-drawer-header button,.v75-login .close{display:grid;place-items:center;
- width:36px;height:36px;background:var(--v19-control);border:1px solid var(--v19-line-strong);
+ width:44px;height:44px;min-width:44px;min-height:44px;background:var(--v19-control);border:1px solid var(--v19-line-strong);
  color:var(--v19-text);border-radius:7px}
 .v75-drawer label{display:block;margin:16px 0}
+/* Semantically grouped Paper controls: never nest clickable buttons in a label. */
+.v75-drawer .v75-select-group{
+ box-sizing:border-box;display:block;min-width:0;width:100%;
+ border:0;margin:16px 0;padding:0;
+}
+.v75-drawer .v75-select-group>legend{
+ display:block;float:none;width:100%;max-width:100%;padding:0;margin:0 0 9px;
+ color:var(--v19-text);font-size:11px;font-weight:680;line-height:1.5;
+}
+.v75-drawer .v75-select-group .v75-choice{min-width:0;max-width:100%}
+.v75-drawer .v75-select-group button{touch-action:manipulation}
+
 .v75-drawer label>span{display:block;font-size:11px;font-weight:680;margin-bottom:9px}
 .v75-drawer input,.v75-login input{width:100%;min-height:43px;padding:10px 11px;
  border:1px solid var(--v19-line-strong);border-radius:7px;
@@ -212,6 +224,25 @@
   border:1px solid var(--v19-line-strong)}
  .v75-shade{align-items:end}
 }
+/* Fold-width risk selector: complete names and levels, not three clipped chips.
+ * Larger displays keep the compact 3-column selector. */
+@media(max-width:480px){
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice{
+  grid-template-columns:minmax(0,1fr);gap:7px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;justify-items:stretch;text-align:left;gap:8px;
+  min-width:0;min-height:50px;padding:11px 12px;border-radius:9px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button b{
+  min-width:0;text-align:left;font-size:11px;overflow-wrap:anywhere;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+  text-align:right;white-space:nowrap;font-size:10px;
+ }
+}
+
 @media(prefers-reduced-motion:reduce){.v75-market-head{animation:none}}
 
 
@@ -298,4 +329,427 @@
  .v75-engine-metrics small{font-size:9px}
  .v75-engine-status{font-size:9px;padding:9px 12px}
  .v75-drawer .v75-choice:not(.list) button b{font-size:9px}
+}
+
+/* V139 read-only comparison: explicit independent provenance, no fake Decision ID join. */
+.v139-paper-review{display:grid;gap:10px;margin:10px 16px 14px;padding:13px 14px;
+border:1px solid var(--v19-line-strong,#424149);border-radius:11px;
+background:var(--v19-panel,#121316);color:var(--v19-text,#f5f5f6);min-width:0}
+.v139-paper-review>header{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap}
+.v139-paper-review>header strong{font:780 11px/1.4 ui-monospace,monospace;letter-spacing:.055em}
+.v139-paper-review>header span{font:600 10px/1.4 system-ui;color:var(--v19-muted,#AAAAB1)}
+.v139-paper-review-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.v139-paper-review-columns>div{display:grid;gap:5px;align-content:start;min-width:0;padding:11px;
+border:1px solid var(--v19-line,#303139);border-radius:8px;
+background:var(--v19-control,#1C1D21)}
+.v139-paper-review-columns small{font:700 9px/1.4 ui-monospace,monospace;color:var(--v19-muted,#AAAAB1)}
+.v139-paper-review-columns strong{font:770 13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.v139-paper-review-columns span{font:560 11px/1.4 system-ui;color:var(--v19-muted,#AAAAB1);overflow-wrap:anywhere}
+.v139-review-verdict{margin:0;padding:9px 11px;border-radius:7px;border:1px solid #681A2B;
+background:rgba(104,26,43,.12);color:var(--v19-text,#F5F5F6);font:630 11px/1.55 system-ui}
+.v139-paper-review>small{font:560 10px/1.6 system-ui;color:var(--v19-muted,#AAAAB1)}
+.v139-review-switch{justify-self:start;min-height:41px;display:inline-flex;align-items:center;gap:8px;
+padding:8px 10px;border:1px solid #681A2B;border-radius:8px;
+background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
+.v139-review-switch:focus-visible{outline:2px solid #C58B98;outline-offset:2px}
+@media(max-width:700px){.v139-paper-review{margin:8px 10px 12px;padding:11px}
+.v139-paper-review-columns{grid-template-columns:1fr}.v139-paper-review-columns>div{padding:9px}}
+@media(prefers-reduced-motion:reduce){.v139-paper-review *{animation:none!important;transition:none!important}}
+
+/* VETO FINAL / embedded Paper geometry: account content, never a viewport overlay.
+ * Fixes the full-screen fixed .v74-at-overlay base leaking into /account Bots.
+ * Overlay mode in the trading terminal is intentionally unchanged.
+ */
+.vc73-auth.vc111-auth .v74-at-overlay.v75-embedded{
+ /* Approved account-only VETO Obsidian / Burgundy palette.
+    The account does not inherit terminal .v10-workspace tokens. */
+ --v19-bg:#0A0A0C;--v19-header:#101114;--v19-surface:#0A0A0C;
+ --v19-elevated:#17181B;--v19-panel:#121316;
+ --v19-control:#1C1D21;--v19-control-active:#2B1B22;
+ --v19-line:#303139;--v19-line-strong:#424149;
+ --v19-text:#F5F5F6;--v19-muted:#AAAAB1;--v19-subtle:#85858D;
+ --v19-accent:#681A2B;--v19-accent-on:#FFFFFF;
+ --v19-bull:#4BB88E;--v19-bear:#CF7380;--v19-hover:#242227;
+ position:relative;inset:auto;z-index:auto;display:block;
+ width:100%;max-width:100%;min-width:0;overflow:visible;
+}
+.vc73-auth.vc111-auth .v75-embedded>.v74-at-panel{
+ width:100%;max-width:100%;min-width:0;min-height:0;
+ height:auto;max-height:none;margin:0;overflow:visible;
+ box-shadow:none;
+}
+.vc73-auth.vc111-auth .v75-embedded .v74-at-scroll{
+ flex:none;min-width:0;min-height:0;overflow:visible;
+}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-title-bar,.v75-market-top,.v75-live-command,.v75-live-balance,
+ .v75-engine-panel,.v75-engine-title,.v75-market-panel,.v75-stat-grid,
+ .v75-panels,.v75-ledger,.v75-status-line,.v75-page-footer
+){min-width:0;max-width:100%}
+.vc73-auth.vc111-auth .v75-embedded .v75-select-run{
+ min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+}
+.vc73-auth.vc111-auth .v75-embedded .v75-select-run>button{flex:0 0 auto}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-market-top>div,.v75-engine-title>div,.v75-stat-grid>div,.v75-panels>section
+){min-width:0}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-market-top strong,.v75-live-balance strong,.v75-engine-title strong,
+ .v75-status-line span,.v75-panel-title
+){overflow-wrap:anywhere}
+.vc73-auth.vc111-auth .v75-embedded .v75-scroll-x{
+ max-width:100%;min-width:0;overscroll-behavior-x:contain;
+}
+@media(max-width:700px){
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-header{
+  height:auto;min-height:46px;padding:9px 12px;flex-wrap:wrap;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-breadcrumb{
+  min-width:0;flex-wrap:wrap;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-private{white-space:normal}
+ .vc73-auth.vc111-auth .v75-embedded .v75-market-top{flex-wrap:wrap}
+ .vc73-auth.vc111-auth .v75-embedded .v75-market-top>div:nth-child(2){
+  align-items:flex-start;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v75-type-tabs>span{
+  min-width:0;white-space:normal;
+ }
+}
+@media(max-width:360px){
+ .vc73-auth.vc111-auth .v75-embedded .v75-engine-metrics,
+ .vc73-auth.vc111-auth .v75-embedded .v75-stat-grid{
+  grid-template-columns:minmax(0,1fr);
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v75-engine-metrics>div:last-child{
+  grid-column:auto;
+ }
+}
+
+/* P0 PAPER-IDENTITY-07: distinguish 5m reference candles from server Paper.
+ * No venue, contract type or strategy timeframe may be inferred from a symbol. */
+.veto-final-paper-market-identity{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+ padding:0 0 12px;color:var(--v19-text,#F5F5F6);
+}
+.veto-final-paper-market-identity>span{
+ display:grid;align-content:start;gap:5px;min-width:0;
+ border:1px solid var(--v19-line,#313139);border-radius:8px;
+ padding:10px;background:var(--v19-control,#1C1D21);
+ font:570 11px/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+}
+.veto-final-paper-market-identity strong{
+ display:block;color:var(--v19-muted,#AAAAB1);
+ font:730 9px/1.3 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;
+}
+@media(max-width:900px){.veto-final-paper-market-identity{grid-template-columns:minmax(0,1fr)}}
+
+/* P0 PAPER-MODAL-10: visible focus for keyboard and assistive technology. */
+.v75-drawer :is(button,input,select,textarea):focus-visible,
+.v75-login :is(button,input,select,textarea):focus-visible,
+.v74-at-panel :is(button,a,input):focus-visible{
+ outline:2px solid #D7A8B5;outline-offset:3px;
+}
+
+
+/* FINAL / Verified Paper empty, unavailable and permission-safe states.
+ * A blank result is NOT "$0 P&L", a FLAT position, an identified strategy,
+ * or a fabricated server execution. Inside the existing Paper component only.
+ */
+[data-v75-forward-paper] .veto-final-paper-empty{
+ position:relative;isolation:isolate;display:grid;gap:10px;
+ min-width:0;max-width:100%;margin:3px 24px 14px;padding:23px 24px;
+ border:1px solid var(--v19-line-strong,#424149);
+ border-left:3px solid #681A2B;border-radius:10px;
+ background:linear-gradient(115deg,var(--v19-panel,#121316),var(--v19-bg,#0A0A0C));
+ color:var(--v19-text,#F5F5F6);
+}
+[data-v75-forward-paper] .veto-final-paper-empty__mark{
+ display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;
+ color:#CDA6B1;font:730 10px/1.4 ui-monospace,monospace;letter-spacing:.07em;
+}
+[data-v75-forward-paper] .veto-final-paper-empty__mark svg{flex:none;color:#CDA6B1}
+[data-v75-forward-paper] .veto-final-paper-empty h2{
+ margin:0;color:var(--v19-text,#F5F5F6);
+ font:760 clamp(18px,2vw,24px)/1.3 Inter,system-ui,sans-serif;
+ letter-spacing:-.025em;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-final-paper-empty p{
+ margin:0;max-width:710px;color:var(--v19-muted,#AAAAB1);
+ font:510 12px/1.65 Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-final-paper-empty__note{
+ display:block;align-self:start;color:#D3ADB7;
+ font:680 10px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-final-paper-empty[data-paper-empty-state="unavailable"]{
+ border-left-color:#A46B7B;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .veto-final-paper-empty{
+  margin:3px 12px 10px;padding:17px 15px;gap:9px;border-radius:9px;
+ }
+ [data-v75-forward-paper] .veto-final-paper-empty p{font-size:12px;line-height:1.6}
+}
+
+
+/* Scope the limitations of Paper performance figures, not a fabricated score. */
+[data-v75-forward-paper] .veto-final-paper-metric-method{
+ display:flex;align-items:flex-start;gap:9px;min-width:0;
+ margin:0 24px 12px;padding:10px 13px;
+ border:1px solid var(--v19-line,#303139);border-radius:8px;
+ background:var(--v19-control,#1C1D21);color:var(--v19-muted,#AAAAB1);
+ font:520 11px/1.55 Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-final-paper-metric-method svg{
+ flex:none;margin-top:2px;color:#C79EAC;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .veto-final-paper-metric-method{
+  margin:0 12px 10px;padding:9px 11px;font-size:11px;line-height:1.55;
+ }
+}
+
+
+/* P0 Paper: nested Settings on Fold and touch screens.
+ * The sticky close remains reachable after scrolling to the Risk mandate.
+ * No clipping the journal or altering the desktop Paper panel.
+ */
+[data-v75-forward-paper] .v75-drawer{
+ box-sizing:border-box;min-width:0;max-width:100%;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+[data-v75-forward-paper] .v75-drawer>.v75-drawer-header{
+ position:sticky;top:-24px;z-index:3;
+ min-height:54px;padding:8px 0 11px;
+ border-bottom:1px solid var(--v19-line,#303139);
+ background:var(--v19-panel,#121316);
+}
+[data-v75-forward-paper] .v75-drawer :is(input,button){
+ touch-action:manipulation;
+}
+[data-v75-forward-paper] .v75-drawer .v75-activate{
+ position:relative;min-height:48px;
+}
+[data-v75-forward-paper] .v75-login{
+ box-sizing:border-box;max-width:calc(100% - 24px);
+ max-height:calc(100dvh - 24px);overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .v75-drawer{
+  max-height:89dvh;min-height:0;padding-bottom:calc(24px + env(safe-area-inset-bottom));
+ }
+ [data-v75-forward-paper] .v75-drawer>.v75-drawer-header{
+  top:-21px;min-height:54px;
+  padding:9px 0 12px;
+ }
+ [data-v75-forward-paper] .v75-login{
+  width:calc(100% - 24px);
+  max-height:calc(100dvh - max(24px,env(safe-area-inset-bottom)));
+  padding:24px 18px calc(22px + env(safe-area-inset-bottom));
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ [data-v75-forward-paper] .v75-drawer,
+ [data-v75-forward-paper] .v75-login{scroll-behavior:auto}
+}
+
+
+/* PAPER-PUBLIC-LIST / partial-source failure: independent private records
+ * remain usable, but an unavailable public list cannot look verified.
+ */
+[data-v75-forward-paper] .veto-paper-public-unavailable{
+ box-sizing:border-box;display:flex;align-items:flex-start;gap:9px;
+ min-width:0;max-width:100%;margin:0 24px 11px;padding:10px 12px;
+ border:1px solid #664C55;border-left:3px solid #8C5264;
+ border-radius:8px;background:#19151A;color:#D6BCC3;
+ font:540 11px/1.55 Inter,system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-paper-public-unavailable svg{
+ flex:none;margin-top:1px;color:#CEA0AE;
+}
+[data-v75-forward-paper] .veto-paper-public-unavailable span{
+ min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .veto-paper-public-unavailable{
+  margin:0 12px 10px;padding:10px 11px;
+ }
+}
+
+
+/* P0 PAPER-LAYOUT-02 / source-readable Fold (320–430 CSS px).
+ * In the REAL React Paper component, never compress five evidence cells into
+ * 9px columns or clip long virtual balances. Scoped to Paper, no ledger/strategy
+ * mutation. Browser QA on signed-in two-owner React still required. */
+[data-v75-forward-paper] .v75-live-command,
+[data-v75-forward-paper] .v75-live-balance,
+[data-v75-forward-paper] .v75-live-actions,
+[data-v75-forward-paper] .v75-engine-metrics>div,
+[data-v75-forward-paper] .v75-stat-grid>div{
+ box-sizing:border-box;min-width:0;
+}
+[data-v75-forward-paper] .v75-live-chip{flex-wrap:wrap;row-gap:5px}
+[data-v75-forward-paper] .v75-live-chip>span{
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+[data-v75-forward-paper] .v75-live-chip>b{
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-live-balance>div:nth-child(3)>strong,
+[data-v75-forward-paper] .v75-live-balance>div:nth-child(3)>span,
+[data-v75-forward-paper] .v75-stat-grid b{
+ min-width:0;max-width:100%;white-space:normal;
+ overflow-wrap:anywhere;text-overflow:clip;
+}
+[data-v75-forward-paper] .v75-engine-metrics strong,
+[data-v75-forward-paper] .v75-engine-metrics small{
+ min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:430px){
+ [data-v75-forward-paper] .v75-engine-title{
+  align-items:stretch;flex-direction:column;gap:9px;
+ }
+ [data-v75-forward-paper] .v75-engine-build{
+  align-self:flex-start;max-width:100%;text-align:left;
+  font-size:11px;white-space:normal;
+ }
+ [data-v75-forward-paper] .v75-engine-title strong{
+  font-size:15px;line-height:1.4;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics{
+  grid-template-columns:minmax(0,1fr);
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div,
+ [data-v75-forward-paper] .v75-engine-metrics>div:nth-child(3),
+ [data-v75-forward-paper] .v75-engine-metrics>div:nth-child(n+4),
+ [data-v75-forward-paper] .v75-engine-metrics>div:last-child{
+  grid-column:auto;border-right:0;
+  border-bottom:1px solid var(--v19-line,#303139);
+  padding:13px 14px;gap:6px;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div:last-child{
+  border-bottom:0;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div>span{
+  font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics strong{
+  font-size:14px;line-height:1.45;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics small{
+  font-size:12px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-engine-status{
+  font-size:12px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-live-balance>small{
+  font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-live-balance footer{
+  font-size:11px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-live-actions>span{
+  font-size:11px;line-height:1.55;min-width:0;
+  overflow-wrap:anywhere;
+ }
+ [data-v75-forward-paper] .v75-main-action{min-height:48px;font-size:13px}
+ [data-v75-forward-paper] .v75-reload{
+  width:48px;height:48px;flex:none;
+ }
+ [data-v75-forward-paper] .v75-status-line>span{
+  overflow:visible;text-overflow:clip;white-space:normal;
+  flex-basis:100%;font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-status-line>time{
+  white-space:normal;font-size:11px;
+ }
+ [data-v75-forward-paper] .v75-stat-grid b{
+  font-size:18px;line-height:1.35;
+ }
+ [data-v75-forward-paper] .v75-stat-grid small{
+  font-size:11px;line-height:1.4;
+ }
+}
+@media(max-width:375px){
+ [data-v75-forward-paper] .v75-stat-grid{
+  grid-template-columns:minmax(0,1fr);
+ }
+}
+
+
+/* P0 PAPER-SETTINGS-03 / 440px drawer stays 440px even on desktop.
+ * Risk options must not shrink to three unreadable 130px chips.
+ * This only changes selection geometry; risk IDs and server policy remain. */
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice{
+ grid-template-columns:minmax(0,1fr);gap:8px;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;justify-items:stretch;text-align:left;gap:8px;
+ min-width:0;min-height:52px;padding:11px 13px;
+ border-radius:9px;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button b{
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+ text-align:left;font-size:13px;line-height:1.35;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+ text-align:right;font-size:12px;line-height:1.4;
+ white-space:normal;overflow-wrap:anywhere;
+}
+@media(max-width:360px){
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+  grid-template-columns:minmax(0,1fr);gap:3px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+  text-align:left;
+ }
+}
+
+
+/* Product-copy QA / RAW-INTERNALS-17.
+ * Technical identifiers are available on demand, not the initial mobile HUD.
+ * Preserve keyboard-native <details>/<summary> disclosure semantics. */
+[data-v75-forward-paper] .v75-engine-technical{
+ border-top:1px solid var(--v19-line,#303139);
+ padding:0 14px;
+ min-width:0;
+}
+[data-v75-forward-paper] .v75-engine-technical summary{
+ cursor:pointer;
+ min-height:48px;
+ padding:12px 4px;
+ color:var(--v19-text,#F5F5F6);
+ font:650 12px/1.5 Inter,system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-engine-technical summary:focus-visible{
+ outline:2px solid #681A2B;
+ outline-offset:2px;
+ border-radius:4px;
+}
+[data-v75-forward-paper] .v75-engine-technical-body{
+ min-width:0;
+ padding:0 4px 14px;
+ color:var(--v19-muted,#A1A1AA);
+ font:500 12px/1.6 Inter,system-ui,sans-serif;
+}
+[data-v75-forward-paper] .v75-engine-technical-body p{
+ margin:6px 0;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-engine-technical-body strong{
+ color:var(--v19-text,#F5F5F6);
+}
+[data-v75-forward-paper] .v75-engine-technical-body code{
+ font:500 11px/1.6 ui-monospace,monospace;
+ color:var(--v19-text,#F5F5F6);
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+@media(max-width:430px){
+ [data-v75-forward-paper] .v75-engine-technical{padding:0 12px}
 }

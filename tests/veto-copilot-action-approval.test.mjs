@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCopilotAction,createCopilotActionApproval} from '../src/domain/veto-copilot-action-approval.mjs';
+function cases(check){
+ const k="BTC:4h:slice", raw={type:"highlight",objectId:"level:1",contextKey:k};
+ const yes=()=>true,no=()=>false;
+ check(parseCopilotAction(raw)?.objectId==="level:1","highlight");
+ check(parseCopilotAction({...raw,price:10})===null,"extra fields");
+ check(parseCopilotAction({...raw,type:"place_order"})===null,"trade rejected");
+ check(parseCopilotAction({type:"layers",layer:"fibonacci",enabled:true,contextKey:k})?.type==="layers","valid layer");
+ check(parseCopilotAction({type:"layers",layer:"all",enabled:true,contextKey:k})===null,"foreign layer");
+ check(parseCopilotAction({type:"layers",layer:"ema",enabled:"true",contextKey:k})===null,"boolean");
+ check(parseCopilotAction({type:"replay",time:1800000000000,contextKey:k})?.type==="replay","valid time");
+ check(parseCopilotAction({type:"replay",time:NaN,contextKey:k})===null,"bad time");
+ check(parseCopilotAction({type:"event_study",objectId:"event",phase:"at",contextKey:k})?.type==="event_study","valid event");
+ check(parseCopilotAction({type:"event_study",objectId:"event",phase:"after",contextKey:k})===null,"bad phase");
+ const g=createCopilotActionApproval();
+ check(g.propose(raw,k,no)===null,"validator refuses");
+ check(g.propose(raw,"ETH",yes)===null,"wrong context");
+ const first=g.propose(raw,k,yes);check(first!==null&&Object.isFrozen(first.action),"immutable");
+ check(g.accept({...first},k,yes)===null,"identity");
+ check(g.accept(first,k,yes)?.objectId==="level:1","accept once");
+ check(g.accept(first,k,yes)===null,"replay denied");
+ const second=g.propose(raw,k,yes);check(g.accept(second,"ETH",yes)===null,"stale");
+ check(g.accept(second,k,yes)===null,"no resurrection");
+ const third=g.propose(raw,k,yes);g.cancel();check(g.accept(third,k,yes)===null,"cancel");
+ const fourth=g.propose(raw,k,yes),fifth=g.propose(raw,k,yes);
+ check(g.accept(fourth,k,yes)===null&&g.accept(fifth,k,no)===null,"replace and revalidate");
+}
+test('COP-006A action approval',()=>cases((ok,label)=>assert.ok(ok,label)));

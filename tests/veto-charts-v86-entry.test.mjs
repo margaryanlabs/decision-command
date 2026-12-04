@@ -21,7 +21,8 @@ test("V86 has one coherent landing/signup/login/chart navigation",()=>{
   assert.match(router,/path:"\/register"/);
   assert.match(router,/path:"\/login"/);
   assert.match(router,/path:"\/account"/);
-  assert.match(router,/routeTree: root\.addChildren\(\[index, charts, account, register, login/);
+  assert.match(router,/routeTree: root\.addChildren\(\[[^\]]*\baccount, register, login\b/,
+    "existing account/auth routes must remain together even as public routes are added");
 });
 
 test("previous public chart deep-links do not get mistaken for the landing",()=>{
@@ -40,20 +41,18 @@ test("previous public chart deep-links do not get mistaken for the landing",()=>
 });
 
 test("landing provides truthful product features and working signup/chart CTAs",()=>{
+
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
-  assert.match(landing,/data-v86-landing="true"/);
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
-  assert.match(landing,/signedIn\?"\/account":"\/login"/);
-  assert.match(landing,/Кабинет/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
   const motion=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(motion,/Интерактивная визуализация/);
-  assert.match(motion,/не котировки и не торговый сигнал/i);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
-  assert.match(landing,/Без обязательной регистрации/);
-  assert.match(landing,/<Link to="\/privacy"/);
-  assert.match(landing,/<Link to="\/risk-disclosure"/);
+  const footer=read("src/components/charts/veto-charts-public-footer.tsx");
+  assert.match(landing,/data-v86-landing="true"/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
+  assert.match(motion,/NORMALIZED DATA/);
+  assert.match(footer,/"\/privacy"/);
+  assert.match(footer,/"\/risk-disclosure"/);
   assert.doesNotMatch(landing,/guaranteed profit|100% profit|100% win|guaranteed returns/i);
 });
 
@@ -61,16 +60,19 @@ test("signup entry defaults to registration, login direct route defaults to logi
   const account=read("src/components/charts/veto-charts-account.tsx");
   const chart=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(account,/initialMode="register"/);
-  assert.match(account,/useState<Mode>\(initialMode\)/);
+  assert.match(account,/useState<Mode>\(existingUserOnly\?"login":initialMode\)/);
   assert.match(account,/v86PublicEmailReadiness\(/);
-  assert.match(account,/!emailPublicReady&&<div className="vc86-email-beta-note"/);
+  assert.match(account,/emailPublicReady\?\(ru\?"Подтверждение email по одноразовой ссылке или коду\."/);
+  assert.match(account,/If the email has not arrived, check your spam folder/);
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
-  assert.match(account,/shouldCreateUser:mode==="register"/);
-  assert.match(account,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
+  assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+  assert.match(account,/emailRedirectTo:new URL\(safeAuthReturn\(window\.location\.pathname,window\.location\.search\),window\.location\.origin\)\.toString\(\)/,
+    "OTP callback preserves only allowlisted account/billing return destinations");
   assert.match(account,/<Link to="\/veto-charts" className="vc73-primary"/);
   assert.match(chart,/className="v18-signin vc86-terminal-signup"/);
-  assert.match(chart,/to=\{memberSignedIn\?"\/account":"\/register"\} data-v73-account-link/);
+  assert.match(chart,/to=\{memberSignedIn\?"\/account":existingUserOnly\?"\/login":"\/register"\} data-v73-account-link/,
+    "terminal CTA must not offer self-signup in existing-user-only QA mode");
   assert.match(chart,/standaloneReview/);
 });
 

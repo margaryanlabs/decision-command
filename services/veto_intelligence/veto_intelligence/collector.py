@@ -134,7 +134,10 @@ class PublicMarketCollector:
                                 f"for {MARKET_PAYLOAD_IDLE_SECONDS:.0f}s"
                             )
                         try:
-                            raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+                            # Timeout only this receive; an external task cancellation must propagate.
+                            # asyncio.timeout avoids the wait_for cancellation/completion race.
+                            async with asyncio.timeout(remaining):
+                                raw = await ws.recv()
                         except asyncio.TimeoutError as exc:
                             raise TimeoutError(
                                 f"bybit-{name} stream market data idle "

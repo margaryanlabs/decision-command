@@ -1,0 +1,5 @@
+# EYE-010 — Official event history, first tranche
+
+Reuse WorldEventsSnapshot and existing NASA EONET / USGS adapters. Read-only provider-scoped event identity and version projection from supplied captured snapshots. Preserve changed observations, collapse exact repeats, reject conflicting same-ID records within a capture, require ready collection metadata and exclude future captures at the research cutoff. Absence from a rolling feed does not mean retraction. No title/proximity cross-provider merging, no fabricated event occurrence time, no causal inference.
+
+Capture time is caller-provided; this module does not independently authenticate it. No live caller, durable archive, database migration, cross-provider identity, verified retraction records, UI wiring or actual historical captures are introduced. Next: trusted server-side capture receipts and replay integration, then explicit source cross-references and documented corrections. Six isolated local Node 22.16.0 fixture tests passed; full repository/runtime/browser acceptance remains pending.

@@ -42,7 +42,7 @@ test("V123 code wiring is owner-authenticated and fail-closed",()=>{
  const passport=read("src/components/charts/veto-charts-v122-evidence-passport.tsx");
  assert.match(storage,/classifyMemoryStoreFailure\(path,response\.status,code\)/);
  assert.match(storage,/body\.length<=1200/);
- assert.match(memory,/verifySupabaseUser\(request\)/);
+ assert.match(memory,/verifyVetoChartsUser\(request\)/);
  assert.match(memory,/publicMemoryFailureCode\(result\.status\)/);
  assert.match(evidence,/readOwnedChartDecisionEvidence\(user\.id,receiptId\)/);
  assert.match(evidence,/publicMemoryFailureCode\(result\.status\)/);
@@ -53,7 +53,7 @@ test("V123 code wiring is owner-authenticated and fail-closed",()=>{
  assert.match(qa,/Forged bearer is rejected/);
  assert.match(qa,/Duplicate receipt query rejected/);
  assert.match(qa,/No bearer token is rejected/);
- assert.ok(passport.indexOf("const subscription=supabase?.auth.onAuthStateChange")<
+ assert.ok(passport.indexOf("const subscription=vetoChartsSupabase()?.auth.onAuthStateChange")<
            passport.indexOf("void inspect();"),
    "must subscribe before awaiting the first private response");
 

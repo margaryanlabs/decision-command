@@ -5,7 +5,7 @@
  * Exactly selected candle + 20 contiguous preceding CLOSED exchange bars.
  */
 import type { Candle } from "../data/market/market-intelligence.ts";
-import type { AutoChartInterval } from "./auto-chart-analysis.ts";
+import type { NativeChartInterval } from "./chart-native-intervals.ts";
 import { readV61CandleContext, type V61RangeRegime } from "./veto-charts-v61-candle-context.ts";
 
 export type V62VolumeRegime = "HIGH" | "NORMAL" | "LOW";
@@ -24,7 +24,7 @@ export type V62EffortResult = {
 };
 
 export function readV62EffortResult(
-  rows:readonly Candle[], selectedCloseTime:number, interval:AutoChartInterval,
+  rows:readonly Candle[], selectedCloseTime:number, interval:NativeChartInterval,
 ):V62EffortResult|null {
   const context=readV61CandleContext(rows,selectedCloseTime,interval);
   if(!context || context.rangeRatio==null ||

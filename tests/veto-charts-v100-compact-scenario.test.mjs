@@ -18,7 +18,7 @@ test("V100 opens the source-bound scenario as a compact, readable mobile bar",()
   assert.match(focus,/distance.percentFromBoundary.toFixed\(2\)/);
   assert.match(focus,/Не сигнал\. Будущие закрытия не проверены/);
   assert.match(focus,/onClick=\{onDismiss\}/);
-  assert.match(terminal,/V105 · RESEARCH/);
+  assert.match(terminal,/VETO CHARTS · RESEARCH/);
   assert.match(terminal,/import "\.\/veto-charts-v100-compact-scenario.css"/);
 });
 
@@ -56,7 +56,7 @@ test("V100 compact actions reuse current verified scenario, source highlight and
   assert.match(focus,/if \(evidenceObject\) onFocusEvidence\(evidenceObject\.id\)/);
   assert.match(focus,/disabled=\{!evidenceObject\}/);
   assert.match(focus,/aria-pressed=\{sourceHighlighted\}/);
-  assert.match(terminal,/const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
+  assert.match(terminal,/const scenario = marketCapabilities\.conditionalScenarios[\s\S]*?\?\s*resolveChartScenarioSelection\(context, selectedScenario\)\s*:\s*null;/);
   assert.match(terminal,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.ok(packageInfo.scripts["test:charts-intelligence-v91"].includes("veto-charts-v100-compact-scenario.test.mjs"));
 });

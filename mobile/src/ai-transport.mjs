@@ -1,0 +1,33 @@
+// Mobile public dialogue only. No operator tools, arbitrary endpoints or model-provider credentials.
+import {planPayload} from "./financial-plan.mjs";
+const symbols=new Set(["BTCUSDT","ETHUSDT","SOLUSDT"]);
+const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const question=v=>typeof v==="string"&&v.trim().length>=3&&v.length<=1600;
+export function mobileEnvelope(action,payload){
+ if(action==="financial_plan"&&exact(payload,["task","symbols"])){const plan=planPayload(payload.task,payload.symbols);return plan?{action,payload:plan}:null;}
+ if(action==="dialogue_list"&&exact(payload,[]))return {action,payload:{}};
+ if(["dialogue_read","dialogue_delete"].includes(action)&&exact(payload,["conversation_id"])&&uuid(payload.conversation_id))return {action,payload:{conversation_id:payload.conversation_id}};
+ if(!["contextual_ask","dialogue_ask"].includes(action))return null;
+ const saved=action==="dialogue_ask";
+ if(!exact(payload,saved?["conversation_id","request_id","symbol","locale","question","include_previous","consent_to_store"]:["symbol","locale","question","external_planner"]))return null;
+ if(!symbols.has(payload.symbol)||!["ru","en"].includes(payload.locale)||!question(payload.question))return null;
+ const base={symbol:payload.symbol,locale:payload.locale,question:payload.question.trim()};
+ if(!saved)return payload.external_planner===false?{action,payload:{...base,external_planner:false}}:null;
+ if(!uuid(payload.conversation_id)||!uuid(payload.request_id)||typeof payload.include_previous!=="boolean"||payload.consent_to_store!==true)return null;
+ return {action,payload:{...base,conversation_id:payload.conversation_id,request_id:payload.request_id,include_previous:payload.include_previous,consent_to_store:true}};
+}
+export async function postMobileAi(fetcher,token,action,payload,signal){
+ const envelope=mobileEnvelope(action,payload);
+ if(!envelope||typeof token!=="string"||!token.trim())return {state:"rejected"};
+ try{
+ const response=await fetcher("https://vetointelligence.com/api/veto-synapse",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(envelope),credentials:"omit",redirect:"error",cache:"no-store",signal});
+ if(response.status===401)return {state:"signed-out"};
+ if(response.status===403)return {state:"restricted"};
+ if(response.status===429)return {state:"limited"};
+ if(response.status!==200)return {state:"unavailable"};
+ const data=await response.json();
+ if(!data||typeof data!=="object"||Array.isArray(data))return {state:"unavailable"};
+ return {state:"received",data};
+ }catch{return {state:"unavailable"}}
+}

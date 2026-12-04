@@ -5,7 +5,11 @@ const source=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("V112 adds navigable personal journal, research lab and readonly exchange",()=>{
  const page=source("src/components/charts/veto-charts-account.tsx");
- assert.match(page,/type AccountTab=.*"journal".*"exchange".*"quant"/);
+ const routes=source("src/domain/veto-charts-account-route.ts");
+ assert.match(page,/type AccountTab=ChartsAccountTab/);
+ assert.match(routes,/"journal"\|"exchange"\|"quant"/);
+ assert.match(routes,/accountHref\(view:ChartsAccountTab/);
+ assert.match(page,/const href=accountHref\(next\)/);
  assert.match(page,/data-v112-paper-journal|VetoChartsPaperJournal/);
  assert.match(page,/VetoChartsExchangeReadOnly/);
  assert.match(page,/VetoChartsQuantLab/);

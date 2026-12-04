@@ -1,0 +1,29 @@
+/* Academy-only exploration checkpoint: quiet, optional, and accessible. */
+.veto-academy-checkpoint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 34px;padding:clamp(17px,2.4vw,25px);border:1px solid rgba(187,98,128,.23);border-radius:17px;background:linear-gradient(118deg,rgba(120,43,66,.13),rgba(255,255,255,.018) 64%);color:#f2e9ed}
+.veto-academy-checkpoint__summary{flex:1;min-width:min(100%,230px)}
+.veto-academy-checkpoint__heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:11px;font-weight:800;letter-spacing:.10em;color:#d2a1b1}
+.veto-academy-checkpoint__heading>svg{color:#b66c84;flex:none}
+.veto-academy-checkpoint__status{display:inline-flex;align-items:center;padding:4px 7px;font-size:10px;font-weight:650;letter-spacing:0;color:#d9cad0;border-radius:6px;background:rgba(255,255,255,.07)}
+.veto-academy-checkpoint__summary>p{margin:9px 0 0;max-width:600px;color:#aaa3ab;font-size:12px;line-height:1.6}
+.veto-academy-checkpoint__actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.veto-academy-checkpoint__mark,.veto-academy-checkpoint__next{min-height:45px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:9px 13px;border-radius:10px;font:700 12px/1.3 Inter,system-ui,sans-serif;transition:background .15s,border-color .15s;text-decoration:none}
+.veto-academy-checkpoint__mark{border:1px solid rgba(189,102,132,.48);color:#f7edf1;background:rgba(135,44,73,.22)}
+.veto-academy-checkpoint__mark:hover{background:rgba(139,53,83,.31)}
+.veto-academy-checkpoint__mark[aria-pressed=true]{border-color:rgba(214,169,187,.32);background:rgba(255,255,255,.06);color:#dbc4cd}
+.veto-academy-checkpoint__next{border:1px solid rgba(255,255,255,.13);color:#d8cbd0;background:rgba(255,255,255,.025)}
+.veto-academy-checkpoint__next:hover{background:rgba(255,255,255,.065);color:#fff}
+.veto-academy-checkpoint :is(a,button):focus-visible{outline:2px solid #d99bb1;outline-offset:3px}
+.veto-academy-lab-nav__check{display:inline-flex;flex:none;align-items:center;justify-content:center;margin-left:1px;color:#e0a5b8}
+.veto-academy-lab-navigation-progress{display:flex;align-items:center;gap:10px;padding:0 14px 10px;font:600 11px Inter,system-ui,sans-serif;color:#b3a2aa}
+.veto-academy-lab-navigation-progress strong{font-weight:750;color:#e2b3c4;font-variant-numeric:tabular-nums}
+.veto-academy-lab-navigation-progress__track{flex:1;max-width:90px;height:3px;border-radius:10px;background:rgba(255,255,255,.10);overflow:hidden}
+.veto-academy-lab-navigation-progress__track>span{display:block;height:100%;background:#ae5875;border-radius:10px;transition:width .2s}
+@media(max-width:670px){
+ .veto-academy-checkpoint{margin:17px 0 30px;padding:15px;border-radius:14px}
+ .veto-academy-checkpoint__actions{width:100%;display:grid;grid-template-columns:1fr}
+ .veto-academy-checkpoint__mark,.veto-academy-checkpoint__next{width:100%}
+ .veto-academy-lab-navigation-progress{padding:2px 12px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .veto-academy-checkpoint__mark,.veto-academy-checkpoint__next,.veto-academy-lab-navigation-progress__track>span{transition:none}
+}

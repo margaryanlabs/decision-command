@@ -1,0 +1,105 @@
+# Isolated Frankfurt acceptance deployment. Never add the existing Charts service here.
+previews:
+  generation: "off"
+
+databases:
+  - name: veto-genesis-accept-db
+    databaseName: veto_genesis_accept
+    user: veto_genesis_migration
+    region: frankfurt
+    plan: 0.5c-1g
+    postgresMajorVersion: "17"
+    diskSizeGB: 1
+    storageAutoscalingEnabled: false
+    ipAllowList: []
+  - name: veto-helix-accept-db
+    databaseName: veto_helix_accept
+    user: veto_helix_migration
+    region: frankfurt
+    plan: 0.5c-1g
+    postgresMajorVersion: "17"
+    diskSizeGB: 1
+    storageAutoscalingEnabled: false
+    ipAllowList: []
+
+services:
+  - type: pserv
+    name: veto-intelligence-private-api
+    runtime: python
+    region: frankfurt
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement services/veto_research/requirements.txt
+    preDeployCommand: python deploy/render_genesis_acceptance.py bootstrap-genesis
+    startCommand: python deploy/render_genesis_acceptance.py api
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_ACCEPT_DB_HOST
+        fromDatabase:
+          name: veto-genesis-accept-db
+          property: host
+      - key: VETO_ACCEPT_DB_ADMIN
+        fromDatabase:
+          name: veto-genesis-accept-db
+          property: connectionString
+      - key: VETO_ACCEPT_API_PASSWORD
+        generateValue: true
+      - key: VETO_ACCEPT_RESEARCH_PASSWORD
+        sync: false
+      - key: VETO_RESEARCH_GATEWAY_TOKEN
+        sync: false
+      - key: VETO_SYNAPSE_EXTERNAL_AI_APPROVED
+        value: "false"
+
+  - type: worker
+    name: veto-intelligence-research-worker
+    runtime: python
+    region: frankfurt
+    plan: 1c-2g
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement services/veto_research/requirements.txt
+    startCommand: python deploy/render_genesis_acceptance.py research
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_ACCEPT_DB_HOST
+        fromDatabase:
+          name: veto-genesis-accept-db
+          property: host
+      - key: VETO_ACCEPT_RESEARCH_PASSWORD
+        sync: false
+      - key: VETO_ACCEPT_API_HOSTPORT
+        fromService:
+          name: veto-intelligence-private-api
+          type: pserv
+          property: hostport
+      - key: VETO_ACCEPT_RESEARCH_PROBE_ONLY
+        value: "true"
+
+  - type: worker
+    name: veto-helix-spot-worker
+    runtime: python
+    region: frankfurt
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement services/helix_execution/requirements.txt
+    preDeployCommand: python deploy/render_genesis_acceptance.py bootstrap-helix
+    startCommand: python deploy/render_genesis_acceptance.py helix
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_ACCEPT_DB_HOST
+        fromDatabase:
+          name: veto-helix-accept-db
+          property: host
+      - key: VETO_ACCEPT_DB_ADMIN
+        fromDatabase:
+          name: veto-helix-accept-db
+          property: connectionString
+      - key: VETO_ACCEPT_HELIX_PASSWORD
+        generateValue: true
+      - key: VETO_HELIX_LIVE_DISPATCH_ALLOWED
+        value: "false"
+      - key: VETO_HELIX_RECOVERY_ENABLED
+        value: "false"

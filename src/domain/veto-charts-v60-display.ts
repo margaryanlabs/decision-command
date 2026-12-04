@@ -39,3 +39,47 @@ export const V60_VISUAL_DESCRIPTIONS = {
     en:"All available verified layers: EMA, Fibonacci, pivots, trendlines and structure.",
   },
 } as const;
+
+
+/** Presentation may cross timeframe boundaries. Evidence selection, cursor,
+ * drawing identity and trading state may not. Explicit destination settings
+ * take precedence over defaults inherited on the first visit. */
+export function inheritedChartPresentation(source:{
+  mode:ChartMode;layers:readonly ChartLayer[];
+  studies:readonly import("./chart-studies.ts").ChartStudy[];
+}){
+  return {mode:source.mode==="scenarios"?"intelligence" as const:source.mode,
+    layers:[...source.layers],studies:source.studies.map(study=>({...study})),selectedId:null};
+}
+
+
+/** Common layer vocabulary and selection policy. A disabled layer cannot
+ * retain a selected object; enabling a layer is presentation, not analysis. */
+export const V60_LAYER_OPTIONS: readonly {id:ChartLayer;ru:string;en:string}[]=[
+  {id:"levels",ru:"Зоны S/R",en:"S/R zones"},
+  {id:"trendlines",ru:"Трендовые",en:"Trendlines"},
+  {id:"structure",ru:"BOS / Shift?",en:"BOS / Shift?"},
+  {id:"fibonacci",ru:"Fibonacci",en:"Fibonacci"},
+  {id:"ema",ru:"EMA 20 / 50",en:"EMA 20 / 50"},
+  {id:"pivots",ru:"HH/HL/LH/LL",en:"HH/HL/LH/LL"},
+];
+export function toggleV60Layer(source:{mode:ChartMode;layers:readonly ChartLayer[];selectedId:string|null},layer:ChartLayer,
+  selectedLayer:ChartLayer|null,fibonacciId:string|null){
+  const enabled=source.layers.includes(layer);
+  return {
+    mode:source.mode==="clean"?"intelligence" as const:source.mode,
+    selectedId:!enabled&&layer==="fibonacci"&&fibonacciId?fibonacciId:enabled&&selectedLayer===layer?null:source.selectedId,
+    layers:enabled?source.layers.filter(item=>item!==layer):[...source.layers,layer],
+  };
+}
+
+/** Resolve inspector selection only against a unique, currently enabled
+ * registry object. Persisted IDs are preferences, not evidence receipts. */
+export function resolveV60Selection<T extends {id:string}>(objects:readonly T[],
+ source:{mode:ChartMode;layers:readonly ChartLayer[];selectedId:string|null},layerOf:(object:T)=>ChartLayer):T|null{
+ if(source.mode==="clean"||!source.selectedId)return null;
+ const matching=objects.filter(object=>object.id===source.selectedId);
+ if(matching.length!==1)return null;
+ const object=matching[0]!;
+ return source.layers.includes(layerOf(object))?object:null;
+}

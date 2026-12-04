@@ -142,8 +142,8 @@ test("prospective Market Memory advertises BTC/ETH/SOL scope even when charts di
   for (const coin of ["DOGE", "HYPE", "@107", "PURR/USDC", "../BTC", null])
     assert.equal(isSupportedProspectiveCaptureSymbol(coin), false);
   const ui = readFileSync(new URL("../src/components/charts/veto-charts-prospective-memory.tsx", import.meta.url), "utf8");
-  assert.match(ui, /const captureSupported = isSupportedProspectiveCaptureSymbol\(context\.symbol\)/);
-  assert.match(ui, /if \(!captureSupported \|\| !writeEnabled/);
+  assert.match(ui, /const captureSupported = context \? isSupportedProspectiveCaptureSymbol\(context\.symbol\) : false/);
+  assert.match(ui, /if \(!context \|\| !captureSupported \|\| !writeEnabled/);
   assert.match(ui, /disabled=\{!captureSupported \|\| !writeEnabled/);
   assert.match(ui, /Серверная фиксация гипотез пока поддерживает только BTC, ETH и SOL/);
 });

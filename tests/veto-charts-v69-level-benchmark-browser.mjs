@@ -74,6 +74,11 @@ try {
       "recorded BTC 4h closed candles should produce a research-only report");
     assert.match(await lab.innerText(),/ИСТОРИЧЕСКАЯ РЕКОНСТРУКЦИЯ/);
     assert.equal(await lab.locator("[data-v69-method]").count(),3);
+    if(status!=="REPORTABLE"){
+      const rows=lab.locator('[data-v189-sample-state="COLLECTING"]');
+      assert.ok(await rows.count()>0,"small samples must show denominators");
+      assert.match(await rows.first().innerText(),/исходов/);
+    }
     assert.equal(await chart.getAttribute("data-bars"),before,
       "research must not change verified chart candles");
     const bounds=await lab.boundingBox();

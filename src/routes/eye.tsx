@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, Globe2, LockKeyhole, RadioTower, ShieldCheck 
 import { PublicNav } from "@/components/public/public-nav";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
 import { useI18n } from "@/lib/i18n";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
 import "@/components/world/veto-world-eye.css";
 import "@/components/public/veto-public-eye.css";
 
@@ -29,7 +30,7 @@ function PublicVetoEyePage() {
 
   return (
     <div className="veto-client-shell veto-public-eye-shell min-h-screen min-w-0 bg-background text-foreground">
-      <PublicNav />
+      {!chartsProductSite && <PublicNav />}
       <main id="veto-eye-public-main" className="veto-public-eye-main mx-auto w-full max-w-[1720px] min-w-0 px-3 pb-16 pt-5 sm:px-6 lg:px-9 lg:pt-8">
         <header className="veto-public-eye-intro">
           <div className="veto-public-eye-intro__copy">
@@ -61,9 +62,13 @@ function PublicVetoEyePage() {
               ? "Наблюдения NASA EONET и USGS, публикации ФРС и Еврокомиссии — открыты. Личный портфель, Risk Gate, Agent, история решений и любые торговые действия доступны только после авторизации."
               : "NASA EONET and USGS observations, Federal Reserve and European Commission publications are public. Your portfolio, Risk Gate, Agent, decision history and all trading actions stay behind authentication."}</p>
           </div>
-          <Link to="/auth" search={{mode:"signin",next:"/gods-eye"}} className="veto-public-eye-bottom__account">
-            <LockKeyhole size={16} aria-hidden="true" />{ru ? "Личный кабинет VETO" : "Private VETO workspace"}<ExternalLink size={14} aria-hidden="true"/>
-          </Link>
+          {chartsProductSite
+            ? <Link to="/eye-lite" className="veto-public-eye-bottom__account">
+              <Globe2 size={16} aria-hidden="true" />{ru ? "Аналитика VETO Eye" : "VETO Eye research"}<ArrowRight size={14} aria-hidden="true"/>
+            </Link>
+            : <Link to="/auth" search={{mode:"signin",next:"/gods-eye"}} className="veto-public-eye-bottom__account">
+              <LockKeyhole size={16} aria-hidden="true" />{ru ? "Личный кабинет VETO" : "Private VETO workspace"}<ExternalLink size={14} aria-hidden="true"/>
+            </Link>}
         </section>
       </main>
     </div>

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { verifySupabaseUser } from "@/lib/supabase-auth.server";
+import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { assessRecordedChartHypotheses } from "@/lib/chart-prospective-memory.server";
 
 const headers = {
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/charts-memory-assess")({
     handlers: {
       POST: async ({ request }) => {
         let user;
-        try { user = await verifySupabaseUser(request); }
+        try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ok:false, code:"AUTH_UNAVAILABLE"}, 503); }
         if (!user) return reply({ok:false, code:"AUTH_REQUIRED"}, 401);
         if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))

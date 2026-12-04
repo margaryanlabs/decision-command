@@ -30,7 +30,7 @@ function usePublicPipelineReceipt(symbol:string,eligible:boolean){
       if(closed||busy||document.visibilityState==="hidden"||!navigator.onLine)return;
       busy=true;
       const signal=new AbortController();controller=signal;
-      const timeout=window.setTimeout(()=>signal.abort(),5_000);
+      const timeout=window.setTimeout(()=>signal.abort(),12_500);
       setLoading(true);
       try{
         // Same-origin, public GET only. The static Render preview has no API
@@ -134,6 +134,8 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,cvd,ru,enab
         <div><strong>{ru?"Здоровье конвейера VETO":"VETO pipeline processing health"}</strong>
           <small>{!eligible?(ru?"Не относится к этому рынку":"Not applicable to this market"):
             evidence?.status==="CURRENT"?(ru?"4/4 этапа актуальны; не подтверждение котировки":"4/4 processing stages current; not a price receipt"):
+            evidence?.reason==="HYPERLIQUID_MARKET_FALLBACK"?
+              (ru?"Рынок наблюдается через Hyperliquid · этапы VETO недоступны":"Market observation via Hyperliquid · VETO stages unavailable"):
             evidence?.status==="PARTIAL"?(ru?"Частично подтверждён · проверь источники":"Partially verified; inspect sources"):
             loading?(ru?"Читаю публичный источник…":"Checking public source…"):
             (ru?"Публичный источник недоступен · решение не подтверждено":"Public source unavailable; decision unverified")}</small></div>
@@ -168,6 +170,10 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,cvd,ru,enab
     </Suspense>}
     <div className="v56-chain-footer">
       <span>{chain.sourceCount}/3 {ru?"независимых наблюдения":"independent receipts"}</span>
+      {eligible && ["BTC", "ETH", "SOL"].includes(symbol) &&
+        <a href={ru ? "/market-research?lang=ru" : "/market-research?lang=en"}>
+          {ru ? "Журнал Paper" : "Paper journal"}
+        </a>}
       <button type="button" onClick={refresh} disabled={!eligible||loading}
         aria-label={ru?"Обновить проверку конвейера VETO":"Refresh VETO pipeline verification"}>
         {ru?"Перепроверить":"Recheck"}

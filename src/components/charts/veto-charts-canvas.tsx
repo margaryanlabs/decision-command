@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
+import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
+import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
+import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
+import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
+import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
+import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
-import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
+import type { useChartOpenCandle } from "./use-chart-open-candle";
+import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import { NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval } from "@/domain/chart-native-intervals";
+import { calculateChartStudy, isPaneStudy, studyPath, CHART_STUDIES, chartStudyReferenceLevels, type ChartStudy } from "@/domain/chart-studies";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
 import { VetoChartsV62EffortResult } from "./veto-charts-v62-effort-result";
@@ -8,11 +19,17 @@ import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
-import type { ChartScenario } from "@/domain/chart-scenarios";
+import { chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { compareObservedCandles } from "@/domain/chart-candle-comparison";
 import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
+  DRAWING_TOOLS,
+  drawingSegments,
   moveManualDrawingAnchor,
+  currentDrawingDraft,
+  translateManualDrawing,
+  type DrawingKind,
+  type DrawingTool,
   renderableManualDrawings,
   type DrawingPoint,
   type ManualChartDrawing,
@@ -20,12 +37,12 @@ import {
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
-import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
+import { createChartGestureFrameScheduler,createChartLayoutFrameScheduler } from "@/domain/chart-gesture-frames";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
-import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
+import {createV79ClosedMarkCache,v79PlotProjection} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
-import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
-import {v84PrecisionPinchTarget} from "@/domain/veto-charts-v84-gesture-drawings";
+import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved,snapObservedOhlcPrice} from "@/domain/veto-charts-v83-touch-target";
+import {v84PrecisionPinchTarget,canJoinChartGesture,chartTimePanTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
   chartWindow,
@@ -97,6 +114,8 @@ const time = (n: number, ru: boolean) =>
   });
 export function VetoChartsCanvas({
   result,
+  openCandle,
+  liveMidPrice,
   interval,
   objects,
   selectedId,
@@ -104,17 +123,26 @@ export function VetoChartsCanvas({
   viewport,
   onViewport,
   ema,
+  studies,
   drawings,
   drawingTool,
+  magnet = false,
+  canAddDrawing = true,
+  helixMarker = null,
+  onHelixMarker,
+  planPrices = null,
+  onPlanPrice,
   onDrawingTool,
   onUndoDrawing,
   canUndoDrawing,
   onShowDrawings,
   onCreateDrawing,
   onMoveDrawingAnchor,
+  onTranslateDrawing,
   canEditDrawings,
   selectedDrawingId,
   onSelectDrawing,
+  onClearDrawing,
   ru,
   waiting,
   sourceFailed,
@@ -126,31 +154,52 @@ export function VetoChartsCanvas({
   onScenarioEvidence,
   onScenarioDismiss,
   onCandleReplay,
+  onCandleAsk,
   replayAvailable,
   focused,
+  layout,
   theme,
   rendererMode="batch",
+  performanceScope,
+  recoveryLayout=false,
+  workspaceCompact=false,
+  workspacePane=false,
+  workspaceExpanded=false,
+  showPriceGrid=true,showTimeGrid=true,
+  onTimeCursor,
+  linkedTimeCursor = null,
 }: {
   result: AutoChartResult;
-  interval: AutoChartInterval;
-  objects: ChartIntelligenceObject[];
+  openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
+  liveMidPrice: number | null;
+  interval: NativeChartInterval;
+  objects: ChartIntelligenceObject<NativeChartInterval>[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
   onViewport: (next: ChartViewport) => void;
   ema: boolean;
+  studies?: ChartStudy[];
   drawings: ManualChartDrawing[];
-  drawingTool: "cursor" | "horizontal" | "trendline";
+  drawingTool: DrawingTool;
+  magnet?: boolean;
+  canAddDrawing?: boolean;
+  helixMarker?: { time: number; action: string } | null;
+  onHelixMarker?: () => void;
+  planPrices?: ChartPlanPrices | null;
+  onPlanPrice?: (level: ChartPlanLevel, price: string) => void;
   /** Quick actions share the parent toolbar's canonical drawing state. */
-  onDrawingTool: (tool:"cursor"|"horizontal"|"trendline")=>void;
+  onDrawingTool: (tool: DrawingTool) => void;
   onUndoDrawing:()=>void;
   canUndoDrawing:boolean;
   onShowDrawings:()=>void;
-  onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
+  onCreateDrawing: (kind: DrawingKind, points: DrawingPoint[]) => void;
   onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
+  onTranslateDrawing?: (original:ManualChartDrawing,timeDelta:number,priceDelta:number)=>void;
   canEditDrawings: boolean;
   selectedDrawingId: string | null;
   onSelectDrawing: (id: string) => void;
+  onClearDrawing?: () => void;
   ru: boolean;
   waiting: boolean;
   sourceFailed: boolean;
@@ -164,16 +213,31 @@ export function VetoChartsCanvas({
   onScenarioEvidence: (evidenceId: string) => void;
   onScenarioDismiss: () => void;
   onCandleReplay: (closeTime: number) => void;
+  onCandleAsk?: (closeTime: number) => void;
   replayAvailable: boolean;
   focused: boolean;
+  layout?: "mini-app";
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
+  performanceScope?:string|undefined;
+  /** Owner review layout only; never changes source candles or viewport. */
+  recoveryLayout?:boolean;
+  workspaceCompact?:boolean;
+  workspacePane?:boolean;
+  workspaceExpanded?:boolean;
+  showPriceGrid?:boolean;showTimeGrid?:boolean;
+  onTimeCursor?: (time: number | null) => void;
+  linkedTimeCursor?: number | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(1000);
   const [hover, setHover] = useState<{ index: number; price: number } | null>(null);
+  const localCursorTime = hover ? result.rows[hover.index]?.closeTime ?? null : null;
+  useEffect(() => {
+    if (onTimeCursor) onTimeCursor(localCursorTime);
+  }, [localCursorTime, onTimeCursor]);
   // Pinned to a verified provider candle timestamp, not a viewport index.
   const [pinnedCloseTime, setPinnedCloseTime] = useState<number | null>(null);
   const [candleDetailsOpen, setCandleDetailsOpen] = useState(false);
@@ -198,7 +262,8 @@ export function VetoChartsCanvas({
     if (hoverFrame.current != null) return;
     hoverFrame.current = window.requestAnimationFrame(() => {
       hoverFrame.current = null;
-      setHover(pendingHover.current);
+      const next=pendingHover.current;
+      setHover(previous=>previous?.index===next?.index&&previous?.price===next?.price?previous:next);
     });
   }, []);
   useEffect(
@@ -207,19 +272,54 @@ export function VetoChartsCanvas({
     },
     [],
   );
-  const [draft, setDraft] = useState<DrawingPoint | null>(null);
+  const [draftRecord, setDraftRecord] = useState<{tool:DrawingTool;point:DrawingPoint} | null>(null);
   const [anchorPreview, setAnchorPreview] = useState<{
     drawingId: string;
     anchorIndex: number;
     point: DrawingPoint;
   } | null>(null);
+  const [bodyPreview,setBodyPreview]=useState<ManualChartDrawing|null>(null);
   const activeAnchor = useRef<{
     pointerId: number;
     drawingId: string;
     anchorIndex: number;
     original: DrawingPoint;
     current: DrawingPoint;
+    startX:number;startY:number;offsetX:number;offsetY:number;moved:boolean;
   } | null>(null);
+  const planDrag = useRef<number | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const [priceZoom, setPriceZoom] = useState(1);
+  const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
+  const {mode:highlightMode}=useChartHighlightPreference();
+  const analysisMenu=useRef<HTMLDetailsElement>(null);
+  const [revealActive,setRevealActive]=useState(false);
+  const [reducedMotion,setReducedMotion]=useState(true);
+  useEffect(()=>{
+    if(!recoveryLayout)return;
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync=()=>{setReducedMotion(media.matches);if(media.matches)setRevealActive(false);};
+    sync();media.addEventListener("change",sync);
+    return ()=>media.removeEventListener("change",sync);
+  },[recoveryLayout]);
+  useEffect(()=>{
+    if(!revealActive)return;
+    const timer=window.setTimeout(()=>setRevealActive(false),ANALYSIS_REVEAL_DURATION_MS);
+    return ()=>window.clearTimeout(timer);
+  },[revealActive]);
+  useEffect(()=>{
+    if(!recoveryLayout)return;
+    const outside=(event:globalThis.PointerEvent)=>{if(analysisMenu.current?.open&&!analysisMenu.current.contains(event.target as Node))analysisMenu.current.open=false;};
+    document.addEventListener("pointerdown",outside,true);
+    return()=>document.removeEventListener("pointerdown",outside,true);
+  },[recoveryLayout]);
+  const manualPriceRef=useRef<PriceViewport|null>(null);
+  const updatePriceRange=useCallback((next:PriceViewport|null)=>{manualPriceRef.current=next;setManualPriceRange(old=>old?.low===next?.low&&old?.high===next?.high?old:next);},[]);
+  useEffect(()=>{updatePriceRange(null);setPriceZoom(1);},[replaying,interval,updatePriceRange]);
+  const clearLongPress = useCallback(() => {
+    if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+    longPressTimer.current = null;
+  }, []);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const suppressClick = useRef(false);
   const gesture = useRef<{
@@ -228,9 +328,22 @@ export function VetoChartsCanvas({
     view: ChartViewport;
     distance: number;
     pinchStartFraction: number;
+    pinchStartPriceFraction:number;
+    pinchX:number;
+    pinchY:number;
     moved: boolean;
     multiTouch: boolean;
     pointerId: number;
+    inspecting: boolean;
+    drawingHeld?:boolean;
+    timePanned?:boolean;
+    pricePanned?:boolean;
+    axis: "price" | "time" | null;
+    priceZoom: number;
+    priceRange:PriceViewport;
+    plotCssHeight:number;
+    plotCssWidth:number;
+    body?:{original:ManualChartDrawing;barPixels:number;pricePerPixel:number;timeDelta:number;priceDelta:number};
   } | null>(null);
   // Stable current callback, with a deterministic frame scheduler that also
   // has unit tests for fast swipes, cancellation and pointer-up flushing.
@@ -249,72 +362,164 @@ export function VetoChartsCanvas({
   // finger of an interrupted pinch must not silently become a one-finger pan.
   const abortPointerGesture=useCallback(()=>{
     gestureFrames.cancel();
+    clearLongPress();
     touches.current.clear();
     gesture.current=null;
+    activeAnchor.current=null;
+    planDrag.current=null;
+    setAnchorPreview(null);
+    setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
-  },[gestureFrames,resetHover]);
+  },[gestureFrames,resetHover,clearLongPress]);
   useEffect(()=>{
-    const onWindowBlur=()=>{if(touches.current.size)abortPointerGesture();};
-    const onVisibility=()=>{
-      if(document.visibilityState!=="visible"&&touches.current.size)
-        abortPointerGesture();
+    const interrupt=()=>{
+      if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
+      else resetHover();
     };
+    const onWindowBlur=interrupt;
+    const onVisibility=()=>{if(document.visibilityState!=="visible")interrupt();};
     window.addEventListener("blur",onWindowBlur);
     document.addEventListener("visibilitychange",onVisibility);
     return()=>{
       window.removeEventListener("blur",onWindowBlur);
       document.removeEventListener("visibilitychange",onVisibility);
       gestureFrames.cancel();
+      clearLongPress();
     };
-  },[abortPointerGesture,gestureFrames]);
+  },[abortPointerGesture,gestureFrames,clearLongPress,resetHover]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   // Focus is a real expanded chart, not merely a hidden navigation dock.
   // Normal portrait mode stays stable, so the scenario ribbon remains easy to
   // reach; focused mode spends more viewport height on observed candles.
   const [focusViewportHeight, setFocusViewportHeight] = useState(800);
+  // Stable server/initial render; subscribe to actual layout width on mount.
+  const [layoutViewportWidth, setLayoutViewportWidth] = useState(1000);
+  const [recoveryPlotHeight,setRecoveryPlotHeight]=useState<number|null>(null);
+  const [expandedPlotHeight,setExpandedPlotHeight]=useState<number|null>(null);
+  const expandedLayout=recoveryLayout&&(focused||workspaceExpanded);
+  // Share a stable, accepted measurement across all modes and observer lifetimes.
+  const normalViewportRef=useRef<ChartViewportSize|null>(null);
+  const readStableViewport=useCallback(()=>{
+    const active=document.activeElement;
+    const editing=active instanceof HTMLElement&&active.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]");
+    const sample=stableChartViewport(normalViewportRef.current,window.innerWidth,window.innerHeight,window.visualViewport?.height??window.innerHeight,editing);
+    if(sample)normalViewportRef.current=sample;
+    return sample;
+  },[]);
   useEffect(() => {
-    const resize = () => setFocusViewportHeight(window.innerHeight);
-    resize();
+    const measure = () => {
+      const sample=readStableViewport();
+      if(!sample)return;
+      setFocusViewportHeight(sample.height);
+      setLayoutViewportWidth(sample.width);
+    };
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure});
+    const resize=frames.schedule;
+    measure();
     window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
+    window.visualViewport?.addEventListener("resize",resize);
+    document.addEventListener("focusout",resize);
+    return () => {frames.dispose();window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);document.removeEventListener("focusout",resize);};
+  }, [readStableViewport]);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
   // Portrait chart now respects the actual screen; the prior hard 490px
   // minimum pushed research controls behind the fixed mobile dock.
   // Focus remains a true expanded chart and never reduces observed bars.
-  const height = mobile
+  const terminalHeight = mobile
     ? focused
       ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
+  const height = expandedLayout?expandedChartHeight(focusViewportHeight,expandedPlotHeight):workspacePane
+    ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&layoutViewportWidth>=600?2:1))))
+    : layout === "mini-app" && mobile
+    ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
+    : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
+  // Allocate screen space without changing candle data or saved viewport.
+  useEffect(()=>{
+    if(!recoveryLayout||(!expandedLayout&&workspacePane)||!host.current)return;
+    const root=host.current.closest(".v10-workspace");
+    // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
+    const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
+    // Use the same stable sample as Focus and Multi-Chart.
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:()=>{
+        const node=host.current;
+        if(!node||node.getBoundingClientRect().width<=0)return;
+        const sample=readStableViewport();
+        if(!sample)return;
+        // Use document-relative top so ordinary scrolling cannot enlarge the plot.
+        // The dock's measured height already contains its safe-area padding.
+        const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
+        const dock=root?.querySelector<HTMLElement>(".vcd-mobile-dock");
+        const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
+        const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
+        const local=bounded?availableChartHeight(bounded.clientHeight,bounded.getBoundingClientRect().top+bounded.clientTop,svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top,bounded.scrollTop,dockHeight,footer,parseFloat(getComputedStyle(bounded).paddingBottom)||0):null;
+        const available=local??Math.floor(sample.height-top-dockHeight-footer-8);
+        // Keep the minimum usable plot on unusually short viewports; allow real
+        // vertical scrolling rather than clipping chart or controls.
+        if(expandedLayout)setExpandedPlotHeight(available);
+        else setRecoveryPlotHeight(Math.max(180,workspaceCompact&&sample.width>=600?Math.floor(available/2)-20:available));
+      }});
+    const measure=frames.schedule;
+    const observer=new ResizeObserver(measure);
+    observer.observe(host.current);
+    if(bounded)observer.observe(bounded);
+    nodeObserverTargets();
+    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot").forEach(node=>observer.observe(node));}
+    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
+    window.addEventListener("resize",measure);
+    window.visualViewport?.addEventListener("resize",measure);
+    document.addEventListener("focusout",measure);
+    measure();
+    return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
+  },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport]);
   useEffect(() => {
     if (!host.current) return;
+    let frame:number|null=null;
+    let pendingWidth=0;
     const observer = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect.width;
-      if (w) setWidth(w);
+      if (!w||!Number.isFinite(w))return;
+      pendingWidth=w;
+      if(frame!==null)return;
+      frame=window.requestAnimationFrame(()=>{
+        frame=null;
+        setWidth(previous=>previous===pendingWidth?previous:pendingWidth);
+      });
     });
     observer.observe(host.current);
-    return () => observer.disconnect();
+    return () => {observer.disconnect();if(frame!==null)window.cancelAnimationFrame(frame);};
   }, []);
+  // Fold/unfold, rotation and real plot resize invalidate the pointer-down
+  // CSS geometry. Retire pending interaction before paint, without changing
+  // the accepted price range, saved time viewport or completed drawing history.
+  const priorPlotSize=useRef({width,height});
+  useLayoutEffect(()=>{
+    const previous=priorPlotSize.current;
+    priorPlotSize.current={width,height};
+    if(previous.width===width&&previous.height===height)return;
+    if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
+    else resetHover();
+  },[width,height,abortPointerGesture,resetHover]);
   // A new closed candle should not destroy an unfinished user trendline.
   // Changing drawing tool or entering Replay still cancels the draft, and the
   // parent remounts this chart on market/timeframe changes (key={marketKey}).
-  useEffect(() => {
-    setDraft(null);
-    activeAnchor.current = null;
-    setAnchorPreview(null);
+  useLayoutEffect(() => {
+    setDraftRecord(null);
+    if(touches.current.size||gesture.current||activeAnchor.current)abortPointerGesture();
     resetHover();
-  }, [drawingTool, replaying, resetHover]);
-  useEffect(() => {
-    activeAnchor.current = null;
+  }, [drawingTool, replaying, canEditDrawings, canAddDrawing, abortPointerGesture, resetHover]);
+  useLayoutEffect(() => {
+    if(activeAnchor.current||gesture.current?.body)abortPointerGesture();
     setAnchorPreview(null);
-  }, [selectedDrawingId, result.lastCloseTime]);
+    setBodyPreview(null);
+  }, [selectedDrawingId, result.lastCloseTime, drawingTool, replaying, canEditDrawings, abortPointerGesture]);
   useEffect(() => {
-    setDraft((previous) =>
-      previous && !result.rows.some((row) => row.closeTime === previous.time) ? null : previous,
+    setDraftRecord((previous) =>
+      previous && !result.rows.some((row) => row.closeTime === previous.point.time) ? null : previous,
     );
     resetHover();
   }, [result.lastCloseTime, result.rows, resetHover]);
@@ -335,30 +540,32 @@ export function VetoChartsCanvas({
   // Receipt times cannot change during a pan/zoom gesture; reuse this index
   // across the full immutable candle snapshot rather than rebuilding per frame.
   const candleIndex=useMemo(()=>candleCloseTimeIndex(result.rows),[result.rows]);
+  // Closed geometry is independent of forming candles, quotes, zoom on the
+  // price axis, and resize. A different time window or source slice invalidates it.
+  const closedWindow=useMemo(()=>chartWindow(result.rows,{count:viewport.count,endTime:viewport.endTime}),[result.rows,viewport.count,viewport.endTime]);
+  const closedExtents=useMemo(()=>closedPlotExtents(closedWindow.rows),[closedWindow]);
   const g = useMemo(() => {
-    const window = chartWindow(result.rows, viewport);
-    if (window.rows.length < 2) return null;
-    const left = mobile ? 10 : 24,
-      right = width - (mobile ? 76 : 92),
-      top = 30,
+    const window = closedWindow;
+    if (!closedExtents) return null;
+    const left = recoveryLayout ? (mobile ? 8 : 16) : (mobile ? 10 : 24),
+      right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
+      top = recoveryLayout ? 18 : 30,
       bottom = height - 112;
-    // One pass to calculate plot extents rather than allocating three
-    // temporary arrays and spreading values on each pan / pinch.
-    let lo=Infinity,hi=-Infinity,maxVolume=1;
-    for(const candle of window.rows){
-      if(candle.low<lo)lo=candle.low;
-      if(candle.high>hi)hi=candle.high;
-      if(candle.volume>maxVolume)maxVolume=candle.volume;
-    }
-    const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
-    const low = (lo + hi - spread) / 2,
-      high = low + spread;
+    if(![left,right,top,bottom].every(Number.isFinite)||right<=left||bottom<=top)return null;
+    const followsMarket = !replaying && viewport.endTime == null;
+    const candidate = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
+      ? openCandle : null;
+    const frame=resolveLivePlotFrame(closedExtents,candidate,followsMarket?liveMidPrice:null,priceZoom,recoveryLayout?manualPriceRange:null);
+    if(!frame)return null;
+    const {range,forming,mid,liveWithheld}=frame;
+    const maxVolume=recoveryLayout?frame.maxVolume:Math.max(1,frame.maxVolume);
+    const {low,high}=range;
+    const spread=high-low;
     const futureBars = window.end === result.rows.length - 1
       ? chartFutureBars(viewport, result.rows) : 0;
-    const span = window.rows.length + futureBars;
-    const x = (index: number) =>
-      left + ((index - window.start + 0.5) * (right - left)) / span;
-    const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
+    const liveEnd = window.end + (forming ? 1 : 0);
+    const span = window.rows.length + (forming ? 1 : 0) + futureBars;
+    const {x,y}=v79PlotProjection({left,right,top,bottom,start:window.start,span,low,high});
     const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
     const index = (pixel: number) =>
       Math.min(
@@ -378,16 +585,22 @@ export function VetoChartsCanvas({
       low,
       high,
       futureBars,
+      forming,
+      followsMarket,
+      liveWithheld,
+      mid,
+      liveEnd,
       span,
       x,
       y,
       price,
       index,
       atTime,
-      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
-      maxVolume,
+      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * (recoveryLayout?0.72:0.62))),
+      maxVolume:maxVolume>0?maxVolume:1,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex]);
+  }, [closedWindow,closedExtents,result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
+  const visibleCandles=useMemo(()=>g?visibleClosedCandles(g.rows,{low:g.low,high:g.high}):0,[g]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -395,10 +608,10 @@ export function VetoChartsCanvas({
   // V79: candle bodies/wicks and volume bars are still rendered for every
   // observed closed candle, but use six direction-grouped SVG paths instead
   // of up to 3 * visibleBars individual DOM nodes. No data is downsampled.
-  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,{
-    x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,
-    volumeBottom:height-30,volumeHeight:40,maxVolume:g.maxVolume,
-  }):null,[g,height,rendererMode]);
+  // Quote-only updates inside the existing scale need no new closed paths.
+  // The cache is owned by this view and bounded to one immutable row window.
+  const v79BatchCandlePaths=useMemo(createV79ClosedMarkCache,[]);
+  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,g,g.bar,height-30,40,g.maxVolume):null,[g,height,rendererMode,v79BatchCandlePaths]);
   // Legacy DOM is constructed only during explicit A/B diagnostics; it never
   // loads alongside the batch renderer in the normal product experience.
   const legacyCandleMarks=useMemo(()=>rendererMode==="legacy"&&g?
@@ -406,12 +619,12 @@ export function VetoChartsCanvas({
       const x=g.x(g.start+i);
       const ink=c.close>=c.open?CHART_INK.bull:CHART_INK.bear;
       return <g key={c.openTime}>
-        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={ink}/>
+        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={ink} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
         <rect x={x-g.bar/2} y={g.y(Math.max(c.open,c.close))}
           width={g.bar} height={Math.max(1,Math.abs(g.y(c.open)-g.y(c.close)))}
           rx=".45" fill={ink}/>
       </g>;
-    }):[],[g,rendererMode]);
+    }):[],[g,rendererMode,recoveryLayout]);
   const legacyVolumeMarks=useMemo(()=>rendererMode==="legacy"&&g?
     g.rows.map((c,i)=><rect key={c.openTime}
       x={g.x(g.start+i)-g.bar/2} width={g.bar}
@@ -445,41 +658,67 @@ export function VetoChartsCanvas({
         : [],
     [g, ema, result.ema20, result.ema50],
   );
+  const studySeries = useMemo(() => (studies ?? []).filter(study => !study.hidden).map(study => ({
+    study,
+    values: calculateChartStudy(result.rows, NATIVE_FIXED_CHART_INTERVALS[interval], study, pinnedCloseTime),
+  })), [studies, result.rows, interval, pinnedCloseTime]);
+  const studyMarks = useMemo(() => g ? studySeries.filter(({ study }) => !isPaneStudy(study.id)).map(({ study, values }) => (
+    <g key={study.id + ":" + study.period} data-chart-study={study.id}
+      data-study-period={study.period} pointerEvents="none">
+      {values.map((series, index) => (
+        <path key={index} d={studyPath(series, g.start, g.end, g.x, g.y)} fill="none"
+          stroke={study.color} strokeWidth={study.width ?? (index ? 1 : 1.5)}
+          strokeDasharray={study.dashed ? "4 3" : undefined} opacity={index ? .7 : 1} />
+      ))}
+    </g>
+  )) : [], [g, studySeries]);
   // Static grid labels and date formatting do not change with the crosshair.
   // Recalculate only for an actual viewport, language, or source change.
+  // Use the existing screen-space label allocator for actual quote tags.
+  // Grid ticks stay at their real prices and are omitted only when crowded.
+  const recoveryAxisLabels=useMemo(()=>new Map(
+    recoveryLayout&&g?layoutChartPriceLabels([
+      ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:101}]:[]),
+      ...(!hover||g.followsMarket?[{id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100}]:[]),
+      ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
+    ].filter(item=>item.idealY>=g.top&&item.idealY<=g.bottom),g.top,g.bottom,30).map(item=>[item.id,item.y] as const):[]
+  ),[recoveryLayout,g,hover]);
+  const gridPrices=useMemo(()=>g?(recoveryLayout?premiumPriceTicks(g.low,g.high,g.bottom-g.top):Array.from({length:6},(_,i)=>g.high-((g.high-g.low)*i)/5)):[],[g,recoveryLayout]);
+  const gridPriceLabels=useMemo(()=>recoveryLayout?premiumPriceTickLabels(gridPrices,f):gridPrices.map(f),[gridPrices,recoveryLayout]);
   const priceGridMarks = useMemo(
     () => g
-      ? Array.from({ length: 6 }, (_, i) =>
-          g.high - ((g.high - g.low) * i) / 5).map((price) => (
+      ? gridPrices.map((price,tickIndex) => (
           <g key={price}>
-            <line x1={g.left} x2={g.right}
-              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
-            <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
-              {f(price)}
-            </text>
+            {showPriceGrid&&<line data-vcd-grid-line="price" x1={g.left} x2={g.right}
+              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />}
+            {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>29))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+              {gridPriceLabels[tickIndex]}
+            </text>}
           </g>
         ))
       : [],
-    [g, theme],
+    [g, theme,recoveryLayout,recoveryAxisLabels,showPriceGrid,gridPrices,gridPriceLabels],
   );
+  const timeGridIndices=useMemo(()=>g&&recoveryLayout?premiumTimeTickIndices(g.start,g.end,g.right-g.left):[],[g?.start,g?.end,g?.left,g?.right,recoveryLayout]);
+  const timeGridLabels=useMemo(()=>g&&recoveryLayout?premiumTimeTickLabels(timeGridIndices.map(index=>result.rows[index]!.openTime),g.rows[0]!.openTime,g.rows.at(-1)!.openTime,interval==="1d",ru):[],[g?.start,g?.end,result.rows,timeGridIndices,recoveryLayout,interval,ru]);
   const timeGridMarks = useMemo(
     () => g
-      ? Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
+      ? (recoveryLayout?timeGridIndices:Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
           g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
-        ).map((index) => (
+        )).map((index,tickIndex) => (
           <g key={index}>
-            <line x1={g.x(index)} x2={g.x(index)}
-              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />
+            {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
+              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
-              textAnchor="middle" className="v10-axis">
-              {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+              textAnchor={recoveryLayout&&g.x(index)<48?"start":"middle"} className="v10-axis">
+              {recoveryLayout?timeGridLabels[tickIndex]:new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
                 month: "short", day: "numeric", timeZone: "UTC",
               })}
             </text>
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru, theme],
+    [g, mobile, height, result.rows, ru, theme,showTimeGrid,recoveryLayout,interval,timeGridIndices,timeGridLabels],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -489,10 +728,14 @@ export function VetoChartsCanvas({
     hover?.index ?? null,
     g?.start ?? 0,
   );
+  const linkedBarLookup=useMemo(()=>prepareWorkspaceBarLookup(result.rows),[result.rows]);
+  const linkedIndex = hover ? -1 : linkedBarLookup(linkedTimeCursor);
   const hovered = inspection.candle;
   const pinnedIndex = pinnedCloseTime == null ? -1
     : candleIndex.get(pinnedCloseTime)??-1;
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
+  // Closing or navigating away from a candle must not reopen its full inspector later.
+  useEffect(()=>{if(!pinnedVisible)setCandleDetailsOpen(false);},[pinnedVisible]);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
@@ -513,9 +756,9 @@ export function VetoChartsCanvas({
     ? result.rows[comparisonAnchorIndex] : null;
   // Comparison is deliberately after-the-fact; never present it as a forecast,
   // and reject an anchor later than the selected B candle.
-  const candleComparison = compareObservedCandles(
+  const candleComparison = useMemo(()=>compareObservedCandles(
     result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
-  );
+  ),[result.rows,comparisonAnchorTime,candle?.closeTime]);
   const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
   const bodyFraction = candle && candleRange > 0
     ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
@@ -550,22 +793,26 @@ export function VetoChartsCanvas({
           : (ru ? "Смешанная геометрия" : "Mixed geometry");
   // The current snapshot can contain objects that did not yet exist at the
   // candle visible after pan. Do not draw those objects back in time.
+  const visibleEvidenceClose=g?.rows.at(-1)?.closeTime??null;
+  const visibleStart=g?.start??-1,visibleEnd=g?.end??-1;
   const visibleObjects = useMemo(
-    () => chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null),
-    [objects, g],
+    // A broken trendline carries its observed invalidation at endTime.
+    // Do not paint that later state on a view ending before the break.
+    () => chartEvidenceVisibleAt(objects, visibleEvidenceClose).filter(o=>o.kind!=="trendline"||o.state!=="BROKEN"||(visibleEvidenceClose!==null&&Number.isFinite(o.endTime)&&o.endTime<=visibleEvidenceClose)),
+    [objects, visibleEvidenceClose],
   );
   // An observed BOS or SHIFT? belongs at its actual confirmation candle.
   // Do not show a "floating" marker for an event outside the current window.
   const structureVisuals = useMemo(
     () => new Map(
-      g
+      visibleStart>=0&&visibleEnd>=visibleStart
         ? visibleObjects
             .filter((o) => o.kind === "structure_event")
-            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, visibleStart, visibleEnd)] as const)
             .filter((pair) => pair[1] != null)
         : [],
     ),
-    [g, visibleObjects, result.rows],
+    [visibleStart,visibleEnd,visibleObjects,result.rows],
   );
   const plottedObjects = useMemo(
     () => visibleObjects.filter(
@@ -586,41 +833,78 @@ export function VetoChartsCanvas({
   // Their true observed price lines and the source prices never move.
   // A selected Fibonacci object retains its central ratio label, while ordinary
   // zone tags win over decorative ratio labels if vertical space runs out.
+  // Visual salience only. All evidence geometry, prices and selection
+  // stay intact. Duplicate zone prices share the strongest visible tag.
+  const evidenceDensity=!g||g.bar<3||g.right-g.left<230?"dense":g.bar>=7&&g.right-g.left>=380?"detail":"normal";
+  const dynamicHighlight=useMemo(()=>{
+    const enabled=recoveryLayout&&(highlightMode==="smart"||highlightMode==="pro")&&g?.followsMarket&&result.status==="READY"&&!waiting&&!sourceFailed&&!replaying;
+    if(!enabled||result.lastCloseTime==null)return {near:new Set<string>(),overlap:new Set<string>()};
+    const eligible=plottedObjects.filter(o=>o.confirmedAt<=result.lastCloseTime!&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&(o.kind.endsWith("zone")||o.kind==="trendline"));
+    const overlap=highlightGeometricOverlap(eligible,result.atr14,result.lastCloseTime);
+    const near=new Set(eligible.filter(o=>highlightNearObservedBoundary(o,result.atr14,result.rows,NATIVE_FIXED_CHART_INTERVALS[interval],result.lastCloseTime!)).map(o=>o.id));
+    return {near,overlap};
+  },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects,interval]);
+  const priorityLow=g?.low??Infinity,priorityHigh=g?.high??-Infinity;
+  const recoveryEvidencePriority=useMemo(()=>{
+    const view={start:visibleStart,end:visibleEnd,low:priorityLow,high:priorityHigh};
+    const geometry=(object:ChartIntelligenceObject<NativeChartInterval>):EvidenceGeometry|null=>{
+      const first=object.anchors[0],last=object.anchors.at(-1);
+      const index=(time:number)=>candleIndex.get(time)??-1;
+      if(object.kind.endsWith("zone"))return {kind:"zone",price:object.price,band:object.band??[]};
+      if(object.kind==="trendline"&&first)return {kind:"segment",from:index(first.time),to:index(object.endTime),startPrice:first.price,endPrice:object.endPrice};
+      if(object.kind==="swing"&&last)return {kind:"swing",at:index(last.time),price:last.price};
+      if(object.kind==="structure_event"){
+        const event=structureVisuals.get(object.id);
+        return event?{kind:"structure",at:event.eventIndex,boundary:event.boundaryPrice,close:event.closePrice}:null;
+      }
+      if(object.kind==="fibonacci"&&first)return {kind:"fibonacci",from:index(first.time),levels:result.fibonacci.map(fib=>fib.price)};
+      return null;
+    };
+    return chartVisualPriority(plottedObjects.map(object=>{
+      const shape=geometry(object);
+      return {id:object.id,kind:object.kind,state:object.state,price:object.price,score:object.priority.score,
+        inView:!!shape&&evidenceGeometryInView(shape,view),near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id)};
+    }),selectedId,evidenceDensity);
+  },[plottedObjects,visibleStart,visibleEnd,priorityLow,priorityHigh,selectedId,evidenceDensity,dynamicHighlight,candleIndex,structureVisuals,result.fibonacci]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
           [
             // Protect the last visible CLOSED candle's price badge against S/R.
-            ...(g.rows.at(-1) ? [{
+            ...(!recoveryLayout&&g.rows.at(-1) ? [{
               id: "__v58_last_closed_price__",
               idealY: g.y(g.rows.at(-1)!.close) - 6,
               selected: true, priority: Number.MAX_SAFE_INTEGER,
             }] : []),
             ...visibleObjects.flatMap((item) =>
             item.kind.endsWith("zone")
-              ? [{
+              ? (recoveryLayout&&(recoveryEvidencePriority.zones.get(item.price)!==item.id||(selectedId!==item.id&&(selectedId!==null||!recoveryEvidencePriority.primary.has(item.id))))?[]:[{
                   id: item.id,
                   idealY: g.y(item.price) - 6,
                   selected: selectedId === item.id,
                   priority: item.priority.score,
-                }]
+                }])
               : item.kind === "fibonacci"
-                ? result.fibonacci.map((fib, index) => ({
+                ? result.fibonacci.flatMap((fib, index) => {
+                  const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
+                  if (recoveryLayout&&selectedId!==item.id&&(selectedId!==null||evidenceDensity!=="detail"||!recoveryEvidencePriority.primary.has(item.id))) return [];
+                  if (mobile && !selectedMiddle) return [];
+                  return [{
                     id: item.id + ":fib:" + fib.ratio,
                     idealY: g.y(fib.price) - 4,
-                    selected: selectedId === item.id &&
-                      index === Math.floor(result.fibonacci.length / 2),
+                    selected: selectedMiddle,
                     priority: item.priority.score - 100,
-                  }))
+                  }];
+                })
                 : [],
           ),
            ],
           g.top,
           g.bottom,
-          mobile ? 20 : 19,
+          recoveryLayout ? 24 : mobile ? 20 : 19,
         ).map((item) => [item.id, item] as const)
       : [],
-  ), [g, visibleObjects, selectedId, result.fibonacci, mobile]);
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile,recoveryLayout,recoveryEvidencePriority,evidenceDensity]);
   // Structure event badges share screen space with the already allocated
   // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
   // alter actual prices or hide its selectable marker when labels are crowded.
@@ -634,7 +918,7 @@ export function VetoChartsCanvas({
             .flatMap((object) => {
               const event = structureVisuals.get(object.id);
               if (!event) return [];
-              const badgeWidth = event.candidate ? 78 : 65;
+              const badgeWidth = recoveryLayout?(event.candidate?(ru?74:72):48):(event.candidate?78:65);
               const markerX = g.x(event.eventIndex);
               const markerY = g.y(event.closePrice);
               return [{
@@ -645,7 +929,7 @@ export function VetoChartsCanvas({
                 )),
                 y: Math.max(g.top + 2, Math.min(g.bottom - 24, markerY - 32)),
                 width: badgeWidth,
-                height: 22,
+                height: recoveryLayout?18:22,
                 selected: object.id === selectedId,
                 priority: object.priority.score,
               }];
@@ -669,10 +953,11 @@ export function VetoChartsCanvas({
         ).map((item) => [item.id, item] as const)
       : [],
   ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
-      priceLabelPositions, mobile]);
+      priceLabelPositions, mobile,recoveryLayout,ru]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
-  const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&isScenarioAtClosedSnapshot(scenario,result.lastCloseTime) ? scenario : null;
+  const scenarioConditions=visibleScenario?chartScenarioDisplayConditions(visibleScenario):null;
   const focusedScenarioEvidence = visibleScenario?.evidenceObjectId &&
     scenarioEvidenceObject?.id === visibleScenario.evidenceObjectId
     ? scenarioEvidenceObject : null;
@@ -683,21 +968,21 @@ export function VetoChartsCanvas({
   // real trigger prices and historical market geometry are not relocated.
   const scenarioRail = useMemo(
     () =>
-      g && !replaying && !waiting && !sourceFailed &&
+      g && result.status==="READY" && !replaying && !waiting && !sourceFailed &&
       g.end === result.rows.length - 1
         ? chartScenarioRailMarkers(
-            scenarios, scenario?.id ?? null, g.top, g.bottom,
+            scenarios.filter(s=>isScenarioAtClosedSnapshot(s,result.lastCloseTime)), visibleScenario?.id ?? null, g.top, g.bottom,
             g.futureBars, g.y,
           )
         : [],
-    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length],
+    [g, scenarios, visibleScenario?.id, replaying, waiting, sourceFailed, result.rows.length,result.status,result.lastCloseTime],
   );
   // V63: evidence tags and conditional badges share the same right-rail
   // obstacle list. Only the screen-space tag moves, never its trigger line.
   const scenarioBadgePositions = useMemo(() => {
     if (!g || !scenarioRail.length || !g.futureBars) return new Map<string, number>();
     const step = (g.right - g.left) / g.span;
-    const railStart = g.x(g.end) + step / 2 + 2;
+    const railStart = g.x(g.liveEnd) + step / 2 + 2;
     return layoutChartScenarioOverlayLabels(
       scenarioRail,
       [
@@ -725,11 +1010,23 @@ export function VetoChartsCanvas({
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
   );
+  const draft=currentDrawingDraft(draftRecord,drawingTool,canEditDrawings,canAddDrawing,replaying,loadedCloseTimes);
   const renderableDrawings = useMemo(
     () => renderableManualDrawings(drawings, replaying, loadedCloseTimes),
     [drawings, replaying, loadedCloseTimes],
   );
-  const hiddenTrendlines = replaying ? 0 : drawings.length - renderableDrawings.length;
+  const outsideHistory = replaying ? 0 : drawings.filter(drawing => !drawing.hidden).length - renderableDrawings.length;
+  const highlightTiers=useMemo(()=>!recoveryLayout||highlightMode==="off"?new Map<string,HighlightTier>():chartHighlightTiers([
+    ...plottedObjects.filter(o=>g&&recoveryEvidencePriority.roles.get(o.id)!=="hidden").map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId,near:dynamicHighlight.near.has(o.id),confluence:dynamicHighlight.overlap.has(o.id)})),
+    ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
+    ...(!replaying&&!waiting&&!sourceFailed&&g?scenarios.filter(s=>s.state==="CONDITIONAL"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.evidenceObjectId&&s.trigger!=null&&Number.isFinite(s.trigger)&&s.trigger>=g.low&&s.trigger<=g.high&&(s.id===visibleScenario?.id||scenarioRail.some(marker=>marker.id===s.id))).map(s=>({id:"scenario:"+s.id,kind:"scenario",state:"ACTIVE",score:0,confirmedAt:s.createdAt,scenarioFocus:s.id===visibleScenario?.id})):[]),
+  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode,replaying,waiting,sourceFailed,scenarios,visibleScenario,scenarioRail,dynamicHighlight,recoveryEvidencePriority]);
+  const revealAvailable=recoveryLayout&&!!g&&canRevealAnalysis({
+    ready:result.status==="READY",replaying,waiting,sourceFailed,
+    visibleCount:plottedObjects.filter(o=>recoveryEvidencePriority.roles.get(o.id)!=="hidden").length+scenarioRail.length+Number(!!visibleScenario),
+    reducedMotion,drawing:drawingTool!=="cursor",
+  });
+  useEffect(()=>{setRevealActive(false);},[interval,result.lastCloseTime,viewport.count,viewport.endTime,viewport.futureBars,manualPriceRange,revealAvailable]);
   const outsideAvailableRange =
     !waiting &&
     !sourceFailed &&
@@ -749,6 +1046,7 @@ export function VetoChartsCanvas({
     },
     [width, height],
   );
+  function nearestDrawingPrice(bar:{open:number;high:number;low:number;close:number},price:number){return snapObservedOhlcPrice(bar,price)??NaN;}
   function beginAnchorDrag(
     event: PointerEvent<SVGCircleElement>,
     drawing: ManualChartDrawing,
@@ -759,10 +1057,18 @@ export function VetoChartsCanvas({
       !canEditDrawings ||
       replaying ||
       drawingTool !== "cursor" ||
-      selectedDrawingId !== drawing.id ||
+      selectedDrawingId !== drawing.id || drawing.locked || drawing.hidden || activeAnchor.current || touches.current.size>0 ||
       event.button > 0
     )
       return;
+    const pointer=position(event);
+    const rect=svg.current?.getBoundingClientRect();
+    if(!pointer||!rect)return;
+    if(recoveryLayout){
+      const nearest=nearestDrawingAnchor(pointer,drawing.points.map(point=>loadedCloseTimes.has(point.time)?{x:g.x(g.atTime(point.time)),y:g.y(point.price)}:{x:NaN,y:NaN}),rect.width/width,rect.height/height,26);
+      if(nearest<0)return;
+      anchorIndex=nearest;
+    }
     const original = drawing.points[anchorIndex];
     if (!original || !loadedCloseTimes.has(original.time)) return;
     event.stopPropagation();
@@ -775,6 +1081,7 @@ export function VetoChartsCanvas({
       anchorIndex,
       original: { ...original },
       current: { ...original },
+      startX:event.clientX,startY:event.clientY,offsetX:g.x(g.atTime(original.time))-pointer.x,offsetY:g.y(original.price)-pointer.y,moved:false,
     };
     setAnchorPreview({ drawingId: drawing.id, anchorIndex, point: { ...original } });
     try {
@@ -791,9 +1098,12 @@ export function VetoChartsCanvas({
     event.preventDefault();
     const point = position(event);
     if (!point||!observedPlotBounds)return;
-    const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+    if(!active.moved&&!drawingPointerMoved({x:active.startX,y:active.startY},{x:event.clientX,y:event.clientY},4))return;
+    active.moved=true;
+    const bounded={x:point.x+active.offsetX,y:Math.max(g.top,Math.min(g.bottom,point.y+active.offsetY))};
+    const bar=result.rows[g.index(bounded.x)];
     const candidate=v83ObservedDrawingPoint(bounded,observedPlotBounds,
-      result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+      bar?.closeTime,magnet&&bar?nearestDrawingPrice(bar,g.price(bounded.y)):g.price(bounded.y));
     if (!candidate||!moveManualDrawingAnchor(drawing,active.anchorIndex,candidate,loadedCloseTimes))
       return;
     if (candidate.time === active.current.time && candidate.price === active.current.price) return;
@@ -812,12 +1122,13 @@ export function VetoChartsCanvas({
     // Pointerup may carry a more recent position than the last pointermove
     // (especially on 60/120 Hz Android devices). Use that final observed
     // candle only if it passes exactly the same bounds and drawing rules.
-    if(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
+    const moved=active.moved||drawingPointerMoved({x:active.startX,y:active.startY},{x:event.clientX,y:event.clientY},4);
+    if(commit&&moved&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
       const point=position(event);
       if(point){
-        const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+        const bounded={x:point.x+active.offsetX,y:Math.max(g.top,Math.min(g.bottom,point.y+active.offsetY))};
         const next=v83ObservedDrawingPoint(bounded,observedPlotBounds,
-          result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+          result.rows[g.index(bounded.x)]?.closeTime,magnet&&result.rows[g.index(bounded.x)]?nearestDrawingPrice(result.rows[g.index(bounded.x)]!,g.price(bounded.y)):g.price(bounded.y));
         const original=drawings.find(item=>item.id===active.drawingId);
         if(next&&original&&
            moveManualDrawingAnchor(original,active.anchorIndex,next,loadedCloseTimes))
@@ -834,7 +1145,8 @@ export function VetoChartsCanvas({
       /* Pointer may already have been cancelled by the browser. */
     }
     if (
-      commit &&
+      commit && moved && canEditDrawings && !replaying &&
+      selectedDrawingId===active.drawingId&&drawings.some(item=>item.id===active.drawingId&&!item.locked&&!item.hidden&&item.points[active.anchorIndex]?.time===active.original.time&&item.points[active.anchorIndex]?.price===active.original.price)&&
       (active.current.time !== active.original.time ||
         active.current.price !== active.original.price)
     )
@@ -876,14 +1188,21 @@ export function VetoChartsCanvas({
       onMoveDrawingAnchor(drawing.id, anchorIndex, next);
   }
   function down(event: PointerEvent<SVGSVGElement>) {
-    if (!g || event.button > 0) return;
-    if (activeAnchor.current) return;
+    if (!g || event.button > 0 || planDrag.current !== null ||
+        (event.target as Element).closest("[data-chart-plan-level],[data-helix-event-time]")) return;
+    if (activeAnchor.current) {
+      if(activeAnchor.current.pointerId!==event.pointerId){
+        abortPointerGesture();
+        event.stopPropagation();event.preventDefault();
+      }
+      return;
+    }
     // Ignore a third simultaneous pointer. Replacing the captured two-finger
     // baseline mid-pinch freezes zoom on Android until all fingers leave.
-    if (touches.current.size >= 2) {
+    if (!canJoinChartGesture(touches.current.size,gesture.current?.multiTouch??false,touches.current.has(event.pointerId))) {
       suppressClick.current = true;
       return;
-    } // Extra touch cannot pan during an A/B drag.
+    } // No new contact may replace a finger from an unfinished pinch.
     // Selected manual anchors own their pointer stream and MUST NOT start
     // the chart's pinch/pan or begin a new drawing while being repositioned.
     if ((event.target as Element).closest("[data-manual-anchor]")) {
@@ -920,6 +1239,9 @@ export function VetoChartsCanvas({
     // rather than zooming from a stale rendered viewport.
     const gestureOrigin = multiTouch ? gestureFrames.latest(viewport) : viewport;
     if (multiTouch) {
+      setBodyPreview(null);
+      clearLongPress();
+      resetHover();
       gestureFrames.flush();
       gestureFrames.reset(gestureOrigin);
     }
@@ -942,30 +1264,71 @@ export function VetoChartsCanvas({
             clientY: (points[0]!.y + points[1]!.y) / 2,
           })
         : null;
+    const start = position(event);
+    const axis = !multiTouch && drawingTool === "cursor" && start
+      ? start.x >= g.right && start.y >= g.top && start.y <= g.bottom ? "price"
+        : start.y >= height - 29 && start.x >= g.left && start.x <= g.right ? "time" : null
+      : null;
+    const bodyId=(event.target as Element).closest("[data-drawing-id]")?.getAttribute("data-drawing-id");
+    const bodyDrawing=recoveryLayout&&!multiTouch&&!axis&&drawingTool==="cursor"&&canEditDrawings&&!replaying&&onTranslateDrawing&&bodyId===selectedDrawingId?renderableDrawings.find(item=>item.id===bodyId&&!item.locked):undefined;
+    const rect=event.currentTarget.getBoundingClientRect();
     gesture.current = {
+      ...(bodyDrawing&&rect.width>0&&rect.height>0?{body:{original:bodyDrawing,barPixels:(g.right-g.left)/g.span*rect.width/width,pricePerPixel:(g.high-g.low)/(g.bottom-g.top)*height/rect.height,timeDelta:0,priceDelta:0}}:{}),
       x: event.clientX,
       y: event.clientY,
       view: gestureOrigin,
       moved: multiTouch,
       multiTouch,
+      inspecting: false,
+      axis,
+      priceZoom,
+      priceRange:manualPriceRef.current??{low:g.low,high:g.high},
+      plotCssHeight:(g.bottom-g.top)*rect.height/height,
+      plotCssWidth:(g.right-g.left)*rect.width/width,
       pointerId: event.pointerId,
       pinchStartFraction:
         midpoint && g.right > g.left
           ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
           : 0.5,
+      pinchStartPriceFraction:midpoint&&g.bottom>g.top?Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top))):.5,
+      pinchX:points.length===2?Math.abs(points[0]!.x-points[1]!.x):0,
+      pinchY:points.length===2?Math.abs(points[0]!.y-points[1]!.y):0,
       distance:
         points.length === 2
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
           : 0,
     };
+    if(recoveryLayout&&draft&&drawingTool!=="cursor"&&canEditDrawings&&canAddDrawing&&!multiTouch&&event.pointerType==="touch"&&observedPlotBounds&&v83IsObservedCandlePointer(start,observedPlotBounds)){
+      const session=gesture.current;
+      longPressTimer.current=window.setTimeout(()=>{
+        longPressTimer.current=null;
+        if(gesture.current!==session||session.moved||touches.current.size!==1)return;
+        session.drawingHeld=true;suppressClick.current=true;
+        queueHover({index:g.index(start.x),price:g.price(start.y)});
+      },300);
+    }
+    if (!gesture.current.body && !multiTouch && !axis && event.pointerType === "touch" && drawingTool === "cursor" &&
+        observedPlotBounds && v83IsObservedCandlePointer(start, observedPlotBounds)) {
+      const session = gesture.current;
+      longPressTimer.current = window.setTimeout(() => {
+        longPressTimer.current = null;
+        if (gesture.current !== session || session.moved || touches.current.size !== 1) return;
+        session.inspecting = true;
+        suppressClick.current = true;
+        queueHover({ index: g.index(start.x), price: g.price(start.y) });
+      }, 425);
+    }
+
   }
   function move(event: PointerEvent<SVGSVGElement>) {
-    if (!g || activeAnchor.current) return;
+    if (!g || activeAnchor.current || planDrag.current !== null) return;
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
-    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
-      queueHover({ index: g.index(p.x), price: g.price(p.y) });
+    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom){
+      if(drawingTool==="cursor"||observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds))queueHover({ index: g.index(p.x), price: g.price(p.y) });
+      else resetHover();
+    }
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -980,6 +1343,35 @@ export function VetoChartsCanvas({
           event.currentTarget.setPointerCapture(event.pointerId);
       } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
+    if (drag.moved) clearLongPress();
+    if(drag.drawingHeld&&!drag.multiTouch&&points.length===1){
+      if(p&&observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds))queueHover({index:g.index(p.x),price:g.price(p.y)});
+      else resetHover();
+      return;
+    }
+    if(drag.body&&!drag.multiTouch&&points.length===1){
+      if(drag.moved&&event.pointerId===drag.pointerId)previewBodyTranslation(drag,event);
+      return;
+    }
+    if (drag.inspecting && !drag.multiTouch && points.length === 1) {
+      if (p) {
+        const y = Math.max(g.top, Math.min(g.bottom, p.y));
+        queueHover({ index: g.index(p.x), price: g.price(y) });
+      }
+      return;
+    }
+    if (drag.moved && !drag.multiTouch && drag.axis && points.length === 1) {
+      if (drag.axis === "price") {
+        const scale = Math.max(.2, Math.min(4, drag.priceZoom * Math.exp(dy / 160)));
+        if(recoveryLayout){
+          const next=priceAxisDragViewport(drag.priceRange,dy,manualPriceRef.current!==null);
+          if(next)updatePriceRange(next);
+        }else setPriceZoom(scale);
+      } else {
+        gestureFrames.schedule(zoomChartViewportAt(result.rows, drag.view, Math.exp(dx / 180), .5));
+      }
+      return;
+    }
     if (drag.multiTouch && points.length === 2 && drag.distance >= 8) {
       drag.moved = true;
       suppressClick.current = true;
@@ -991,26 +1383,49 @@ export function VetoChartsCanvas({
       if(midpoint&&g.right>g.left){
         const targetFraction=Math.max(0,Math.min(1,
           (midpoint.x-g.left)/(g.right-g.left)));
-        const next=v84PrecisionPinchTarget(
-          result.rows,drag.view,gestureFrames.latest(viewport),
-          drag.distance,distance,drag.pinchStartFraction,targetFraction,
-        );
-        if(next)gestureFrames.schedule(next);
+        const axes=recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false};
+        if(axes.x){
+          const next=v84PrecisionPinchTarget(
+            result.rows,drag.view,gestureFrames.latest(viewport),
+            recoveryLayout?drag.pinchX:drag.distance,recoveryLayout?Math.abs(points[0]!.x-points[1]!.x):distance,drag.pinchStartFraction,targetFraction,
+          );
+          if(next)gestureFrames.schedule(next);
+        }
+        if(axes.y&&g.bottom>g.top){
+          const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
+          const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
+          // Invalid/no-op samples never switch off AutoScale.
+          const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+          if(target)updatePriceRange(target);
+        }
       }
     } else if (
       !drag.multiTouch &&
       points.length === 1 &&
       drag.moved &&
       event.pointerId === drag.pointerId &&
-      drawingTool === "cursor" &&
-      Math.abs(dx) >= 3
+      (drawingTool === "cursor" || recoveryLayout) &&
+      (Math.abs(dx) >= 3 || recoveryLayout && Math.abs(dy)>=3 || drag.timePanned || drag.pricePanned)
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      gestureFrames.schedule(
-        panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
-      );
+      if(recoveryLayout&&(drag.pricePanned||shouldPanPrice(dx,dy,manualPriceRef.current!==null))){
+        const next=panPriceViewport(drag.priceRange,dy,drag.plotCssHeight);
+        const target=priceGestureTarget(drag.priceRange,next,manualPriceRef.current!==null);
+        if(target){drag.pricePanned=true;updatePriceRange(target);}
+      }
+      const timeTarget=chartTimePanTarget(result.rows,drag.view,dx,drag.plotCssWidth,!!drag.timePanned);
+      if(timeTarget){drag.timePanned=true;gestureFrames.schedule(timeTarget);}
     }
+  }
+  function previewBodyTranslation(drag:NonNullable<typeof gesture.current>,event:{clientX:number;clientY:number}){
+    const body=drag.body;
+    if(!body||!g||!observedPlotBounds||!v83IsObservedCandlePointer(position(event),observedPlotBounds)||!Number.isFinite(body.barPixels)||body.barPixels<=0)return false;
+    const timeDelta=Math.round((event.clientX-drag.x)/body.barPixels)*NATIVE_FIXED_CHART_INTERVALS[interval];
+    const priceDelta=-(event.clientY-drag.y)*body.pricePerPixel;
+    const next=translateManualDrawing(body.original,timeDelta,priceDelta,loadedCloseTimes);
+    if(!next)return false;
+    body.timeDelta=timeDelta;body.priceDelta=priceDelta;setBodyPreview(next);return true;
   }
   function up(event: PointerEvent<SVGSVGElement>) {
     const scenarioTap = Boolean(
@@ -1021,13 +1436,39 @@ export function VetoChartsCanvas({
     // a phantom finger and make the next pan look like a pinch.
     if (!touches.current.has(event.pointerId)) return;
     const drag = gesture.current;
+    clearLongPress();
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
       gestureFrames.flush(); // commit the final position on touch end
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
-    if (scenarioTap || !g || !drag || drag.moved) return;
+    if(drag?.body){
+      if((drag.moved||drawingPointerMoved({x:drag.x,y:drag.y},{x:event.clientX,y:event.clientY}))&&!drag.multiTouch&&!touches.current.size&&canEditDrawings&&!replaying){
+        const current=drawings.find(item=>item.id===drag.body!.original.id);
+        const unchanged=!!current&&!current.locked&&!current.hidden&&selectedDrawingId===current.id&&current.points.length===drag.body.original.points.length&&current.points.every((point,i)=>point.time===drag.body!.original.points[i]?.time&&point.price===drag.body!.original.points[i]?.price);
+        if(unchanged&&previewBodyTranslation(drag,event)&&(drag.body.timeDelta!==0||drag.body.priceDelta!==0))onTranslateDrawing?.(drag.body.original,drag.body.timeDelta,drag.body.priceDelta);
+        suppressClick.current=true;
+      }
+      setBodyPreview(null);return;
+    }
+    if (scenarioTap || !g || !drag) return;
+    if (drag.inspecting) {
+      const inspected = position(event);
+      if (inspected) setPinnedCloseTime(result.rows[g.index(inspected.x)]?.closeTime ?? null);
+      return;
+    }
+    if(drag.drawingHeld&&!drag.multiTouch&&!touches.current.size){
+      const p=position(event);
+      if(draft&&drawingTool!=="cursor"&&canEditDrawings&&canAddDrawing&&!replaying&&observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds)){
+        const bar=result.rows[g.index(p.x)];
+        const point=bar?v83ObservedDrawingPoint(p,observedPlotBounds,bar.closeTime,magnet?nearestDrawingPrice(bar,g.price(p.y)):g.price(p.y)):null;
+        if(point&&draft.time!==point.time){onCreateDrawing(drawingTool,[draft,point]);setDraftRecord(null);}
+      }
+      suppressClick.current=true;return;
+    }
+    if(recoveryLayout&&drawingPointerMoved({x:drag.x,y:drag.y},{x:event.clientX,y:event.clientY}))return;
+    if (drag.moved || drag.axis) return;
     const p = position(event);
     if(!v83IsObservedCandlePointer(p,observedPlotBounds!))return;
     if (drawingTool === "cursor") {
@@ -1040,19 +1481,23 @@ export function VetoChartsCanvas({
       if (p.x > g.x(g.end) + g.bar / 2) return;
       const selectedCandle = result.rows[g.index(p.x)];
       if (selectedCandle) {
+        if(recoveryLayout&&selectedDrawingId)onClearDrawing?.();
         selectCandle(selectedCandle.closeTime);
         suppressClick.current = true; // ignore follow-up synthetic click
       }
       return;
     }
-    const point=v83ObservedDrawingPoint(p,observedPlotBounds!,
-      result.rows[g.index(p.x)]?.closeTime,g.price(p.y));
-    if(!point)return;
-    if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
-    else if (!draft) setDraft(point);
+    const bar = result.rows[g.index(p.x)];
+    if (!bar || !canAddDrawing || !canEditDrawings || replaying) return;
+    const pointerPrice = g.price(p.y);
+    const snapPrice = magnet ? nearestDrawingPrice(bar,pointerPrice) : pointerPrice;
+    const point = v83ObservedDrawingPoint(p, observedPlotBounds!, bar.closeTime, snapPrice);
+    if (!point) return;
+    if (DRAWING_TOOLS[drawingTool].anchors === 1) onCreateDrawing(drawingTool, [point]);
+    else if (!draft) setDraftRecord({tool:drawingTool,point});
     else if (draft.time !== point.time) {
-      onCreateDrawing("trendline", [draft, point]);
-      setDraft(null);
+      onCreateDrawing(drawingTool, [draft, point]);
+      setDraftRecord(null);
     }
   }
   useEffect(() => {
@@ -1061,7 +1506,7 @@ export function VetoChartsCanvas({
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.altKey) return;
       event.preventDefault();
-      if (!g || g.right <= g.left) return;
+      if (!g || g.right <= g.left || !Number.isFinite(event.deltaY) || event.deltaY===0) return;
       const mouse = position(event);
       const fraction = mouse
         ? Math.max(0, Math.min(1, (mouse.x - g.left) / (g.right - g.left)))
@@ -1074,7 +1519,7 @@ export function VetoChartsCanvas({
     return () => element.removeEventListener("wheel", wheel);
   }, [result.rows, viewport, onViewport, g, position]);
   const choose = useCallback(
-    (object: ChartIntelligenceObject) =>
+    (object: ChartIntelligenceObject<NativeChartInterval>) =>
       onSelect(selectedId === object.id ? null : object.id),
     [onSelect, selectedId],
   );
@@ -1097,6 +1542,10 @@ export function VetoChartsCanvas({
                     ? CHART_INK.resistance
                     : CHART_INK.neutralEvidence;
               const labelPosition = priceLabelPositions.get(object.id);
+              const tier=highlightTiers.get(object.id)??"STANDARD";
+              const highlight=chartHighlightStyle(tier,highlightMode);
+              const visualRole=recoveryEvidencePriority.roles.get(object.id)??"context";
+              const lifecycle=evidenceLifecycleLabel(object.kind,object.state,ru);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
               const x1 = g.x(g.atTime(a.time)),
@@ -1105,12 +1554,13 @@ export function VetoChartsCanvas({
                 pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
                 role: "button",
                 tabIndex: 0,
-                "aria-label": chartObjectLabel(object, ru) +
+                "aria-label": chartObjectLabel(object, ru) + (lifecycle ? " · " + lifecycle : "") +
                    (object.kind.endsWith("zone") ? " · " + f(object.price) +
                      (ru ? " · нажать для объяснения" : " · tap to explain") : ""),
                 "aria-pressed": active,
                 "data-object-id": object.id,
                 "data-kind": object.kind,
+                "data-vcd-evidence-state": recoveryLayout ? object.state : undefined,
                 "data-confirmed-at": object.confirmedAt,
                 // Allow pointerdown capture to reach the parent SVG: any
                 // plotted evidence line can be the starting point for pan.
@@ -1127,7 +1577,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : 1} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={recoveryLayout?(visualRole==="hidden"?0:dim?.22:Math.max(chartVisualOpacity(visualRole),tier==="STANDARD"?0:highlight.opacity)):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} data-vcd-reveal-stage={recoveryLayout&&visualRole!=="hidden"?analysisRevealStage(object.kind,dynamicHighlight.overlap.has(object.id))??undefined:undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -1137,7 +1587,7 @@ export function VetoChartsCanvas({
                           y={g.y(object.band[1])}
                           height={Math.max(2, g.y(object.band[0]) - g.y(object.band[1]))}
                           fill={color}
-                          opacity=".08"
+                          opacity={recoveryLayout?(active ? .10 : recoveryEvidencePriority.primary.has(object.id) ? .035 : .012):.08}
                         />
                       )}
                       <line
@@ -1154,8 +1604,8 @@ export function VetoChartsCanvas({
                         y1={g.y(object.price)}
                         y2={g.y(object.price)}
                         stroke={color}
-                        opacity={active ? 1 : 0.65}
-                        strokeWidth={active ? 2 : 1}
+                        opacity={active ? 1 : recoveryLayout ? (tier==="STANDARD"?.48:tier==="IMPORTANT"?.68:.9) : .65}
+                        strokeWidth={(active ? 2 : 1)+highlight.strokeBoost}
                         strokeDasharray="5 4"
                       />
                       {labelPosition && (
@@ -1192,7 +1642,8 @@ export function VetoChartsCanvas({
                             fill={color}
                             fontSize="10"
                           >
-                            {object.side === "support" ? "S" : "R"} · {f(object.price)}
+                            {object.side === "support" ? "S" : "R"}{recoveryLayout?" ":" · "}{f(object.price)}
+                            <title>{object.side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance")} · {f(object.price)}</title>
                           </text>
                         </g>
                       )}
@@ -1213,17 +1664,18 @@ export function VetoChartsCanvas({
                         x2={x2}
                         y2={g.y(object.endPrice)}
                         stroke={color}
-                        strokeWidth={active ? 2.2 : 1.5}
+                        strokeWidth={(active ? 2.2 : 1.5)+highlight.strokeBoost}
                         strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
                       />
-                      <text
+                      {(!recoveryLayout||active||(selectedId===null&&evidenceDensity==="detail"&&recoveryEvidencePriority.primary.has(object.id)))&&<text
                         x={g.x(g.atTime(b.time)) + 5}
                         y={g.y(b.price) - 9}
                         fill={color}
                         fontSize="10"
                       >
-                        TL
-                      </text>
+                        {object.state==="BROKEN"?(ru?"НАРУШЕНА":"BROKEN"):"TL"}
+                        {lifecycle&&<title>{lifecycle}</title>}
+                      </text>}
                     </>
                   ) : object.kind === "structure_event" && structure ? (
                     <g
@@ -1239,7 +1691,7 @@ export function VetoChartsCanvas({
                         x2={g.x(structure.eventIndex)}
                         y2={g.y(structure.boundaryPrice)}
                         stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
-                        strokeWidth={active ? 1.8 : 1.2}
+                        strokeWidth={(active ? 1.8 : 1.2)+highlight.strokeBoost}
                         strokeDasharray={structure.candidate ? "3 5" : "6 4"}
                         opacity={active ? 1 : 0.78}
                       />
@@ -1265,7 +1717,7 @@ export function VetoChartsCanvas({
                         y1={g.y(structure.boundaryPrice)}
                         y2={g.y(structure.closePrice)}
                         stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
-                        strokeWidth={active ? 2.6 : 1.8}
+                        strokeWidth={(active ? 2.6 : 1.8)+highlight.strokeBoost}
                         strokeDasharray={structure.candidate ? "3 3" : undefined}
                       />
                       <circle
@@ -1297,20 +1749,21 @@ export function VetoChartsCanvas({
                             data-structure-badge-y={structureBadge.y}
                             x={structureBadge.x}
                             y={structureBadge.y}
-                            width={structure.candidate ? 78 : 65}
-                            height="22"
+                            width={recoveryLayout?(structure.candidate?(ru?74:72):48):(structure.candidate?78:65)}
+                            height={recoveryLayout?18:22}
                             rx="4"
                             fill={CHART_INK.structureBg}
                             stroke={structure.candidate ? CHART_INK.candidateBorder : CHART_INK.confirmedBorder}
                           />
                           <text
                             x={structureBadge.x + 5}
-                            y={structureBadge.y + 15}
+                            y={structureBadge.y + (recoveryLayout?12:15)}
                             fill={structure.candidate ? CHART_INK.candidateText : CHART_INK.confirmedText}
-                            fontSize="10"
+                            fontSize={recoveryLayout?"9":"10"}
                             fontWeight="650"
                           >
-                            {structure.label}
+                            {recoveryLayout?(structure.candidate?(ru?"СМЕНА?":"SHIFT?"):(ru?"ПРОБОЙ":"BOS")):structure.label}
+                            <title>{structure.label} · {structure.candidate?(ru?"Возможная смена структуры, не подтверждена. Нажмите для объяснения.":"Possible structure shift, not confirmed. Select for explanation."):(ru?"Подтверждённый пробой структуры. Нажмите для объяснения.":"Confirmed structure break. Select for explanation.")}</title>
                           </text>
                         </>
                       )}
@@ -1388,7 +1841,7 @@ export function VetoChartsCanvas({
                         fill={CHART_INK.deepBackground}
                         stroke={color}
                       />
-                      <text
+                      {(!recoveryLayout||active||(selectedId===null&&evidenceDensity!=="dense"&&recoveryEvidencePriority.primary.has(object.id)))&&<text
                         x={
                           g.x(g.atTime(b.time)) > g.right - 85
                             ? g.x(g.atTime(b.time)) - 7
@@ -1400,7 +1853,7 @@ export function VetoChartsCanvas({
                         fontSize="10"
                       >
                         {object.label}
-                      </text>
+                      </text>}
                     </>
                   )}
                   {active &&
@@ -1436,14 +1889,79 @@ export function VetoChartsCanvas({
             });
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
-    priceLabelPositions, selectedId, drawingTool, mobile, ru,
-    result.fibonacci, choose,
+    priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
+    result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
+  const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
+  const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
+            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
+            <div className="v21-ribbon-identity">
+              <Crosshair size={14} aria-hidden="true"/>
+              <span>{time(candle.closeTime,ru)} UTC</span>
+              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+              </strong>
+            </div>
+            {(!recoveryLayout||!candleDetailsOpen)&&<div className="v21-ribbon-metrics">
+              <span>VOL <b>{f(candle.volume)}</b></span>
+              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
+            </div>}
+            <div className="v21-ribbon-actions">
+              <button type="button" className="v24-pin-a" data-v24-pin-a
+                aria-pressed={comparisonAnchorTime != null}
+                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
+                onClick={() => setComparisonAnchorTime((current) =>
+                  current == null ? candle.closeTime : null)}>
+                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
+                  (ru ? "A · Сбросить" : "A · Clear")}
+              </button>
+              <button type="button" disabled={pinnedIndex <= g!.start}
+                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
+                <ChevronLeft size={16}/>
+              </button>
+              <button type="button" disabled={pinnedIndex >= g!.end}
+                aria-label={ru ? "Следующая свеча" : "Next candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
+                <ChevronRight size={16}/>
+              </button>
+              {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
+              <button type="button" className="v21-ribbon-expand"
+                aria-expanded={candleDetailsOpen} aria-controls={candleDetailsOpen?"v21-candle-details-"+clip:undefined}
+                onClick={() => setCandleDetailsOpen((value) => !value)}>
+                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
+                <ChevronDown size={15} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v21-ribbon-dismiss"
+                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
+                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
+            </div>
+          </div>):null;
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
-      data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
-      <div className="v10-ohlcv" aria-live="off">
-        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+      data-v22-scenario-focus={visibleScenario ? "active" : "none"} data-vcd-evidence-density={recoveryLayout?evidenceDensity:undefined}>
+      {recoveryLayout?<div className="vcd-plot-context">
+        <details className="vcd-ohlcv" hidden={pinnedVisible}>
+        <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
+          <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
+        <div className="vcd-ohlcv-detail">
+          {hovered&&<><span>O {f(hovered.open)}</span><span>H {f(hovered.high)}</span><span>L {f(hovered.low)}</span><span>C {f(hovered.close)}</span><span>V {f(hovered.volume)}</span><span>RVOL20 {inspection.relativeVolume20==null?"—":inspection.relativeVolume20.toFixed(2)+"×"}</span></>}
+          {g?.forming&&<div data-forming-ohlcv={g.forming.source}>{ru?"Текущая свеча":"Forming bar"} · {g.forming.source==="stream"?"WS":"REST"} · O {f(g.forming.row.open)} · H {f(g.forming.row.high)} · L {f(g.forming.row.low)} · C {f(g.forming.row.close)} · V {f(g.forming.row.volume)}</div>}
+        </div>
+      </details>
+        {candleRibbon}
+        {g?.liveWithheld&&<small role="status">{ru?"Текущие данные недоступны; закрытые свечи сохранены.":"Live data withheld; closed candles retained."}</small>}
+        {manualPriceRange&&g&&g.rows.length>0&&visibleCandles===0&&<div data-veto-price-outside role="status"><small>{ru?"Свечи вне ручной шкалы цен.":"Candles are outside the manual price scale."}</small> <button type="button" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?"Восстановить автошкалу":"Restore AutoScale"}</button></div>}
+        <details className="vcd-autoanalysis-menu" ref={analysisMenu} onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}>
+          <summary aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"} title={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>AutoAnalysis <ChevronDown size={12}/></summary>
+          <div className="vcd-autoanalysis-actions" role="group" aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>
+            <button type="button" data-vcd-reveal-action disabled={!revealAvailable||revealActive} onClick={()=>{if(!revealAvailable)return;if(analysisMenu.current)analysisMenu.current.open=false;setRevealActive(true);}}>{ru?"Обзор анализа":"Analysis reveal"}</button>
+            {!revealAvailable&&<small>{ru?"Доступно для готового видимого анализа без режима Replay и при разрешённой анимации.":"Available for ready visible analysis outside Replay when motion is allowed."}</small>}
+          </div>
+        </details>
+      </div>:<><div className="v10-ohlcv" aria-live="off">
+        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" :
+          (ru ? "Последнее закрытие · OHLCV" : "Last closed bar · OHLCV")}</span>
         {hovered && (
           <>
             <span>
@@ -1472,8 +1990,20 @@ export function VetoChartsCanvas({
           </>
         )}
       </div>
+      {g?.forming && <div className="v10-ohlcv v10-forming-ohlcv"
+        data-forming-ohlcv={g.forming.source}>
+        <span>{g.forming.source === "stream"
+          ? (ru ? "Текущая свеча · WS" : "Forming bar · WS")
+          : (ru ? "Текущая свеча · REST" : "Forming bar · REST")}</span>
+        <span>O <b>{f(g.forming.row.open)}</b></span>
+        <span>H <b>{f(g.forming.row.high)}</b></span>
+        <span>L <b>{f(g.forming.row.low)}</b></span>
+        <span>C <b>{f(g.forming.row.close)}</b></span>
+        <span>V <b>{f(g.forming.row.volume)}</b></span>
+      </div>}
+      </>}
       {!g ? (
-        <div className="v10-feed-empty" role="status">
+        <div className="v10-feed-empty" role="status" style={workspacePane||expandedLayout?{minHeight:height,height,boxSizing:"border-box"}:undefined}>
           <Crosshair size={28} />
           <strong>
             {waiting
@@ -1507,6 +2037,8 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
+          style={workspacePane||expandedLayout?{height}:undefined}
+          data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}
           role="group"
@@ -1516,6 +2048,22 @@ export function VetoChartsCanvas({
               ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
+          data-vcd-plot={recoveryLayout?"true":undefined}
+          data-vcd-perf-highlight={recoveryLayout?highlightMode:"off"}
+          data-vcd-perf-snapshot={result.lastCloseTime??undefined}
+          data-vcd-perf-scope={performanceScope}
+          data-vcd-perf-history={result.rows.length?JSON.stringify([result.rows[0]!.closeTime,result.rows.length]):undefined}
+          data-vcd-perf-interval={interval}
+          data-vcd-perf-scale={manualPriceRange?JSON.stringify(manualPriceRange):"auto"}
+          data-vcd-perf-renderer={rendererMode}
+          data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
+          data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
+           data-vcd-price-axis-start={recoveryLayout?g.right:undefined}
+           data-vcd-price-axis-top={recoveryLayout?g.top:undefined}
+           data-vcd-price-axis-bottom={recoveryLayout?g.bottom:undefined}
+          data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
+          data-veto-live-withheld={g.liveWithheld?"true":undefined}
+          data-veto-visible-candles={visibleCandles}
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
           data-object-count={plottedObjects.length}
@@ -1531,6 +2079,12 @@ export function VetoChartsCanvas({
             if (!next) return;
             selectCandle(next.closeTime);
           }}
+          onDoubleClick={event => {
+            const point = position(event);
+            if (point && point.x >= g.right && point.y >= g.top && point.y <= g.bottom){
+              updatePriceRange(null);setPriceZoom(1);
+            }
+          }}
           onPointerDownCapture={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -1542,8 +2096,9 @@ export function VetoChartsCanvas({
             // browser dispatches its automatic lost-capture notification.
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
-          onPointerLeave={() => {
-            if (!gesture.current) resetHover();
+          onPointerLeave={(event) => {
+            if(touches.current.has(event.pointerId)&&!event.currentTarget.hasPointerCapture(event.pointerId))abortPointerGesture();
+            else if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
             if (event.currentTarget === event.target)
@@ -1573,7 +2128,14 @@ export function VetoChartsCanvas({
               }
               return;
             }
-            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
+            if(recoveryLayout&&drawingTool==="cursor"&&(event.key==="ArrowUp"||event.key==="ArrowDown")){
+              event.preventDefault();
+              const origin=manualPriceRef.current??{low:g.low,high:g.high};
+              const next=priceGestureTarget(origin,panPriceViewport(origin,event.key==="ArrowUp"?-20:20,g.bottom-g.top),manualPriceRef.current!==null);
+              if(next)updatePriceRange(next);
+              return;
+            }
+            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Home", "Escape"].includes(event.key))
               event.preventDefault();
             if (event.key === "ArrowLeft" || event.key === "ArrowRight")
               onViewport(
@@ -1582,9 +2144,13 @@ export function VetoChartsCanvas({
             if (event.key === "+" || event.key === "=")
               onViewport(zoomChartViewport(result.rows, viewport, 0.8));
             if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
+            if (event.key === "Home") {
+              updatePriceRange(null);setPriceZoom(1);
+              onViewport({ ...viewport, endTime: null });
+            }
             if (event.key === "Escape") {
               onSelect(null);
-              setDraft(null);
+              setDraftRecord(null);
               setPinnedCloseTime(null);
               setComparisonAnchorTime(null);
               setCandleDetailsOpen(false);
@@ -1595,6 +2161,9 @@ export function VetoChartsCanvas({
             <clipPath id={clip}>
               <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
             </clipPath>
+            {recoveryLayout&&<clipPath id={`${clip}-volume`}>
+              <rect x={g.left} y={height-70} width={g.right-g.left} height={40}/>
+            </clipPath>}
           </defs>
           {priceGridMarks}
           {timeGridMarks}
@@ -1619,16 +2188,16 @@ export function VetoChartsCanvas({
               pointerEvents="none"
             >
               <rect
-                x={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
                 y={g.top}
-                width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
+                width={Math.max(0, g.right - g.x(g.liveEnd) - (g.right - g.left) / g.span / 2)}
                 height={g.bottom - g.top}
                 fill="var(--v19-future, #B8C6D8)"
                 fillOpacity=".065"
               />
               <line
-                x1={g.x(g.end) + (g.right - g.left) / g.span / 2}
-                x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x1={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
+                x2={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
                 y1={g.top}
                 y2={g.bottom}
                 stroke="var(--v19-future, #B8C6D8)"
@@ -1637,7 +2206,7 @@ export function VetoChartsCanvas({
                 opacity=".58"
               />
               {g.futureBars >= 5 &&
-                g.right - g.x(g.end) - (g.right - g.left) / g.span / 2 > 134 && (
+                g.right - g.x(g.liveEnd) - (g.right - g.left) / g.span / 2 > 134 && (
                 <text
                   x={g.right - 7}
                   y={g.top + 17}
@@ -1659,9 +2228,51 @@ export function VetoChartsCanvas({
               </text>
             </g>
           )}
+          {g.forming && (() => {
+            const bar = g.forming.row;
+            const x = g.x(g.liveEnd);
+            const ink = bar.close >= bar.open ? CHART_INK.bull : CHART_INK.bear;
+            const volume = bar.volume / g.maxVolume * 40;
+            return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
+              data-open={bar.open} data-high={bar.high} data-low={bar.low}
+              data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
+              <g clipPath={`url(#${clip})`}>
+              <line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
+              <rect x={x-g.bar/2} y={g.y(Math.max(bar.open,bar.close))}
+                width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
+                fill={ink} fillOpacity={recoveryLayout?".86":".55"} stroke={ink} strokeDasharray="2 1"/>
+              </g>
+              <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
+                fill={ink} fillOpacity=".45" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}/>
+            </g>;
+          })()}
+          {g.followsMarket && (() => {
+            const close = g.rows.at(-1)!.close;
+            const midY = g.mid == null ? null : g.y(g.mid);
+            const closeY = g.y(close);
+            const closeLabelY = midY == null || Math.abs(closeY-midY) >= (recoveryLayout?24:14) ? closeY
+              : midY > g.bottom-28 ? midY-(recoveryLayout?26:16) : midY+(recoveryLayout?26:16);
+            const label = (y: number, labelY: number, price: number, title: string, kind: string) =>
+              <g data-price-line={kind} data-price={price} pointerEvents="none">
+                <line clipPath={`url(#${clip})`} x1={g.left} x2={g.right} y1={y} y2={y}
+                  stroke={kind === "mid" ? CHART_INK.textBright : CHART_INK.futureMuted}
+                  strokeDasharray={kind === "mid" ? "5 3" : "2 4"} opacity=".8"/>
+                {recoveryLayout&&recoveryAxisLabels.has(kind)&&Math.abs(recoveryAxisLabels.get(kind)!-y)>2&&<path data-vcd-axis-connector={kind} d={`M ${g.right} ${y} L ${g.right+3} ${recoveryAxisLabels.get(kind)!}`} fill="none" stroke={CHART_INK.futureMuted} strokeWidth="1"/>}
+                {(!recoveryLayout||recoveryAxisLabels.has(kind))&&<text x={g.right+4} y={(recoveryLayout?recoveryAxisLabels.get(kind)!:labelY)-1} fontSize="9" fill={CHART_INK.textBright}
+                  stroke={CHART_INK.plotBackground} strokeWidth="3" paintOrder="stroke">
+                  <title>{title + " " + f(price)}</title>
+                  {recoveryLayout?(kind==="mid"?"MID":ru?"Закр.":"Close"):title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
+                </text>}
+              </g>;
+            return <>
+              {label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
+              {midY != null && g.mid != null && label(midY, midY, g.mid, "Live MID", "mid")}
+            </>;
+          })()}
           {scenarioRail.length > 0 && g.futureBars > 0 && (
             <g
               data-v13-scenario-rail="true"
+              data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
               pointerEvents="none"
               aria-label={ru
                 ? "Условные границы в будущей временной области, не прогноз"
@@ -1669,19 +2280,28 @@ export function VetoChartsCanvas({
             >
               {scenarioRail.map((label) => {
                 const step = (g.right - g.left) / g.span;
-                const startX = g.x(g.end) + step / 2 + 2;
+                const startX = g.x(g.liveEnd) + step / 2 + 2;
                 const railWidth = g.right - startX;
                 const lineY = g.y(label.trigger);
                 const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
                 const selected = label.selected;
+                const tier=highlightTiers.get("scenario:"+label.id)??"STANDARD";
+                const highlight=chartHighlightStyle(tier,highlightMode);
                 const badgeY = scenarioBadgePositions.get(label.id);
                 const hitBox = badgeY == null ? null : chartScenarioHitBox(
                   startX, g.right, badgeY, g.top, g.bottom,
                 );
                 const priceLabel = chartScenarioRailPrice(label.trigger);
-                const textLabel = hitBox && hitBox.width > 55
-                  ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
-                  : priceLabel;
+                // A verified zone at the identical price already supplies the
+                // numeric label. Keep the scenario target and keyboard hitbox,
+                // but do not print that number a second time.
+                const priceAlreadyLabeled=recoveryLayout&&visibleObjects.some(object=>
+                  object.kind.endsWith("zone")&&object.price===label.trigger&&priceLabelPositions.has(object.id));
+                const textLabel = priceAlreadyLabeled
+                  ? (label.direction==="ABOVE"?"↑ IF":"↓ IF")
+                  : hitBox && hitBox.width > 55
+                    ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
+                    : priceLabel;
                 return (
                   <g
                     key={label.id}
@@ -1690,13 +2310,14 @@ export function VetoChartsCanvas({
                     data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"
                     data-condition-price={label.trigger}
                     data-condition-selected={selected}
+                    data-vcd-highlight-tier={recoveryLayout?tier:undefined}
                     data-v63-scenario-badge={hitBox ? "visible" : "withheld"}
                   >
                     <line
                       x1={startX} x2={g.right}
                       y1={lineY} y2={lineY}
                       stroke={color}
-                      strokeWidth={selected ? 2 : 1.25}
+                      strokeWidth={(selected ? 2 : 1.25)+highlight.strokeBoost}
                       strokeDasharray={selected ? "5 3" : "3 5"}
                       opacity={selected ? ".98" : ".58"}
                     />
@@ -1759,8 +2380,8 @@ export function VetoChartsCanvas({
             {rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
               data-v79-rendered-bars={batchedMarks?.renderedBars}
               pointerEvents="none">
-              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
-              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none"/>
+              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none" vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
+              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none" vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
               <path d={batchedMarks?.bullBodies??""} fill={CHART_INK.bull}/>
               <path d={batchedMarks?.bearBodies??""} fill={CHART_INK.bear}/>
             </g>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
@@ -1791,21 +2412,22 @@ export function VetoChartsCanvas({
               </g>
             )}
             {emaMarks}
+            {studyMarks}
             {evidenceMarks}
             {renderableDrawings.map((d) => {
               const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
-              const points = activePreview
+              const points = bodyPreview?.id===d.id?bodyPreview.points:activePreview
                 ? d.points.map((p, i) =>
                     i === activePreview.anchorIndex ? activePreview.point : p,
                   )
                 : d.points;
               const a = points[0]!,
                 b = points[1];
-              const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
-              const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
+              const plot = { ...g, x: (stamp: number) => g.x(g.atTime(stamp)) };
+              const segments = drawingSegments(d.kind, points, plot);
               const showHandles =
                 selectedDrawingId === d.id &&
-                canEditDrawings &&
+                canEditDrawings && !d.locked &&
                 drawingTool === "cursor" &&
                 !replaying;
               return (
@@ -1817,6 +2439,8 @@ export function VetoChartsCanvas({
                   aria-pressed={selectedDrawingId === d.id}
                   data-drawing-id={d.id}
                   data-manual-line={d.kind}
+                  data-vcd-highlight-tier={recoveryLayout?(highlightTiers.get("manual:"+d.id)??"STANDARD"):undefined}
+                  data-manual-body-moving={bodyPreview?.id===d.id?"true":undefined}
                   data-anchor-time-a={a.time}
                   data-anchor-time-b={b?.time}
                   pointerEvents={drawingTool === "cursor" ? undefined : "none"}
@@ -1834,47 +2458,28 @@ export function VetoChartsCanvas({
                     }
                   }}
                 >
-                  {activePreview && (
-                    <line
-                      pointerEvents="none"
-                      data-manual-original-line="true"
-                      x1={d.kind === "horizontal" ? g.left : g.x(g.atTime(d.points[0]!.time))}
-                      x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
-                      y1={g.y(d.points[0]!.price)}
-                      y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
-                      stroke={CHART_INK.manual}
-                      strokeWidth="1.2"
-                      strokeDasharray="3 6"
-                      opacity=".45"
-                    />
+                  {activePreview && drawingSegments(d.kind, d.points, plot).map(({ label, ...coords }, index) => (
+                    <line key={index} {...coords} pointerEvents="none" data-manual-original-line="true"
+                      stroke={CHART_INK.manual} strokeWidth="1.2" strokeDasharray="3 6" opacity=".45" />
+                  ))}
+                  {recoveryLayout&&d.kind==="rectangle"&&b&&<rect data-manual-zone-fill="true" x={Math.min(plot.x(a.time),plot.x(b.time))} y={Math.min(g.y(a.price),g.y(b.price))} width={Math.abs(plot.x(b.time)-plot.x(a.time))} height={Math.abs(g.y(b.price)-g.y(a.price))} fill={CHART_INK.manual} fillOpacity={selectedDrawingId===d.id ? .055 : .025} pointerEvents="none"/>}
+                  {segments.map(({ label, ...coords }, index) => (
+                    <g key={index}>
+                      <line {...coords} data-manual-hit-line="true" stroke="transparent"
+                        strokeWidth={mobile ? 24 : 18} />
+                      <line {...coords} data-manual-visible-line="true" stroke={CHART_INK.manual}
+                        strokeWidth={recoveryLayout?(selectedDrawingId===d.id?1.5:1)+chartHighlightStyle(highlightTiers.get("manual:"+d.id)??"STANDARD",highlightMode).strokeBoost:selectedDrawingId === d.id ? 2.5 : 1.5} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined} pointerEvents="none" />
+                      {label && <text x={coords.x1 + 4} y={coords.y1 - 3}
+                        fill={CHART_INK.manual} fontSize="10" pointerEvents="none">{label}</text>}
+                    </g>
+                  ))}
+                  {d.kind === "price-range" && b && (
+                    <text x={Math.max(g.left, Math.min(plot.x(a.time), plot.x(b.time))) + 5}
+                      y={Math.min(g.y(a.price), g.y(b.price)) - 6} fill={CHART_INK.manual}
+                      fontSize="10" pointerEvents="none">
+                      {((b.price / a.price - 1) * 100).toFixed(2)}% · {Math.abs(b.time - a.time) / NATIVE_FIXED_CHART_INTERVALS[interval]} {ru ? "инт." : "intervals"}
+                    </text>
                   )}
-                  <line
-                    data-manual-hit-line="true"
-                    x1={x1}
-                    x2={x2}
-                    y1={g.y(a.price)}
-                    y2={g.y(b?.price ?? a.price)}
-                    stroke="transparent"
-                    strokeWidth={mobile ? 24 : 18}
-                  />
-                  <line
-                    data-manual-visible-line="true"
-                    x1={x1}
-                    x2={x2}
-                    y1={g.y(a.price)}
-                    y2={g.y(b?.price ?? a.price)}
-                    stroke={CHART_INK.manual}
-                    strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
-                  />
-                  <text
-                    x={Math.max(g.left, x1) + 5}
-                    y={g.y(a.price) - 5}
-                    fill={CHART_INK.manual}
-                    fontSize="9"
-                    pointerEvents="none"
-                  >
-                    {ru ? "РУЧНОЙ" : "USER"}
-                  </text>
                   {showHandles &&
                     points.map(
                       (point, index) =>
@@ -1898,7 +2503,7 @@ export function VetoChartsCanvas({
                               className="v10-manual-anchor-hit"
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
-                              r={mobile ? 17 : 13}
+                              r={recoveryLayout?20:mobile ? 17 : 13}
                               fill={CHART_INK.manual}
                               fillOpacity=".001"
                               stroke="transparent"
@@ -1922,10 +2527,11 @@ export function VetoChartsCanvas({
                               pointerEvents="none"
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
-                              r="6"
+                              data-manual-anchor-visual="true"
+                              r={recoveryLayout?3.5:6}
                               fill={CHART_INK.anchorBg}
                               stroke={CHART_INK.anchorStroke}
-                              strokeWidth="2"
+                              strokeWidth={recoveryLayout?1.1:2}
                             />
                             <text
                               pointerEvents="none"
@@ -1955,7 +2561,68 @@ export function VetoChartsCanvas({
                 </g>
               );
             })}
+            {helixMarker && !replaying && (() => {
+              const index = g.atTime(helixMarker.time);
+              if (index < g.start || index > g.end) return null;
+              const x = g.x(index);
+              return <g data-helix-event-time={helixMarker.time} role="button" tabIndex={0}
+                aria-label={(ru ? "Решение HELIX Paper " : "HELIX Paper decision ") + helixMarker.action}
+                onClick={event => { event.stopPropagation(); onHelixMarker?.(); }}
+                onKeyDown={event => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onHelixMarker?.();
+                }}>
+                <line x1={x} x2={x} y1={g.top} y2={g.bottom} stroke={CHART_INK.manual}
+                  strokeDasharray="3 4" pointerEvents="none" />
+                <rect x={x} y={g.top} width="105" height="24" fill={CHART_INK.labelBg} rx="3" />
+                <text x={x + 4} y={g.top + 15} fill={CHART_INK.textBright} fontSize="10">
+                  HELIX PAPER · {helixMarker.action}
+                </text>
+              </g>;
+            })()}
+            {planPrices && onPlanPrice && drawingTool === "cursor" &&
+              (["entry", "stop", "target"] as const).map(level => {
+                const price = Number(planPrices[level]);
+                if (!Number.isFinite(price) || price <= 0 || price < g.low || price > g.high) return null;
+                const y = g.y(price);
+                const color = level === "stop" ? CHART_INK.bear : level === "target" ? CHART_INK.bull : CHART_INK.manual;
+                const updatePlanPrice = (event: PointerEvent<SVGLineElement>) => {
+                  const point = position(event);
+                  if (!point) return;
+                  const next = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
+                  if (next > 0) onPlanPrice(level, String(Number(next.toPrecision(10))));
+                };
+                return <g key={level} data-chart-plan-level={level}>
+                  <line x1={g.left} x2={g.right} y1={y} y2={y} stroke={color}
+                    strokeDasharray="5 4" pointerEvents="none" />
+                  <text x={g.left + 4} y={y - 4} fill={color} fontSize="10" pointerEvents="none">
+                    {level.toUpperCase()} · {f(price)}
+                  </text>
+                  <line x1={g.left} x2={g.right} y1={y} y2={y} stroke="transparent" strokeWidth={mobile ? 25 : 16}
+                    style={{ cursor: "ns-resize", touchAction: "none" }}
+                    onPointerDown={event => {
+                      if (event.button !== 0 || planDrag.current !== null || touches.current.size) return;
+                      event.stopPropagation();
+                      event.preventDefault();
+                      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { return; }
+                      planDrag.current = event.pointerId;
+                    }}
+                    onPointerMove={event => { if (planDrag.current === event.pointerId) updatePlanPrice(event); }}
+                    onPointerUp={event => {
+                      if (planDrag.current !== event.pointerId) return;
+                      updatePlanPrice(event);
+                      planDrag.current = null;
+                    }}
+                    onLostPointerCapture={() => { planDrag.current = null; }}
+                    onPointerCancel={() => { planDrag.current = null; }}
+                    onClick={event => event.stopPropagation()} />
+                </g>;
+              })}
             {draft && (
+              <g pointerEvents="none">
+              {recoveryLayout&&drawingTool!=="cursor"&&DRAWING_TOOLS[drawingTool].anchors===2&&hover&&hover.index>=g.start&&hover.index<=g.end&&result.rows[hover.index]&&draft.time!==result.rows[hover.index]!.closeTime&&drawingSegments(drawingTool,[draft,{time:result.rows[hover.index]!.closeTime,price:magnet?nearestDrawingPrice(result.rows[hover.index]!,hover.price):hover.price}],{...g,x:stamp=>g.x(g.atTime(stamp))}).map(({label,...coords},index)=><line key={index} {...coords} data-draft-preview="true" stroke={CHART_INK.manual} strokeWidth="1" strokeDasharray="4 3" opacity=".7"/>)}
               <circle
                 data-draft-anchor="true"
                 cx={g.x(g.atTime(draft.time))}
@@ -1963,25 +2630,28 @@ export function VetoChartsCanvas({
                 r="5"
                 fill={CHART_INK.manual}
               />
+              </g>
             )}
             {visibleScenario?.trigger != null && (
               <g
                 pointerEvents="none"
                 data-conditional-scenario={visibleScenario.id}
+                data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
+                data-vcd-highlight-tier={recoveryLayout?(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD"):undefined}
                 data-scenario-overlay="true"
                 data-v104-current-slice-only="true"
               >
                 <line
-                  x1={g.futureBars > 0 ? g.x(g.end) + (g.right - g.left) / g.span / 2 : g.left}
+                  x1={g.futureBars > 0 && (!recoveryLayout||(g.right-g.left)*g.futureBars/g.span>=40) ? g.x(g.liveEnd) + (g.right - g.left) / g.span / 2 : g.left}
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}
                   stroke={CHART_INK.conditionalSelected}
                   strokeDasharray="8 5"
-                  strokeWidth={g.futureBars > 0 ? "2.4" : "2.2"}
+                  strokeWidth={(g.futureBars > 0 ? 2.4 : 2.2)+chartHighlightStyle(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD",highlightMode).strokeBoost}
                   opacity=".96"
                 />
-                {g.futureBars === 0 && <rect
+                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <rect
                   x={g.left + 6}
                   y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
                   width={Math.min(320, g.right - g.left - 12)}
@@ -1990,7 +2660,7 @@ export function VetoChartsCanvas({
                   fill={CHART_INK.scenarioBg}
                   stroke={CHART_INK.scenarioBorder}
                 />}
-                {g.futureBars === 0 && <text
+                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <text
                   x={g.left + 12}
                   y={
                     Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
@@ -1998,14 +2668,16 @@ export function VetoChartsCanvas({
                   fill={CHART_INK.scenarioText}
                   fontSize="9"
                 >
-                  IF · 2 {ru ? "закрытия" : "closes"}{" "}
-                  {visibleScenario.direction === "ABOVE" ? ">" : "<"} {f(visibleScenario.trigger)} ·{" "}
-                  {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
+                  IF {visibleScenario.direction === "ABOVE" ? "↑" : "↓"} {f(visibleScenario.trigger)} · 2 {ru ? "закр." : "closes"}
+                  <title>{ru?"Условие, не прогноз. Горизонт":"Conditional, not a forecast. Horizon"}: {visibleScenario.horizonBars} {ru?"свечей":"bars"}</title>
                 </text>}
               </g>
             )}
+            {linkedIndex >= g.start && linkedIndex <= g.end &&
+              <line data-chart-linked-cursor x1={g.x(linkedIndex)} x2={g.x(linkedIndex)}
+                y1={g.top} y2={g.bottom} stroke={CHART_INK.hoverText} strokeOpacity=".65" strokeDasharray="3 4" />}
             {hover && (
-              <g pointerEvents="none" opacity=".6">
+              <g pointerEvents="none" opacity={recoveryLayout?".78":".6"}>
                 <line
                   x1={g.x(hover.index)}
                   x2={g.x(hover.index)}
@@ -2025,13 +2697,14 @@ export function VetoChartsCanvas({
               </g>
             )}
           </g>
-          {!hover && g.rows.at(-1) && (
+          {!hover && g.rows.at(-1) && (!recoveryLayout || (!g.followsMarket&&recoveryAxisLabels.has("closed"))) && (
             <g
               pointerEvents="none"
               aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
             >
               <line
                 data-v58-visible-candle-close="true"
+                clipPath={`url(#${clip})`}
                 x1={g.left}
                 x2={g.right}
                 y1={g.y(g.rows.at(-1)!.close)}
@@ -2043,25 +2716,25 @@ export function VetoChartsCanvas({
               <rect
                 x={g.right + 1}
                 width={width - g.right - 2}
-                y={g.y(g.rows.at(-1)!.close) - 10}
+                y={(recoveryLayout?(recoveryAxisLabels.get("closed")??g.y(g.rows.at(-1)!.close)):g.y(g.rows.at(-1)!.close)) - 10}
                 height="20"
                 fill={CHART_INK.lastCloseBadge}
               />
-              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill={CHART_INK.darkText} fontSize="10">
+              <text x={g.right + 6} y={(recoveryLayout?(recoveryAxisLabels.get("closed")??g.y(g.rows.at(-1)!.close)):g.y(g.rows.at(-1)!.close)) + 4} fill={CHART_INK.darkText} fontSize="10">
                 {f(g.rows.at(-1)!.close)}
               </text>
             </g>
           )}
-          {hover && (
+          {hover && (!recoveryLayout||recoveryAxisLabels.has("hover")) && (
             <g pointerEvents="none">
               <rect
                 x={g.right + 1}
                 width={width - g.right - 2}
-                y={g.y(hover.price) - 10}
+                y={(recoveryLayout?(recoveryAxisLabels.get("hover")??g.y(hover.price)):g.y(hover.price)) - 10}
                 height="20"
                 fill={CHART_INK.hoverBg}
               />
-              <text x={g.right + 6} y={g.y(hover.price) + 4} fill={CHART_INK.hoverText} fontSize="10">
+              <text x={g.right + 6} y={(recoveryLayout?(recoveryAxisLabels.get("hover")??g.y(hover.price)):g.y(hover.price)) + 4} fill={CHART_INK.hoverText} fontSize="10">
                 {f(hover.price)}
               </text>
             </g>
@@ -2071,58 +2744,16 @@ export function VetoChartsCanvas({
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
           {rendererMode==="batch"?<g data-volume-geometry="observed-base-volume" data-v79-batched="true"
-            pointerEvents="none" opacity=".35">
+            pointerEvents="none" opacity=".35" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>
             <path d={batchedMarks?.bullVolumes??""} fill={CHART_INK.bull}/>
             <path d={batchedMarks?.bearVolumes??""} fill={CHART_INK.bear}/>
           </g>:<g data-volume-geometry="observed-base-volume" data-v81-legacy="true"
-            pointerEvents="none">{legacyVolumeMarks}</g>}
+            pointerEvents="none" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>{legacyVolumeMarks}</g>}
         </svg>
       )}
       {pinnedVisible && candle && pinned && (
         <>
-          <div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
-            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
-            <div className="v21-ribbon-identity">
-              <Crosshair size={14} aria-hidden="true"/>
-              <span>{time(candle.closeTime,ru)} UTC</span>
-              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
-                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
-              </strong>
-            </div>
-            <div className="v21-ribbon-metrics">
-              <span>VOL <b>{f(candle.volume)}</b></span>
-              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
-            </div>
-            <div className="v21-ribbon-actions">
-              <button type="button" className="v24-pin-a" data-v24-pin-a
-                aria-pressed={comparisonAnchorTime != null}
-                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
-                onClick={() => setComparisonAnchorTime((current) =>
-                  current == null ? candle.closeTime : null)}>
-                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
-                  (ru ? "A · Сбросить" : "A · Clear")}
-              </button>
-              <button type="button" disabled={pinnedIndex <= g!.start}
-                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
-                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
-                <ChevronLeft size={16}/>
-              </button>
-              <button type="button" disabled={pinnedIndex >= g!.end}
-                aria-label={ru ? "Следующая свеча" : "Next candle"}
-                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
-                <ChevronRight size={16}/>
-              </button>
-              <button type="button" className="v21-ribbon-expand"
-                aria-expanded={candleDetailsOpen} aria-controls="v21-candle-details"
-                onClick={() => setCandleDetailsOpen((value) => !value)}>
-                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
-                <ChevronDown size={15} aria-hidden="true"/>
-              </button>
-              <button type="button" className="v21-ribbon-dismiss"
-                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
-                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
-            </div>
-          </div>
+          {!recoveryLayout&&candleRibbon}
           {comparisonAnchor && (
             <section className="v24-candle-compare" data-v24-candle-comparison
               data-v24-compare-state={candleComparison ? "ready" : "choose-b"}
@@ -2159,19 +2790,19 @@ export function VetoChartsCanvas({
             </section>
           )}
           {candleDetailsOpen && (
-        <section id="v21-candle-details" className="v20-candle-inspector" data-v20-candle-inspector
+        <section id={"v21-candle-details-"+clip} className="v20-candle-inspector" data-v20-candle-inspector
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
           <div className="v20-candle-heading">
             <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
-            <button type="button" onClick={() => setCandleDetailsOpen(false)}
+            <button type="button" onClick={closeCandleInspector}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
-          <div className="v20-candle-time">
+          {!recoveryLayout&&<div className="v20-candle-time">
             <strong>{time(candle.closeTime,ru)} UTC</strong>
             <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
               {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
             </span>
-          </div>
+          </div>}
           <div className="v20-candle-stats">
             <div><small>OPEN</small><b>{f(candle.open)}</b></div>
             <div><small>HIGH</small><b>{f(candle.high)}</b></div>
@@ -2281,14 +2912,14 @@ export function VetoChartsCanvas({
                 : "After this snapshot, on the specified side of the level"}</span>
             </div>
             <div className="v22-scenario-invalidation">
-              <small>{ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSING OBSERVED BOUNDARY"}</small>
-              <strong data-v22-invalidation={visibleScenario.invalidation ?? ""}>
-                {visibleScenario.invalidation == null ? "—" : f(visibleScenario.invalidation)}
+              <small>{ru ? "УСЛОВИЕ ОТМЕНЫ" : "INVALIDATION CONDITION"}</small>
+              <strong data-v22-invalidation={scenarioConditions?.invalidation ?? ""}>
+                {scenarioConditions?.invalidation == null ? "—" : `${scenarioConditions.invalidationOperator} ${f(scenarioConditions.invalidation)}`}
               </strong>
-              <span>{visibleScenario.invalidation == null
+              <span>{scenarioConditions?.invalidation == null
                 ? (ru ? "Не определена по текущим данным" : "Not established from observed evidence")
-                : (ru ? "Контекст противоположного уровня; не стоп-лосс"
-                  : "Context from opposite evidence; not a stop loss")}</span>
+                : (ru ? "Закрытие свечи на границе или за ней; не стоп-лосс"
+                  : "Candle closes at or beyond the opposing boundary; not a stop loss")}</span>
             </div>
           </div>
           <div className="v22-scenario-footer">
@@ -2313,11 +2944,33 @@ export function VetoChartsCanvas({
           </div>
         </section>
       )}
+      {g && studySeries.filter(({ study }) => isPaneStudy(study.id)).map(({ study, values }) => {
+        const plotted = values.flatMap(series => series.slice(g.start, g.end + 1))
+          .filter((value): value is number => value !== null && Number.isFinite(value));
+        const oscillator = study.id === "rsi" || study.id === "stoch-rsi" || study.id === "adx";
+        const low = oscillator ? 0 : Math.min(0, ...plotted);
+        const top = oscillator ? 100 : Math.max(0, ...plotted);
+        const y = (value: number) => 53 - 42 * (value - low) / Math.max(top - low, 1e-12);
+        const cursor = hover?.index ?? (linkedIndex >= 0 ? linkedIndex : g.end);
+        const close = values[0]?.[cursor];
+        return <section key={study.id + study.period} className="vc-chart-study-pane" data-chart-study-pane={study.id}>
+          <span>{CHART_STUDIES.find(item => item.id === study.id)?.name} {study.period} · {close == null ? (ru ? "Недостаточно данных для свечи" : "No value at this candle") : f(close)}</span>
+          <svg viewBox={`0 0 ${width} 61`} role="img" aria-label={study.id.toUpperCase()} preserveAspectRatio="none">
+            {chartStudyReferenceLevels(study.id).map(level => <line key={level} x1={g.left} x2={g.right}
+              y1={y(level)} y2={y(level)} stroke={CHART_INK.hoverText} strokeOpacity=".3" strokeDasharray="3 4" />)}
+            {values.map((series, index) => <path key={index} d={studyPath(series, g.start, g.end, g.x, y)}
+              fill="none" stroke={index ? CHART_INK.emaSlow : study.color} strokeWidth={study.width ?? 1.3}
+              strokeDasharray={index === 2 ? "2 3" : study.dashed || index ? "4 3" : undefined} />)}
+            {cursor >= g.start && cursor <= g.end && <line x1={g.x(cursor)} x2={g.x(cursor)} y1="0" y2="61"
+              stroke={CHART_INK.hoverText} strokeOpacity=".35" strokeDasharray="3 4" />}
+          </svg>
+        </section>;
+      })}
       <div
         className="v10-canvas-foot"
         title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
       >
-        <div className="v85-mobile-tools" role="group"
+        {!recoveryLayout&&<div className="v85-mobile-tools" role="group"
           aria-label={ru?"Быстрые инструменты графика":"Quick chart tools"}
           data-v85-one-hand-tools="true">
           {([
@@ -2330,7 +2983,7 @@ export function VetoChartsCanvas({
             title={label}
             aria-label={label}
             aria-pressed={drawingTool===tool}
-            disabled={tool!=="cursor"&&(!canEditDrawings||!g)}
+            disabled={tool!=="cursor"&&(!canEditDrawings||!canAddDrawing||!g)}
             onClick={()=>onDrawingTool(tool)}
           ><Icon size={17}/><span>{label}</span></button>)}
           <button type="button" data-v85-undo="true"
@@ -2344,30 +2997,29 @@ export function VetoChartsCanvas({
             aria-label={ru?"Выбрать сохранённые линии":"Open saved drawings"}
             onClick={onShowDrawings}
           ><List size={17}/><span>{ru?"Линии":"Lines"}</span></button>
-        </div>
-        <span>
-          {drawingTool === "trendline"
+        </div>}
+        {(!recoveryLayout||drawingTool!=="cursor")&&<span>
+          {drawingTool !== "cursor" && DRAWING_TOOLS[drawingTool].anchors === 2
             ? draft
               ? ru
-                ? "Выберите вторую опору"
-                : "Choose second anchor"
+                ? (recoveryLayout?"Вторая опора: касание или удержание и перетаскивание":"Выберите вторую опору")
+                : (recoveryLayout?"Second anchor: tap or hold and drag":"Choose second anchor")
               : ru
                 ? "Выберите первую опору"
                 : "Choose first anchor"
-            : drawingTool === "horizontal"
-              ? ru
-                ? "Коснитесь цены для ручного уровня"
-                : "Tap a price for a manual level"
+            : drawingTool !== "cursor"
+              ? ru ? "Выберите опору" : "Choose an anchor"
               : hovered
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
-                : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
-        </span>
-        {g && drawingTool === "cursor" && (
+                : ru ? "Сдвиг: перетащите · Удерживайте для осмотра · Оси для масштаба"
+                     : "Pan: drag · Touch: hold to inspect · Drag axes to scale"}
+        </span>}
+        {!recoveryLayout&&g && drawingTool === "cursor" && (
           <span className="v25-chart-shortcuts" aria-hidden="true">
             {ru ? "SHIFT + ←/→ · A: ЗАКРЕПИТЬ" : "SHIFT + ←/→ · A: PIN"}
           </span>
         )}
-        {hiddenTrendlines > 0 && (
+        {outsideHistory > 0 && (
           <span
             className="v10-hidden-drawings-note"
             role="status"
@@ -2378,11 +3030,12 @@ export function VetoChartsCanvas({
             }
           >
             {ru
-              ? `${hiddenTrendlines} трендовых вне истории`
-              : `${hiddenTrendlines} trendlines outside history`}
+              ? `${outsideHistory} линий вне истории`
+              : `${outsideHistory} drawings outside history`}
           </span>
         )}
-        <div data-v85-zoom-controls="true">
+        <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
+          {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(null);setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
             type="button"
             disabled={!g}
@@ -2415,8 +3068,9 @@ export function VetoChartsCanvas({
             disabled={!result.rows.length}
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => {
-              const count = mobile ? 40 : 120;
-              onViewport({ count, endTime: null, futureBars: Math.round(count * 0.22) });
+              const count = recoveryLayout ? (width<500?28:width<900?48:76) : (mobile ? 40 : 120);
+              updatePriceRange(null);setPriceZoom(1);
+              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) });
             }}
           >
             <RotateCcw size={14} />

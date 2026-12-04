@@ -36,7 +36,12 @@ test("paper fills are prospective with authenticated owner-scoped runs and expli
 test("worker authenticates scheduler and never writes exchange orders or historical fills",()=>{
  assert.match(worker,/veto_chart_paper_scheduler_ok/);
  assert.match(worker,/x-veto-paper-scheduler/);
- assert.match(worker,/metaAndAssetCtxs/);
+ // The forward worker now consumes observed L2 books independently of candle bars.
+ // Preserve proof of the verified public evidence path, never historical fills.
+ assert.match(worker,/async function getL2\(symbol:string\)/);
+ assert.match(worker,/type:"l2Book",coin:symbol/);
+ assert.match(worker,/bid>=ask/);
+ assert.match(worker,/now-observedAt>20000/);
  assert.match(worker,/candleSnapshot/);
  assert.match(worker,/end > now - 1500/);
  assert.match(worker,/veto_chart_paper_worker_record/);
@@ -50,5 +55,35 @@ test("paper UI reports stale state honestly and never animates fake ledger entri
  assert.match(paper,/No recorded Paper fills yet/);
  assert.match(paper,/run\.fills\.map/);
  assert.match(paper,/run\?\.ticks\.slice/);
- assert.match(paper,/Date\.now\(\)-Date\.parse\(run\.last_observed_at\)/);
+ // Verified server valuation distinguishes historical equity, risk-halted open
+ // positions and genuinely fresh Paper marks rather than guessing by UI clock.
+ assert.match(paper,/assessVetoPaperValuation\(run,valuationNow\)/);
+ assert.match(paper,/const alive=valuation\.isCurrent&&!readUnavailable/);
+ assert.match(paper,/data-paper-valuation=\{displayValuationState\}/);
+ assert.match(paper,/data-v175-valuation-state=\{displayValuationState\}/);
+ assert.match(paper,/valuation\.hasRecordedMark/);
+});
+
+
+test("network failures cannot be presented as a verified live Paper heartbeat",()=>{
+ assert.match(paper,/const \[readUnavailable,setReadUnavailable\]=useState\(false\)/);
+ assert.match(paper,/setReadUnavailable\(false\)/);
+ assert.match(paper,/setReadUnavailable\(true\)/);
+ assert.match(paper,/const alive=valuation\.isCurrent&&!readUnavailable/);
+ assert.match(paper,/readUnavailable&&valuation\.isCurrent\?/);
+ assert.match(paper,/"UNVERIFIED_SNAPSHOT":valuation\.state/);
+ assert.match(paper,/data-paper-valuation=\{displayValuationState\}/);
+ assert.match(paper,/data-v175-valuation-state=\{displayValuationState\}/);
+ assert.match(paper,/run&&\(!valuation\.isCurrent\|\|readUnavailable\)/);
+ assert.match(paper,/readUnavailable\?"SERVER NOT VERIFIED"/);
+ assert.match(paper,/if\(readUnavailable\|\|controlNeedsReviewRef\.current\)\{\s*setError\(ru\?/);
+ assert.match(paper,/no command was sent/);
+ assert.match(paper,/disabled=\{busy\|\|readUnavailable\|\|!\["RUNNING","PAUSED"\]\.includes\(run\.status\)\}/);
+ assert.match(paper,/disabled=\{!validAmount\|\|busy\|\|\(Boolean\(owner\)&&readUnavailable\)\}/);
+ assert.match(paper,/readUnavailable\?"UNVERIFIED"/);
+ assert.match(paper,/alive\?"SERVER HEARTBEAT"/);
+ // A failed START/PAUSE command never masquerades as a server-read error.
+ assert.match(paper,/setError\(e instanceof Error&&e\.message==="PAPER_READ_TIMED_OUT"/);
+ assert.match(paper,/:formatV180PaperControlError\(e instanceof Error\?e\.message:e,ru\?"ru":"en"\)\)/);
+ assert.match(paper,/setReadUnavailable\(false\);\s*setError\(""\);/);
 });

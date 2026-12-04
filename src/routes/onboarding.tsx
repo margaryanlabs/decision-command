@@ -1,3 +1,4 @@
+import { VetoChartsGettingStarted } from "@/components/charts/support/veto-charts-getting-started";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, Check, Crosshair, Eye, SlidersHorizontal } from "lucide-react";
@@ -8,7 +9,7 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/onboarding")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "Set up VETO — Decision Command" },
       {
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/onboarding")({
       { property: "og:title", content: "Set up VETO — Decision Command" },
     ],
   }),
-  component: Onboarding,
+  component: import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? VetoChartsGettingStarted : Onboarding,
 });
 
 type RiskPreset = "CONSERVATIVE" | "BALANCED" | "ACTIVE";

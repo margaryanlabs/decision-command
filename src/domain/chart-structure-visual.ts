@@ -1,4 +1,5 @@
 import type { ChartIntelligenceObject } from "./chart-intelligence.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 
 /** Chart-only representation of an observed close beyond a previously
  * confirmed pivot. Not a trend-reversal claim, a signal or a forecast. */
@@ -21,7 +22,7 @@ export type StructureBreakVisual = {
  * drawn as if it happened at the right-hand edge.
  */
 export function chartStructureBreakVisual(
-  object: ChartIntelligenceObject,
+  object: ChartIntelligenceObject<NativeChartInterval>,
   rows: readonly { closeTime: number }[],
   visibleStart: number,
   visibleEnd: number,

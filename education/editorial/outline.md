@@ -25,6 +25,14 @@ Status: planning. Target: 500–700-page book and 80–100 hours of coursework (
 Course levels: Foundation, Professional, Quantitative. Labs planned: Risk Simulator, Historical Scenario Lab, Strategy Research Lab. Never portray planned tools as already released.
 
 
+## November 2026 addition — founder narrative and Part XI
+
+- **Prologue (00):** Why VETO Exists — author-derived editorial draft, RU/EN/HY.
+- **Chapter 34:** From Indicators to Evidence — methodological bridge from chart indicators to falsifiable research, RU/EN/HY.
+- **Chapter 35:** A System That Can Wait — explicit abstention reasons, no-look-ahead evaluation and decision memory, RU/EN/HY.
+- The original 33 chapters keep their IDs and editorial status. Part XI is a new addition, not proof that the planned 500–700-page book is completed.
+- No personally sensitive debts, family details or unconfirmed financial claims are included. Founder approves any biographical claims before publishing. Armenian/English review remains outstanding.
+
 ## Volume I — The Great Illusion: drafts available
 
 | № | Chapter | Languages | Status |

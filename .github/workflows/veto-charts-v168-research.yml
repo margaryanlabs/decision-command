@@ -1,0 +1,99 @@
+name: VETO Charts V168 Research Protocol
+on:
+  pull_request:
+    paths:
+      - 'src/domain/veto-charts-v168-strategy-research.ts'
+      - 'src/components/charts/veto-charts-v168-strategy-research.tsx'
+      - 'src/components/charts/veto-charts-v168-strategy-research.css'
+      - 'src/domain/veto-charts-v169-research-source.ts'
+      - 'src/components/charts/veto-charts-v169-research-desk.tsx'
+      - 'src/components/charts/veto-charts-v169-research-desk.css'
+      - 'src/components/charts/veto-charts-experience.tsx'
+      - 'tests/veto-charts-v169-research-source.test.mjs'
+      - 'tests/veto-charts-v169-integration-contract.test.mjs'
+      - 'src/domain/veto-charts-v170-research-evidence.ts'
+      - 'tests/veto-charts-v170-research-evidence.test.mjs'
+      - 'src/domain/veto-charts-v171-research-paper-audit.ts'
+      - 'src/components/charts/veto-charts-v140-paper-chain.tsx'
+      - 'src/components/charts/veto-charts-v171-paper-evidence-compare.tsx'
+      - 'src/components/charts/veto-charts-v171-paper-evidence-compare.css'
+      - 'tests/veto-charts-v171-research-paper-audit.test.mjs'
+      - 'tests/veto-charts-v171-integration-security-contract.test.mjs'
+      - 'src/domain/veto-charts-v172-server-research.ts'
+      - 'src/lib/veto-charts-v172-research.server.ts'
+      - 'src/routes/api.charts-research.ts'
+      - 'src/components/charts/veto-charts-v172-server-crosscheck.tsx'
+      - 'src/components/charts/veto-charts-v172-server-crosscheck.css'
+      - 'tests/veto-charts-v172-server-research.test.mjs'
+      - 'tests/veto-charts-v172-ssr-auth-contract.test.mjs'
+      - 'tests/veto-charts-v172-ui-contract.test.mjs'
+      - 'src/lib/veto-charts-v173-proof.server.ts'
+      - 'tests/veto-charts-v173-server-source-proof.test.mjs'
+      - 'tests/veto-charts-v173-source-proof-contract.test.mjs'
+      - 'src/domain/veto-charts-v174-post-decision-path.ts'
+      - 'tests/veto-charts-v174-post-decision-path.test.mjs'
+      - 'tests/veto-charts-v174-observation-contract.test.mjs'
+      - 'src/components/charts/veto-charts-v174-outcome-desk.tsx'
+      - 'src/components/charts/veto-charts-v174-outcome-desk.css'
+      - 'tests/veto-charts-v174-outcome-ui-contract.test.mjs'
+      - 'src/domain/veto-charts-v175-server-price-path.ts'
+      - 'src/lib/veto-charts-v175-anchor.server.ts'
+      - 'src/lib/veto-charts-v175-followup.server.ts'
+      - 'src/routes/api.charts-followup.ts'
+      - 'src/components/charts/veto-charts-v175-server-followup.tsx'
+      - 'src/components/charts/veto-charts-v175-server-followup.css'
+      - 'tests/veto-charts-v175-server-price-path.test.mjs'
+      - 'tests/veto-charts-v175-server-anchor.test.mjs'
+      - 'tests/veto-charts-v175-ssr-owner-contract.test.mjs'
+      - 'src/domain/veto-charts-v176-memory-contract.ts'
+      - 'src/lib/veto-charts-v176-memory.server.ts'
+      - 'src/lib/veto-charts-v176-sweep.server.ts'
+      - 'src/routes/api.charts-memory.ts'
+      - 'src/routes/api.charts-memory-sweep.ts'
+      - 'src/components/charts/veto-charts-v176-decision-memory.tsx'
+      - 'src/components/charts/veto-charts-v176-memory.css'
+      - 'docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql'
+      - 'tests/veto-charts-v176-memory-contract.test.mjs'
+      - 'tests/veto-charts-v176-memory-security-contract.test.mjs'
+      - 'tests/veto-charts-v176-sql-integrity.test.mjs'
+      - 'tests/veto-charts-v176-timeout-safety.test.mjs'
+      - 'tests/veto-charts-v176-owner-session-eviction.test.mjs'
+      - 'src/domain/veto-charts-v176-batch-source.ts'
+      - 'tests/veto-charts-v176-batch-source.test.mjs'
+      - 'src/domain/veto-charts-v176-lease-protocol.ts'
+      - 'tests/veto-charts-v176-lease-protocol.test.mjs'
+      - 'tests/veto-charts-v176-lease-storage-contract.test.mjs'
+      - 'scripts/veto-charts-v176-ssr-http-smoke.mjs'
+      - 'docs/charts-release/sql-proposals/V171_CLIENT_RESEARCH_JOURNAL_REVIEW_ONLY.sql'
+      - 'tests/veto-charts-v168-strategy-research.test.mjs'
+      - '.github/workflows/veto-charts-v168-research.yml'
+  push:
+    branches: ['feature/charts-v168-decision-protocol-20261114']
+permissions:
+  contents: read
+jobs:
+  v168-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact PR branch
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Point-in-time and risk invariants
+        run: node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs tests/veto-charts-v174-outcome-ui-contract.test.mjs tests/veto-charts-v175-server-price-path.test.mjs tests/veto-charts-v175-server-anchor.test.mjs tests/veto-charts-v175-ssr-owner-contract.test.mjs tests/veto-charts-v176-memory-contract.test.mjs tests/veto-charts-v176-memory-security-contract.test.mjs tests/veto-charts-v176-sql-integrity.test.mjs tests/veto-charts-v176-timeout-safety.test.mjs tests/veto-charts-v176-owner-session-eviction.test.mjs tests/veto-charts-v176-batch-source.test.mjs tests/veto-charts-v176-lease-protocol.test.mjs tests/veto-charts-v176-lease-storage-contract.test.mjs
+      - name: Charts typecheck
+        run: npm run typecheck:charts
+      - name: App typecheck
+        run: npm run typecheck
+      - name: Build Charts SSR
+        run: |
+          node scripts/generate-route-tree.mjs
+          npx vite build
+      - name: Run actual unauthenticated Nitro HTTP boundary checks
+        run: node scripts/veto-charts-v176-ssr-http-smoke.mjs

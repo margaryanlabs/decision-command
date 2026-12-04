@@ -5,6 +5,7 @@ import type {
   AutoChartResult,
 } from "./auto-chart-analysis.ts";
 import type { ChartStructure } from "./veto-charts-structure.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 import { buildChartEventStudy } from "./chart-event-study.ts";
 
 export type ChartMode = "clean" | "intelligence" | "scenarios" | "forensic";
@@ -12,12 +13,14 @@ export type ChartLayer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines
 export type IntelligenceKind =
   "support_zone" | "resistance_zone" | "trendline" | "swing" | "structure_event" | "fibonacci";
 export type ChartAnchor = { time: number; price: number; index: number; confirmedAt: number };
-export type ChartIntelligenceObject = {
+/** The candle provider is provenance, never guessed from a display ticker. */
+export type ChartCandleSource = "Hyperliquid/candleSnapshot" | "Binance/klines";
+export type ChartIntelligenceObject<I extends NativeChartInterval=AutoChartInterval> = {
   id: string;
   kind: IntelligenceKind;
   symbol: string;
-  interval: AutoChartInterval;
-  source: "Hyperliquid/candleSnapshot";
+  interval: I;
+  source: ChartCandleSource;
   asOf: number;
   confirmedAt: number;
   algorithmVersion: "veto-chart-objects/10.1";
@@ -91,8 +94,8 @@ export const chartSliceKey = (context: ChartContext) => {
 };
 
 /** Interaction context: pending Ask VETO actions must retire when focus changes. */
-export const chartContextKey = (context: ChartContext) =>
-  chartSliceKey(context) +
+const contextKeyFromSlice = (context: ChartContext, sliceKey: string) =>
+  sliceKey +
   ":focus:" +
   (context.selectedObjectId ?? "no-selection") +
   (context.visibleWindow
@@ -105,9 +108,15 @@ export const chartContextKey = (context: ChartContext) =>
       ].join(":")
     : "") +
   (context.activeScenarioId ? ":scenario:" + context.activeScenarioId : "");
+export const chartContextKey = (context: ChartContext) => contextKeyFromSlice(context, chartSliceKey(context));
+/** Derive both keys in one pass, without caching mutable source candles. */
+export const chartContextKeys = (context: ChartContext) => {
+  const sliceKey = chartSliceKey(context);
+  return { sliceKey, contextKey: contextKeyFromSlice(context, sliceKey) };
+};
 export const legacyLevelRef = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
-export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
+export const chartObjectLayer = (o: ChartIntelligenceObject<NativeChartInterval>): ChartLayer =>
   o.kind.endsWith("zone")
     ? "levels"
     : o.kind === "trendline"
@@ -117,7 +126,7 @@ export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
         : o.kind === "swing"
           ? "pivots"
           : "fibonacci";
-export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): string {
+export function chartObjectLabel(o: ChartIntelligenceObject<NativeChartInterval>, ru: boolean): string {
   if (o.kind === "structure_event") {
     const direction = o.label.endsWith("UP") ? "↑" : "↓";
     // Display names are explanatory only: keep immutable BOS_*/SHIFT? raw
@@ -140,13 +149,14 @@ export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): strin
 }
 
 /** A single adapter: canvas, inspector, scenarios, tools and replay share these exact objects. */
-export function buildChartIntelligence(
+export function buildChartIntelligence<I extends NativeChartInterval>(
   result: AutoChartResult,
   structure: ChartStructure,
   symbol: string,
-  interval: AutoChartInterval,
+  interval: I,
   asOf: number,
-): ChartIntelligenceObject[] {
+  candleSource: ChartCandleSource = "Hyperliquid/candleSnapshot",
+): ChartIntelligenceObject<I>[] {
   if (result.status !== "READY" || result.lastCloseTime == null || result.latestPrice == null)
     return [];
   const rows = result.rows;
@@ -159,13 +169,13 @@ export function buildChartIntelligence(
   const object = (
     kind: IntelligenceKind,
     points: ChartAnchor[],
-    props: Partial<ChartIntelligenceObject>,
-  ): ChartIntelligenceObject => ({
+    props: Partial<ChartIntelligenceObject<I>>,
+  ): ChartIntelligenceObject<I> => ({
     id: id(kind, points),
     kind,
     symbol,
     interval,
-    source: "Hyperliquid/candleSnapshot",
+    source: candleSource,
     asOf,
     confirmedAt: Math.max(...points.map((p) => p.confirmedAt)),
     algorithmVersion: "veto-chart-objects/10.1",
@@ -195,7 +205,7 @@ export function buildChartIntelligence(
     priority: { score: 0, recency: 0, confirmations: 0, structural: 0, proximity: 0, quality: 1 },
     ...props,
   });
-  const objects: ChartIntelligenceObject[] = [];
+  const objects: ChartIntelligenceObject<I>[] = [];
   for (const level of [...result.supports, ...result.resistances]) {
     // Only exact cluster membership can substantiate an inspector touch claim.
     const points = (level.anchors ?? []).map(anchor);
@@ -331,14 +341,14 @@ export function buildChartIntelligence(
 }
 
 /** Display salience is NOT a probability. Fibonacci is one grouped analytical entity. */
-export function visibleChartObjects(
-  objects: ChartIntelligenceObject[],
+export function visibleChartObjects<I extends NativeChartInterval>(
+  objects: ChartIntelligenceObject<I>[],
   mode: ChartMode,
   layers: ChartLayer[],
   selectedId: string | null,
-): ChartIntelligenceObject[] {
+): ChartIntelligenceObject<I>[] {
   if (mode === "clean") return [];
-  const enabled = (o: ChartIntelligenceObject) =>
+  const enabled = (o: ChartIntelligenceObject<I>) =>
     layers.includes(
       o.kind.endsWith("zone")
         ? "levels"
@@ -359,8 +369,8 @@ export function visibleChartObjects(
   // Contextual Intelligence: preserve the selected object, then choose the
   // highest-ranked *different* layers before filling remaining places.
   // Four near-identical pivots must not hide an available S/R zone or BOS.
-  const chosen: ChartIntelligenceObject[] = [];
-  const append = (o: ChartIntelligenceObject) => {
+  const chosen: ChartIntelligenceObject<I>[] = [];
+  const append = (o: ChartIntelligenceObject<I>) => {
     if (chosen.length < 4 && !chosen.some((item) => item.id === o.id)) chosen.push(o);
   };
   const selected = candidates.find((o) => o.id === selectedId);
@@ -368,7 +378,7 @@ export function visibleChartObjects(
 
   // A support zone and a resistance zone explain opposite market boundaries:
   // both deserve separate visibility slots even though they share the S/R layer.
-  const evidenceFamily = (o: ChartIntelligenceObject) =>
+  const evidenceFamily = (o: ChartIntelligenceObject<I>) =>
     o.kind === "support_zone" || o.kind === "resistance_zone" ? o.kind : chartObjectLayer(o);
   const represented = new Set(chosen.map(evidenceFamily));
   for (const candidate of candidates) {

@@ -1,0 +1,39 @@
+/* V143 education-only progressive disclosure — Charts terminal is unaffected. */
+.veto-academy-theme-page .veto-academy-lab-guide{margin:21px 0 24px;padding:clamp(16px,2.1vw,26px);border:1px solid rgba(184,91,118,.22);border-radius:18px;color:#f4eff0;background:linear-gradient(120deg,rgba(134,49,73,.11),rgba(255,255,255,.014) 57%,rgba(255,255,255,.016));box-shadow:0 16px 48px rgba(0,0,0,.08)}
+.veto-academy-theme-page .veto-academy-lab-guide__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.veto-academy-theme-page .veto-academy-lab-guide__eyebrow{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#c493a3}
+.veto-academy-theme-page .veto-academy-lab-guide__headline{margin-top:8px;max-width:650px;font-size:clamp(17px,2vw,22px);line-height:1.35;font-weight:760;letter-spacing:-.025em}
+.veto-academy-theme-page .veto-academy-lab-guide__trust{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid rgba(212,183,192,.14);background:rgba(255,255,255,.035);border-radius:999px;font-size:11px;line-height:1.45;color:#c3b2ba;white-space:normal}
+.veto-academy-theme-page .veto-academy-lab-guide__trust svg{flex:none;color:#c18b9e}
+.veto-academy-theme-page .veto-academy-lab-guide__steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.veto-academy-theme-page .veto-academy-lab-guide__steps>div{min-width:0;padding:15px 17px;border:1px solid rgba(255,255,255,.075);background:rgba(7,8,11,.43);border-radius:12px}
+.veto-academy-theme-page .veto-academy-lab-guide__steps span{font-size:10px;letter-spacing:.11em;font-weight:800;color:#c69aaa}
+.veto-academy-theme-page .veto-academy-lab-guide__steps p{margin-top:9px;font-size:13px;line-height:1.6;font-weight:550;color:#e0d9de}
+.veto-academy-theme-page .veto-academy-lab-guide__term{margin:14px 2px 0;display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.65;color:#a9a2ab}
+.veto-academy-theme-page .veto-academy-lab-guide__term svg{margin-top:2px;flex:none;color:#a7788b}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details){margin-top:13px;border-top:1px solid rgba(255,255,255,.075);padding-top:10px}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details) summary{list-style:none;cursor:pointer;display:flex;min-height:38px;align-items:center;justify-content:space-between;gap:12px;font-size:12px;font-weight:650;color:#c5b2bb}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details) summary::-webkit-details-marker{display:none}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details) summary:focus-visible{outline:2px solid #ba7e96;outline-offset:3px;border-radius:5px}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details)[open] summary svg{transform:rotate(180deg)}
+.veto-academy-theme-page :is(.veto-academy-lab-guide__details,.veto-academy-lab-guide__fineprint details)>p{margin:6px 0 3px;font-size:12px;line-height:1.9;color:#a7a0a8;max-width:880px}
+.veto-academy-theme-page .veto-academy-lab-guide__fineprint{min-width:0;margin:17px 0 0;padding:15px 18px;border:1px solid rgba(185,89,117,.19);background:rgba(128,48,71,.055);border-radius:13px}
+.veto-academy-theme-page .veto-academy-lab-guide__notice{display:flex;gap:10px;align-items:flex-start;color:#d6c1c9;font-size:12px;line-height:1.6}
+.veto-academy-theme-page .veto-academy-lab-guide__notice svg{flex:none;margin-top:1px;color:#be8499}
+.veto-academy-theme-page .veto-academy-lab-guide__fineprint details{margin-top:7px}
+.veto-academy-theme-page .veto-academy-lab-guide__fineprint details summary{min-height:34px}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:13px;min-height:54px;padding:15px 18px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:700;color:#e0d6db}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds>summary::-webkit-details-marker{display:none}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds>summary:focus-visible{outline:2px solid #bb7992;outline-offset:-3px}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds[open]>summary svg{transform:rotate(180deg)}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds>summary span{display:flex;align-items:center;gap:12px}
+.veto-academy-theme-page #research-lab .veto-academy-research-folds>summary small{color:#9f969d;font-size:11px;font-weight:500}
+@media(max-width:680px){
+ .veto-academy-theme-page .veto-academy-lab-guide{margin:16px 0 21px;padding:16px;border-radius:16px}
+ .veto-academy-theme-page .veto-academy-lab-guide__top{align-items:flex-start}
+ .veto-academy-theme-page .veto-academy-lab-guide__trust{font-size:10px;padding:7px 10px}
+ .veto-academy-theme-page .veto-academy-lab-guide__steps{grid-template-columns:1fr;gap:8px;margin-top:14px}
+ .veto-academy-theme-page .veto-academy-lab-guide__steps>div{padding:11px 13px}
+ .veto-academy-theme-page .veto-academy-lab-guide__steps p{font-size:13px;margin-top:4px}
+ .veto-academy-theme-page #research-lab .veto-academy-research-folds>summary{padding:12px}
+}

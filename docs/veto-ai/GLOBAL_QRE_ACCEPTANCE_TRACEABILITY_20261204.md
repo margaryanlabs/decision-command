@@ -1,0 +1,36 @@
+# Global QRE — acceptance traceability audit (2026-12-04)
+
+Status: HOLD. Audited candidate: `7f62abd5d722d2490ee4297c53be9cab88bbaafa` (313 commits / 112 changed files at inspection).
+This is an engineering evidence index, not a replacement for the approved 68-section (0–67) master plan. Original exact titles not recovered are intentionally unassigned. No completion percentage.
+
+## Original roadmap traceability
+| Original ID(s) | Evidence recovered | Acceptance |
+|---|---|---|
+| QRE-001 | PR #995: verified historical production baseline (SHA b83b375948e61f5ac72742968c36c09b46b4d39d); not current live verification | Historical baseline only |
+| QRE-005 | PR #995: preserves AutoScale on chart pan; implementation candidate | Full browser and owner acceptance pending |
+| QRE-052–060 | PR #1006: unified final acceptance candidate; individual exact titles not recovered | HOLD |
+| Other QRE IDs | Original individual titles and exact mapping not recovered | UNMAPPED, not a claim of absent implementation |
+
+## Engineering evidence (not original numbered requirements)
+| Area | Evidence | Candidate status | Remaining acceptance |
+|---|---|---|---|
+| Chart rendering, AutoScale, gestures | #995, #1032–1035, #1037 | Implemented in candidate; targeted tests reported | Full build; browser; real device; FPS |
+| Cross-product navigation | #1023, #1026, #1027 | Integrated candidate handoffs; no asset substitution | Authenticated flows; browser |
+| User isolation | #1024, #1025, #1030; 2f7e360 | Local owner-bound lifecycle and restore checks | Two accounts; RLS; server storage |
+| EYE temporal/numeric evidence | #1028, #1029 | Candidate checks | Live adapters; source coverage |
+| Premium controls | #1031; 6144038 | Candidate CSS changes | Rendered contrast; physical acceptance |
+| AC/AA/MA fusion | 05d5fd5, ab9ea30, 14447fd, 85e4e88 | Source-level mathematical reconstruction and coverage, local quality and provenance; targeted V8 checks | Real producer/consumer parity, live source, full build |
+| Observer | #1025; 85e4e88 | Local chronology validation | Real authenticated lifecycle, server persistence |
+| Financial Memory V3 | 2f7e360 | Scoped local session and journal; partial | Two-account persistence and RLS |
+| Unified QA | 7f62abd | 33/33 changed test suites in manifest; 35 explicit total; clean tracked checkout guard | Exact SHA Node/Python execution |
+| Production and commercial acceptance | #1006, #1038 | HOLD | Build, security, live data, all device/owner tests |
+
+## Release gates
+Latest inspected GitHub PR-triggered CI for audited SHA: startup_failure. Earlier run 47326347796 had no returned jobs. No passing exact-SHA system acceptance recorded.
+- Run exact candidate Node and Python offline gates on existing approved QA resources only; no new paid infrastructure.
+- Validate authenticated two-account isolation, RLS, real financial data and source rights.
+- Validate chart visual/gesture behavior and measured performance on desktop, Fold cover/unfolded, tablet, Android Chrome and iPhone Safari.
+- Validate the native/Hybrid AI integration and Mobile handoff separately; no blind merge of parallel work.
+- Recover original 68 sections and precise QRE-001–060 titles before original-plan sign-off.
+- Owner acceptance and explicit release approval precede commercial launch.
+No production deployment or Landing changes in this audit. Historical test receipts and targeted V8 checks must not be treated as current full system acceptance.

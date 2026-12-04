@@ -29,7 +29,12 @@ test("V10 static build has the real React experience as its entry point", () => 
     "A deferred route must still import the real VETO Charts experience, not a fake visual");
   assert.match(main, /component:\s*VetoChartsExperience/);
   assert.match(main, /path:\s*"\/veto-charts"/);
-  assert.match(main, /<I18nProvider><Suspense[\s\S]*<Outlet\s*\/><\/Suspense><\/I18nProvider>/);
+  assert.match(main, /<I18nProvider\b[\s\S]*?<Suspense\b[\s\S]*?<Outlet\s*\/>[\s\S]*?<\/Suspense><\/I18nProvider>/,
+    "The review shell must keep the route Outlet inside the locale provider and Suspense");
+  assert.match(main, /urlLocale=\{urlLocale\}/,
+    "QA must apply the requested supported URL locale");
+  assert.match(main, /onLocaleChange=/,
+    "QA must preserve the locale switcher navigation callback");
   assert.match(main, /VetoChartsLegalPage/, "The same review bundle must serve actual legal routes");
   assert.doesNotMatch(main, /fixture|demoChart|mockCandles|screenshot/i);
   const html = text("review/charts/index.html");
@@ -86,7 +91,7 @@ test("V79 batched and diagnostic SVG candle geometry stay memoized outside hover
   assert.match(batch, /\[g,height,rendererMode\]/);
   assert.match(legacyCandles, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyCandles, /g\.rows\.map/);
-  assert.match(legacyCandles, /\[g,rendererMode\]/);
+  assert.match(legacyCandles, /\[g,rendererMode,recoveryLayout\]/);
   assert.match(legacyVolume, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyVolume, /g\.rows\.map/);
   assert.match(legacyVolume, /\[g,height,rendererMode\]/);
@@ -243,7 +248,8 @@ test("VETO Charts V43 market explorer and theme are release-gated", () => {
   assert.match(browser, /data-v43-theme-toggle/);
   assert.match(browser, /Recorded fixture has no candles for this market/);
   assert.match(browser, /Time Machine/);
-  assert.match(experience, /fetchChartMarkets\(controller[.]signal\)/);
+  assert.match(experience, /fetchChartMarkets\(controller[.]signal(?:,|\))/,
+    "market catalog fetch must continue to receive its abort signal");
   assert.match(terminal, /<VetoMarketPicker/);
   assert.match(style, /\.v18-tabs \{display:none\}/);
   assert.doesNotMatch(experience, /data-v19-theme-switch/);

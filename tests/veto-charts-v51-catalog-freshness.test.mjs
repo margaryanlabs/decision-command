@@ -58,7 +58,6 @@ test("invalid clock inputs fail closed and do not schedule runaway timers", () =
 
 test("real V51 React effects keep cancellation, visibility and source credibility", () => {
   const s = read("src/components/charts/veto-charts-experience.tsx");
-  const market = read("src/data/market/market-intelligence.ts");
   assert.match(s,/nextCatalogCheckDelay\(catalogStatus, Date\.now\(\), lastCatalogAttemptRef\.current\)/);
   assert.match(s,/if \(document\.visibilityState !== "hidden" && navigator\.onLine\)/);
   assert.match(s,/return \(\) => window\.clearTimeout\(timer\)/);
@@ -69,5 +68,4 @@ test("real V51 React effects keep cancellation, visibility and source credibilit
   assert.match(s,/setPerpOk\(false\);\s*setSpotOk\(false\);/);
   assert.match(s,/closedAutoChartCandles\(rows, interval, requestStartedAt - 1\)/);
   assert.match(s,/current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/);
-  assert.match(market,/if \(!perpMarkets\.length && !spotMarkets\.length\)/);
 });

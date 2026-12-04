@@ -118,3 +118,15 @@
 .vc115-public-tabs button:hover{border-color:#86615c}
 .vc115-public-tabs button:focus-visible{outline:2px solid #c8948c;outline-offset:3px}
 @media(max-width:430px){.vc115-public-selector{padding:12px}.vc115-public-tabs button{font-size:10px}}
+
+[data-v112-quant-lab] .vc112-toolbar { flex-wrap: wrap; padding-block: 0; }
+[data-v112-quant-lab] .vc112-toolbar h4 { display: flex; align-items: center; gap: 7px; margin: 0; }
+[data-v112-quant-lab] .vc112-toolbar button,
+[data-v112-quant-lab] .vc115-public-tabs button { min-height: 44px; }
+[data-v112-quant-lab] :is(.vc112-model, .vc115-public-selector, .vc112-pipeline, .vc114-forward-evidence, .vc112-standards) {
+  background: var(--vi-surface);
+  border-color: var(--vi-line);
+  color: var(--vi-text);
+}
+[data-v112-quant-lab] :is(.vc112-model-title, h4, .vc114-proof-identity strong) { color: var(--vi-text); }
+[data-v112-quant-lab] :is(.vc112-model p, .vc112-model > small, .vc112-no-observation, .vc115-public-heading p, .vc112-pipeline > small, .vc112-pipeline p, .vc114-evidence-foot) { color: var(--vi-muted); }

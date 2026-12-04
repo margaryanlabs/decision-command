@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import { shaRecordSource, shaIssuedReceipt, verifyRecordedReceipt } from "./chart-receipt-integrity";
 import { classifyMemoryStoreFailure } from "../domain/veto-charts-v123-memory-readiness";
 import { fetchCandles } from "../data/market/market-intelligence";
-import { resolvePublicSupabaseConfig } from "./supabase-public-config";
+import { vetoChartsOwnerStorageConfig } from "./veto-charts-auth.server";
 import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
 import { analyzeAutoChart, type AutoChartInterval } from "../domain/auto-chart-analysis";
 import { analyzeChartStructure } from "../domain/veto-charts-structure";
@@ -19,28 +19,9 @@ import {
 } from "../domain/chart-prospective-memory";
 
 
-const readConfig = () => {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const raw = process.env.SUPABASE_URL;
-  if (!secret || !raw) return null;
-  try {
-    const target = new URL(raw);
-    const authProject = new URL(resolvePublicSupabaseConfig(
-      process.env.VITE_SUPABASE_URL,
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    ).url);
-    // Prevent cross-project JWT ownership confusion and leaking a privileged
-    // credential to an arbitrary HTTPS URL from a bad environment variable.
-    if (
-      target.protocol !== "https:" ||
-      !/^[a-z0-9-]+\.supabase\.co$/i.test(target.hostname) ||
-      target.origin !== authProject.origin ||
-      target.username || target.password || target.search || target.hash ||
-      target.pathname !== "/"
-    ) return null;
-    return { url: target.origin, secret };
-  } catch { return null; }
-};
+// Storage and bearer token verification use the same fixed Charts project.
+// No institutional credentials or global SUPABASE_SERVICE_ROLE_KEY fallback.
+const readConfig = vetoChartsOwnerStorageConfig;
 
 async function storageRequest(
   path: string,
@@ -54,7 +35,7 @@ async function storageRequest(
     signal: AbortSignal.timeout(8_000),
     headers: {
       apikey: config.secret,
-      Authorization: `Bearer ${config.secret}`,
+      ...(config.secret.startsWith("sb_secret_") ? {} : { Authorization: `Bearer ${config.secret}` }),
       "Content-Type": "application/json",
       Accept: "application/json",
       Prefer: method === "POST" ? "return=representation" : "count=none",
@@ -87,8 +68,11 @@ async function storageRequest(
 
 /** Deliberate rollout gate: never enable private evidence writes by simply
  * shipping a route or configuring a service-role key. */
-const writesEnabled = () =>
-  process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true";
+export function prospectiveMemoryWritesEnabled(ownerId: string) {
+  return process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true" ||
+    (process.env["VETO_CHART_MEMORY_PILOT_OWNERS"] ?? "")
+      .split(",").some(id => id.trim() === ownerId);
+}
 
 /** Server recomputes candles, evidence and scenarios. No caller-provided
  * price, past timestamp, hypothesis, outcome or market object is accepted. */
@@ -97,7 +81,7 @@ export async function issueProspectiveChartReceipt(args: {
   symbol: MemorySymbol;
   interval: MemoryInterval;
 }) {
-  if (!writesEnabled()) return { status: "WRITE_DISABLED" as const };
+  if (!prospectiveMemoryWritesEnabled(args.ownerId)) return { status: "WRITE_DISABLED" as const };
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   // Durable owner/symbol/timeframe cooldown before the external source fetch.
   // Unique receipt constraints remain the final concurrency/idempotency gate.
@@ -266,7 +250,7 @@ export async function listProspectiveChartReceipts(ownerId: string) {
 /** On-demand factual outcome check. A missing/gapped source NEVER becomes a
  * scored loss, and there is no background performance claim. */
 export async function assessRecordedChartHypotheses(ownerId: string, receiptId: string) {
-  if (!writesEnabled()) return { status: "WRITE_DISABLED" as const };
+  if (!prospectiveMemoryWritesEnabled(ownerId)) return { status: "WRITE_DISABLED" as const };
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiptId))
     return { status: "INVALID_RECEIPT" as const };

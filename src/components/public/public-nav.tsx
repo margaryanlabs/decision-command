@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Globe2, Menu, Radio } from "lucide-react";
+import { ArrowRight, Globe2, Menu, Radio, BookOpen, ChartCandlestick, GraduationCap, Bot, Users, CreditCard, UserRound } from "lucide-react";
 import "./public-nav-v2.css";
+import "./charts-academy-nav.css";
 import { Wordmark } from "@/components/shared/logo";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
@@ -22,6 +23,8 @@ const PUBLIC_COPY: Record<Locale, PublicCopy> = {
   uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", agent: "VETO Agent", create: "Створити мій VETO", language: "Мова" },
   hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", agent: "VETO Agent", create: "मेरा VETO बनाएं", language: "भाषा" },
   id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", agent: "VETO Agent", create: "Buat VETO Saya", language: "Bahasa" },
+  it: { why: "Perché VETO", pricing: "Prezzi", markets: "Mercati", agent: "VETO Agent", create: "Crea il mio VETO", language: "Lingua" },
+  vi: { why: "Vì sao chọn VETO", pricing: "Bảng giá", markets: "Thị trường", agent: "VETO Agent", create: "Tạo VETO của tôi", language: "Ngôn ngữ" },
 };
 
 export function PublicNav() {
@@ -29,6 +32,37 @@ export function PublicNav() {
   const copy = PUBLIC_COPY[locale];
   const ru = locale === "ru";
   const trackNav = (destination: string) => trackProductEvent("cta_click", { source: "public_nav", destination, locale });
+  // This is the physically separate Charts static preview, not Intelligence.
+  // Prevent broken /app, /auth and /research links while keeping the same
+  // education manuscripts and public pages.
+  if ((import.meta.env.VITE_CHARTS_REVIEW === "true" ||
+      import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true")) {
+    return <header className="veto-charts-academy-nav" data-vc-product-nav="true">
+      <div className="veto-charts-academy-nav__inner">
+        <Link to="/" className="veto-charts-academy-nav__brand" aria-label="VETO Charts">
+          <img src="/veto-mark.svg" width={28} height={28} alt="" aria-hidden="true"/>
+          <span>VETO<i>.</i><small>CHARTS</small></span>
+        </Link>
+        <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
+          <Link to="/veto-charts" activeProps={{"aria-current":"page"}}><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
+          <Link to="/eye-lite" activeProps={{"aria-current":"page"}}><Globe2 size={15}/>VETO EYE</Link>
+          <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
+          <Link to="/academy" activeOptions={{exact:true}} activeProps={{"aria-current":"page"}}><GraduationCap size={15}/>{ru?"Академия":"Academy"}</Link>
+          <Link to="/community" activeProps={{"aria-current":"page"}}><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
+          <Link to="/pricing" activeProps={{"aria-current":"page"}}><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
+        </nav>
+        <Link to="/account" className="veto-charts-academy-nav__account"><UserRound size={15}/><span>{ru?"Кабинет":"Account"}</span></Link>
+      </div>
+      <nav className="veto-charts-academy-nav__subnav" aria-label={ru?"Обучение и книга":"Academy and book"}>
+        <span className="veto-charts-academy-nav__section">VETO / {ru?"ОБУЧЕНИЕ":"LEARNING"}</span>
+        <Link to="/academy" activeOptions={{exact:true}} activeProps={{"aria-current":"page"}}>{ru?"Обзор":"Overview"}</Link>
+        <Link to="/academy/book" activeProps={{"aria-current":"page"}}><BookOpen size={14}/>{ru?"Книга":"Book"}</Link>
+        <Link to="/academy/foundation" activeProps={{"aria-current":"page"}}>{ru?"Основы":"Foundation"}</Link>
+        <Link to="/academy/professional" activeProps={{"aria-current":"page"}}>{ru?"Практика":"Professional"}</Link>
+        <Link to="/academy/quantitative" activeProps={{"aria-current":"page"}}>{ru?"Квант":"Quantitative"}</Link>
+      </nav>
+    </header>;
+  }
   const primary = [
     { to: "/live", label: "VETO NOW", key: "veto_now" },
     { to: "/markets", label: copy.markets, key: "markets" },
@@ -74,7 +108,7 @@ export function PublicNav() {
           <label className="relative hidden h-10 items-center gap-2 rounded-xl border border-white/[.10] bg-white/[.025] px-3 text-muted-foreground sm:flex">
             <Globe2 aria-hidden="true" className="size-4" />
             <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[120px] cursor-pointer appearance-none bg-transparent pr-3 text-xs font-medium text-foreground outline-none">
-              {LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}
+              {LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.flag} {item.label}</option>)}
             </select><span aria-hidden="true" className="pointer-events-none absolute right-2 text-[10px]">⌄</span>
           </label>
           <Link to="/auth" aria-label={copy.create} onClick={() => trackProductEvent("signup_start", { source: "public_nav", locale })} className="veto-public-nav__cta inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition hover:-translate-y-px sm:px-4 sm:text-sm">
@@ -90,7 +124,7 @@ export function PublicNav() {
             {[...primary.slice(3), ...additional].map((item) => (
               <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)}>{item.label}<ArrowRight className="size-3.5" /></Link>
             ))}
-            <label className="veto-public-nav__locale-mobile sm:hidden"><Globe2 aria-hidden="true" className="size-4" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+            <label className="veto-public-nav__locale-mobile sm:hidden"><Globe2 aria-hidden="true" className="size-4" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.flag} {item.label}</option>)}</select></label>
           </div>
         </details>
       </nav>

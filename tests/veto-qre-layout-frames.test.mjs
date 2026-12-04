@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createChartLayoutFrameScheduler} from "../src/domain/chart-gesture-frames.ts";
+function fixture(){
+ let next=0,requests=0,reads=0,value=0;
+ const pending=new Map(),cancelled=[];
+ const measured=[];
+ const scheduler=createChartLayoutFrameScheduler({request:cb=>{requests++;pending.set(++next,cb);return next;},cancel:id=>{cancelled.push(id);},measure:()=>{reads++;measured.push(value);}});
+ return {scheduler,pending,cancelled,measured,change:v=>{value=v;scheduler.schedule();},counts:()=>({requests,reads}),run:id=>pending.get(id)?.()};
+}
+test("Fold resize bursts read only the latest dimensions once per frame",()=>{
+ const f=fixture();
+ for(let i=0;i<120;i++)f.change(i);
+ assert.deepEqual(f.counts(),{requests:1,reads:0});
+ f.run(1);
+ assert.deepEqual(f.measured,[119]);
+ for(let i=120;i<240;i++)f.change(i);
+ assert.deepEqual(f.counts(),{requests:2,reads:1});
+ f.run(2);
+ assert.deepEqual(f.measured,[119,239]);
+});
+test("disposed layout frames cannot commit after unmount, even if cancellation races",()=>{
+ const f=fixture();f.change(10);f.scheduler.dispose();
+ assert.deepEqual(f.cancelled,[1]);f.run(1);f.change(20);f.scheduler.dispose();
+ assert.deepEqual(f.counts(),{requests:1,reads:0});
+ assert.deepEqual(f.measured,[]);assert.deepEqual(f.cancelled,[1]);
+});
+test("layout scheduler supports independent chart panes and subsequent frames",()=>{
+ const a=fixture(),b=fixture();a.change(20);b.change(30);a.scheduler.dispose();
+ a.run(1);b.run(1);assert.deepEqual(a.measured,[]);assert.deepEqual(b.measured,[30]);
+ b.change(40);b.run(2);assert.deepEqual(b.measured,[30,40]);
+});
+test("renderer retires active gestures on committed plot geometry changes",()=>{
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ assert.equal((canvas.match(/createChartLayoutFrameScheduler\(\{/g)||[]).length,2);
+ assert.equal((canvas.match(/frames\.dispose\(\)/g)||[]).length,2);
+ const lifecycle=canvas.slice(canvas.indexOf("const priorPlotSize"),canvas.indexOf("// A new closed candle"));
+ assert.ok(lifecycle.includes("previous.width===width&&previous.height===height"));
+ assert.ok(lifecycle.includes("abortPointerGesture()"));
+ assert.ok(lifecycle.includes("else resetHover()"));
+ assert.ok(!lifecycle.includes("updatePriceRange")&&!lifecycle.includes("onViewport(")&&!lifecycle.includes("setDraftRecord"));
+ const abort=canvas.slice(canvas.indexOf("const abortPointerGesture"),canvas.indexOf("const clip ="));
+ assert.ok(abort.includes("gestureFrames.cancel()"));
+ assert.ok(abort.includes("planDrag.current=null"));
+ assert.ok(abort.includes("clearLongPress()"));
+ assert.ok(abort.includes('document.visibilityState!=="visible"'));
+});
+
+test("Fullscreen ownership does not close in-app focus on unrelated events or reopen cancelled focus",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const start=source.indexOf("const fullscreen = () => {"),end=source.indexOf('document.addEventListener("keydown", escape)',start);
+ assert.ok(start>=0&&end>start);
+ const root={},other={};
+ const workspaceRef={current:root},document={fullscreenElement:null};
+ const focusIntent={current:true},ownedFullscreen={current:false};
+ let exits=0,changes=0;
+ const setFocus=next=>{focusIntent.current=next;changes++;};
+ const exitOwnedFullscreen=()=>{exits++;};
+ const event=new Function("workspaceRef","document","focusIntent","ownedFullscreen","setFocus","exitOwnedFullscreen",source.slice(start,end)+";return fullscreen")(workspaceRef,document,focusIntent,ownedFullscreen,setFocus,exitOwnedFullscreen);
+ document.fullscreenElement=other;event();
+ assert.equal(focusIntent.current,true);assert.equal(changes,0);assert.equal(exits,0);
+ document.fullscreenElement=null;event();assert.equal(focusIntent.current,true);
+ document.fullscreenElement=root;event();assert.equal(ownedFullscreen.current,true);
+ document.fullscreenElement=null;event();assert.equal(focusIntent.current,false);assert.equal(changes,1);
+ document.fullscreenElement=root;event();assert.equal(exits,1);assert.equal(focusIntent.current,false);
+ workspaceRef.current=null;document.fullscreenElement=null;event();assert.equal(ownedFullscreen.current,false);
+ assert.ok(source.includes("if(!focus)exitOwnedFullscreen()"));
+ assert.ok(source.includes("if(!focusIntent.current)exitOwnedFullscreen()"));
+ assert.ok(source.includes("if(workspaceRef.current&&document.fullscreenElement===workspaceRef.current)"));
+});
+
+test("Expanded charts use measured available height without a fixed desktop ceiling",async()=>{
+ const {expandedChartHeight}=await import("../src/domain/chart-price-viewport.ts");
+ for(const [viewport,available,expected] of [[900,760,760],[1440,1300,1300],[344,225,225],[344,80,180],[800,null,640],[800,1000,800],[800,NaN,640],[NaN,null,640],[800,-20,180],[800,712.9,712]])assert.equal(expandedChartHeight(viewport,available),expected);
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const primary=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const secondary=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ assert.ok(canvas.includes("const expandedLayout=recoveryLayout&&(focused||workspaceExpanded)"));
+ assert.ok(canvas.includes("expandedChartHeight(focusViewportHeight,expandedPlotHeight)"));
+ assert.ok(canvas.includes("if(expandedLayout)setExpandedPlotHeight(available)"));
+ assert.ok(canvas.includes("style={workspacePane||expandedLayout?{height}:undefined}"));
+ assert.ok(primary.includes("workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}"));
+ assert.ok(secondary.includes("workspaceExpanded={expandedPane===paneIndex}"));
+});
+
+test("Professional navigation closes conflicting surfaces without mutating chart state",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const start=source.indexOf("const designNavigate="),end=source.indexOf("const designGroupHeader=",start);
+ assert.ok(start>=0&&end>start);
+ const code=source.slice(start,end).replace('name:"chart"|"intelligence"|"decisions"|"live"|"more"',"name");
+ const setters=[...new Set(code.match(/\bset[A-Z]\w+(?=\()/g))];
+ const state={};
+ const navigate=new Function(...setters,code+";return designNavigate")(...setters.map(name=>value=>{state[name]=value;}));
+ for(const section of ["chart","intelligence","decisions","live","more"]){
+  for(const name of setters)state[name]="initial";
+  navigate(section);
+  assert.equal(state.setDesignSection,section);
+  assert.equal(state.setDesignDesktop,section==="chart"?null:section);
+  assert.equal(state.setFocus,section==="chart"?"initial":false);
+  assert.equal(state.setPanelOpen,section==="intelligence");
+  for(const name of ["setAssetOpen","setQuickOpen","setTimeframeOpen","setMoreOpen","setAnalysisFullscreen","setToolsExpanded","setLensOpen","setLensExpanded","setChartMoreOpen","setChartModeOpen"])assert.equal(state[name],false);
+  assert.equal(state.setTimelineOpen,section==="more"?"initial":false);
+  assert.equal(state.setPositionPlanKey,section==="decisions"?"initial":null);
+ }
+ for(const name of ["setView","setSymbol","setInterval","setReplay","setSelectedScenario","setHistories"])assert.equal(setters.includes(name),false);
+ assert.ok(source.includes('if(designRecovery&&!researchActive&&!researchOnlySelected)designNavigate("chart")'));
+ assert.ok(source.includes("const section=designDesktop??designSection"));
+ assert.ok(!source.includes('[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]'));
+});

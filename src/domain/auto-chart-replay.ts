@@ -1,4 +1,5 @@
 import type { Candle } from "@/data/market/market-intelligence";
+import {nativeCandleSpan,type ChartCandleVenue,type NativeChartInterval} from "./chart-native-intervals.ts";
 
 /**
  * A read-only point-in-time view of an observed candle sequence.
@@ -123,4 +124,19 @@ export function buildChartReplayWindow(
     cursor,
     total: closed.length,
   };
+}
+
+/** Exact provider-native replay contract. Do not reinterpret a mixed-duration
+ * or misaligned series as the selected interval; do not clamp a cursor. */
+export function buildNativeFixedReplayWindow(observed:readonly Candle[],position:number, fetchedAt:number,
+  venue:ChartCandleVenue,interval:NativeChartInterval):ChartReplayWindow{
+  const invalid={candles:[],asOf:fetchedAt,cursor:-1,total:0};
+  const span=nativeCandleSpan(venue,interval);
+  if(span===null||!Number.isSafeInteger(fetchedAt)||!Number.isSafeInteger(position)||position<0||
+    !Array.isArray(observed)||observed.some(bar=>!bar||!Number.isSafeInteger(bar.openTime)||!Number.isSafeInteger(bar.closeTime)||
+      bar.openTime<0||bar.openTime%span!==0||bar.closeTime!==bar.openTime+span-1||bar.closeTime>=fetchedAt))return invalid;
+  // Replay is entered from a frozen closed-only sequence. Reject duplicates
+  // and reordering so an index cannot silently point to a different candle.
+  if(observed.some((bar,i)=>i>0&&bar.openTime<=observed[i-1]!.openTime))return invalid;
+  return buildChartReplayWindow(observed,position,fetchedAt);
 }

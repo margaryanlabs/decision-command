@@ -1,0 +1,49 @@
+.vcp-context-modes{display:grid;gap:8px;min-width:0;margin:8px 0;overflow-wrap:anywhere}
+.vcp-mode-controls{display:flex;flex-wrap:wrap;gap:6px}
+.vcp-mode-controls button{min-height:36px;flex:1 1 auto;padding:6px 8px;font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:7px}
+.vcp-mode-controls button[aria-pressed=true]{background:#681a2b;color:#f5f5f6;border-color:#681a2b}
+.vcp-mode-controls button:disabled{opacity:.5}
+.vcp-mode-controls button:focus-visible{outline:2px solid #b34b65;outline-offset:2px}
+.vcp-context-modes p,.vcp-context-modes>small{font-size:12px;line-height:1.45;margin:0}
+.vcp-independent{min-width:0;display:grid;gap:8px}
+.vai[data-vai-embedded=true]{min-height:0;border-radius:9px;overflow-wrap:anywhere}
+.vai[data-vai-embedded=true] .vai-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+.vai[data-vai-embedded=true] .vai-side{display:none}
+.vai[data-vai-embedded=true] .vai-mobile-new{display:inline-block}
+.vai[data-vai-embedded=true] .vai-header,.vai[data-vai-embedded=true] .vai-context,.vai[data-vai-embedded=true] .vai-history-tools{padding:8px}
+.vai[data-vai-embedded=true] .vai-messages{padding:10px 8px}
+.vai[data-vai-embedded=true] .vai-welcome{margin:16px auto}
+.vai[data-vai-embedded=true] .vai-welcome h1{font-size:23px}
+.vai[data-vai-embedded=true] .vai-prompts,.vai[data-vai-embedded=true] .vai-direction-grid{grid-template-columns:minmax(0,1fr)}
+.vai[data-vai-embedded=true] .vai-composer{position:static;padding:8px}
+.vai[data-vai-embedded=true] .vai-input{flex-wrap:wrap}
+.vai[data-vai-embedded=true] .vai-input textarea{flex-basis:100%}
+.vai[data-vai-embedded=true] .vai-candle-inspector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.vcp-point-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:8px 0}
+.vcp-point-values div{min-width:0;padding:6px;border:1px solid currentColor;border-radius:6px}
+.vcp-point-values dt{font-size:10px;opacity:.75}.vcp-point-values dd{margin:3px 0 0;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-veto-point-evidence]{display:grid;gap:7px;min-width:0}
+
+.vcp-action-preview{display:grid;gap:6px;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.vcp-action-preview>div{display:grid;gap:6px;padding:9px;border:1px solid currentColor;border-radius:8px;min-width:0}
+.vcp-action-preview p{font-size:12px;margin:0}
+.vcp-action-preview small{font-size:11px;line-height:1.4}
+
+[data-veto-copilot-watch-intent] label{display:grid;gap:6px;min-width:0;font-size:12px}
+[data-veto-copilot-watch-intent] textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;resize:vertical;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:8px;overflow-wrap:anywhere}
+
+[data-copilot-sentinel=true]{display:grid;gap:8px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-copilot-sentinel=true] .synapse-brief-controls,[data-copilot-sentinel=true] .synapse-sentinel-fields{display:grid;gap:8px;min-width:0}
+[data-copilot-sentinel=true] .synapse-sentinel-fields label{display:grid;gap:4px;min-width:0}
+[data-copilot-sentinel=true] input,[data-copilot-sentinel=true] select{box-sizing:border-box;min-width:0;max-width:100%;width:100%;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;padding:6px}
+[data-copilot-sentinel=true] .synapse-sentinel-list{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+[data-copilot-sentinel=true] .synapse-sentinel-list li{border:1px solid currentColor;border-radius:6px;padding:8px;min-width:0}
+[data-copilot-sentinel=true] code{overflow-wrap:anywhere;white-space:normal}
+
+[data-veto-sentinel-inbox] [data-inbox-priority], [data-veto-copilot-observer] [data-inbox-priority]{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+[data-veto-sentinel-inbox] [data-inbox-priority="ATTENTION"],[data-veto-copilot-observer] [data-inbox-priority="ATTENTION"]{border-inline-start:3px solid #9a7341;padding-inline-start:8px}
+[data-veto-sentinel-inbox] details small{display:block;overflow-wrap:anywhere}
+
+[data-veto-drawing-proposal] svg{display:block;width:100%;max-width:260px;height:auto;min-width:0}
+[data-veto-drawing-proposal] details small{display:block;overflow-wrap:anywhere}

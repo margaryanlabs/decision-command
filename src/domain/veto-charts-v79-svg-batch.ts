@@ -69,3 +69,31 @@ export function v79BatchCandlePaths(
     renderedBars,
   };
 }
+
+
+/** Closed marks use exactly the same coordinate math as the interaction layer.
+ * The primitive geometry is independent of a live quote inside the scale. */
+export type V79PlotGeometry={left:number;right:number;top:number;bottom:number;start:number;span:number;low:number;high:number};
+export function v79PlotProjection({left,right,top,bottom,start,span,low,high}:V79PlotGeometry){
+ const spread=high-low;
+ return {
+  x:(index:number)=>left+((index-start+0.5)*(right-left))/span,
+  y:(price:number)=>top+((high-price)/spread)*(bottom-top),
+ };
+}
+/** Single-entry view-local cache, never shared between charts or persisted.
+ * A new rows array or any changed geometric scalar invalidates the batch.
+ * Inputs are immutable snapshots supplied by the React chart owner. */
+export function createV79ClosedMarkCache(){
+ let lastRows:readonly V79CandleGeometry[]|null=null;
+ let lastKey:readonly number[]|null=null;
+ let last:V79PathBatch|null=null;
+ return (rows:readonly V79CandleGeometry[],geometry:V79PlotGeometry,bar:number,volumeBottom:number,volumeHeight:number,maxVolume:number)=>{
+  const key=[geometry.left,geometry.right,geometry.top,geometry.bottom,geometry.start,geometry.span,geometry.low,geometry.high,bar,volumeBottom,volumeHeight,maxVolume];
+  if(last&&lastRows===rows&&lastKey&&key.every((v,i)=>v===lastKey![i]))return last;
+  const {x,y}=v79PlotProjection(geometry);
+  const value=v79BatchCandlePaths(rows,{x,y,firstIndex:geometry.start,bar,volumeBottom,volumeHeight,maxVolume});
+  lastRows=rows;lastKey=key;last=value;
+  return value;
+ };
+}

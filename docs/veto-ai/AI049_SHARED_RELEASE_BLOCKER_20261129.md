@@ -1,0 +1,7 @@
+# AI-049 — shared release blocker and scoped compiler evidence
+Baseline 8339164fa15fddc9dae1ff1bde0dea703d52bda4. Render Node deployment dep-dc65hrk9v7es73cpefag failed at shared npm prebuild after native full TypeScript + Chart typechecks, gateway 20/20, AI RC gateway/domain 52/52; all 72 selected Node tests passed. Shared test:charts-languages 30/31, Eye Lite market/map navigation contract failed (market). Confirmed identical blobs on baseline production 532e6702b924685afef4624a06d245dc5c4999f9 and candidate:
+- tests/veto-charts-language-contract.test.mjs 6b113e6f2b18af0ca9c7021db6a7931727b3b320
+- src/components/charts/veto-eye-lite.tsx d09cd98293ed643750e72d702a5905234fcc4f68
+- src/lib/veto-eye-lite-copy.ts dfb449056ef42ca9095577a4d332d5cd3d43909e
+- package.json 0c2d31b85a8735a5fca9520145897dad27044a55
+This is an inherited shared product blocker, not proof of an AI regression. No edits to Eye/Chart/HELIX, tests or package manifest. Add separately labeled compiler execution before original full npm lifecycle; scoped marker does not claim full release, no bypass of prebuild, no QA publication when original gate fails. One additional existing Node QA build to obtain compiler evidence; do not loop on unchanged Eye failure. Python gate earlier passed at 527882aee6ac3988f18bd2446869ad554ef2988e; subsequent changes were test/docs/shell only. Real runtime, PostgreSQL, RLS, browser and production acceptance remain HOLD. No new infrastructure, billing changes or production updates.

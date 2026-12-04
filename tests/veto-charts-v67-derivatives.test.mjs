@@ -78,9 +78,22 @@ test("read-only collector fails closed per venue; never invents cross-exchange v
   assert.deepEqual(result.unavailable,["Binance","Bybit"]);
   assert.equal(result.tradingAuthorized,false);
   assert.equal(result.replayEvidence,false);
-  assert.equal(called.length,4);
+  assert.equal(called.length,7,"one bounded retry per temporary 503 exchange failure");
   assert.equal(parseDerivativesEnvelope(result,"BTC",Date.now())?.rows.length,1);
   await assert.rejects(()=>collectVetoDerivatives("@3",now,fakeFetch),/UNSUPPORTED/);
+});
+test("temporary gateway failures retry once and recover verified source values",async()=>{
+  let tries=0;
+  const fake=async(url,init)=>{
+    if(url!=="https://api.hyperliquid.xyz/info")return Response.json({});
+    tries++;
+    if(tries===1)return new Response("temporary",{status:503});
+    return Response.json(hyper());
+  };
+  const result=await collectVetoDerivatives("BTC",Date.now(),fake,["Hyperliquid"]);
+  assert.equal(tries,2);
+  assert.deepEqual(result.rows.map(row=>row.venue),["Hyperliquid"]);
+  assert.deepEqual(result.unavailable,["Binance","Bybit"]);
 });
 test("gates: no live orders; server multi-venue data needs explicit rights approval",()=>{
   const route=readFileSync(new URL("../src/routes/api.charts-derivatives.ts",import.meta.url),"utf8");

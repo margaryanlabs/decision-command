@@ -1,0 +1,5 @@
+# EYE-011.5 — Risk Transmission Intelligence, first tranche
+
+Reuse Impact Graph and Scenario Intelligence, not a new transmission engine. Verify the complete publication-classification-mechanism-exposure path, exact node and edge identity, source attribution and completed measured horizons. Five existing channels receive explicit bilingual research requirements (monetary, energy, supply/trade, crypto liquidity, equity risk appetite). Existing Impact Graph inspector gains a compact Risk Transmission review; observed return/correlation never proves propagation. WAIT only, no risk scores or trading permissions.
+
+Country/sector exposure, causal contagion, calibrated severity and independently measured transmission remain unimplemented. No new upstream calls, paid resources or deployment. Six fixture tests added; full integration, typecheck and browser acceptance pending. Next: Opportunity Radar research-only candidate admission, then integrated Warning Command Center and scientific validation.

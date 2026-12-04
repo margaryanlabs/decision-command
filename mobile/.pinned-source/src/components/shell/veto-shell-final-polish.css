@@ -1,0 +1,215 @@
+/*
+ * VETO / Final navigation & small-screen cohesion.
+ * Route-neutral and presentation-only. No market or trading domain changes.
+ * The mobile Sheet is rendered in a portal: its appearance rules must be
+ * scoped from html rather than .veto-client-shell.
+ */
+
+/* Keyboard navigation must be possible without scanning a long trading page. */
+.veto-client-shell > .veto-skip-link {
+  position:fixed;
+  top:-110px;
+  left:16px;
+  z-index:100;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  max-width:calc(100vw - 32px);
+  padding:10px 15px;
+  border:2px solid #ef9c85;
+  border-radius:10px;
+  background:#131d26;
+  color:#f1f5f8;
+  font-size:13px;
+  font-weight:730;
+  line-height:1.3;
+  text-decoration:none;
+  box-shadow:0 12px 36px rgba(0,0,0,.32);
+}
+.veto-client-shell > .veto-skip-link:focus-visible {
+  top:12px;
+  outline:2px solid #f1f5f8;
+  outline-offset:3px;
+}
+.veto-client-shell #veto-main-content {scroll-margin-top:120px;}
+.veto-client-shell #veto-main-content:focus {outline:none;}
+
+/* The bottom five choices are four live destinations and one functional
+ * workspace drawer. Active states apply to both actual links and More. */
+.veto-client-shell .veto-mobile-nav {
+  min-height:66px;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  grid-auto-rows:minmax(64px,auto);
+}
+.veto-client-shell .veto-mobile-nav :is(a,button) {
+  min-height:62px;
+  min-width:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#aebfcd;
+  font-size:10px;
+  font-weight:660;
+  line-height:1.2;
+  letter-spacing:0;
+  text-transform:none;
+  transition:background-color 150ms ease,color 150ms ease;
+}
+.veto-client-shell .veto-mobile-nav :is(a,button) > svg {
+  width:21px;
+  height:21px;
+}
+.veto-client-shell .veto-mobile-nav :is(a,button):hover {
+  background:rgba(234,244,253,.045);
+  color:#e7eff5;
+}
+.veto-client-shell .veto-mobile-nav a[aria-current="page"],
+.veto-client-shell .veto-mobile-nav .veto-mobile-more[data-current="true"] {
+  background:linear-gradient(180deg,rgba(241,144,121,.10),transparent 83%);
+  color:#f2a48e;
+}
+.veto-client-shell .veto-mobile-nav :is(a,button):focus-visible {
+  outline:2px solid #f6ab95;
+  outline-offset:-4px;
+  border-radius:9px;
+}
+.veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search) {
+  background:#151e27;
+  border-color:rgba(218,232,242,.14);
+  color:#d5e2eb;
+}
+.veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search):hover {
+  border-color:rgba(241,158,137,.40);
+  background:#1a2531;
+}
+.veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search):focus-visible {
+  outline:2px solid #f3a38c;
+  outline-offset:3px;
+}
+.veto-client-shell .veto-topbar .veto-command-actions {gap:clamp(5px,.75vw,12px);}
+.veto-client-shell .veto-topbar .veto-command-search {flex:1 1 auto;}
+.veto-client-shell .veto-topbar .veto-search-shortcut {
+  white-space:nowrap;
+  color:#a7b7c5;
+  background:rgba(223,234,247,.05);
+  border-color:rgba(219,230,240,.12);
+}
+
+/* Radix dialog Sheet uses a portal. Keep both light/dark drawer contrast
+ * correct and don't affect other fullscreen dialogs. */
+.veto-mobile-drawer {
+  background:linear-gradient(160deg,#111922,#090e15);
+  color:#e9f0f5;
+  border-right-color:rgba(220,232,242,.15);
+  box-shadow:20px 0 55px rgba(0,0,0,.29);
+}
+.veto-mobile-drawer > div:first-of-type {
+  border-bottom-color:rgba(213,226,239,.11);
+}
+.veto-mobile-drawer .veto-nav-item {
+  min-height:44px;
+  font-size:12px;
+  border:1px solid transparent;
+  border-radius:11px;
+}
+.veto-mobile-drawer .veto-nav-item[aria-current="page"] {
+  border-color:rgba(245,159,132,.30);
+  background:rgba(245,159,132,.10);
+  box-shadow:inset 2px 0 #f19b83;
+}
+.veto-mobile-drawer select {
+  color:#e7eef4;
+  background:transparent;
+}
+.veto-mobile-drawer select option {
+  background:#131d26;
+  color:#fff;
+}
+.veto-mobile-drawer :is(a,button,select):focus-visible {
+  outline:2px solid #f5a58d;
+  outline-offset:2px;
+}
+
+/* Large-but-narrow desktop screens: trim oversized toolbar typography,
+ * without hiding true source status or moving controls offscreen. */
+@media (min-width:1024px) and (max-width:1279px) {
+  .veto-client-shell .veto-topbar {gap:8px;padding-inline:16px;}
+  .veto-client-shell .veto-topbar .veto-command-actions {gap:5px;}
+  .veto-client-shell .veto-topbar .veto-search-shortcut {display:none;}
+  .veto-client-shell .veto-topbar .veto-command-search {min-width:90px;}
+  .veto-client-shell .veto-topbar .veto-appearance-toggle span {display:none;}
+}
+@media (max-width:600px) {
+  .veto-client-shell .veto-topbar {height:64px;min-height:64px;gap:7px;padding-inline:10px;}
+  .veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search) {
+    width:39px;height:39px;min-width:39px;border-radius:11px;
+  }
+  .veto-client-shell .veto-topbar .veto-command-actions {gap:5px;}
+  .veto-client-shell .veto-mobile-nav :is(a,button) {font-size:9.5px;gap:5px;}
+  .veto-client-shell .veto-workspace {
+    padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));
+  }
+}
+/* The mobile sheet and the topbar controls must follow real appearance,
+ * not remain black islands against the already-light app chrome. */
+html[data-veto-appearance="light"] .veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search) {
+  background:#fff;
+  border-color:#d4e0e8;
+  color:#405a6d;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-topbar .veto-search-shortcut {
+  background:#f2f6fa;
+  border-color:#d5e1e9;
+  color:#526779;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav :is(a,button) {
+  color:#53687a;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav :is(a,button):hover {
+  color:#21364a;
+  background:rgba(44,67,91,.045);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav a[aria-current="page"],
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav .veto-mobile-more[data-current="true"] {
+  background:linear-gradient(180deg,rgba(193,105,83,.10),transparent 83%);
+  color:#a35341;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer {
+  background:linear-gradient(160deg,#fff,#f1f5f9);
+  border-right-color:#d8e2e9;
+  box-shadow:20px 0 55px rgba(42,62,80,.17);
+  color:#23394a;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer .veto-nav-item {
+  color:#40576c;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer .veto-nav-item[aria-current="page"] {
+  color:#9b4a37;
+  background:#fff0eb;
+  border-color:#d8a99c;
+  box-shadow:inset 2px 0 #b8614e;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer .veto-source-authority,
+html[data-veto-appearance="light"] .veto-mobile-drawer label {
+  background:#fff;
+  border-color:#d9e3eb;
+  color:#3a5064;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer select {
+  color:#293e53;
+  background:transparent;
+}
+html[data-veto-appearance="light"] .veto-mobile-drawer select option {
+  color:#283d50;
+  background:#fff;
+}
+html[data-veto-appearance="light"] .veto-client-shell > .veto-skip-link {
+  color:#23394b;background:#fff;box-shadow:0 12px 34px rgba(41,67,88,.15);
+}
+@media(prefers-reduced-motion:reduce) {
+  .veto-client-shell .veto-mobile-nav :is(a,button),
+  .veto-client-shell .veto-topbar :is(.veto-mobile-menu,.veto-mobile-search) {
+    transition:none;
+  }
+}

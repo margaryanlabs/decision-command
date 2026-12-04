@@ -65,7 +65,7 @@ test("V104 draws the selected observed trigger visibly only at latest chart revi
   assert.match(style,/@media\(max-width:700px\)/);
   assert.match(style,/prefers-reduced-motion:reduce/);
   assert.match(app,/import "\.\/veto-charts-v104-scenario-visibility.css"/);
-  assert.match(app,/V105 · RESEARCH/);
+  assert.match(app,/VETO CHARTS · RESEARCH/);
   // Chart source guard and conditional future rule remain intact.
   assert.match(canvas,/data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"/);
   assert.doesNotMatch(style,/--v19-ink-bull|--v19-ink-bear/);

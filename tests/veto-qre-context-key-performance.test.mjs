@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {chartSliceKey,chartContextKey,chartContextKeys} from "../src/domain/chart-intelligence.ts";
+test("combined context identity uses one candle hash, preserving focus and corrected-bar guards",()=>{
+ let reads=0;
+ const row={openTime:100,closeTime:199,open:100,high:110,low:90,get close(){reads++;return this.value;},value:101,volume:1000};
+ const context={symbol:"BTC",interval:"5m",asOf:200,replaying:false,result:{status:"READY",rows:[row]},selectedObjectId:null};
+ const pair=chartContextKeys(context);
+ assert.equal(reads,1);
+ assert.equal(pair.sliceKey,chartSliceKey(context));
+ assert.equal(pair.contextKey,chartContextKey(context));
+ assert.equal(reads,3);
+ const focused=chartContextKeys({...context,selectedObjectId:"a"});
+ assert.equal(focused.sliceKey,pair.sliceKey);assert.notEqual(focused.contextKey,pair.contextKey);
+ const visible=chartContextKeys({...context,visibleWindow:{firstCloseTime:199,lastCloseTime:199,bars:1,futureBars:0}});
+ assert.equal(visible.sliceKey,pair.sliceKey);assert.notEqual(visible.contextKey,pair.contextKey);
+ const scenario=chartContextKeys({...context,activeScenarioId:"s"});
+ assert.equal(scenario.sliceKey,pair.sliceKey);assert.notEqual(scenario.contextKey,pair.contextKey);
+ row.value=102;
+ const revised=chartContextKeys(context);
+ assert.notEqual(revised.sliceKey,pair.sliceKey);assert.notEqual(revised.contextKey,pair.contextKey);
+ assert.notEqual(chartContextKeys({...context,replaying:true}).sliceKey,revised.sliceKey);
+ assert.notEqual(chartContextKeys({...context,result:{...context.result,status:"STALE"}}).sliceKey,revised.sliceKey);
+});

@@ -1,0 +1,16 @@
+.vi-bot-controls, .vi-bot-controls fieldset { display: grid; gap: .85rem; min-width: 0; }
+.vi-bot-controls fieldset { margin: 0; padding: .8rem; border: 1px solid color-mix(in srgb,currentColor 18%,transparent); border-radius: .65rem; }
+.vi-bot-controls fieldset > button { justify-self: start; }
+.vi-bot-controls .vi-section-heading, .vi-bot-controls .vi-actions { flex-wrap: wrap; }
+.vi-bot-controls > a { justify-self: start; }
+.vi-bot-form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .75rem; }
+.vi-bot-controls label { display: grid; gap: .35rem; min-width: 0; font-size: .85rem; }
+.vi-bot-controls input:not([type="checkbox"]), .vi-bot-controls select {
+  border: 1px solid color-mix(in srgb,currentColor 30%,transparent);
+  border-radius: .4rem; padding: .48rem; color: inherit; background: transparent;
+  font: inherit; width: 100%; min-width: 0;
+}
+.vi-bot-controls option { color: CanvasText; background: Canvas; }
+.vi-bot-controls .vi-bot-check { display: flex; align-items: start; }
+.vi-bot-controls :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.vi-bot-controls .vi-bot-emergency { border-color: currentColor; }

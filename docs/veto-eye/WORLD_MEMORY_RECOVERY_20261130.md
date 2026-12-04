@@ -1,0 +1,9 @@
+# EYE-008 — World Memory, first tranche
+
+Reuse the existing actor-scoped Council archive (genesis.council_runs, migration 002). No new database, schema migration, provider calls, environment changes or public data exposure. Existing archive enablement and operator authorization remain mandatory.
+
+Read-only comparison requires distinct archived run IDs, same actor, matching scope hashes, verified report hashes, matching stored run identities, chronological non-overlapping research execution and WAIT/no trade permission. Compare only matching observation IDs, exact source URL, source, unit and detail, and recorded periods. Changed values in the same period are labeled as changes, not asserted to be official revisions. A returned older period, source changes or unavailable observations must not yield a comparable delta. Evidence hash equality means identical hashed input, not independent scientific confirmation. The UI exposes comparison via the existing history action.
+
+Local Python 3.13.5 smoke acceptance: 10 isolated fixture cases passed, with source file byte identity confirmed by git blob c2d2872da06ee404caacd414e86f22ab72af99c4. Database calls were simulated. Repository-wide Python/Node/TypeScript/SSR/browser acceptance, actual PostgreSQL transactions and RLS remain unverified. No archive write or migration applied.
+
+Open: append-only global observation history, stable world-event identities, source revision lineage, explicit event occurrence vs publication/availability clocks, point-in-time replay, multi-product read permissions, narrative changes, hypothesis/outcome evaluation, retention/licensing and independently validated historical analogs. Current comparison does not establish historical data availability at model-run start, predictions, a backtest, or self-learning. Do not label World Memory complete.

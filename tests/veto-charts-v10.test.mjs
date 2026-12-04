@@ -1964,8 +1964,8 @@ test("expired source receipts suppress live analysis and cannot show a verified 
 test("chart polling must reject a late resolved response after the 15s abort deadline", () => {
   const experience = fs.readFileSync(
     new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
-  const start = experience.indexOf("  useEffect(() => {\n    let cancelled = false,");
-  const end = experience.indexOf("  }, [key, symbol, interval, reload]);", start);
+  const start = experience.lastIndexOf("  useEffect(() => {", experience.indexOf("    let cancelled = false,"));
+  const end = experience.indexOf("  }, [key, symbol, interval, reload,", start);
   assert.ok(start >= 0 && end > start, "the real chart polling effect must be found");
   const poll = experience.slice(start, end);
   assert.match(poll, /const requestController = new AbortController\(\)/,
@@ -1980,6 +1980,6 @@ test("chart polling must reject a late resolved response after the 15s abort dea
     "the exchange request must receive the matching abort signal");
   assert.match(poll, /if \(requestController\.signal\.aborted\) throw new Error\("CHART_SOURCE_TIMEOUT"\)/,
     "a transport that resolves after abort must not publish a fresh verified receipt");
-  assert.match(poll, /catch \{[\s\S]*?failed: true/,
+  assert.match(poll, /catch \(error\) \{[\s\S]*?failed: true/,
     "late aborted responses must follow the failed-source state");
 });

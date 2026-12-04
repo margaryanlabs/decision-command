@@ -225,8 +225,18 @@ export function auditConfirmedScenarioWatch(
   watch: ScenarioWatch,
   closedBars: readonly Candle[],
 ): WatchCurrentEvidenceAudit {
-  if (watch.status !== "CONFIRMED" ||
-      watch.confirmingBars.length !== watch.confirmationBars) return "UNAVAILABLE";
+  const span=AUTO_CHART_INTERVALS[watch.interval];
+  if (watch.status !== "CONFIRMED" || watch.source!=="LOCAL_ONLY" ||
+      !Number.isFinite(span) || ![1,2].includes(watch.confirmationBars) ||
+      !["support","resistance"].includes(watch.levelKind) ||
+      !Number.isFinite(watch.threshold) || watch.threshold<=0 ||
+      !isFreshScenarioWatchAnchor(watch.interval,watch.anchorCloseTime,watch.createdAt) ||
+      !Array.isArray(watch.confirmingBars) || watch.confirmingBars.length !== watch.confirmationBars ||
+      watch.consecutiveCloses!==watch.confirmationBars ||
+      watch.confirmedAt!==watch.confirmingBars.at(-1) || watch.lastEvaluatedAt!==watch.confirmedAt ||
+      !watch.confirmingBars.every((t,i,all)=>Number.isSafeInteger(t)&&t>watch.createdAt&&
+        (t-watch.anchorCloseTime)%span===0&&(i===0||(all[i-1]!==undefined&&t-(all[i-1]!)===span)))) return "UNAVAILABLE";
+  let challenged=false;
   for (const closeTime of watch.confirmingBars) {
     const matches = closedBars.filter(b => b.closeTime === closeTime);
     if (matches.length !== 1 ||
@@ -236,7 +246,34 @@ export function auditConfirmedScenarioWatch(
     const holds = watch.levelKind === "resistance"
       ? observed.close > watch.threshold
       : observed.close < watch.threshold;
-    if (!holds) return "NO_LONGER_MEETS_THRESHOLD";
+    if (!holds) challenged=true;
   }
-  return "STILL_MEETS_THRESHOLD";
+  // An incomplete receipt is unavailable even if an earlier bar contradicts it.
+  return challenged?"NO_LONGER_MEETS_THRESHOLD":"STILL_MEETS_THRESHOLD";
+}
+
+
+/** Full-snapshot monitor: revalidate a partial confirmation before extending
+ * it. A corrected first close cannot be combined with a second close to
+ * manufacture confirmation. The delta-only evaluator remains available. */
+export function advanceScenarioWatchFromSnapshot(watch:ScenarioWatch,closedBars:readonly Candle[]):ScenarioWatch{
+  if(watch.status!=="WATCHING"||watch.confirmingBars.length===0)
+    return advanceScenarioWatch(watch,closedBars);
+  const span=AUTO_CHART_INTERVALS[watch.interval];
+  if(!span)return watch;
+  let base=watch;
+  for(const stamp of watch.confirmingBars){
+    const matches=closedBars.filter(row=>row.closeTime===stamp);
+    if(matches.length===0){
+      // A snapshot that cannot reproduce the first confirmation cannot
+      // complete the sequence, even when it includes a newer valid bar.
+      if(closedBars.some(row=>row.closeTime>watch.lastEvaluatedAt))return watchDataGap(watch);
+      return watch;
+    }
+    if(!matches.every(row=>validWatchCandle(row,span)&&sameWatchCandle(matches[0]!,row)))return watchDataGap(watch);
+    const row=matches[0]!;
+    const passes=watch.levelKind==="resistance"?row.close>watch.threshold:row.close<watch.threshold;
+    if(!passes){base={...watch,consecutiveCloses:0,confirmingBars:[]};break;}
+  }
+  return advanceScenarioWatch(base,closedBars);
 }

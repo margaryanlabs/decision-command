@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseReasoning} from '../src/domain/veto-ai-reasoning.ts';
+const step=3600000,end=Math.floor(1800000000000/step)*step,now=end+1000,eid='a'.repeat(64);
+const make=()=>({version:'financial-reasoning-v1',scope:{instrument:'BTCUSDT',venue:'binance_us',market_type:'spot',quote:'USDT',timeframe:'1h'},evidence_id:eid,observed_ms:end,as_of_ms:now,facts:{direction_1h:'UP',direction_4h:'DOWN',direction_24h:'UP'},contradictions:['FOUR_HOUR_VS_DAILY'],conclusion:'DIRECTION_CONFLICT',decision:'WAIT',grants_execution_authority:false,independent_directional_sources:1,evidence_sufficiency:'DESCRIPTIVE_ONLY',probability:null,expected_value:null,supplemental_context:[{kind:'MACRO',source:'ecb_fx',evidence_id:'b'.repeat(64),period:'2026-10-01',available_ms:end},{kind:'CROSS_MARKET',source:'ETHUSDT',evidence_id:'c'.repeat(64),anchor_evidence_id:'d'.repeat(64),available_ms:end+200,correlation_24h:.8,relative_return_pp_24h:2}]});
+const read=(x,t=now)=>parseReasoning(x,'BTCUSDT',eid,end,end+100,[1,-2,3],t);
+test('valid synthesis and distinct context',()=>{const r=read(make());assert.equal(r.conclusion,'DIRECTION_CONFLICT');assert.equal(r.context.length,2);});
+test('wrong source and authority rejected',()=>{for(const c of [{evidence_id:'b'.repeat(64)},{grants_execution_authority:true},{independent_directional_sources:3},{probability:.7}])assert.equal(read({...make(),...c}),null);});
+test('contradictions and conclusion recomputed',()=>{for(const c of [{contradictions:[]},{conclusion:'NO_DIRECTION'},{facts:{...make().facts,direction_4h:'UP'}}])assert.equal(read({...make(),...c}),null);});
+test('stale and future rejected',()=>{assert.equal(read(make(),now-1),null);assert.equal(read(make(),end+2*step),null);});
+test('bad context rejected',()=>{for(const c of [{available_ms:now+1},{correlation_24h:1.1},{source:'BTCUSDT'},{anchor_evidence_id:'c'.repeat(64)}]){const x=make();Object.assign(x.supplemental_context[1],c);assert.equal(read(x),null);}});
+test('null correlation and empty context allowed',()=>{const x=make();x.supplemental_context[1].correlation_24h=null;assert.equal(read(x).context.length,2);x.supplemental_context=[];assert.equal(read(x).context.length,0);});

@@ -1,3 +1,13 @@
+import ru0 from "../../education/book/ru/00-founder-preface.md?raw";
+import en0 from "../../education/book/en/00-founder-preface.md?raw";
+import hy0 from "../../education/book/hy/00-founder-preface.md?raw";
+import ru34 from "../../education/book/ru/34-from-indicators-to-evidence.md?raw";
+import en34 from "../../education/book/en/34-from-indicators-to-evidence.md?raw";
+import hy34 from "../../education/book/hy/34-from-indicators-to-evidence.md?raw";
+import ru35 from "../../education/book/ru/35-the-right-to-wait.md?raw";
+import en35 from "../../education/book/en/35-the-right-to-wait.md?raw";
+import hy35 from "../../education/book/hy/35-the-right-to-wait.md?raw";
+
 import ru1 from "../../education/book/ru/01-market-owes-you-nothing.md?raw";
 import ru2 from "../../education/book/ru/02-how-education-sells.md?raw";
 import ru3 from "../../education/book/ru/03-luck-versus-edge.md?raw";
@@ -102,6 +112,7 @@ import hy33 from "../../education/book/hy/33-the-day-you-did-not-trade.md?raw";
 
 export type BookLanguage = "ru" | "en" | "hy";
 export const BOOK_CHAPTERS = [
+  {id:"00",part:0,slug:"00-founder-preface",title:{ru:"Пролог. Почему появился VETO",en:"Prologue. Why VETO Exists",hy:"Նախաբան. Ինչու ստեղծվեց VETO-ն"},sources:[]},
   {
     id:"01", part:1, slug:"01-market-owes-you-nothing",
     title:{ru:"Рынок тебе ничего не должен",en:"The Market Owes You Nothing",hy:"Շուկան քեզ ոչինչ պարտք չէ"},
@@ -183,13 +194,15 @@ export const BOOK_CHAPTERS = [
   {id:"31",part:10,slug:"31-the-night-liquidity-vanished",title:{ru:"Ночь, когда исчезли покупатели",en:"The Night the Buyers Disappeared",hy:"Գիշերը, երբ գնորդներն անհետացան"},sources:["COINBASE-BOOK","COINBASE-ORDERS","CFTC-RISK"]},
   {id:"32",part:10,slug:"32-other-peoples-money",title:{ru:"Чужие деньги",en:"Other People's Money",hy:"Ուրիշների փողը"},sources:["SEC-MARGIN","CFTC-RISK"]},
   {id:"33",part:10,slug:"33-the-day-you-did-not-trade",title:{ru:"Утро, когда ты не открыл сделку",en:"The Morning You Did Not Trade",hy:"Առավոտը, երբ դու գործարք չբացեցիր"},sources:["KT-1979","BARBER-ODEAN-2000"]},
+  {id:"34",part:11,slug:"34-from-indicators-to-evidence",title:{ru:"От индикатора к доказательству",en:"From Indicators to Evidence",hy:"Ցուցիչից դեպի ապացույց"},sources:["WHITE-2000","BAILEY-2014","PARDO-WFA"]},
+  {id:"35",part:11,slug:"35-the-right-to-wait",title:{ru:"Система, которая умеет ждать",en:"A System That Can Wait",hy:"Համակարգ, որը կարող է սպասել"},sources:["CFTC-RISK","KT-1979"]},
 ] as const;
 
 export type ChapterId = typeof BOOK_CHAPTERS[number]["id"];
 export const CHAPTER_TEXT: Record<BookLanguage,Record<ChapterId,string>> = {
-  ru:{ "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24, "25":ru25, "26":ru26, "27":ru27, "28":ru28, "29":ru29, "30":ru30, "31":ru31, "32":ru32, "33":ru33 },
-  en:{ "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24, "25":en25, "26":en26, "27":en27, "28":en28, "29":en29, "30":en30, "31":en31, "32":en32, "33":en33 },
-  hy:{ "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24, "25":hy25, "26":hy26, "27":hy27, "28":hy28, "29":hy29, "30":hy30, "31":hy31, "32":hy32, "33":hy33 },
+  ru:{ "00":ru0, "01":ru1, "02":ru2, "03":ru3, "04":ru4, "05":ru5, "06":ru6, "07":ru7, "08":ru8, "09":ru9, "10":ru10, "11":ru11, "12":ru12, "13":ru13, "14":ru14, "15":ru15, "16":ru16, "17":ru17, "18":ru18, "19":ru19, "20":ru20, "21":ru21, "22":ru22, "23":ru23, "24":ru24, "25":ru25, "26":ru26, "27":ru27, "28":ru28, "29":ru29, "30":ru30, "31":ru31, "32":ru32, "33":ru33, "34":ru34, "35":ru35 },
+  en:{ "00":en0, "01":en1, "02":en2, "03":en3, "04":en4, "05":en5, "06":en6, "07":en7, "08":en8, "09":en9, "10":en10, "11":en11, "12":en12, "13":en13, "14":en14, "15":en15, "16":en16, "17":en17, "18":en18, "19":en19, "20":en20, "21":en21, "22":en22, "23":en23, "24":en24, "25":en25, "26":en26, "27":en27, "28":en28, "29":en29, "30":en30, "31":en31, "32":en32, "33":en33, "34":en34, "35":en35 },
+  hy:{ "00":hy0, "01":hy1, "02":hy2, "03":hy3, "04":hy4, "05":hy5, "06":hy6, "07":hy7, "08":hy8, "09":hy9, "10":hy10, "11":hy11, "12":hy12, "13":hy13, "14":hy14, "15":hy15, "16":hy16, "17":hy17, "18":hy18, "19":hy19, "20":hy20, "21":hy21, "22":hy22, "23":hy23, "24":hy24, "25":hy25, "26":hy26, "27":hy27, "28":hy28, "29":hy29, "30":hy30, "31":hy31, "32":hy32, "33":hy33, "34":hy34, "35":hy35 },
 };
 
 export const ACADEMY_SOURCES:Record<string,{title:string,url:string}> = {

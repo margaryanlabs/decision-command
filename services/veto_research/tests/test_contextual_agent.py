@@ -1,0 +1,278 @@
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from veto_research import contextual_agent as a,market_brief as mb
+from veto_research.market import canonical,digest
+from veto_research.objects import FilesystemObjects
+from test_market_brief import fixture,BASE,STEP
+
+NOW=BASE+80*STEP+1000
+SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
+
+class AgentTests(unittest.TestCase):
+    def test_core05_deep_research_bounded_public_plan(self):
+        for question,locale in (("Deep research on SOL","en"),("Глубокое исследование SOL","ru"),
+                                ("Углублённый анализ SOL","ru")):
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            planner=Mock(return_value=["market"])
+            out=a.answer(question,{**SCOPE,"locale":locale},read,planner=planner,as_of_ms=NOW)
+            self.assertEqual([call.args[0] for call in read.call_args_list],list(a.PUBLIC_TOOLS))
+            self.assertEqual(out["mode"],"RULE_BASED")
+            self.assertEqual(out["llm_calls_attempted"],0)
+            self.assertEqual(out["decision"],"WAIT")
+            self.assertFalse(out["grants_execution_authority"])
+            self.assertIn("0/4",out["answer"])
+            self.assertIn("PARTIAL_OR_UNAVAILABLE",out["answer"])
+            planner.assert_not_called()
+
+    def test_core05_private_or_invalid_scope_never_expands(self):
+        for question in ("deep research on my portfolio","deep research funding",
+                         "deep research Sentinel watch","deep research api_key=secret",
+                         "глубокое исследование моего кошелька и стакана"):
+            self.assertFalse(a.deep_research_requested(question,SCOPE))
+        self.assertFalse(a.deep_research_requested("deep research",{**SCOPE,"interval":"15m"}))
+        self.assertFalse(a.deep_research_requested("ordinary market overview",SCOPE))
+
+    def test_core05_report_fingerprint_and_staleness(self):
+        read=lambda _:{"state":"UNAVAILABLE"}
+        first=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        second=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        third=a.answer("deep research",SCOPE,read,as_of_ms=NOW+1)
+        self.assertEqual(first,second)
+        self.assertNotEqual(first["answer"],third["answer"])
+        evidence=[{"tool":name,"payload":{"state":"UNAVAILABLE"}} for name in a.PUBLIC_TOOLS]
+        evidence[0]["payload"]["state"]="HISTORICAL_STALE"
+        text=a.deep_research_report(evidence,SCOPE,NOW)
+        self.assertIn("0/4 current, 1 historical, 3 unavailable",text)
+        self.assertIn("not independent-source count",text)
+        with self.assertRaises(ValueError):
+            a.deep_research_report(evidence[::-1],SCOPE,NOW)
+
+    def test_core05_isolates_read_failure_and_includes_coverage(self):
+        def read(name):
+            if name=="market":
+                raise OSError("private backend failure")
+            return {"state":"NO_VERIFIED_OBSERVATION"}
+        out=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertEqual(len(out["evidence"]),4)
+        self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+        self.assertNotIn("private backend failure",out["answer"])
+        self.assertIn("Alternative assessment: current reasoning unavailable",out["answer"])
+
+    def test_core05b_deep_research_common_identity_conflict_fails_closed(self):
+        common={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+                "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW}
+        market={**common,"decision":"WAIT","facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0}}
+        memory={**common,"evidence_id":"c"*64,"active_count":3,"missing_hours":0,"quality_claim":"NOT_ESTABLISHED"}
+        read=lambda name:{"market":market,"memory":memory}.get(name,{"state":"UNAVAILABLE"})
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertTrue(all(row["payload"]=={"state":"UNAVAILABLE"} for row in result["evidence"]))
+        self.assertIn("0/4 current",result["answer"])
+        self.assertNotIn("180 USDT",result["answer"])
+
+    def test_core05b_future_and_stale_market_never_count_as_current(self):
+        market={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+                "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW+1,
+                "decision":"WAIT","facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0}}
+        read=lambda name:market if name=="market" else {"state":"UNAVAILABLE"}
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertEqual(result["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+        self.assertNotIn("180 USDT",result["answer"])
+        market.update(state="HISTORICAL_STALE",observed_ms=NOW-1000-2*STEP,available_ms=NOW-STEP)
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertIn("0/4 current, 1 historical, 3 unavailable",result["answer"])
+        self.assertIn("Historical snapshot, not current market",result["answer"])
+        self.assertEqual(result["quality_claim"],"NOT_ESTABLISHED")
+
+    def test_core05c_manifest_matches_reconciled_evidence(self):
+        read=lambda _:{"state":"UNAVAILABLE"}
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        manifest=result["research"]
+        self.assertEqual(manifest["version"],"deep-research-v1")
+        self.assertEqual(manifest["symbol"],SCOPE["symbol"])
+        self.assertEqual(manifest["as_of_ms"],NOW)
+        self.assertEqual(manifest["sections"],[{"tool":row["tool"],"state":row["payload"]["state"]} for row in result["evidence"]])
+        self.assertEqual((manifest["observed"],manifest["historical"],manifest["unavailable"]),(0,0,4))
+        expected=digest(canonical({"protocol":"deep-research-v1","scope":SCOPE,"as_of_ms":NOW,"evidence":result["evidence"]}))
+        self.assertEqual(manifest["evidence_fingerprint"],expected)
+        self.assertIn(expected,result["answer"])
+        self.assertNotIn("research",a.answer("market",SCOPE,read,as_of_ms=NOW))
+        self.assertNotIn("research",a.answer("deep research funding",SCOPE,read,as_of_ms=NOW))
+
+    def test_core06_adaptive_review_routing_and_render(self):
+        from veto_research.financial_memory import TERMINAL
+        from veto_research.memory_presentation import adaptive_review
+        for question in ("review mistakes","adaptive review","разбор ошибок","самопроверка"):
+            self.assertIn("memory",a.local_plan(question))
+        counts={status:0 for status in TERMINAL}
+        checkpoint={"scope":"CHECKPOINT_ONLY","historical_origins_independently_replayed":False,
+                    "evidence_id":"a"*64,"observed_ms":NOW-1000,"resolved":[]}
+        data={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+              "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW,
+              "active_count":0,"resolved_now":counts,"missing_hours":1,"checkpoint":checkpoint,
+              "quality_claim":"NOT_ESTABLISHED",
+              "adaptive_review":adaptive_review(checkpoint,counts,1)}
+        for locale,expected in (("en","Restore observation coverage"),("ru","Восстановить покрытие")):
+            result=a.answer("adaptive review",{**SCOPE,"locale":locale},
+                            lambda name:data,as_of_ms=NOW)
+            self.assertIn(expected,result["answer"])
+            self.assertEqual(result["decision"],"WAIT")
+        data["adaptive_review"]["training_performed"]=True
+        result=a.answer("adaptive review",SCOPE,lambda name:data,as_of_ms=NOW)
+        self.assertEqual(result["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+    def test_local_route(self):
+        self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
+        self.assertEqual(a.local_plan("unknown"),["market","challenge"])
+
+    def test_core04_cross_market_questions_route_to_challenge(self):
+        for question in ("correlation BTC and ETH","межрыночные связи","корреляция BTC и SOL","relative performance"):
+            self.assertIn("challenge",a.local_plan(question))
+            self.assertIsNotNone(a.CROSS_MARKET_QUESTION.search(question))
+        self.assertIsNone(a.CROSS_MARKET_QUESTION.search("what is the price?"))
+
+    def test_core03_local_questions_route_to_existing_tools(self):
+        self.assertEqual(a.local_plan("uncertainty and confidence"),["challenge"])
+        self.assertEqual(a.local_plan("неопределённость и уверенность"),["challenge"])
+        self.assertEqual(a.local_plan("autopsy of rejected hypotheses"),["challenge","memory"])
+        self.assertEqual(a.local_plan("разбор опровергнутых гипотез"),["challenge","memory"])
+
+    def test_private_and_sensitive_not_sent(self):
+        planner=Mock(return_value=["market"])
+        for q in ("my Sentinel watch","api_key=secret"):
+            out=a.answer(q,SCOPE,lambda name:{"state":"UNAVAILABLE"},planner=planner)
+            self.assertEqual(out["llm_calls_attempted"],0)
+            self.assertFalse(out["grants_execution_authority"])
+        planner.assert_not_called()
+
+    def test_unavailable_and_fallback(self):
+        out=a.answer("market",SCOPE,lambda name:{"state":"UNAVAILABLE"},
+            planner=Mock(side_effect=ValueError))
+        self.assertEqual(out["mode"],"RULE_BASED_FALLBACK")
+        self.assertIn("verified evidence unavailable",out["answer"])
+        self.assertEqual(out["decision"],"WAIT")
+
+    def test_planner_rejects_unknown_or_mutating_tool(self):
+        for sections in (["submit_order"],["market","market"],["sentinel"],[],["unknown"]):
+            response=Mock()
+            response.json.return_value={"output":[{"type":"message","content":[
+                {"type":"output_text","text":json.dumps({"sections":sections})}]}]}
+            client=Mock()
+            client.post.return_value=response
+            with self.assertRaises(ValueError):
+                a.external_plan(client,"fake","market",SCOPE)
+
+    def test_direct_planner_cannot_select_private_or_unknown_tool(self):
+        for plan in (["sentinel"],["submit_order"],["market","market"],None):
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            out=a.answer("market",SCOPE,read,planner=Mock(return_value=plan))
+            self.assertEqual(out["mode"],"RULE_BASED_FALLBACK")
+            read.assert_called_once_with("market")
+
+    def test_malformed_sections_are_isolated(self):
+        for invalid in (None,{"state":"OBSERVED","facts":{}},
+                        {"state":"OBSERVED","context":mb.scope("BTCUSDT"),"evidence_id":"a"*64},
+                        {"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"fake"}):
+            out=a.answer("market challenge",SCOPE,
+                         lambda name:invalid if name=="market" else {"state":"NO_VERIFIED_OBSERVATION"})
+            self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+            self.assertEqual(out["evidence"][1]["payload"],{"state":"NO_VERIFIED_OBSERVATION"})
+            self.assertEqual(out["decision"],"WAIT")
+
+    def test_nonfinite_result_and_oversize_are_rejected(self):
+        data={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+              "observed_ms":NOW,"facts":{"close":float("nan"),"return_1h_pct":0,"return_24h_pct":0}}
+        for payload in (data,{**data,"facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0},"extra":"x"*(a.MAX_TOOL_BYTES+1)}):
+            out=a.answer("market",SCOPE,lambda _:payload)
+            self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+    def test_verified_roundtrip_and_tamper(self):
+        raw=json.dumps(fixture()).encode()
+        b=mb.analyze("SOLUSDT",raw,BASE+80*STEP,NOW-100)
+        with TemporaryDirectory() as directory:
+            store=FilesystemObjects(directory)
+            raw_id=store.put(raw)
+            def row(artifact):
+                return {"artifact_id":artifact,"raw_sha256":raw_id,
+                    "evidence_id":b["evidence"]["id"],"observed_ms":BASE+80*STEP,"available_ms":NOW}
+            conn=Mock()
+            conn.execute.return_value.fetchone.return_value=row(store.put(canonical(b)))
+            observed=a.read_observation(conn,"SOLUSDT",NOW,store)
+            data=a.project("market",observed,NOW,store)
+            answer=a.render(["market"],[{"tool":"market","payload":data}],False)
+            self.assertIn("180 USDT",answer)
+            self.assertIn(b["evidence"]["id"],answer)
+            b["facts"]["close"]=999
+            conn.execute.return_value.fetchone.return_value=row(store.put(canonical(b)))
+            with self.assertRaises(ValueError):
+                a.read_observation(conn,"SOLUSDT",NOW,store)
+
+    def test_request_loader_once_including_failure(self):
+        loader=Mock(return_value=(None,None))
+        cache=a.RequestObservation(loader)
+        self.assertEqual(cache.get(),(None,None))
+        self.assertEqual(cache.get(),(None,None))
+        loader.assert_called_once_with()
+        broken=Mock(side_effect=OSError)
+        cache=a.RequestObservation(broken)
+        for _ in range(3):
+            with self.assertRaises(ValueError):
+                cache.get()
+        broken.assert_called_once_with()
+
+    def test_common_storage_read_after_session_exit_and_empty_no_storage(self):
+        from contextlib import contextmanager
+        from unittest.mock import patch
+        conn=Mock()
+        active=[]
+        @contextmanager
+        def session(actor):
+            self.assertEqual(actor,"actor")
+            active.append(True)
+            try:
+                yield conn
+            finally:
+                active.pop()
+        def factory():
+            self.assertFalse(active)
+            return "store"
+        conn.execute.return_value.fetchone.return_value=None
+        store=Mock(side_effect=factory)
+        self.assertEqual(a.load_common_observation(session,"actor","SOLUSDT",NOW,store),(None,None))
+        store.assert_not_called()
+        conn.execute.return_value.fetchone.return_value={"artifact_id":"a"*64}
+        def verify(row,symbol,cutoff,objects):
+            self.assertFalse(active)
+            self.assertEqual((symbol,cutoff,objects),("SOLUSDT",NOW,"store"))
+            return "verified"
+        with patch.object(a,"verify_observation",side_effect=verify) as check:
+            self.assertEqual(a.load_common_observation(session,"actor","SOLUSDT",NOW,store),("verified","store"))
+        check.assert_called_once()
+        store.assert_called_once()
+
+    def test_macro_approval_required_and_single_join(self):
+        import os
+        from unittest.mock import patch
+        observation={"brief":{"context":mb.scope("SOLUSDT"),"evidence":{"id":"a"*64,
+            "observation_time_ms":NOW-1000,"ingestion_time_ms":NOW-500},
+            "global_context":{"artifact_id":"b"*64}},"fresh":True,"artifact_id":"c"*64,"available_ms":NOW}
+        store=Mock()
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join") as join:
+            self.assertEqual(a.project("macro",observation,NOW,store)["state"],"NOT_CONFIGURED")
+            join.assert_not_called()
+        result={"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}}}
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true"}),patch.object(a.gc,"join",return_value=result) as join:
+            self.assertEqual(a.project("macro",observation,NOW,store)["state"],"OBSERVED")
+            join.assert_called_once_with(store,"b"*64,as_of_ms=NOW,original_cutoff_ms=NOW-500)
+
+    def test_stale_label(self):
+        data={"state":"HISTORICAL_STALE","context":{"instrument":"SOLUSDT"},
+            "facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0},"observed_ms":NOW,"evidence_id":"a"*64}
+        self.assertIn("Historical snapshot, not current market",a.render(["market"],[{"tool":"market","payload":data}],False))
+
+if __name__=="__main__":
+    unittest.main()

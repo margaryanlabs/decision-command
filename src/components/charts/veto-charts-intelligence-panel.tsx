@@ -198,7 +198,7 @@ export function VetoChartsIntelligencePanel({
     {tab==="structure" && <>
       <div className="v9-structure-intro"><span>02 / STRUCTURE INTELLIGENCE</span>
         <p>{ru?"Подтверждённые точки, трендовые и сломы. Никаких линий без опорных свечей.":"Confirmed pivots, trendlines and breaks. No unsupported lines."}</p></div>
-      <VetoChartsStructurePanel ru={ru} structure={structure}
+      <VetoChartsStructurePanel ru={ru} structure={structure} lastCloseTime={result.lastCloseTime}
         selectedLineId={selectedLineId} onShowLine={onSelectTrendline} onShowEvents={onShowStructure}/>
     </>}
     {tab==="radar"&&<VetoChartsMarketRadar ru={ru} interval={interval} activeSymbol={symbol}
@@ -285,7 +285,7 @@ export function VetoChartsIntelligencePanel({
     </div><VetoChartsScenarioWatch ru={ru} result={result} symbol={symbol} interval={interval}
       ready={ready} replaying={replaying} onSelectLevel={onSelectLevel}
       onWatchEvents={() => { /* Legacy panel: no app-shell notification channel. */ }}
-      watchPrefill={null}/></>}
+      watchPrefill={null} owner={null}/></>}
     {tab==="memory"&&<div className="v3-memory-body">
       <p>{ru ? "Локальные снимки только в этом браузере. Не серверный журнал прогнозов." :
         "Local snapshots in this browser only. Not a server prediction ledger."}</p>

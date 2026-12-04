@@ -24,13 +24,11 @@ test("V91: VETO Intelligence is the sole public brand-red source of truth",()=>{
 });
 
 test("V91: last-loaded scoped override wins old CSS without touching institutional app",()=>{
-  for(const path of [landing,account,terminal]){
+  for(const path of [account,terminal]){
     assert.match(path,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   }
-  assert.ok(
-    landing.indexOf('veto-charts-v88-brand.css') <
-    landing.indexOf('veto-charts-v91-intelligence-brand.css'),
-  );
+  assert.match(landing,/import "\.\/veto-landing-flagship\.css";/);
+  assert.doesNotMatch(landing,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   assert.ok(
     account.indexOf('veto-charts-v86-entry.css') <
     account.indexOf('veto-charts-v91-intelligence-brand.css'),
@@ -50,21 +48,25 @@ test("V91: standalone route wiring for landing, terminal, signup and legal",()=>
   }
   assert.match(root,/component:VetoChartsHome/);
   assert.match(root,/component:\s*VetoChartsExperience/);
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
 });
 
 test("V91: email signup retains verification + protective input gates",()=>{
   assert.match(account,/normalizeVetoMemberEmail\(email\)/);
   assert.match(account,/disabled=\{busy\|\|!client\|\|otpSeconds>0\|\|!normalizeVetoMemberEmail\(email\)\}/);
   assert.match(account,/disabled=\{busy\|\|!client\|\|!isValidVetoEmailOtp\(code\)\}/);
-  assert.match(account,/shouldCreateUser:mode==="register"/);
+  assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
   assert.match(account,/auth\.verifyOtp\(/);
   assert.match(account,/type:"email"/);
   assert.match(account,/VETO_EMAIL_OTP_RETRY_MS/);
   assert.match(account,/SMTP/);
   const identity=read("src/lib/veto-charts-identity.ts");
-  assert.match(identity,/sb_publishable_/);
+  assert.match(identity,/verifiedVetoChartsPublicConfig/);
+  const gate=read("src/domain/veto-charts-public-origin.ts");
+  assert.match(gate,/sb_publishable_/);
+  assert.match(gate,/zomtqhwbkzvgbaxfzxvs\.supabase\.co/);
+  assert.doesNotMatch(gate,/iabqsmenoiksrnyoxabz/);
   assert.doesNotMatch(identity,/service_role|sb_secret_/);
 });
 

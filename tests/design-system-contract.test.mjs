@@ -39,7 +39,9 @@ test("Touch and safe-area safeguards load after every visual layer", () => {
   const links = [...source.matchAll(/href:\s*(\w+Css)\s*\}/g)].map((m) => m[1]);
   assert.ok(links.length >= 11, "expected all VETO stylesheets");
   assert.equal(links.at(-1), "responsiveSafetyCss");
-  assert.equal(links.at(-2), "vetoDesignSystemCss");
+  assert.ok(links.indexOf("vetoDesignSystemCss")>=0, "shared design tokens must load");
+  assert.ok(links.indexOf("vetoDesignSystemCss")<links.lastIndexOf("responsiveSafetyCss"),
+    "responsive safety CSS must override the design layer even when product themes are added");
   assert.equal(links.filter((name) => name === "responsiveSafetyCss").length, 1);
 });
 
@@ -625,7 +627,10 @@ test("Markets puts searchable real assets ahead of optional research", () => {
   assert.match(page, /type="search"\s+autoComplete="off"/);
   assert.match(page, /setQuery\(""\); setActiveClass\("all"\); setOnlyWatched\(false\)/);
   assert.match(page, /onToggle=\{\(event\) => setResearchOpen\(event\.currentTarget\.open\)\}/);
-  assert.match(page, /researchOpen \? \(/);
+  assert.match(page, /researchOpen && selectedSnapshot \? \(/);
+  assert.match(page, /candidateSnapshot\?\.symbol===selected\?candidateSnapshot:null/);
+  assert.match(page, /researchOpen \? <p role="status">/);
+  assert.doesNotMatch(page, /radar\.bySymbol\[selected\]\s*\?\?\s*radar\.snapshots\[0\]/);
   assert.match(page, /<CanonicalMarketMatrix selected=\{selectedSnapshot\.symbol\}/);
   assert.match(page, /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
   assert.match(page, /<MarketEvidenceTransport snapshot=\{selectedSnapshot\}/);
@@ -851,7 +856,7 @@ test("VETO Eye has a standalone public route with real globe, public navigation 
   assert.match(globe, /publicMode \? \(/);
   assert.match(globe, /<WorldEventsDesk/);
   assert.match(globe, /<WorldPolicyDesk/);
-  assert.match(rootRoute, /pathname === "\/eye" \? null : <CloudMemoryHydrator \/>/);
+  assert.match(rootRoute, /!chartsProductSite&&pathname!=="\/eye"\?<CloudMemoryHydrator\/>:null/);
   assert.match(shell, /pathname === "\/gods-eye" && !auth\.authenticated/);
   assert.match(shell, /<Navigate to="\/eye" replace \/>/);
   assert.ok(shell.indexOf('pathname === "/gods-eye" && !auth.authenticated') <
@@ -876,4 +881,18 @@ test("Public VETO Eye is discoverable from public navigation and home, while pri
   assert.match(root("src/routes/_shell.tsx"), /if \(!auth\.authenticated\)/);
   assert.match(root("src/routes/_shell.gods-eye.tsx"), /isCurrentDecision\(snapshot, now\)/);
   assert.match(root("src/routes/_shell.gods-eye.tsx"), /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
+});
+
+
+test("QRE shared workspaces use theme-resolved navigation and bounded focus without changing evidence tones",()=>{
+ const css=root("src/veto-design-system.css"),light=root("src/veto-light-appearance.css");
+ for(const token of ["nav-surface","nav-elevated","nav-line","nav-accent","motion"])assert.ok(css.includes("--veto-ds-"+token+":"));
+ assert.match(css,/linear-gradient\(180deg, var\(--veto-ds-nav-elevated\), var\(--veto-ds-nav-surface\)\)/);
+ assert.match(css,/\.veto-ds-wayfinder \{[\s\S]*?var\(--veto-ds-nav-surface\);/);
+ assert.match(css,/\.veto-ds-wayfinder__identity \{ flex-wrap: wrap; white-space: normal; \}/);
+ assert.match(css,/outline-offset: -3px;/);
+ const scope=light.split("/* QRE: product navigation only.")[1];
+ assert.match(scope,/html\[data-veto-appearance="light"\] \.veto-client-shell :is\(\.veto-ds-wayfinder,\.veto-ds-journey-nav\)/);
+ assert.match(scope,/--veto-ds-nav-accent: #681a2b;/);
+ assert.doesNotMatch(scope,/--veto-ds-(positive|negative|caution|evidence):|\.veto-public-home|\.recharts/);
 });

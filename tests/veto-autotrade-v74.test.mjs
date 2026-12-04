@@ -28,7 +28,8 @@ test("Professional Paper Bot supports real owner controls, risks, ledger and hyp
  assert.match(paper,/auth\.getUser\(\)/);
  assert.match(paper,/signInWithOtp/);
  assert.match(paper,/control\("START"\)/);
- assert.match(paper,/control\(run\.status==="RUNNING"\?"PAUSE":"RESUME"/);
+ assert.match(paper,/const action=run\.status==="RUNNING"\?"PAUSE":run\.status==="PAUSED"\?"RESUME":null/);
+ assert.match(paper,/if\(action\)void control\(action,run\.id\)/);
  assert.doesNotMatch(paper,/sendTransaction|placeOrder|executeRealTrade/);
 });
 test("Responsive styling retains authentic VETO design tokens and mobile chart",()=>{
@@ -39,12 +40,17 @@ test("Responsive styling retains authentic VETO design tokens and mobile chart",
  assert.match(worker,/veto_chart_paper_worker_record/);
 });
 
-test("VETO Paper VP-01 is actually displayed and engine readiness is explicit",()=>{
- assert.match(paper,/VETO \/ PAPER ENGINE 01/);
- assert.match(paper,/VP-01/);
+test("VETO Paper exposes authentic research, never invented confidence or client build identity",()=>{
+ assert.match(paper,/<h1 id="v75-title">PAPER BOT <small>\{ru\?" · без реальных ордеров":" · no live orders"\}<\/small>/);
+ assert.match(paper,/data-paper-diagnostics="optional"/);
+ assert.match(paper,/ВИРТУАЛЬНО · PAPER ONLY/);
+ assert.match(paper,/VETO \/ PAPER ENGINE/);
+ assert.doesNotMatch(paper,/VETO \/ PAPER ENGINE 01/);
+ assert.match(paper,/VP-01/); // Internal hypothesis identity is retained for ledger/research.
  assert.match(paper,/HYPOTHESIS|Hypothesis/);
- assert.match(paper,/Signal confidence/);
+ assert.match(paper,/Confidence · research/);
  assert.match(paper,/Evidence quality/);
+ assert.match(paper,/No verified scoring method/);
  assert.match(paper,/VETO_PAPER_ADAPTER_V1|Paper-admission adapter|PAPER ENGINE/);
  assert.match(css,/\.v75-engine-panel/);
  assert.match(css,/\.v75-drawer \.v75-choice\.list/);
@@ -56,6 +62,8 @@ test("VETO arena presents truly separate public VP-01 and baseline forward ledge
  assert.match(paper,/publicRuns\.filter\(r=>r\.id!==observer\?\.id\)/);
  assert.match(paper,/selected\.startsWith\("public:"\)/);
  assert.match(paper,/v75-public-arena-agent/);
- assert.match(paper,/VETO Fusion · VP-01/);
+ assert.match(paper,/VETO Fusion · исследование/);
+ assert.match(paper,/VETO Fusion · research/);
+ assert.doesNotMatch(paper,/VETO Fusion · VP-01/);
  assert.doesNotMatch(paper,/HindsightResearch|buildBestCaseRetrospectiveTrades|EX-POST/);
 });

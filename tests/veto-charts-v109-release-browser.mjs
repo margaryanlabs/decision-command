@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {readFileSync} from "node:fs";
+import {mkdir} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 
@@ -38,9 +39,10 @@ try{
     executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
     headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
   });
-  for(const width of [360,390,768,1440]){
+  for(const width of [360,390,768,829,1440]){
     const ctx=await browser.newContext({
-      viewport:{width,height:900},isMobile:width<700,hasTouch:width<700,
+      viewport:{width,height:width===829?690:900},isMobile:width<700||width===829,
+      hasTouch:width<700||width===829,deviceScaleFactor:width===829?2.625:1,
       reducedMotion:"reduce",locale:"en-US",
     });
     // Deterministic exchange fixture; never substitute a fabricated quotation.
@@ -96,6 +98,20 @@ try{
     assert.equal(await batch.locator("path").count(),4,
       "bull/bear bodies and wicks remain rendered as four paths");
 
+    // V125/V126 are actual chart-adjacent UI, never a decorative hidden screenshot.
+    // Synthetic candle-only fixtures cannot pretend independent trade/L2 evidence.
+    if(width===390){
+      const surface=page.locator("[data-v125-decision-surface]");
+      await surface.waitFor({state:"visible",timeout:15000});
+      assert.match(await surface.innerText(),/VETO \/ DECISION SURFACE/);
+      const radar=page.locator("[data-v126-radar]");
+      await radar.waitFor({state:"visible",timeout:15000});
+      assert.equal(await radar.getAttribute("data-v126-radar"),"UNAVAILABLE",
+        "without independent trade/L2 evidence Radar must be withheld");
+      await radar.click();
+      assert.equal(await page.locator(".v54-details").isVisible(),true,
+        "Radar drill-down opens the actual source-bound Flow panel");
+    }
     const theme=page.locator("[data-v43-theme-toggle]");
     await theme.waitFor();
     const workspace=page.locator(".v10-workspace");
@@ -175,6 +191,12 @@ try{
       await code.fill("12345678");
       assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
         "complete eight-digit OTP is accepted without sending it in QA");
+      await code.fill("123456");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+        "valid six-digit OTP can also be submitted to Supabase Auth");
+      await code.fill("1234567");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+        "unsupported seven-digit OTP is withheld");
       await page.goto(address+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
       assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
@@ -247,24 +269,80 @@ try{
         "signed-in dashboard must use persisted profile, not synthetic UI stats");
       assert.match(await memberArea.innerText(),/BTC \/ 4H/,
         "continue-chart card reads the actual device's saved preferences");
-      assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
+      assert.equal(await page.locator(".vi-member-select").isVisible(),true,
         "member area exposes functional bottom navigation on phones");
+      // V127: real React Watch Center reads the same validated browser archive.
+      // Neither the cabinet nor a mock server advances or writes the watch.
+      const watchSpan=14_400_000;
+      const watchAnchor=Math.floor(captured/watchSpan)*watchSpan-1;
+      const deviceWatch={
+        id:"qa-device-watch",symbol:"BTC",interval:"4h",
+        levelKind:"resistance",threshold:105.25,confirmationBars:2,
+        createdAt:watchAnchor+1000,anchorCloseTime:watchAnchor,
+        lastEvaluatedAt:watchAnchor,consecutiveCloses:0,confirmingBars:[],
+        status:"WATCHING",confirmedAt:null,source:"LOCAL_ONLY",
+      };
+      await page.evaluate(w=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
+      },deviceWatch);
+      await page.locator(".vi-member-select select").selectOption("watch");
+      const watchCenter=page.locator('[data-v127-watch-center="ready"]');
+      await watchCenter.waitFor({state:"visible",timeout:15000});
+      assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
+        "V127 shows the one source-valid saved device watch");
+      assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
+        "Watch Center reveals the observed instrument, not an inferred signal");
+      assert.match(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),
+        /market=BTC&interval=4h$/,
+        "a saved 4H watch opens the same verified market and timeframe");
+      assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
+        "Watch Center discloses that background monitoring is unavailable");
+      const originalDeviceWatch=JSON.stringify([deviceWatch]);
+      await page.evaluate(()=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1","{BROKEN");
+        window.dispatchEvent(new Event("focus"));
+      });
+      await page.locator('[data-v127-watch-center="blocked"]')
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await page.locator('[data-v127-watch-center="blocked"]').innerText(),/Архив наблюдений недоступен/,
+        "corrupt archive is withheld rather than silently replaced");
+      assert.equal(await page.evaluate(()=>
+        window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
+        "account read-only Watch Center never rewrites corrupt data");
+      await page.evaluate(raw=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
+      },originalDeviceWatch);
       // Public and private Paper responses are isolated in QA; no real runs are touched.
-      const qaFill={id:"qa-paper-fill",action:"CLOSE",
+      const qaFill={id:"qa-paper-fill",action:"CLOSE",market_price:100,
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
         modeled_price:100,notional_usd:100,fee_usd:.5,pnl_usd:-1,reason:"QA_VERIFIED_PAPER"};
       const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
         strategy:"MOMENTUM",status:"RUNNING",created_at:"2026-11-01T12:00:00Z",
         last_observed_at:"2026-11-02T12:00:00Z",initial:1000,equity:999,
-        realized:-1,fees:.5,fills:[qaFill]};
+        realized:-1,fees:.5,high_water:1000,qty:0,basis:0,cash:999,
+        last_price:100,risk_mode:"balanced",last_decision:"WAIT",
+        last_reason:"QA_WAIT",tick_count:1,
+        ticks:[{slot:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
+          recorded_at:"2026-11-02T12:00:00Z",market_price:100,equity_usd:999,
+          decision:"WAIT",reason:"QA_WAIT",source:"QA_FIXTURE"}],fills:[qaFill]};
       const qaPublic={...qaRun,id:"qa-public-run",public_observer:true,
         strategy:"VETO_GUARDED",equity:988};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_observer(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({...qaPublic,id:"qa-primary-observer"})}));
+      // A private RPC must never include public observer rows and must
+      // carry the explicit mode discriminator. The old V109 fixture did
+      // neither, so the current fail-closed implementation rightly rejected
+      // it. Keep the browser smoke's success path source-accurate.
+      let privatePaperResponse="verified";
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaRun,qaPublic]})}));
+          body:JSON.stringify(privatePaperResponse==="verified"
+            ?{mode:"FORWARD_PAPER",runs:[qaRun]}
+            :{mode:"FORWARD_PAPER",runs:[qaRun,qaPublic]})}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaPublic,qaRun]})}));
+          body:JSON.stringify({runs:[qaPublic]})}));
       // V115 server receipts: synthetic, strict owner/public visibility and
       // two cursor pages. This fixture is NEVER used in production code.
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_evidence(?:\?.*)?$/,async route=>{
@@ -344,7 +422,216 @@ try{
         await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify(payload)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
+      // V125 account separates the owner Paper control plane from the public observer.
+      await page.locator(".vi-member-select select").selectOption("bots");
+      const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await inlinePaper.waitFor({state:"visible",timeout:15000});
+      assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
+        "embedded Paper control is an accessible page section, not a modal");
+      const ownerRuns=inlinePaper.locator(".v75-select-run button")
+        .filter({hasText:"BTC / MOMENTUM"});
+      await ownerRuns.first().waitFor({state:"visible",timeout:15000});
+      assert.equal(await ownerRuns.count(),1,"owner run appears exactly once");
+      assert.equal(await inlinePaper.locator(".v75-public-arena-agent").count(),1,
+        "public run selector excludes server-owned nonpublic rows");
+      await ownerRuns.first().click();
+      assert.match(await inlinePaper.innerText(),/QA_WAIT/,
+        "Paper view explains the real owner-selected decision fixture");
+      await page.locator(".vi-member-select select").selectOption("overview");
+      await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
+        "Command Center counts only owner-scoped Paper runs, not public observers");
+      assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
+        "stale Paper heartbeat remains visibly stale");
+      const botPreview=page.locator("[data-v128-bot-card]");
+      assert.equal(await botPreview.count(),1,
+        "V128 shows exactly one owner-scoped Paper run, not the public observer");
+      assert.match(await botPreview.innerText(),/MOMENTUM|Momentum 5\/20/,
+        "per-bot card shows its real server-side strategy");
+      assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
+        "stale Paper runs cannot look live in the dashboard");
+      // A mixed public/private response must fail closed, NOT silently filter
+      // the public run into an apparently verified personal dashboard.
+      privatePaperResponse="mixed";
+      await page.locator(".vi-member-select select").selectOption("bots");
+      await page.locator(".vi-member-select select").selectOption("overview");
+      const blockedPulse=page.locator('[data-v125-pulse="error"]');
+      await blockedPulse.waitFor({state:"visible",timeout:15000});
+      assert.equal(await blockedPulse.locator("[data-v128-bot-card]").count(),0,
+        "unverified private RPC must never expose another owner's ledger");
+      assert.match(await blockedPulse.innerText(),/Не удалось подтвердить состояние Paper-запусков/,
+        "untrusted owner dashboard is unavailable, not an empty account");
+      privatePaperResponse="verified";
+      await blockedPulse.getByRole("button",{name:"Повторить проверку"}).click();
+      await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await botPreview.count(),1,
+        "explicit retry restores only the verified owner-scoped Paper ledger");
+      await botPreview.getByRole("button",{name:"Открыть бота"}).click();
+      const focusedPaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await focusedPaper.waitFor({state:"visible",timeout:15000});
+      // RPC is asynchronous: a visible workspace initially displays the
+      // public observer until the owner-scoped dashboard resolves.
+      await focusedPaper.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"})
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await focusedPaper.innerText(),/QA_WAIT/,
+        "V128 owner bot-card navigation selects a real owner run");
+      // Actual responsive UI geometry on the signed-in *React* account/Paper
+      // screen, not a CSS-only screenshot. The Paper ledger's table may have
+      // intentional internal horizontal scrolling; the DOCUMENT must not.
+      // These widths include the narrow Galaxy Fold portrait state.
+      for(const deviceWidth of [320,360,375,390,430]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const geometry=await page.evaluate(()=>{
+          const paper=document.querySelector(".v75-embedded[data-v75-forward-paper]");
+          const account=document.querySelector(".vc111-content");
+          const menu=document.querySelector(".vi-member-select");
+          const b=paper?.getBoundingClientRect();
+          return {
+            innerWidth:window.innerWidth,
+            documentWidth:document.documentElement.scrollWidth,
+            bodyWidth:document.body.scrollWidth,
+            paperX:b?.left??null,paperRight:b?.right??null,
+            accountWidth:account?.clientWidth??null,
+            tableScroll:Array.from(document.querySelectorAll(".v75-scroll-x"))
+              .some(table=>table.scrollWidth>table.clientWidth),
+            mobileNavVisible:!!menu&&getComputedStyle(menu).display!=="none",
+            paperDetails:(()=>{
+              const panel=paper?.querySelector(".v75-engine-panel");
+              const cells=Array.from(panel?.querySelectorAll(".v75-engine-metrics>div")??[]);
+              const bounds=panel?.getBoundingClientRect();
+              const chip=paper?.querySelector(".v75-live-chip");
+              const live=paper?.querySelector(".v75-live-command");
+              const statCards=Array.from(paper?.querySelectorAll(".v75-stat-grid>div")??[]);
+              const inside=(e,container)=>{
+                const rect=e.getBoundingClientRect();
+                return !!container&&rect.left>=container.left-2&&rect.right<=container.right+2;
+              };
+              return {
+                evidenceCards:cells.length,
+                evidenceSingleColumn:cells.length===5&&cells.every((cell,i)=>
+                  i===0||cell.getBoundingClientRect().top>=
+                    cells[i-1].getBoundingClientRect().bottom-2),
+                evidenceInside:cells.every(e=>inside(e,bounds)),
+                evidenceNoContentClip:cells.every(e=>e.scrollWidth<=e.clientWidth+2),
+                chipNoOverflow:!!chip&&chip.scrollWidth<=chip.clientWidth+2,
+                liveNoOverflow:!!live&&live.scrollWidth<=live.clientWidth+2,
+                statsNoClip:statCards.every(e=>e.scrollWidth<=e.clientWidth+2),
+              };
+            })(),
+          };
+        });
+        assert.ok(geometry.documentWidth<=deviceWidth+3&&geometry.bodyWidth<=deviceWidth+3,
+          "Account/Paper spills beyond "+deviceWidth+"px: "+JSON.stringify(geometry));
+        assert.ok(geometry.paperX!==null&&geometry.paperX>=-3&&
+          geometry.paperRight<=deviceWidth+3,
+          "embedded Paper must stay inside viewport: "+JSON.stringify(geometry));
+        assert.equal(geometry.mobileNavVisible,true,
+          "signed-in mobile navigation stays visible at "+deviceWidth+"px");
+        assert.equal(geometry.paperDetails.evidenceCards,5,
+          "all five Paper evidence diagnostics are present: "+JSON.stringify(geometry));
+        assert.equal(geometry.paperDetails.evidenceSingleColumn,true,
+          "Fold evidence must be one readable column: "+JSON.stringify(geometry));
+        for(const measure of ["evidenceInside","evidenceNoContentClip",
+                              "chipNoOverflow","liveNoOverflow","statsNoClip"]){
+          assert.equal(geometry.paperDetails[measure],true,
+            "Fold Paper "+measure+" fails: "+JSON.stringify(geometry));
+        }
+        const qaScreenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
+        if(qaScreenshots){
+          await mkdir(qaScreenshots,{recursive:true});
+          await page.screenshot({path:qaScreenshots+"/paper-account-"+deviceWidth+".png",
+            fullPage:true,animations:"disabled"});
+        }
+        console.log("PASS Account/Paper responsive geometry "+deviceWidth+"px: "+
+          JSON.stringify(geometry));
+      }
+      // Check expanded Fold/tablet widths without requiring the mobile dock
+      // at 820px. These are actual React elements, not isolated HTML fixtures.
+      for(const deviceWidth of [600,700,820]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const layout=await page.evaluate(()=>{
+          const host=document.querySelector(".v75-embedded[data-v75-forward-paper]");
+          const b=host?.getBoundingClientRect();
+          return {width:window.innerWidth,
+            documentWidth:document.documentElement.scrollWidth,
+            bodyWidth:document.body.scrollWidth,
+            paperLeft:b?.left??null,paperRight:b?.right??null};
+        });
+        assert.ok(layout.documentWidth<=deviceWidth+3&&layout.bodyWidth<=deviceWidth+3&&
+          layout.paperLeft!==null&&layout.paperLeft>=-3&&layout.paperRight<=deviceWidth+3,
+          "expanded Fold/Tablet Paper overflow: "+JSON.stringify(layout));
+        console.log("PASS Paper expanded viewport "+deviceWidth+"px: "+JSON.stringify(layout));
+      }
+      // Actual browser QA for the Paper settings used by Fold owners:
+      // do not submit START, mutate SQL, or fake an exchange execution.
+      await focusedPaper.locator(".v75-select-run button.new").click();
+      const settings=page.locator('[data-v75-forward-paper] .v75-drawer[role="dialog"]');
+      await settings.waitFor({state:"visible",timeout:15000});
+      assert.equal(await settings.locator("fieldset.v75-select-group").count(),3,
+        "market/strategy/risk are real keyboard-accessible fieldsets");
+      assert.equal(await settings.locator("fieldset.v75-select-group legend").count(),3);
+      assert.equal(await settings.locator(".v75-risk-choice button").count(),3);
+      for(const deviceWidth of [320,360,375,390,430,600,700,820]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const riskGeometry=await page.evaluate(()=>{
+          const panel=document.querySelector(".v75-drawer[role='dialog']");
+          const risk=panel?.querySelector(".v75-risk-choice");
+          const buttons=Array.from(risk?.querySelectorAll("button")??[]);
+          const p=panel?.getBoundingClientRect();
+          const g=risk?.getBoundingClientRect();
+          return {
+            viewport:window.innerWidth,
+            scrollWidth:document.documentElement.scrollWidth,
+            dialogLeft:p?.left??null,dialogRight:p?.right??null,
+            riskLeft:g?.left??null,riskRight:g?.right??null,
+            buttons:buttons.map(el=>{
+              const r=el.getBoundingClientRect();
+              return {left:r.left,right:r.right,width:r.width,height:r.height,
+                clipped:el.scrollWidth>el.clientWidth+2,
+                label:el.textContent?.trim()??""};
+            }),
+          };
+        });
+        assert.equal(riskGeometry.buttons.length,3,
+          "all risk profiles remain visible at "+deviceWidth+"px");
+        assert.ok(riskGeometry.scrollWidth<=deviceWidth+3 &&
+          riskGeometry.dialogLeft!==null&&riskGeometry.dialogLeft>=-3 &&
+          riskGeometry.dialogRight<=deviceWidth+3,
+          "Paper risk settings must not widen viewport: "+JSON.stringify(riskGeometry));
+        assert.ok(riskGeometry.riskLeft!==null&&
+          riskGeometry.riskLeft>=riskGeometry.dialogLeft-2 &&
+          riskGeometry.riskRight<=riskGeometry.dialogRight+2 &&
+          riskGeometry.buttons.every(btn=>btn.width>=150&&btn.height>=44&&
+            btn.left>=riskGeometry.riskLeft-2&&
+            btn.right<=riskGeometry.riskRight+2&&!btn.clipped),
+          "Fold risk profiles must be full-width and touch accessible: "+
+            JSON.stringify(riskGeometry));
+        const screenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
+        if(screenshots){
+          await mkdir(screenshots,{recursive:true});
+          await page.screenshot({
+            path:screenshots+"/paper-risk-settings-"+deviceWidth+".png",
+            animations:"disabled"});
+        }
+        console.log("PASS Paper risk fieldsets "+deviceWidth+"px: "+
+          JSON.stringify(riskGeometry));
+      }
+      // These are local option changes only; NEVER click the START control.
+      const aggressiveRisk=settings.locator(".v75-risk-choice button")
+        .filter({hasText:"Агрессивный"});
+      await aggressiveRisk.click();
+      assert.equal(await aggressiveRisk.getAttribute("aria-pressed"),"true",
+        "touch selection sets the actual Paper risk state");
+      const conservativeRisk=settings.locator(".v75-risk-choice button")
+        .filter({hasText:"Консервативный"});
+      await conservativeRisk.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(await conservativeRisk.getAttribute("aria-pressed"),"true",
+        "keyboard Enter selects the correct Paper risk profile");
+      await settings.locator(".v75-drawer-header button").click();
+      await page.setViewportSize({width,height:900});
+      await page.locator(".vi-member-select select").selectOption("journal");
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
       assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
@@ -378,7 +665,7 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vi-member-select select").selectOption("quant");
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -403,13 +690,11 @@ try{
         "public evidence is clearly distinguished from user-owned paper fills");
       assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
         "full history never unlocks real money");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Синхронизация"}).click();
+      await page.locator(".vi-member-select select").selectOption("cloud");
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
       assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
         "cloud remains isolated preference backup");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Мои рынки"}).click();
+      await page.locator(".vi-member-select select").selectOption("watchlist");
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
@@ -422,8 +707,7 @@ try{
         await route.fulfill({status:body===null?400:200,contentType:"application/json",
           body:JSON.stringify(body)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Подключение биржи"}).click();
+      await page.locator(".vi-member-select select").selectOption("exchange");
       const exchange=page.locator("[data-v112-exchange-readonly]");
       await exchange.waitFor({state:"visible"});
       assert.match(await exchange.innerText(),/READ ONLY/);
@@ -458,7 +742,7 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vi-member-select select").selectOption("quant");
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);
@@ -482,6 +766,75 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      // V131: multiple owner runs on the SAME symbol are shown separately.
+      // QA fixture injected only after other personal Journal acceptance checks.
+      const qaBreakout={...qaRun,id:"qa-paper-run-breakout",
+        strategy:"BREAKOUT",status:"PAUSED",equity:975,
+        last_decision:"WAIT_ALT",last_reason:"QA_BREAKOUT_RESEARCH_WAIT"};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaRun,qaBreakout,qaPublic]})}));
+      // V129: return to the exact verified BTC/4h fixture after the prior
+      // funding-research test swapped Hyperliquid response handlers.
+      // Otherwise the last research-only handler changes unrelated chart identity.
+      await ctx.route("https://api.hyperliquid.xyz/info",route=>{
+        let req;
+        try{req=route.request().postDataJSON();}catch{
+          return route.fulfill({status:400,body:"invalid QA request"});
+        }
+        if(req?.type==="candleSnapshot"&&req.req?.coin==="BTC"&&req.req?.interval==="4h")
+          return route.fulfill({status:200,contentType:"application/json",body:raw});
+        return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
+      });
+      await page.goto(address+"/veto-charts/");
+      try{
+        await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
+      }catch(e){
+        console.error("V129_CHART_ROUTE_DIAGNOSTIC",
+          JSON.stringify({url:page.url(),body:(await page.locator("body").innerText()).slice(0,850),
+          pageErrors:errors.slice(-5)}));
+        throw e;
+      }
+      const dock=page.locator('[data-v129-paper-state="ready"]');
+      await dock.waitFor({state:"visible",timeout:15000});
+      assert.match(await dock.innerText(),/BTC · MOMENTUM/,
+        "Paper Dock initially selects the current BTC market running strategy");
+      const selector=dock.locator("[data-v131-paper-switcher]");
+      assert.equal(await selector.locator("[data-v131-paper-run]").count(),2,
+        "V131 presents exactly two personal BTC runs, excluding public observer");
+      await selector.locator('[data-v131-paper-run="qa-paper-run-breakout"]').click();
+      assert.match(await dock.innerText(),/BTC · BREAKOUT/,
+        "V131 changes only the selected source-validated owner run");
+      assert.match(await dock.locator("[data-v131-paper-reason]").innerText(),
+        /QA_BREAKOUT_RESEARCH_WAIT/,
+        "V131 displays the selected bot's actual recorded server reason");
+      assert.match(await dock.innerText(),/PAUSED/,
+        "V131 paused bot cannot claim a live heartbeat");
+      assert.equal(await dock.getByRole("link",{name:/В кабинет|Command Center/})
+        .getAttribute("href"),"/account/?view=bots&run=qa-paper-run-breakout",
+        "V131 deep-link stays scoped to selected owner run");
+      await selector.locator('[data-v131-paper-run="qa-paper-run"]').click();
+      assert.equal(await selector.locator('[data-v131-paper-run="qa-paper-run"]')
+        .getAttribute("aria-pressed"),"true",
+        "V131 restores original owner selection with accessible pressed state");
+      assert.match(await dock.innerText(),/WAITING FOR SERVER/,
+        "old Paper heartbeat cannot be promoted to LIVE");
+      assert.ok((await dock.innerText()).includes("$999.00"),
+        "virtual equity comes from the owner server run");
+      assert.doesNotMatch(await dock.innerText(),/VETO_GUARDED/,
+        "public observer must never appear as owner Paper");
+      assert.equal(await dock.getByRole("link",{name:/В кабинет|Command Center/})
+        .getAttribute("href"),"/account/?view=bots&run=qa-paper-run",
+        "one selected server owner run is deep-linked without trading permissions");
+      await dock.getByRole("button",{name:/Открыть Paper|Paper details/}).click();
+      const ownerOverlay=page.locator(".v74-at-overlay:not(.v75-embedded)");
+      await ownerOverlay.waitFor({state:"visible",timeout:14000});
+      await ownerOverlay.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"}).waitFor({state:"visible",timeout:15000});
+      assert.match(await ownerOverlay.innerText(),/QA_WAIT/,
+        "Dock selects exact personal Paper run without executing orders");
+      await ownerOverlay.locator(".v74-at-dismiss").click();
+      console.log("PASS V129 owner-only chart Paper Dock, stale-heartbeat and deep link (QA fixtures)");
       console.log("PASS V117 cryptographic chain receipt and disclosed limitation in mobile Paper views (QA fixtures)");
       console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
       console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");

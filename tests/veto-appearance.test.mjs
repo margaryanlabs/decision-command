@@ -170,3 +170,24 @@ test("VETO light numeric tokens show market prices and directional percentages",
   assert.match(paper, /html\[data-veto-appearance="light"\] \.veto-paper-arena \.paper-price-negative/);
   assert.match(markets, /font-variant-numeric:tabular-nums/);
 });
+
+
+test("QRE premium workspace controls preserve visible selection, theme focus and touch targets",()=>{
+ const ai=file("src/components/ai/veto-ai-dialogue.css");
+ assert.ok(ai.includes(".vai button[aria-pressed=true]:not(:disabled){border-color:var(--vai-focus)"));
+ assert.ok(ai.includes(".vai .vai-research-mode button[aria-pressed=true]:not(:disabled){background:var(--vai-accent);color:#fff;border-color:#fff"));
+ for(const [path,root] of [["src/components/markets/veto-invest-filings.css","veto-invest-filings"],["src/components/markets/veto-portfolio-what-if.css","veto-portfolio-what-if"]]){
+  const css=file(path);
+  assert.ok(css.includes("."+root+"{--qre-control-line:var(--veto-ds-research-line-dark,#787780);--qre-control-focus:var(--veto-ds-research-focus-dark,#efc9d1)}"));
+  assert.ok(css.includes('html[data-veto-appearance="light"] .'+root+'{--qre-control-line:var(--veto-ds-research-line-light,#827b83);--qre-control-focus:var(--veto-ds-research-focus-light,#681a2b)}'));
+  assert.ok(css.includes("outline:2px solid var(--qre-control-focus)"));
+  assert.ok(css.includes("min-height:var(--veto-ds-research-touch,44px)"));
+  assert.ok(css.includes("font-size:16px"));
+  assert.ok(css.includes("transition:none!important"));
+ }
+ const ledger=file("src/components/markets/veto-portfolio-ledger.css");
+ assert.ok(ledger.includes("li>div>a{display:flex;align-items:center;min-height:44px}"));
+ for(const [fg,bg] of [["#787780","#0a0a0c"],["#787780","#151517"],["#827b83","#ffffff"],["#827b83","#f5f7fb"],["#efc9d1","#151517"],["#681a2b","#ffffff"],["#ffffff","#681a2b"]]){
+  assert.ok((measureTextContrast(fg,bg)??0)>=3,fg+" on "+bg);
+ }
+});

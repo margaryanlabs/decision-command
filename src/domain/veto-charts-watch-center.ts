@@ -2,7 +2,8 @@ import type { Candle } from "@/data/market/market-intelligence";
 import type { ChartScenario } from "./chart-scenarios.ts";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "./auto-chart-analysis.ts";
 import {
-  advanceScenarioWatch,
+  advanceScenarioWatchFromSnapshot,
+  auditConfirmedScenarioWatch,
   isFreshScenarioWatchAnchor,
   type ScenarioWatch,
 } from "./veto-charts-scenario-watch.ts";
@@ -139,7 +140,7 @@ export function advanceWatchedMarket(
   const next = watches.map(watch => {
     if (watch.symbol !== symbol || watch.interval !== interval ||
         watch.status !== "WATCHING") return watch;
-    const advanced = advanceScenarioWatch(watch, closedBars);
+    const advanced = advanceScenarioWatchFromSnapshot(watch, closedBars);
     if (advanced !== watch) changed = true;
     return advanced;
   });
@@ -155,4 +156,23 @@ export function newlyConfirmedWatches(
   const statuses = new Map(previous.map(w => [w.id, w.status]));
   return current.filter(w => w.status === "CONFIRMED" &&
     statuses.get(w.id) === "WATCHING");
+}
+
+/** Current read-only status of a stored local confirmation. Never rewrite
+ * the historical record or emit another confirmation notification. */
+export function projectWatchEvidence(
+  watch:ScenarioWatch,symbol:string,interval:AutoChartInterval,
+  result:Pick<AutoChartResult,"status"|"rows"|"lastCloseTime">,
+  now:number,available:boolean,replaying:boolean,
+){
+  const base={recordedStatus:watch.status,recordedAt:watch.confirmedAt,authorizesTrade:false as const};
+  if(replaying||watch.symbol!==symbol||watch.interval!==interval)
+    return {...base,state:"OUT_OF_SCOPE" as const};
+  if(watch.status==="DATA_GAP")return {...base,state:"DATA_GAP" as const};
+  if(!available||!canEvaluateLocalChartWatch(result,interval,now))
+    return {...base,state:"UNAVAILABLE" as const};
+  if(watch.status==="WATCHING")return {...base,state:"WATCHING" as const};
+  const audit=auditConfirmedScenarioWatch(watch,result.rows);
+  return {...base,state:audit==="STILL_MEETS_THRESHOLD"?"VERIFIED_CONDITION" as const:
+    audit==="NO_LONGER_MEETS_THRESHOLD"?"CHALLENGED" as const:"UNAVAILABLE" as const};
 }

@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {financialAnswerReadout,formatFinancialNumber} from "./financial-answer-readout.mjs";
+const observedMs=Date.UTC(2026,11,2,12),availableMs=observedMs+1000,cutoffMs=observedMs+2000,receivedMs=observedMs+3000,id="spot:binance_us:BTCUSDT",evidenceId="a".repeat(64),artifactId="b".repeat(64);
+const snapshot={observedMs,close:100,return1h:1,return24h:-2};
+const reference={version:"received-crypto-research-v1",sourceVerification:"SERVER_REPORTED",authorizesTrade:false,receivedMs,context:{version:"financial-context-v1",authorizesTrade:false,dataState:"OBSERVED",instrument:{id,symbol:"BTC",kind:"crypto_spot",venue:"Binance.US Spot",currency:"USDT"},cutoffMs,observation:{instrumentId:id,source:"binance_us_spot_klines",interval:"1h",observationKind:"CLOSED_BAR",evidenceId,observedMs,availableMs}},research:{version:"crypto-research-v1",authorizesTrade:false,state:"OBSERVED",decision:"WAIT",instrumentId:id,cutoffMs,receiptId:evidenceId,artifactId,snapshot}};
+const market={state:"OBSERVED",decision:"WAIT",context:{instrument:"BTCUSDT",venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"},evidence_id:evidenceId,artifact_id:artifactId,observed_ms:observedMs,available_ms:availableMs,facts:{close:100,return_1h_pct:1,return_24h_pct:-2}};
+const reply={evidence:[{tool:"market",payload:market}]};
+const read=(r=reference,a="BTCUSDT",p=reply)=>financialAnswerReadout(r,a,p);
+test("readout binds facts to the exact current-turn receipt",()=>{const r=read();assert.equal(r.close,100);assert.equal(r.return24h,-2);assert.equal(r.receiptId,evidenceId);assert.equal(r.observedMs,observedMs);assert.equal(r.decision,"WAIT")});
+test("wrong identity, authority, timing and snapshot are rejected",()=>{assert.equal(read(reference,"ETHUSDT"),null);for(const r of [{...reference,authorizesTrade:true},{...reference,receivedMs:cutoffMs+120001},{...reference,research:{...reference.research,snapshot:{...snapshot,close:101}}},{...reference,research:{...reference.research,artifactId:"bad"}}])assert.equal(read(r),null)});
+test("missing, duplicate or contradictory market evidence cannot display facts",()=>{for(const p of [{evidence:[]},{evidence:[...reply.evidence,...reply.evidence]},{evidence:[{tool:"market",payload:{...market,facts:{...market.facts,return_24h_pct:2}}}]}])assert.equal(read(reference,"BTCUSDT",p),null)});
+test("locale and tiny nonzero values retain direction and precision",()=>{assert.equal(formatFinancialNumber(1.25,false,true),"+1.25%");assert.equal(formatFinancialNumber(-1.25,true,true),"-1,25%");assert.equal(formatFinancialNumber(0,false,true),"0%");assert.notEqual(formatFinancialNumber(1e-9,false),"0");assert.equal(formatFinancialNumber(NaN,false),"—")});

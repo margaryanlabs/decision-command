@@ -5,6 +5,7 @@
  */
 import { PRODUCTION_DECISION_SYMBOLS } from "./instrument-identity.ts";
 import { assessVetoPipeline, VETO_PIPELINE_STAGES } from "./veto-pipeline-reliability.ts";
+import type { EyeMarketReport } from "./eye-lite-market.ts";
 
 const STATUS = new Set(["LIVE","PENDING","DEGRADED","UNAVAILABLE"]);
 const STAGES:ReadonlySet<string> = new Set(VETO_PIPELINE_STAGES);
@@ -15,6 +16,30 @@ type Raw = Record<string,unknown>;
 
 function object(value:unknown):value is Raw {
   return typeof value==="object" && value!==null && !Array.isArray(value);
+}
+
+/** A current exchange observation can restore the market stage only. */
+export function buildVetoMarketFallbackReadout(
+  report: EyeMarketReport, reason: string, nowMs: number, symbol?: string,
+) {
+  if (report.upstreamStatus !== "CURRENT" || report.status === "UNAVAILABLE") return null;
+  const rows = report.markets.flatMap(market => {
+    const age = nowMs - market.priceObservedAt;
+    if (!SYMBOLS.has(market.symbol) || (symbol && market.symbol !== symbol) ||
+        !Number.isFinite(age) || age < -1000 || age > 90_000 ||
+        !Number.isFinite(market.markPx) || market.markPx <= 0) return [];
+    return [{
+      dataset: "market", instrument_id: market.symbol, status: "LIVE",
+      observed_at: new Date(market.priceObservedAt).toISOString(),
+      updated_at: new Date(nowMs).toISOString(), stale_after_seconds: 90,
+    }];
+  });
+  const readout = rows.length ? buildVetoPublicPipelineReadout(rows, nowMs, symbol) : null;
+  return readout ? {
+    ...readout, status: "PARTIAL" as const, source: "HYPERLIQUID_MARKET_FALLBACK",
+    reason, liveExchangeQuoteVerified: false,
+    disclaimer: "Exchange market observations only. VETO processing stages and execution remain unverified.",
+  } : null;
 }
 function clock(value:unknown):number|null{
   if(typeof value!=="string"||value.length>80)return null;

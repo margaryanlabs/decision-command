@@ -6,14 +6,12 @@ import { WorkspaceRuntimeBanner } from "@/components/system/workspace-runtime-ba
 import { PrivateAccessGateway } from "@/components/system/private-access-gateway";
 import { VetoShellSessionProvider, useVetoShellSession } from "@/components/system/veto-shell-session";
 import { useI18n } from "@/lib/i18n";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { isPublicResearchWorkspace } from "@/domain/veto-charts-workspaces";
 
 export const Route = createFileRoute("/_shell")({
   component: ShellLayout,
 });
-
-function isPublicShellRoute(pathname: string) {
-  return pathname === "/markets" || pathname.startsWith("/asset/");
-}
 
 function PrivateWorkspaceBoundary() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -29,7 +27,7 @@ function PrivateWorkspaceBoundary() {
     return <Navigate to="/eye" replace />;
   }
 
-  if (isPublicShellRoute(pathname)) {
+  if (isPublicResearchWorkspace(pathname)) {
     return (
       <div className="space-y-4">
         <WorkspaceRuntimeBanner />
@@ -125,5 +123,15 @@ function PrivateWorkspaceBoundary() {
 }
 
 function ShellLayout() {
+  const pathname = useRouterState({ select: state => state.location.pathname }).replace(/\/+$/, "");
+  if (chartsProductSite) {
+    // Charts supplies its own OTP and server-verified access on the account route.
+    if (pathname === "/account" || pathname === "/charts") return <Outlet />;
+    if (pathname === "/portfolio" || isPublicResearchWorkspace(pathname)) {
+      return <div className="vi-workspace vi-page veto-global-workspace" data-veto-global-workspace>
+        <Outlet />
+      </div>;
+    }
+  }
   return <VetoShellSessionProvider><AppShell><PrivateWorkspaceBoundary /></AppShell></VetoShellSessionProvider>;
 }

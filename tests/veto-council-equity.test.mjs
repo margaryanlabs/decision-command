@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {councilEquityReceipts} from "../src/domain/veto-council-equity.ts";
+const now=Date.parse("2026-11-24T12:00:00Z"),day=86400000;
+const identity={id:"equity:XNAS:AAPL",symbol:"AAPL",kind:"equity",mic:"XNAS",currency:"USD",timezone:"America/New_York"};
+const fixture=()=>({ok:true,series:{symbol:"AAPL",instrument:{...identity},source:"TWELVE_DATA",sourceUrl:"https://twelvedata.com/docs",interval:"1day",kind:"OHLC",adjustment:"splits",retrievedAt:new Date(now-1000).toISOString(),points:Array.from({length:21},(_,i)=>{const timeMs=Date.parse("2026-11-23T00:00:00Z")-(20-i)*day;return {timeMs,date:new Date(timeMs).toISOString().slice(0,10),close:100+i};})}});
+test("listed price and observation-count returns",()=>{const r=councilEquityReceipts(fixture(),identity,now);assert.equal(r[0].value,120);assert.ok(Math.abs(r[1].value-20)<1e-10);assert.equal(r[2].value,0);});
+test("wrong listing, adjustment and source rejected",()=>{for(const change of [{instrument:{...identity,mic:"XNYS"}},{adjustment:"none"},{source:"ECB_REFERENCE"}]){const f=fixture();Object.assign(f.series,change);assert.ok(councilEquityReceipts(f,identity,now).every(r=>r.status==="UNAVAILABLE"));}});
+test("current incomplete date and stale retrieval rejected",()=>{const f=fixture();f.series.points.at(-1).timeMs+=day;f.series.points.at(-1).date="2026-11-24";assert.ok(councilEquityReceipts(f,identity,now).every(r=>r.status==="UNAVAILABLE"));const g=fixture();g.series.retrievedAt=new Date(now-700000).toISOString();assert.ok(councilEquityReceipts(g,identity,now).every(r=>r.status==="UNAVAILABLE"));});
+test("insufficient sample preserves close without invented window metrics",()=>{const f=fixture();f.series.points=f.series.points.slice(-10);const r=councilEquityReceipts(f,identity,now);assert.equal(r[0].status,"OBSERVED");assert.ok(r.slice(1).every(v=>v.status==="UNAVAILABLE"));});

@@ -37,7 +37,7 @@ test("server reconstructs source and outcome, not client-provided OHLCV/forecast
 });
 test("API performs authenticated owner-scoped access with bounded request data", () => {
   for (const route of [captureApi, outcomeApi]) {
-    assert.match(route, /verifySupabaseUser\(request\)/);
+    assert.match(route, /verifyVetoChartsUser\(request\)/);
     assert.match(route, /AUTH_REQUIRED/);
     assert.match(route, /received|total/);
     assert.doesNotMatch(route, /service_role|SERVICE_ROLE_KEY/);
@@ -58,19 +58,34 @@ test("one receipt per candle and integrity-checked history retrieval", () => {
   assert.match(server, /shaRecordSource\(snapshot\.sourceBars\)/);
 });
 test("server auth and storage must share the exact verified Supabase project", () => {
-  assert.match(server, /resolvePublicSupabaseConfig/);
-  assert.match(server, /target\.origin !== authProject\.origin/);
-  assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(server, /target\.username/);
+  const chartsAuth = source("src/lib/veto-charts-auth.server.ts");
+  assert.match(server,/vetoChartsOwnerStorageConfig/);
+  assert.match(chartsAuth,/VETO_CHARTS_AUTH_ORIGIN/);
+  assert.match(chartsAuth,/VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(chartsAuth,/u\.origin===VETO_CHARTS_AUTH_ORIGIN/);
+  assert.doesNotMatch(chartsAuth,/resolvePublicSupabaseConfig/);
+  assert.match(chartsAuth,/!u\.username/);
 });
 test("market memory stays read-only until the explicit server rollout gate is enabled", () => {
   assert.match(server, /VETO_CHART_MEMORY_WRITE_ENABLED/);
-  assert.match(server, /if \(!writesEnabled\(\)\) return/);
-  assert.match(captureApi, /writeEnabled:\s*process\.env(?:\["VETO_CHART_MEMORY_WRITE_ENABLED"\]|\.VETO_CHART_MEMORY_WRITE_ENABLED)/);
+  assert.match(server, /if \(!prospectiveMemoryWritesEnabled\(args\.ownerId\)\) return/);
+  assert.match(server, /VETO_CHART_MEMORY_PILOT_OWNERS/);
+  assert.match(captureApi, /writeEnabled:\s*prospectiveMemoryWritesEnabled\(user\.id\)/);
   assert.match(client, /disabled=\{!writeEnabled \|\| busy/);
 });
 test("client never receives privileged database credentials", () => {
-  assert.match(client, /supabase\?\.auth\.getSession\(\)/);
+  // The shared client instance binds a verified owner to the session before
+  // reading or mutating memory. Do not require the retired inline call.
+  assert.match(client, /const client\s*=\s*vetoChartsSupabase\(\);/);
+  assert.match(client, /const before\s*=\s*await client\?\.auth\.getUser\(\);/);
+  assert.match(client, /const session\s*=\s*await client\?\.auth\.getSession\(\);/);
+  assert.match(client, /session\?\.data\.session\?\.user\.id\s*!==\s*verifiedOwner/);
+  assert.match(client, /ownerId !== undefined && verifiedOwner !== ownerId/);
+  assert.match(client, /after\?\.data\.user\?\.id !== verifiedOwner/);
+  assert.match(client, /const before=await client\.auth\.getUser\(\);/);
+  assert.match(client, /const session=await client\.auth\.getSession\(\);/);
+  assert.match(client, /session\.data\.session\?\.user\.id!==owner/);
+  assert.match(client, /mutationCurrent\(epoch,owner\)/);
   assert.match(client, /\/api\/charts-memory-assess/);
   assert.doesNotMatch(client, /SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
 });

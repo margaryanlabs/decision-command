@@ -10,13 +10,31 @@ on:
       # Stacked V58+ PRs target their preceding feature branch rather than
       # main, and must not silently skip the Chromium release gate.
       - "feature/veto-charts-*"
+      - "feat/veto-charts-*"
+      - "feat/veto-intelligence-*"
+      - "integration/veto-charts-*"
+      - "audit/veto-charts-*"
+      # Active consumer release candidates, not only historical feature stacks.
+      - "release/veto-charts-*"
+      - "release-candidate/veto-charts-*"
+      - "qa/veto-charts-*"
     paths:
       - ".github/workflows/veto-charts-release-qa.yml"
+      - ".github/workflows/veto-charts-*.yml"
       - "src/components/charts/**"
       - "src/domain/**"
       - "src/data/market/**"
       - "review/charts/**"
       - "scripts/charts-*.mjs"
+      - "scripts/veto-charts-*.mjs"
+      - "src/lib/veto-charts-*.ts"
+      - "src/routes/api.charts-*"
+      - "src/routes/api.vc-billing.*"
+      - "src/routes/api.payments.now.*"
+      - "supabase/functions/veto-chart-paper-worker/**"
+      - "supabase/migrations/**"
+      - "supabase/charts-migrations/**"
+      - "docs/charts-release/sql-proposals/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
       - "tests/veto-watch-archive.test.mjs"
@@ -53,6 +71,74 @@ jobs:
           cache: npm
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Integration-guard fixture tests (fail closed)
+        run: node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
+      - name: Run proposed Scanner QA when Scanner is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-opportunity-scanner.ts ]]; then
+            npm run test:charts-opportunity-scanner
+          else
+            echo "Scanner not present in this source revision"
+          fi
+      - name: Run V168-V174 research QA when research is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-charts-v168-strategy-research.ts ]]; then
+            shopt -s nullglob
+            suites=(tests/veto-charts-v168-*.test.mjs
+                    tests/veto-charts-v169-*.test.mjs
+                    tests/veto-charts-v170-*.test.mjs
+                    tests/veto-charts-v171-*.test.mjs
+                    tests/veto-charts-v172-*.test.mjs
+                    tests/veto-charts-v173-*.test.mjs
+                    tests/veto-charts-v174-*.test.mjs)
+            if (( ${#suites[@]} == 0 )); then
+              echo "V168 research module exists without tests" >&2
+              exit 1
+            fi
+            node --experimental-strip-types --test "${suites[@]}"
+          else
+            echo "V168 research not present in this source revision"
+          fi
+      - name: Verify merged V177 module wiring and dormant server-only protocols
+        shell: bash
+        run: |
+          if [[ -f src/lib/veto-charts-v176-memory.server.ts ]]; then
+            node --test tests/veto-charts-v177-unified-integration.test.mjs
+            npm run test:charts-v177-research-forward
+          else
+            echo "V176 owner-memory modules not present in this source revision"
+          fi
+      - name: Verify bounded Charts billing and webhook body parser
+        run: node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
+      - name: Certify Paper Bot mark freshness and UX history disclosures
+        run: |
+          node --experimental-strip-types --test tests/veto-charts-paper-valuation-freshness.test.mjs
+          node --test tests/veto-charts-v175-paper-ui-contract.test.mjs
+      - name: Certify Paper risk gate economics, provenance and SQL proposal (no SQL execution)
+        run: |
+          node --test tests/veto-charts-v175-risk-halt-sql-contract.test.mjs
+          node --test tests/veto-charts-v176-paper-risk-economics.test.mjs
+      - name: Verify V140 consumer Paper chain and legacy mismatch parser
+        run: node --experimental-strip-types --test tests/veto-charts-v140-paper-chain.test.mjs
+      - name: Verify transparent Free Plus Pro Research context contract
+        run: npm run test:charts-v178-context
+      - name: Verify authenticated Charts-only tier access with expiry/revoke tests
+        run: npm run test:charts-v179-access
+      - name: Verify Paper Free three-trade / Pro backend SQL proposal (source only)
+        run: npm run test:charts-v180-paper
+      - name: V202 unified UX, HELIX Paper and Exchange TESTNET source gates
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v202-unified-integration.test.mjs ]]; then
+            npm run test:charts-v202-integration
+            npm run test:charts-ux-staging
+            npm run test:helix
+            npm run test:charts-live-spot
+          else
+            echo "V202 integration absent; retaining original isolated gate"
+          fi
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
@@ -67,6 +153,26 @@ jobs:
           console.log("CHROMIUM_LAUNCHED " + browser.version());
           await browser.close();
           JS
+      - name: Chromium hit-test of mobile VETO Lens and chart click-through
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v203-lens-pointer-contract.test.mjs ]]; then
+            # The V203 source change requires a real browser hit-test, not a
+            # CSS selector or static test substituted for pointer behavior.
+            node --test tests/veto-charts-v203-lens-pointer-browser.test.mjs
+          else
+            echo "V203 Lens pointer change not present in this source revision"
+          fi
+      - name: V204 integrated React Charts build and real Chromium interactions
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v204-integrated-browser.mjs ]]; then
+            # Real Vite output at /veto-charts/, no mock DOM and no fake
+            # trading or source freshness. Failure blocks release QA.
+            npm run qa:charts-v204-staging
+          else
+            echo "V204 integrated React candidate not present in this revision"
+          fi
       - name: Run mandatory VETO Charts production release gate
         # This command includes deterministic native Node tests, TS, security,
         # the real React build, V11, Watch/Now, and institutional Chromium QA.
@@ -80,6 +186,8 @@ jobs:
           path: |
             docs/charts-v11-institutional/screenshots/
             docs/charts-v11-institutional/browser-results.json
+            docs/charts-v204-qa/screenshots/
+            docs/charts-v204-qa/browser-results.json
             dist/charts-review/qa-status.json
           if-no-files-found: warn
           retention-days: 7

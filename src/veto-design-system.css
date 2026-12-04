@@ -22,6 +22,24 @@
   --veto-ds-border: var(--hairline);
   --veto-ds-text: var(--foreground);
   --veto-ds-text-muted: var(--muted-foreground);
+  --veto-ds-nav-surface: var(--veto-ds-card);
+  --veto-ds-nav-elevated: var(--veto-ds-card-elevated);
+  --veto-ds-nav-line: var(--veto-ds-border);
+  --veto-ds-nav-accent: var(--veto-ds-brand);
+  --veto-ds-motion: 150ms;
+  /* Research workspace control contract. Keep both theme variants explicit:
+     embedded AI/Charts can have a local theme independent of document skin. */
+  --veto-ds-research-accent: #681a2b;
+  --veto-ds-research-on: #ffffff;
+  --veto-ds-research-focus-dark: #efc9d1;
+  --veto-ds-research-focus-light: #681a2b;
+  --veto-ds-research-line-dark: #787780;
+  --veto-ds-research-line-light: #827b83;
+  --veto-ds-research-motion: 160ms;
+  --veto-ds-research-touch: 44px;
+  --veto-ds-research-panel-radius: 12px;
+  --veto-ds-research-control-radius: 9px;
+
 
   --veto-ds-radius-control: 0.625rem;
   --veto-ds-radius-panel: 1rem;
@@ -139,7 +157,7 @@
   border-radius: var(--veto-ds-radius-panel);
   background:
     linear-gradient(110deg, var(--veto-ds-nav-glow), transparent 24%),
-    linear-gradient(180deg, color-mix(in srgb, var(--veto-ds-card-elevated) 70%, #000), #030303);
+    linear-gradient(180deg, var(--veto-ds-nav-elevated), var(--veto-ds-nav-surface));
   box-shadow: inset 0 1px color-mix(in srgb, #fff 5%, transparent);
 }
 .veto-ds-journey-nav__identity {
@@ -147,7 +165,7 @@
   align-items: center;
   gap: 0.8rem;
   min-width: 0;
-  border-inline-end: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  border-inline-end: 1px solid var(--veto-ds-nav-line);
   padding: 1rem;
 }
 .veto-ds-journey-nav__symbol {
@@ -158,8 +176,8 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--veto-ds-brand) 38%, transparent);
   border-radius: 0.7rem;
-  background: color-mix(in srgb, var(--veto-ds-brand) 8%, #000);
-  color: var(--veto-ds-brand);
+  background: color-mix(in srgb, var(--veto-ds-nav-accent) 8%, var(--veto-ds-nav-surface));
+  color: var(--veto-ds-nav-accent);
   font-size: 1rem;
   font-weight: 800;
   line-height: 1;
@@ -204,19 +222,19 @@
   font-weight: 550;
   line-height: 1.3;
   text-decoration: none;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: background-color var(--veto-ds-motion) ease, border-color var(--veto-ds-motion) ease, color var(--veto-ds-motion) ease;
 }
 .veto-ds-journey-nav__link:hover,
 .veto-ds-journey-nav__link:focus-visible {
   border-color: color-mix(in srgb, var(--veto-ds-brand) 30%, transparent);
-  background: color-mix(in srgb, var(--veto-ds-brand) 7%, #000);
+  background: color-mix(in srgb, var(--veto-ds-nav-accent) 7%, var(--veto-ds-nav-surface));
 }
 .veto-ds-journey-nav__link svg {
   flex: none;
   color: var(--veto-ds-text-muted);
 }
 .veto-ds-journey-nav__number {
-  color: var(--veto-ds-brand);
+  color: var(--veto-ds-nav-accent);
   font-family: var(--font-mono, monospace);
   font-size: 0.625rem;
   font-weight: 650;
@@ -242,7 +260,7 @@
   }
   .veto-ds-journey-nav__identity {
     border-inline-end: none;
-    border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
+    border-bottom: 1px solid var(--veto-ds-nav-line);
     padding-block: 0.625rem;
   }
 }
@@ -252,7 +270,7 @@
   }
   .veto-ds-journey-nav__identity {
     border-inline-end: 0;
-    border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
+    border-bottom: 1px solid var(--veto-ds-nav-line);
     padding: 0.7rem 0.85rem;
   }
   .veto-ds-journey-nav__symbol { width: 2rem; height: 2rem; }
@@ -293,7 +311,7 @@
   border-radius: var(--veto-ds-radius-panel);
   background:
     linear-gradient(110deg, color-mix(in srgb, var(--veto-ds-brand) 4%, transparent), transparent 55%),
-    color-mix(in srgb, var(--veto-ds-card) 96%, black);
+    var(--veto-ds-nav-surface);
   padding: .5rem .625rem .5rem .9rem;
 }
 .veto-ds-wayfinder__identity {
@@ -336,7 +354,7 @@
   line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color var(--veto-ds-motion) ease, border-color var(--veto-ds-motion) ease, color var(--veto-ds-motion) ease;
 }
 .veto-ds-wayfinder__link:hover,
 .veto-ds-wayfinder__link:focus-visible {
@@ -415,7 +433,9 @@
     font-size: clamp(1.6rem, 6vw, 2.15rem);
     text-wrap: pretty;
   }
-  .veto-ds-wayfinder__identity strong { overflow-wrap: anywhere; }
+  .veto-ds-wayfinder__identity { flex-wrap: wrap; white-space: normal; }
+  .veto-ds-wayfinder__identity strong { min-width: 0; overflow-wrap: anywhere; }
+  .veto-ds-wayfinder__identity svg { flex: none; }
 }
 
 /* P3: low-noise financial chart typography shared across Recharts surfaces.
@@ -441,4 +461,35 @@
 }
 @media (pointer: coarse) {
   .veto-client-shell .recharts-legend-item-text { font-size: 12px; }
+}
+
+/* Keep keyboard focus visible inside horizontal scroll rails. */
+.veto-ds-wayfinder__link:focus-visible,
+.veto-ds-journey-nav__link:focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+/* Shared financial feedback grammar: text and live-region semantics are
+   supplied by each product. Never imply a successful data fetch from color. */
+:is(.veto-invest-filings,.veto-portfolio-ledger) [data-veto-feedback]{
+ display:block;min-width:0;max-width:100%;box-sizing:border-box;
+ padding:10px 12px;margin-block:8px;overflow-wrap:anywhere;
+ border:1px solid var(--veto-ds-border);
+ border-radius:var(--veto-ds-research-control-radius,9px);
+ background:var(--veto-ds-card);color:var(--veto-ds-text);
+ font-size:var(--veto-ds-text-body);line-height:1.5;
+}
+:is(.veto-invest-filings,.veto-portfolio-ledger) [data-veto-feedback="pending"]{
+ border-inline-start:3px solid var(--veto-ds-research-line-dark,#787780);
+}
+:is(.veto-invest-filings,.veto-portfolio-ledger) :is([data-veto-feedback="error"],[data-veto-feedback="unavailable"]){
+ border-inline-start:3px solid var(--veto-ds-research-focus-dark,#efc9d1);
+}
+html[data-veto-appearance="light"] :is(.veto-invest-filings,.veto-portfolio-ledger) [data-veto-feedback="pending"]{
+ border-inline-start-color:var(--veto-ds-research-line-light,#827b83);
+}
+html[data-veto-appearance="light"] :is(.veto-invest-filings,.veto-portfolio-ledger) :is([data-veto-feedback="error"],[data-veto-feedback="unavailable"]){
+ border-inline-start-color:var(--veto-ds-research-focus-light,#681a2b);
 }

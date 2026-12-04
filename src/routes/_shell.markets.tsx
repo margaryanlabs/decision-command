@@ -9,6 +9,7 @@ import {
   type AssetClass,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
+import { matchesResearchAsset, researchAssetClass, researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import {
   DecisionHero,
@@ -29,7 +30,10 @@ import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
+import { VetoGlobalMarketResearchDesk } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { VetoMarketEnergy } from "@/components/markets/veto-market-energy";
 import { useActiveAsset } from "@/lib/active-asset-context";
 
 export const Route = createFileRoute("/_shell/markets")({
@@ -81,7 +85,8 @@ function observationEvidenceLabel(observation: AssetObservation, ru: boolean) {
 function MarketsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [activeClass, setActiveClass] = useState<"all" | AssetClass>("all");
+  const commercialHref = (path: string) => locale === "en" ? path : `${path}?lang=${encodeURIComponent(locale)}`;
+  const [activeClass, setActiveClass] = useState<"all" | AssetClass | "etfs">("all");
   const [query, setQuery] = useState("");
   const { symbol: selected, setSymbol: setSelected } = useActiveAsset();
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -91,7 +96,11 @@ function MarketsPage() {
   const radar = useDecisionRadar();
   const observations = useAssetObservations();
   const events = useDecisionPulse(radar.snapshots);
-  const selectedSnapshot = radar.bySymbol[selected] ?? radar.snapshots[0]!;
+  // Only the existing public AI pilot supports these exact instruments. Never silently fall back to BTC.
+  const aiPilotAsset = selected === "BTC" || selected === "ETH" || selected === "SOL" ? selected : null;
+  const aiResearchHref = aiPilotAsset ? `/veto-ai?symbol=${encodeURIComponent(aiPilotAsset)}${locale === "en" ? "" : `&lang=${encodeURIComponent(locale)}`}` : null;
+  const candidateSnapshot = radar.bySymbol[selected];
+  const selectedSnapshot = candidateSnapshot?.symbol===selected?candidateSnapshot:null;
   const liveCount = radar.snapshots.filter((snapshot) => snapshot.isLive).length;
   useEffect(() => {
     try {
@@ -129,9 +138,9 @@ function MarketsPage() {
     () =>
       ASSET_CATALOG.filter(
         (asset) =>
-          (activeClass === "all" || asset.assetClass === activeClass) &&
+          (activeClass === "all" || researchAssetClass(asset) === activeClass) &&
           (!onlyWatched || watchlist.includes(asset.symbol)) &&
-          (asset.symbol + " " + asset.name).toLowerCase().includes(query.trim().toLowerCase()),
+          matchesResearchAsset(asset, query),
       ),
     [activeClass, query, onlyWatched, watchlist],
   );
@@ -153,7 +162,7 @@ function MarketsPage() {
             {ru ? "активов" : "assets"}
           </span>
           <span>
-            <strong>{ASSET_CLASSES.length}</strong>
+            <strong>{ASSET_CLASSES.length + 1}</strong>
             {ru ? "классов" : "classes"}
           </span>
           <span>
@@ -166,9 +175,16 @@ function MarketsPage() {
       <nav className="veto-markets-waypoints" aria-label={ru ? "Разделы рыночного терминала" : "Markets terminal sections"}>
         <a href="#veto-markets-decision"><span>01</span>{ru ? "Решение" : "Decision"}</a>
         <a href="#veto-markets-radar"><span>02</span>{ru ? "Все активы" : "All assets"}</a>
+        {chartsProductSite && <a href="#veto-markets-energy">{ru ? "Энергетика" : "Energy"}</a>}
         <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
         <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
+        {["BTC", "ETH", "SOL"].includes(selected) && <Link to="/scalp" search={{ symbol: selected, venue: "hyperliquid" }}>
+          {ru ? "Поток сделок" : "Order flow"} <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>}
       </nav>
+      <VetoGlobalMarketResearchDesk ru={ru} />
+      {chartsProductSite && <VetoMarketEnergy ru={ru} />}
+
       <section className="markets-universe-console">
         <div className="markets-universe-console__label">
           <span>{ru ? "FEATURED UNIVERSE" : "FEATURED UNIVERSE"}</span>
@@ -194,6 +210,7 @@ function MarketsPage() {
         </div>
       </section>
 
+      {selectedSnapshot ? <>
       <MarketEvidenceTransport snapshot={selectedSnapshot} transport={radar.markets.connection} runtime={radar.safety.runtime} safety={radar.safety.status} admission={radar.admission.status}/>
 
       <div id="veto-markets-decision" className="markets-command-stage">
@@ -204,7 +221,12 @@ function MarketsPage() {
             className="markets-next-actions markets-next-actions--rail"
             aria-label={ru ? "Следующий шаг решения" : "Next decision step"}
           >
-            <Link
+            {chartsProductSite ? <>
+              <a href={commercialHref("/veto-charts")} className="group"><span className="markets-next-actions__icon"><Terminal className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Открыть терминал" : "Open trading terminal"}</strong><small>{ru ? "Графики и рыночные сценарии" : "Charts and market scenarios"}</small></span><ArrowUpRight /></a>
+              {aiResearchHref && <a href={aiResearchHref} className="group is-agent"><span className="markets-next-actions__icon"><Bot className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Спросить VETO AI" : "Ask VETO AI"}</strong><small>{aiPilotAsset} · {ru ? "Исследование закрытых свечей (1ч)" : "Closed-candle research (1h)"}</small></span><ArrowUpRight /></a>}
+              <a href={commercialHref("/portfolio")} className="group"><span className="markets-next-actions__icon"><ShieldAlert className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Портфель и риски" : "Portfolio & risk"}</strong><small>{ru ? "Капитал и сценарии" : "Capital and scenarios"}</small></span><ArrowUpRight /></a>
+              <a href={commercialHref("/charts-bots")} className="group is-agent"><span className="markets-next-actions__icon"><Bot className="size-4" /></span><span className="min-w-0 flex-1"><strong>VETO Bots</strong><small>{ru ? "Стратегии и тестирование" : "Strategies and testing"}</small></span><ArrowUpRight /></a>
+            </> : <><Link
               to="/terminal/$symbol"
               params={{ symbol: selected }}
               className="group"
@@ -237,7 +259,7 @@ function MarketsPage() {
                 <small>{ru ? "Authority · paper execution · kill switch" : "Authority · paper execution · kill switch"}</small>
               </span>
               <ArrowUpRight />
-            </Link>
+            </Link></>}
           </section>
         </aside>
       </div>
@@ -245,6 +267,7 @@ function MarketsPage() {
       <div className="veto-now-stage__chart markets-featured-chart">
         <CommandMarketTrace symbol={selectedSnapshot.symbol} />
       </div>
+      </> : <section id="veto-markets-decision" role="status" className="markets-command-stage"><p>{selected} · {ru?"Подтверждённый снимок решения для выбранного актива недоступен. Выберите другой инструмент или используйте исследовательский каталог.":"No decision snapshot for the selected instrument. Choose another instrument or use the research catalog."}</p></section>}
 
       <section id="veto-markets-radar" className="radar-section" aria-label="Global Decision Radar">
         <div className="radar-toolbar">
@@ -263,7 +286,7 @@ function MarketsPage() {
               autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={ru ? "Тикер или название…" : "Symbol or company…"}
+              placeholder={ru ? "Тикер, компания или биржа…" : "Symbol, company or exchange…"}
               aria-label={ru ? "Поиск актива" : "Search assets"}
             />
           </label>
@@ -290,6 +313,9 @@ function MarketsPage() {
               {ru ? item.ru : item.en}
             </button>
           ))}
+          <button type="button" aria-pressed={activeClass === "etfs"} onClick={() => setActiveClass("etfs")}>
+            {ru ? "ETF и биржевые продукты" : "ETFs & ETPs"}
+          </button>
           <button
             className="watchlist-filter"
             type="button"
@@ -329,6 +355,7 @@ function MarketsPage() {
             </thead>
             <tbody>
               {visible.map((item) => {
+                const instrument = researchInstrument(item);
                 const snapshot = radar.bySymbol[item.symbol];
                 const observation = snapshot ? null : observations.forAsset(item);
                 const price = snapshot
@@ -361,6 +388,7 @@ function MarketsPage() {
                         </button>
                         <Link to="/asset/$symbol" params={{ symbol: item.symbol }}>
                           <AssetIdentity symbol={item.symbol} size={34} />
+                          {instrument && <small className="vgm-result-identity">{researchInstrumentLabel(instrument, ru)}</small>}
                         </Link>
                       </div>
                     </td>
@@ -401,7 +429,7 @@ function MarketsPage() {
                       )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
-                      <span className="radar-class">{classLabel(item, ru)}</span>
+                      <span className="radar-class">{instrument ? researchInstrumentLabel(instrument, ru).split(" · ")[0] : classLabel(item, ru)}</span>
                     </td>
                     <td className="radar-hide-mobile">
                       <Link
@@ -490,7 +518,7 @@ function MarketsPage() {
             {ru ? "Открыть анализ" : "Explore evidence"} <ArrowUpRight size={16} aria-hidden="true" />
           </span>
         </summary>
-        {researchOpen ? (
+        {researchOpen && selectedSnapshot ? (
           <div className="veto-markets-research-drawer__content">
             <CanonicalMarketMatrix selected={selectedSnapshot.symbol} onSelect={setSelected} />
             <RegimeEvolution symbol={selectedSnapshot.symbol} />
@@ -500,7 +528,7 @@ function MarketsPage() {
               <DecisionPulse events={events} live={liveCount > 0} />
             </div>
           </div>
-        ) : null}
+        ) : researchOpen ? <p role="status">{ru?"Нет снимка выбранного актива.":"Selected asset snapshot unavailable."}</p> : null}
       </details>
       <details
         className="workspace-disclosure"

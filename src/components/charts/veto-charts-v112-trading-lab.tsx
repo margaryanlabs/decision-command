@@ -11,6 +11,10 @@ import {fetchHyperliquidAccount,isHyperliquidAddress,
   type HyperliquidAccountSnapshot} from "@/data/account/hyperliquid-account";
 import {buildJournalAnalytics} from "@/domain/journal";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
+import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "@/domain/veto-charts-paper-transport";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
+import {VetoProductArt} from "./veto-product-art";
 import "./veto-charts-v112-trading-lab.css";
 
 const VetoChartsValidationPanel=lazy(()=>import("./veto-charts-v113-validation-panel")
@@ -36,7 +40,7 @@ function Metric({name,value,negative=false,note}:{name:string;value:string;negat
   return <div className="vc112-metric"><small>{name}</small><strong data-negative={negative}>{value}</strong>{note&&<span>{note}</span>}</div>;
 }
 type Fill={id:string;action:"BUY"|"CLOSE";recorded_at:string;modeled_price:number;
-  notional_usd:number;fee_usd:number;pnl_usd:number;reason:string};
+  notional_usd:number;fee_usd:number;pnl_usd:number|null;reason:string};
 type Run={id:string;public_observer:boolean;symbol:string;strategy:string;status:string;
   created_at:string;last_observed_at:string|null;initial:number;equity:number;realized:number;
   fees:number;fills:Fill[]};
@@ -54,11 +58,20 @@ function parseRuns(v:unknown,publicOnly:boolean):Run[]{
       !number(x.equity)||!number(x.realized)||!number(x.fees)||!Array.isArray(x.fills))return [];
     const fills=x.fills.filter((f):f is Fill=>!!f&&typeof f.id==="string"&&
       (f.action==="BUY"||f.action==="CLOSE")&&typeof f.recorded_at==="string"&&
-      number(f.modeled_price)&&number(f.pnl_usd)&&number(f.fee_usd)&&
+      number(f.modeled_price)&&(f.pnl_usd===null||number(f.pnl_usd))&&number(f.fee_usd)&&
       number(f.notional_usd)).slice(0,60);
     return [{id:x.id,public_observer:x.public_observer,created_at:x.created_at,
       symbol:x.symbol,strategy:x.strategy,status:x.status,initial:x.initial,equity:x.equity,
       realized:x.realized,fees:x.fees,last_observed_at:x.last_observed_at??null,fills}];
+  });
+}
+/** Strict private journal: preserve nullable P&L and normalize validated SQL numerics. */
+function parsePrivateJournal(v:unknown):Run[]{
+  if(!isPaperRunsEnvelope(v,"private")||!hasUniquePaperRunIds(v.runs)||!v.runs.every(row=>isPaperTransportRun(row)&&(row as Record<string,unknown>)["public_observer"]===false))throw Error("PAPER_UNVERIFIED_DASHBOARD");
+  return v.runs.map(row=>{
+    const r=row as Record<string,unknown>;
+    const fills=(r["fills"] as Record<string,unknown>[]).map(f=>({id:f["id"] as string,action:f["action"] as Fill["action"],recorded_at:f["recorded_at"] as string,modeled_price:Number(f["modeled_price"]),notional_usd:Number(f["notional_usd"]),fee_usd:Number(f["fee_usd"]),pnl_usd:f["pnl_usd"]===null?null:Number(f["pnl_usd"]),reason:f["reason"] as string})).sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at)).slice(0,60);
+    return {id:r["id"] as string,public_observer:false,symbol:r["symbol"] as string,strategy:r["strategy"] as string,status:r["status"] as string,created_at:r["created_at"] as string,last_observed_at:r["last_observed_at"] as string|null,initial:Number(r["initial"]),equity:Number(r["equity"]),realized:Number(r["realized"]),fees:Number(r["fees"]),fills};
   });
 }
 const models=[
@@ -67,6 +80,12 @@ const models=[
   {id:"MEAN_REVERSION",label:"VP-03 · Mean Reversion",description:"Отклонение от средней с фильтрами волатильности.",risk:"Сильный тренд может продолжиться."},
   {id:"BREAKOUT",label:"VP-04 · Breakout",description:"Пробой предыдущего диапазона.",risk:"Ложный пробой, импульс, проскальзывание."},
 ] as const;
+const modelNotesEn = {
+  VETO_GUARDED: ["Trend, breakout and a freshness check on the L2 order book.", "Data quality, spreads and liquidity."],
+  MOMENTUM: ["5/20 SMA on verified closed one-minute candles.", "Range-bound signals and trading costs."],
+  MEAN_REVERSION: ["Deviation from the mean with volatility filters.", "A strong trend can persist."],
+  BREAKOUT: ["Break of the preceding trading range.", "False breakouts, sudden moves and slippage."],
+} as const;
 const research=["Structure Break / BOS","EMA 9/21 Trend Rider","Donchian 20",
   "MACD + ADX","Directional ADX","Bollinger Mean Reversion",
   "RSI(2) Pullback","Volatility Squeeze","AUTO_REGIME"];
@@ -155,15 +174,27 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
       const auth=await api.auth.getUser();
       if(auth.error||!auth.data.user||auth.data.user.id!==userId)
         throw Error("Сессия истекла. Выполните вход повторно.");
-      const response=await api.rpc("veto_chart_paper_dashboard");
+      const response=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000);
       if(response.error)throw response.error;
+      const verified=await api.auth.getUser();
       if(request!==epoch.current)return;
-      const mine=parseRuns(response.data,false);
+      if(verified.error||verified.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
+      const mine=parsePrivateJournal(response.data);
       setRuns(mine);setSelected(previous=>mine.some(x=>x.id===previous)?previous:mine[0]?.id??"");
-    }catch(e){if(request===epoch.current){setRuns([]);setError(errorText(e));}}
+    }catch{if(request===epoch.current){setRuns([]);setSelected("");setError("Paper ledger unavailable / Журнал недоступен");}}
     finally{if(request===epoch.current)setBusy(false);}
   },[userId]);
-  useEffect(()=>{void reload();return()=>{epoch.current++;};},[reload]);
+  useEffect(()=>{
+    void reload();let timer:number|undefined;
+    const subscription=api?.auth.onAuthStateChange((event,session)=>{
+      if(event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED"&&session?.user.id===userId)return;
+      epoch.current++;setRuns([]);setSelected("");setError("");setBusy(true);
+      window.clearTimeout(timer);
+      if(session?.user.id===userId)timer=window.setTimeout(()=>void reload(),0);
+      else {setBusy(false);setError("Sign in again / Войдите повторно");}
+    });
+    return()=>{epoch.current++;window.clearTimeout(timer);subscription?.data.subscription.unsubscribe();};
+  },[reload,userId]);
   const run=runs.find(x=>x.id===selected)??runs[0];
   const fills=run?[...run.fills].sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at)):[];
   const closed=fills.filter(x=>x.action==="CLOSE");
@@ -173,7 +204,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
     <div className="vc112-toolbar"><span><History size={16}/> Мои Paper-боты: {runs.length}</span>
       <button type="button" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/>Обновить</button></div>
     {error&&<p className="vc112-error" role="alert"><CircleAlert size={16}/>{error}</p>}
-    {!runs.length?<div className="vc112-empty"><BookOpen size={24}/><strong>{busy?"Загрузка журнала…":"Нет виртуальных сделок"}</strong>
+    {!runs.length&&!error?<div className="vc112-empty"><BookOpen size={24}/><strong>{busy?"Загрузка журнала…":"Нет виртуальных сделок"}</strong>
       <p>Запусти своего Paper-бота в терминале. После настоящих серверных исполнений записи появятся здесь.</p>
       <Link to="/veto-charts" className="vc112-link">Перейти в Paper Bot <ArrowRight size={16}/></Link>
     </div>:<>
@@ -186,7 +217,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           <Metric name="Виртуальный капитал" value={money(run.equity)}/>
           <Metric name="Результат от старта" value={(100*(run.equity/run.initial-1)).toFixed(2)+"%"}
             negative={run.equity<run.initial} note="Наблюдение, не прогноз"/>
-          <Metric name="Закрытых исполнений" value={String(closed.length)}/>
+          <Metric name="Закрытий в последних записях" value={String(closed.length)}/>
           <Metric name="Реализованный P&L" value={plus(run.realized)} negative={run.realized<0}/>
         </div>
         <h4>Последние исполнения · {run.strategy} (до 60 записей)</h4>
@@ -194,7 +225,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           <th>Цена</th><th>Объём</th><th>P&L</th><th>Причина</th></tr></thead><tbody>
           {fills.map(f=><tr key={f.id}><td>{time(f.recorded_at)}</td><td>{f.action}</td>
             <td>{money(f.modeled_price)}</td><td>{money(f.notional_usd)}</td>
-            <td data-negative={f.pnl_usd<0}>{plus(f.pnl_usd)}</td><td>{f.reason}</td>
+            <td data-negative={f.pnl_usd!==null&&f.pnl_usd<0}>{f.pnl_usd===null?"—":plus(f.pnl_usd)}</td><td>{f.reason}</td>
           </tr>)}</tbody></table></div>:<p className="vc112-emptyline">Наблюдения есть, но виртуальных исполнений пока нет.</p>}
         <p className="vc112-note">Выше показана только быстрая сводка недавних событий. Полная история
           и статистика по всем сохранённым событиям — в разделе ниже.</p>
@@ -208,6 +239,8 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
 }
 
 export function VetoChartsQuantLab(){
+  const {locale}=useI18n();
+  const ru=locale==="ru";
   const [runs,setRuns]=useState<Run[]>([]);
   const [evidenceRun,setEvidenceRun]=useState<string|null>(null);
   const [busy,setBusy]=useState(true),[error,setError]=useState("");
@@ -224,57 +257,65 @@ export function VetoChartsQuantLab(){
   },[]);
   useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
   return <section className="vc112-root" data-v112-quant-lab>
-    <Heading category="VETO / QUANT RESEARCH" title="Strategy Lab"
-      description="Гипотезы, реальные серверные Paper-наблюдения и критерии допуска. Ни одна модель пока не сертифицирована как прибыльная."/>
-    <div className="vc112-toolbar"><span><FlaskConical size={17}/> 4 серверные стратегии</span>
-      <button type="button" onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/>Обновить</button></div>
-    {error&&<p className="vc112-error" role="alert"><CircleAlert size={16}/>{error}</p>}
+    <div className="vi-product-masthead vi-quant-masthead">
+      <Heading category={ru?"Проверка гипотез":"Hypothesis testing"} title="Strategy Lab"
+        description={ru?"Сопоставьте исторические тесты с наблюдениями на виртуальном капитале и проверьте ограничения стратегии."
+          :"Compare historical tests with forward observations using virtual capital and review the strategy’s limits."}/>
+      <VetoProductArt kind="layers"/>
+    </div>
+    <div className="vc112-toolbar">
+      <h4><FlaskConical size={17}/>{ru?"Стратегии Paper Trading":"Paper Trading strategies"}</h4>
+      <button type="button" onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/>{ru?"Обновить":"Refresh"}</button>
+    </div>
+    {busy&&<p className="vc112-emptyline" role="status">{ru?"Получаем наблюдения…":"Loading observations…"}</p>}
+    {error&&<p className="vc112-error" role="alert"><CircleAlert size={16}/>{ru?"Не удалось загрузить наблюдения.":"Could not load observations."}</p>}
     <div className="vc112-models">{models.map(m=>{
       const observed=runs.filter(x=>x.strategy===m.id);
       return <article className="vc112-model" key={m.id}>
         <div className="vc112-model-title"><ChartNoAxesCombined size={18}/><strong>{m.label}</strong></div>
-        <p>{m.description}</p><small>{m.risk}</small>
+        <p>{ru?m.description:modelNotesEn[m.id][0]}</p><small>{ru?m.risk:modelNotesEn[m.id][1]}</small>
         {observed.length?observed.map(r=><div className="vc112-observation" key={r.id}>
-          <span>{r.symbol} · {r.status} · с {time(r.created_at)}</span>
+          <span>{r.symbol} · {r.status} · {ru?"с":"since"} {new Date(r.created_at).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} UTC</span>
           <strong data-negative={r.equity<r.initial}>
             {(100*(r.equity/r.initial-1)).toFixed(2)}%</strong>
-          <span>Закрытий: {r.fills.filter(f=>f.action==="CLOSE").length}</span>
-        </div>):<div className="vc112-no-observation"><CloudOff size={15}/> Нет публичного forward-прогона</div>}
+          <span>{ru?"Закрытий":"Closed trades"}: {r.fills.filter(f=>f.action==="CLOSE").length}</span>
+        </div>):<div className="vc112-no-observation"><CloudOff size={15}/> {busy?(ru?"Загрузка…":"Loading…"):(ru?"Нет публичного Paper-прогона":"No public Paper run")}</div>}
       </article>;
     })}</div>
     <section className="vc115-public-selector" data-v115-public-proof>
       <div className="vc115-public-heading">
-        <h4>Полные результаты серверного Paper</h4>
-        <p>Выбери публичного бота: метрики по всей сохранённой истории и
-          последовательная загрузка старых сделок. Это не backtest.</p>
+        <h4>{ru?"История публичных запусков":"Public run history"}</h4>
+        <p>{ru?"Выберите запуск, чтобы посмотреть журнал Paper Trading и сохранённые исполнения."
+          :"Select a run to inspect the Paper Trading ledger and its recorded fills."}</p>
       </div>
       <div className="vc115-public-tabs">
         {runs.map(r=><button key={r.id} type="button"
           aria-pressed={evidenceRun===r.id}
           onClick={()=>setEvidenceRun(previous=>previous===r.id?null:r.id)}>
-          {r.symbol} / {r.strategy} · {evidenceRun===r.id?"Скрыть":"История"}
+          {r.symbol} / {r.strategy} · {evidenceRun===r.id?(ru?"Скрыть":"Hide"):(ru?"История":"History")}
         </button>)}
       </div>
       {evidenceRun&&runs.some(r=>r.id===evidenceRun)&&
-        <Suspense fallback={<p className="vc112-emptyline">Читаем историю наблюдений…</p>}>
+        <Suspense fallback={<p className="vc112-emptyline">{ru?"Читаем историю наблюдений…":"Loading run history…"}</p>}>
           <VetoChartsPaperEvidence key={evidenceRun} runId={evidenceRun} publicObserver={true}/>
         </Suspense>}
-      {!runs.length&&!busy&&<p className="vc112-emptyline">
-        Публичные наблюдения временно недоступны. Историю невозможно подтвердить без серверных данных.
+      {!runs.length&&!busy&&!error&&<p className="vc112-emptyline" role="status">
+        {ru?"Публичных наблюдений пока нет.":"No public observations are available yet."}
       </p>}
     </section>
-    <article className="vc112-pipeline"><small>RESEARCH ONLY · НЕ ДОПУЩЕНЫ К СЕРВЕРНОЙ ТОРГОВЛЕ</small>
-      <h4>Ещё 9 гипотез из экспериментальной ветки</h4>
-      <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью Paper Bot.</p>
+    <article className="vc112-pipeline"><small>{ru?"Исследование":"Research"}</small>
+      <h4>{ru?"Экспериментальные гипотезы":"Experimental hypotheses"}</h4>
+      <p>{ru?"Результаты исторических тестов учитываются отдельно от наблюдений Paper Trading."
+        :"Historical test results are tracked separately from Paper Trading observations."}</p>
       <div>{research.map(x=><span key={x}>{x}</span>)}</div></article>
-    <Suspense fallback={<p className="vc112-emptyline">Загружаем инструмент исторической проверки…</p>}>
+    <Suspense fallback={<p className="vc112-emptyline">{ru?"Загружаем инструмент исторической проверки…":"Loading the historical test tool…"}</p>}>
       <VetoChartsValidationPanel/>
     </Suspense>
     <section className="vc114-forward-evidence" data-v114-forward-evidence>
    <div className="vc114-evidence-head"><span>VETO / PROOF DESK</span>
-    <h4>Историческая модель ≠ реальная Paper-стратегия</h4>
-    <p>Это две отдельные категории наблюдений. Ни один результат исторической свечной модели
-      не переносится в P&L серверного Paper Bot и не используется как доказательство прибыльности.</p>
+    <h4>{ru?"Исторические тесты и Paper Trading":"Historical tests and Paper Trading"}</h4>
+    <p>{ru?"Сравнивайте оба источника наблюдений отдельно. P&L Paper Trading рассчитывается по журналу симуляции."
+      :"Review each source of evidence separately. Paper Trading P&L comes from the simulation ledger."}</p>
    </div>
    <div className="vc114-evidence-grid">
     {([
@@ -292,36 +333,37 @@ export function VetoChartsQuantLab(){
       const returnPct=paper&&paper.initial>0?100*(paper.equity/paper.initial-1):null;
       return <div key={strategy} className="vc114-proof-row">
         <div className="vc114-proof-identity"><strong>{label}</strong>
-          <span>История: {prototype} · свечной прототип</span>
-          <small>Paper: {strategy} · серверные минутные решения, иная логика/период</small></div>
+          <span>{ru?"История":"Historical"} · {prototype}</span>
+          <small>Paper · {strategy} · {ru?"решения по минутным свечам":"one-minute decisions"}</small></div>
         <div className="vc114-proof-observation">
-          {paper?<><span>ПУБЛИЧНЫЙ FORWARD PAPER</span>
+          {paper?<><span>{ru?"ПУБЛИЧНЫЙ FORWARD PAPER":"PUBLIC FORWARD PAPER"}</span>
             <strong data-negative={(returnPct??0)<0}>{returnPct===null?"—":
               (returnPct>=0?"+":"")+returnPct.toFixed(2)+"%"}</strong>
-            <small>{closes} закрытий из доступных 60 событий ·
-              с момента создания {Number.isFinite(age)&&age>=0?
-                Math.floor(age/86400000)+" дней":"—"} ·
-              {fresh?" свежие данные":" устаревшие данные"}</small>
-          </>:<><span>FORWARD PAPER</span><strong>Нет прогона</strong>
-            <small>Публичного непрерывного бота по этой гипотезе пока нет</small></>}</div>
+            <small>{closes} {ru?"закрытий среди последних 60 событий":"closes among the latest 60 events"} ·
+              {Number.isFinite(age)&&age>=0?Math.floor(age/86400000)+(ru?" дн.":" days"):"—"} ·
+              {fresh?(ru?"свежие данные":"recent data"):(ru?"данные устарели":"stale data")}</small>
+          </>:<><span>FORWARD PAPER</span><strong>{ru?"Нет прогона":"No run"}</strong>
+            <small>{ru?"Публичного непрерывного запуска пока нет":"No continuous public run for this strategy"}</small></>}</div>
         <div className="vc114-proof-status"><ShieldCheck size={15}/>
-          Недостаточно независимых доказательств · Real Trading закрыт</div>
+          {ru?"Нужна независимая проверка · Live Trading отключён":"Independent verification required · Live Trading disabled"}</div>
       </div>;
     })}
    </div>
-   <p className="vc114-evidence-foot">Серверные результаты фактически наблюдаются, но
-     последние события ограничены по хранению; число закрытий в этом окне не означает
-     полный срок жизни стратегии. Для независимой проверки нужны заранее
-     зарегистрированные правила, исторически полная выборка и продолжительный
-     forward-прогон без изменений параметров.</p>
+   <p className="vc114-evidence-foot">{ru
+    ?"Окно последних событий отражает только часть истории. Для независимой проверки нужны заранее зафиксированные правила, полная историческая выборка и длительный прогон без изменений параметров."
+    :"The recent-event window covers part of the history. Independent validation needs preregistered rules, a complete historical sample and a longer run with fixed parameters."}</p>
   </section>
-  <div className="vc112-standards"><h4><ShieldCheck size={19}/> Проверка перед допуском</h4>
-      <ol><li>Данные с проверкой целостности и без подсматривания в будущее.</li>
-        <li>Независимый walk-forward и вневыборочные испытания.</li>
-        <li>Комиссии, funding, ликвидность, проскальзывание и задержки.</li>
-        <li>Сопоставимый forward-прогон с контрольной стратегией.</li>
-        <li>Достаточное число исполнений, контроль просадки и аварийная остановка.</li></ol>
+  <div className="vc112-standards"><h4><ShieldCheck size={19}/> {ru?"Критерии допуска":"Review criteria"}</h4>
+      <ol>
+        <li>{ru?"Целостность данных и отсутствие утечки из будущего.":"Data integrity and no look-ahead."}</li>
+        <li>{ru?"Независимый walk-forward и испытания вне выборки.":"Independent walk-forward and out-of-sample tests."}</li>
+        <li>{ru?"Комиссии, funding, ликвидность, проскальзывание и задержки.":"Fees, funding, liquidity, slippage and latency."}</li>
+        <li>{ru?"Сопоставимый forward-прогон с контрольной стратегией.":"A comparable forward run and a control strategy."}</li>
+        <li>{ru?"Достаточная выборка, лимиты просадки и аварийная остановка.":"An adequate sample, drawdown limits and emergency stop."}</li>
+      </ol>
     </div>
-    <p className="vc112-disclaimer"><LockKeyhole size={15}/> HFT и Real Trading пока недоступны. Прошлая доходность даже при положительных результатах не гарантирует будущую.</p>
+    <p className="vc112-disclaimer"><LockKeyhole size={15}/> {ru
+      ?"Live Trading отключён. Прошлые результаты не гарантируют будущих."
+      :"Live Trading is disabled. Past performance does not guarantee future results."}</p>
   </section>;
 }

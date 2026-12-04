@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { fetchVetoPublicPipelineReadout } from "@/lib/veto-public-pipeline.server";
 import { PRODUCTION_DECISION_SYMBOLS } from "@/domain/instrument-identity";
+import { buildVetoMarketFallbackReadout } from "@/domain/veto-public-pipeline-readout";
+import { getEyeLiteMarketReport } from "@/lib/eye-lite-market.server";
 
 const HEADERS={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 export const Route=createFileRoute("/api/veto-public-pipeline-health")({
@@ -27,6 +29,12 @@ export const Route=createFileRoute("/api/veto-public-pipeline-health")({
         const safeName=/^(TypeError|TimeoutError|AbortError|Error)$/.test(name)?name:"OtherError";
         const safeCause=/^[A-Z_]{2,45}$/.test(cause)?cause:"";
         console.warn("[VETO_PIPELINE_HEALTH]",reason,safeName,safeCause);
+        if(import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"){
+          const fallback=await getEyeLiteMarketReport().then(report=>
+            buildVetoMarketFallbackReadout(report,reason,Date.now(),symbol)
+          ).catch(()=>null);
+          if(fallback)return Response.json(fallback,{headers:HEADERS});
+        }
         return Response.json({
           kind:"VETO_PUBLIC_PIPELINE_HEALTH_V1",checkedAt:new Date().toISOString(),
           status:"UNAVAILABLE",authorizesTrade:false,liveExchangeQuoteVerified:false,

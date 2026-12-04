@@ -1,5 +1,6 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {verifySupabaseUser} from "@/lib/supabase-auth.server";
+import {institutionalPaymentsAllowed} from "@/lib/nowpayments.server";
 import {resolvePublicSupabaseConfig} from "@/lib/supabase-public-config";
 
 /**
@@ -10,6 +11,8 @@ import {resolvePublicSupabaseConfig} from "@/lib/supabase-public-config";
  */
 export const Route=createFileRoute("/api/entitlements")({
   server:{handlers:{GET:async({request})=>{
+    if (!institutionalPaymentsAllowed())
+      return Response.json({ok:false,code:"WRONG_PRODUCT"}, {status:404,headers:{"cache-control":"no-store"}});
     const user=await verifySupabaseUser(request);
     if(!user)return Response.json({ok:false,code:"AUTH_REQUIRED"},{status:401});
     const token=request.headers.get("authorization");

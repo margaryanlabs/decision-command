@@ -1,4 +1,5 @@
-import type { AutoChartStatus } from "./auto-chart-analysis";
+import type { AutoChartInterval, AutoChartStatus } from "./auto-chart-analysis.ts";
+import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 
 /**
  * UI-only provenance for the displayed OHLCV snapshot.
@@ -12,7 +13,10 @@ export type ChartSourceReceiptInput = {
   failed: boolean;
   fetchedAt: number;
   lastCloseTime: number | null;
+  interval?: AutoChartInterval;
   now: number;
+  // Provider-specific source identity; caller must supply exact validated route.
+  provider?: string;
 };
 export type ChartSourceReceiptState =
   | "replay" | "error" | "loading" | "stale" | "ready" | "insufficient";
@@ -28,6 +32,39 @@ export function isChartSourceFetchRecent(fetchedAt: number, now: number): boolea
     fetchedAt <= now && now - fetchedAt <= MAX_CHART_SOURCE_AGE_MS;
 }
 
+const CHART_POLL_MS = 60_000;
+const CLOSE_SETTLE_MS = 2_000;
+const MISSING_CLOSE_RETRY_MS = 5_000;
+const CLOSE_RETRY_WINDOW_MS = 30_000;
+
+function latestSettledClose(interval: NativeChartInterval, now: number): number {
+  const span = NATIVE_FIXED_CHART_INTERVALS[interval];
+  return Math.floor((now - CLOSE_SETTLE_MS) / span) * span - 1;
+}
+
+export function isChartCloseCurrent(
+  lastCloseTime: number | null, interval: NativeChartInterval, now: number,
+): boolean {
+  return validTimestamp(lastCloseTime) && validTimestamp(now) && lastCloseTime <= now &&
+    lastCloseTime >= latestSettledClose(interval, now);
+}
+
+export function nextChartCandlePollDelay(
+  interval: NativeChartInterval, now: number, lastCloseTime: number | null, failed: boolean,
+): number {
+  if (!validTimestamp(now) || !Object.hasOwn(NATIVE_FIXED_CHART_INTERVALS,interval)) return CHART_POLL_MS;
+  const latest = latestSettledClose(interval, now);
+  const nextBoundary = latest + 1 + NATIVE_FIXED_CHART_INTERVALS[interval] + CLOSE_SETTLE_MS;
+  const boundaryDelay = Math.max(250, nextBoundary - now);
+  // Retry briefly after a close while the exchange finalizes it. A long gap
+  // or transport failure returns to the normal cadence and cannot burst.
+  if (!failed && validTimestamp(lastCloseTime) && lastCloseTime < latest &&
+      now - (latest + 1) < CLOSE_RETRY_WINDOW_MS) {
+    return Math.min(MISSING_CLOSE_RETRY_MS, boundaryDelay);
+  }
+  return Math.min(CHART_POLL_MS, boundaryDelay);
+}
+
 export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const fetchedAt = validTimestamp(input.fetchedAt) ? input.fetchedAt : null;
   const lastCloseTime = validTimestamp(input.lastCloseTime) ? input.lastCloseTime : null;
@@ -39,7 +76,8 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const validLiveReceipt = fetchedAt != null && lastCloseTime != null &&
     validTimestamp(input.now) && fetchedAt <= input.now &&
     lastCloseTime <= fetchedAt;
-  const recent = isChartSourceFetchRecent(input.fetchedAt, input.now);
+  const recent = isChartSourceFetchRecent(input.fetchedAt, input.now) &&
+    (!input.interval || isChartCloseCurrent(lastCloseTime, input.interval, input.now));
   const state: ChartSourceReceiptState = input.replaying ? "replay"
     : input.failed ? "error"
       : input.loading ? "loading"
@@ -47,8 +85,10 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
           : input.status === "READY" && validLiveReceipt ? "ready" : "insufficient";
   return {
     state, fetchedAt, lastCloseTime, ageMs,
+    closeAgeMs: lastCloseTime != null && validTimestamp(input.now) && input.now >= lastCloseTime
+      ? input.now - lastCloseTime : null,
     // This is a source receipt, not an independent proof of exchange data.
-    provider: "Hyperliquid / candleSnapshot" as const,
+    provider: input.provider ?? "Hyperliquid / candleSnapshot",
   };
 }
 export function chartReceiptUtc(value: number | null): string | null {

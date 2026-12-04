@@ -178,12 +178,21 @@ export function summarizeVetoFunding(
 
 type PublicFetch = (url: string, init?: RequestInit) => Promise<Response>;
 async function getJson(fetcher: PublicFetch, url: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(5_000) });
-  if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes("application/json"))
-    throw Error("SOURCE_UNAVAILABLE");
-  const body = await response.text();
-  if (body.length > 1_500_000) throw Error("SOURCE_TOO_LARGE");
-  return JSON.parse(body) as unknown;
+  // One bounded retry for transient gateway failures only. Do not retry 429:
+  // respect exchange rate limits, and never serve stale or synthetic values.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(5_000) });
+    if ([502, 503, 504].includes(response.status) && attempt === 0) {
+      await new Promise<void>(resolve => setTimeout(resolve, 200));
+      continue;
+    }
+    if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes("application/json"))
+      throw Error("SOURCE_UNAVAILABLE");
+    const body = await response.text();
+    if (body.length > 1_500_000) throw Error("SOURCE_TOO_LARGE");
+    return JSON.parse(body) as unknown;
+  }
+  throw Error("SOURCE_UNAVAILABLE");
 }
 export async function collectVetoDerivatives(
   symbol: string, now: number = Date.now(), fetcher: PublicFetch = fetch,

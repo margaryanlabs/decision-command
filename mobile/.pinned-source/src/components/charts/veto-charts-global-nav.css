@@ -1,0 +1,128 @@
+/* Existing module-level headers contain duplicate navigation and account actions.
+   Keep module-specific subnavigation, chart tools and tabs intact. */
+html[data-veto-charts-glass="true"] .vc86-landing .vc86-header,
+html[data-veto-charts-glass="true"] .vc86-landing .vc156-mobile-nav,
+html[data-veto-charts-glass="true"] .vcom-root .vcom-header,
+html[data-veto-charts-glass="true"] .vel-shell .vel-top,
+html[data-veto-charts-glass="true"] .vc-money .vc-money-nav,
+html[data-veto-charts-glass="true"] .vc-money .vc156-pricing-mobile-nav,
+html[data-veto-charts-glass="true"] .vc-billing .vc-billing-header,
+html[data-veto-charts-glass="true"] .vc73-auth .vc73-top,
+html[data-veto-charts-glass="true"] .veto-charts-academy-nav__inner {
+  display:none!important;
+}
+html[data-veto-charts-glass="true"] .veto-charts-academy-nav {
+  top:var(--vi-nav-height, 62px);position:sticky;z-index:79;
+  border-bottom:0;background:transparent;
+}
+html[data-veto-charts-glass="true"] .veto-charts-academy-nav__subnav{
+  background:#0b0b0c;border-bottom:1px solid rgba(255,255,255,.09);
+}
+html[data-veto-charts-glass="true"] .v10-workspace .v18-brand,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-eye-lite-link,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-academy-entry,
+html[data-veto-charts-glass="true"] .v10-workspace .v151-community-entry,
+html[data-veto-charts-glass="true"] .v10-workspace .v43-theme-toggle,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-locale,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-signin {
+  display:none!important;
+}
+html[data-veto-charts-glass="true"] .v10-workspace .v18-header {
+  min-height:50px;height:auto;padding-block:7px;gap:9px;
+}
+html[data-veto-charts-glass="true"] .v10-workspace .v18-header-edition{color:#919195}
+html[data-veto-charts-glass="true"] .v10-workspace .v18-header-actions {gap:7px}
+html[data-veto-charts-glass="true"] .veto-appearance-fallback{display:none!important}
+
+.vi-nav .vi-nav-sheet .vi-nav-products {
+  gap: 16px;
+  margin-block: 12px 20px;
+}
+
+.vi-nav-products h3 {
+  margin: 0 0 4px;
+  padding-inline: 10px;
+  color: var(--vi-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vi-nav-products ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vi-nav .vi-nav-products a {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.vi-nav-products a svg { color: var(--vi-muted); }
+.vi-nav .vi-nav-menu[aria-haspopup="dialog"] {
+  border: 1px solid var(--vi-line);
+  background: var(--vi-surface);
+}
+
+.veto-global-workspace {
+  --background: var(--vi-bg);
+  --foreground: var(--vi-text);
+  --card: var(--vi-surface);
+  --card-foreground: var(--vi-text);
+  --muted: var(--vi-raised);
+  --muted-foreground: var(--vi-muted);
+  --border: var(--vi-line);
+  --input: var(--vi-line);
+  --accent: var(--vi-raised);
+  --accent-foreground: var(--vi-text);
+  --primary: var(--vi-accent);
+  --primary-foreground: #f5f5f6;
+  --ring: var(--vi-accent-ink);
+}
+
+.veto-global-workspace > main { min-inline-size: 0; }
+
+html[data-veto-appearance="light"][data-veto-charts-glass="true"] .veto-charts-academy-nav__subnav {
+  background: #fff; border-color: #dedadc;
+}
+
+.vc-public-directory {
+  border-top: 1px solid var(--border, #2a2a2d);
+  color: var(--muted-foreground, #a7a7ad);
+}
+.vc-public-directory > div {
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 18px max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.vc-public-directory nav {
+  flex: 1 1 480px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+}
+.vc-public-directory a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13px;
+}
+.vc-public-directory a:hover,
+.vc-public-directory a:focus-visible,
+.vc-public-directory a[aria-current="page"] {
+  color: var(--foreground, #f5f5f6);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vc-public-directory__language { margin-inline-start: auto; }

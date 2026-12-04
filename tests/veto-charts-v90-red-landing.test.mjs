@@ -43,11 +43,12 @@ test("V90 primary interface is RED with proper text contrast and dark surfaces",
   assert.match(css,/\.vc86-landing \.vc86-footer/);
 });
 
-test("V90 demo chart renders red down candles, green up candles and RED research accents",()=>{
+test("V90 demo chart keeps market candle semantics and brand-safe research accents",()=>{
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
-  assert.match(chart,/stroke="#ff553d"/);
-  assert.match(chart,/fill="#ff553d"/);
+  assert.match(chart,/stroke="#A36A7B"/);
+  assert.match(chart,/fill="#A36A7B"/);
+  assert.doesNotMatch(chart,/stroke="#ff553d"/);
   assert.match(chart,/data-v89-scrubber="true"/);
   assert.match(chart,/CONFIRMED PIVOT · DEMO/);
   assert.match(chart,/не котировки и не торговый сигнал/i);
@@ -57,10 +58,10 @@ test("V90 demo chart renders red down candles, green up candles and RED research
 test("V90 mobile presentation remains functional, honest and reduced-motion-safe",()=>{
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-charts-v88-brand.css");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
   assert.match(css,/@media\(max-width:550px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css,/\.vc86-landing \.vc86-hero/);

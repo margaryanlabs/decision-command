@@ -6,7 +6,7 @@ const encodeHex=(v:ArrayBuffer|Uint8Array):string=>
 export async function sha256(value:string):Promise<string>{
   return encodeHex(await crypto.subtle.digest("SHA-256",enc.encode(value)));
 }
-async function hmac(key:Uint8Array,data:string):Promise<Uint8Array>{
+async function hmac(key:Uint8Array<ArrayBuffer>,data:string):Promise<Uint8Array<ArrayBuffer>>{
   const cryptoKey=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,enc.encode(data)));
 }
@@ -40,6 +40,6 @@ export async function verifyTelegram(raw:string,botToken:string):Promise<TgIdent
     if(user.first_name!=null&&typeof user.first_name!=="string")return null;
     if(user.username!=null&&typeof user.username!=="string")return null;
     return {id:user.id,first_name:(user.first_name??"").slice(0,128),
-      username:user.username?.slice(0,64)};
+      ...(user.username ? {username:user.username.slice(0,64)} : {})};
   }catch{return null;}
 }

@@ -1,5 +1,5 @@
 import {createFileRoute} from "@tanstack/react-router";
-import {verifySupabaseUser} from "@/lib/supabase-auth.server";
+import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {readOwnedChartDecisionEvidence} from "@/lib/chart-prospective-memory.server";
 import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
 
@@ -28,7 +28,7 @@ export const Route=createFileRoute("/api/charts-decision-evidence")({
          !UUID.test(url.searchParams.get("receiptId")??""))
         return reply({ok:false,code:"INVALID_REQUEST"},400);
       let user;
-      try {user=await verifySupabaseUser(request);}
+      try {user=await verifyVetoChartsUser(request);}
       catch{return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);}
       if(!user)return reply({ok:false,code:"AUTH_REQUIRED"},401);
       try{

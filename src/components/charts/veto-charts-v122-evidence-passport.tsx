@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
 import {ShieldCheck,ShieldAlert,Clock3,BookOpen} from "lucide-react";
-import {supabase} from "@/lib/supabase";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {decodeV122OwnerEvidence,type V122OwnerEvidence}
  from "@/domain/veto-charts-v122-evidence-passport";
 import "./veto-charts-v122-evidence-passport.css";
@@ -30,7 +30,7 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
   async function inspect(){
    setPassport(null);setStatus("LOADING");
    try{
-    const auth=await supabase?.auth.getSession();
+    const auth=await vetoChartsSupabase()?.auth.getSession();
     if(controller.signal.aborted)return;
     const token=auth?.data.session?.access_token;
     if(!token){setStatus("AUTH_REQUIRED");return;}
@@ -70,7 +70,7 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
    }
   }
   // Subscribe before awaiting session validation to prevent a logout race.
-  const subscription=supabase?.auth.onAuthStateChange(event=>{
+  const subscription=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
     // INITIAL_SESSION may arrive during the very first authenticated fetch;
     // only a real identity/session transition invalidates the current view.
     if(event==="INITIAL_SESSION")return;

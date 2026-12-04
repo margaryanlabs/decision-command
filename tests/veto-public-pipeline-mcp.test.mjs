@@ -1,12 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildVetoPublicPipelineReadout } from "../src/domain/veto-public-pipeline-readout.ts";
+import { buildVetoPublicPipelineReadout, buildVetoMarketFallbackReadout } from "../src/domain/veto-public-pipeline-readout.ts";
+import { parseVetoPublicChainEvidence } from "../src/domain/veto-decision-evidence-chain.ts";
 import { handleVetoPublicMcpRpc, VETO_PUBLIC_TOOLS } from "../src/domain/veto-public-mcp.ts";
 
 const NOW=Date.parse("2026-10-15T00:30:00Z");
 const ago=s=>new Date(NOW-s*1000).toISOString();
 const ASSETS=["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"];
 const STAGES=["orderbook","features","market","decision"];
+test("Charts fallback preserves the failure and credits only a fresh market observation",()=>{
+ const report={status:"READY",upstreamStatus:"CURRENT",markets:[{symbol:"BTC",markPx:100,priceObservedAt:NOW-2000}]};
+ const packet=buildVetoMarketFallbackReadout(report,"PUBLIC_PIPELINE_HTTP_402",NOW,"BTC");
+ assert.equal(packet.status,"PARTIAL");
+ assert.equal(packet.reason,"PUBLIC_PIPELINE_HTTP_402");
+ assert.equal(packet.currentAssets,0);
+ assert.equal(packet.assets[0].stages.market.status,"LIVE");
+ assert.equal(packet.assets[0].stages.decision.status,"MISSING");
+ assert.equal(parseVetoPublicChainEvidence(packet,"BTC",NOW)?.observedStages,1);
+ assert.equal(parseVetoPublicChainEvidence({...packet,status:"CURRENT"},"BTC",NOW),null);
+ assert.equal(buildVetoMarketFallbackReadout({...report,upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"},"outage",NOW,"BTC"),null);
+ assert.equal(buildVetoMarketFallbackReadout(report,"outage",NOW+100_000,"BTC"),null);
+});
 function rows(){
  return ASSETS.flatMap(instrument_id=>STAGES.map(dataset=>({
    dataset,instrument_id,status:"LIVE",observed_at:ago(3),updated_at:ago(2),

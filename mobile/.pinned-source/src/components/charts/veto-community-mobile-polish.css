@@ -1,0 +1,205 @@
+/*
+ * VETO Community · Fold / mobile UX refinement.
+ * Focus: full-size research drills, discoverable tag scrolling,
+ * compact navigation and restrained evidence-card hierarchy.
+ * No production Charts-wide selectors.
+ */
+.vcom-root .vcom-tag-scroll-shell{
+  position:relative;
+  min-width:0;
+}
+.vcom-root .vcom-tag-scroll-shell .vcom-research-filter{
+  scroll-snap-type:x proximity;
+  scroll-padding-inline:6px;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-inline:contain;
+}
+.vcom-root .vcom-tag-scroll-shell .vcom-filter-pill{
+  scroll-snap-align:start;
+  flex-shrink:0;
+}
+.vcom-root .vcom-tag-nav{
+  position:absolute;
+  top:0;
+  z-index:2;
+  height:43px;
+  width:46px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#eadde3;
+  background:transparent;
+  border:0;
+  padding:0;
+  cursor:pointer;
+  pointer-events:auto;
+}
+.vcom-root .vcom-tag-nav-next{
+  right:-2px;
+  justify-content:flex-end;
+  padding-right:4px;
+  background:linear-gradient(90deg,transparent,#0b0b0e 52%,#0b0b0e);
+}
+.vcom-root .vcom-tag-nav-prev{
+  left:-2px;
+  justify-content:flex-start;
+  padding-left:4px;
+  background:linear-gradient(270deg,transparent,#0b0b0e 52%,#0b0b0e);
+}
+.vcom-root .vcom-tag-nav svg{
+  padding:5px;
+  width:27px;height:27px;
+  border:1px solid #63424f;
+  background:#2d202a;
+  border-radius:999px;
+  box-shadow:0 4px 11px rgba(0,0,0,.32);
+}
+.vcom-root .vcom-tag-nav:hover svg{
+  color:#fff;
+  border-color:#bc7890;
+  background:#4b2b3a;
+}
+.vcom-root .vcom-tag-nav:focus-visible{
+  outline:2px solid #d69eaf;
+  outline-offset:2px;
+  border-radius:8px;
+}
+@media(max-width:1000px){
+  .vcom-root .vcom-practice-mobile-scroll{
+    scroll-snap-type:x mandatory;
+    scroll-padding-inline:3px;
+    scroll-behavior:smooth;
+    gap:12px;
+    padding:3px 3px 14px;
+    overscroll-behavior-inline:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .vcom-root .vcom-practice-mobile-scroll button{
+    flex:0 0 clamp(280px,78vw,380px);
+    min-width:0;
+    max-width:none;
+    min-height:122px;
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr);
+    grid-template-rows:auto auto;
+    align-content:center;
+    column-gap:13px;
+    row-gap:7px;
+    padding:18px 18px 18px 15px;
+    scroll-snap-align:start;
+    border:1px solid rgba(180,111,138,.32);
+    border-radius:14px;
+    background:
+      radial-gradient(ellipse 80% 95% at 0% 0%,rgba(137,58,88,.16),transparent 75%),
+      linear-gradient(135deg,#271c27,#18191f);
+    box-shadow:inset 0 1px rgba(255,245,248,.044);
+    transition:border-color .18s,background .18s,transform .18s;
+  }
+  .vcom-root .vcom-practice-mobile-scroll button:hover{
+    border-color:#bd839b;
+    transform:translateY(-2px);
+  }
+  .vcom-root .vcom-mobile-drill-mark{
+    display:flex;
+    grid-column:1;
+    grid-row:1/span 2;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:44px;
+    min-height:50px;
+    border:1px solid rgba(198,137,160,.18);
+    border-radius:10px;
+    background:rgba(11,12,15,.43);
+    color:#d7a5b7;
+  }
+  .vcom-root .vcom-mobile-drill-mark b{
+    font:740 13px var(--vc-mono,monospace);
+    letter-spacing:.03em;
+    color:#e8cbd4;
+  }
+  .vcom-root .vcom-mobile-drill-mark .vcom-pill-spark{
+    width:7px;height:7px;
+    flex:0 0 7px;
+  }
+  .vcom-root .vcom-practice-mobile-scroll strong{
+    grid-column:2;
+    font-size:13px;
+    line-height:1.38;
+    color:#f3eaf0;
+    font-weight:740;
+    padding-right:12px;
+  }
+  .vcom-root .vcom-practice-mobile-scroll small{
+    grid-column:2;
+    font-size:11px;
+    line-height:1.58;
+    color:#b9aab6;
+    margin-top:0;
+    padding-right:8px;
+  }
+  .vcom-root .vcom-practice-mobile-scroll button>svg{
+    width:17px;height:17px;
+    right:13px;bottom:13px;
+    color:#cf9db1;
+  }
+  .vcom-root .vcom-practice-mobile-title{
+    gap:8px;
+    margin-bottom:13px;
+  }
+  .vcom-root .vcom-practice-mobile-title strong{
+    font-size:12px;
+    letter-spacing:-.01em;
+  }
+  .vcom-root .vcom-practice-mobile-title small{
+    max-width:46%;
+    color:#b3a3af;
+    font-size:10px;
+    line-height:1.4;
+  }
+  .vcom-root .vcom-tabs-mobile{
+    padding-top:6px;
+    padding-bottom:7px;
+  }
+  .vcom-root .vcom-tabs-mobile button{
+    min-height:39px;
+    padding-block:7px;
+    border-radius:9px;
+  }
+  .vcom-root .vcom-tabs-mobile button[aria-selected=true]{
+    color:#fff;
+    box-shadow:inset 0 -2px #ba7289,0 0 16px rgba(142,63,92,.11);
+  }
+}
+@media(max-width:560px){
+  .vcom-root .vcom-tag-nav{height:39px}
+  .vcom-root .vcom-practice-mobile-scroll button{
+    flex-basis:min(79vw,320px);
+    min-height:126px;
+  }
+  .vcom-root .vcom-practice-mobile{margin-bottom:18px}
+  .vcom-root .vcom-practice-mobile-title small{
+    font-size:9px;
+    max-width:42%;
+  }
+  .vcom-root .vcom-idea-card{
+    border-color:#38303a;
+    box-shadow:inset 0 1px rgba(246,203,218,.027);
+  }
+  .vcom-root .vcom-card-open h3{
+    line-height:1.40;
+    font-weight:750;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .vcom-root .vcom-practice-mobile-scroll{
+    scroll-behavior:auto;
+  }
+  .vcom-root .vcom-practice-mobile-scroll button{
+    transition:none;
+  }
+  .vcom-root .vcom-practice-mobile-scroll button:hover{
+    transform:none;
+  }
+}

@@ -23,6 +23,9 @@ const palette=new Set([
   "#a03b2d","#a03b2d","#a9afb9","#b94134","#d43c2d","#e94a37",
   "#ff624c","#f1f2f5","#f5eded",
 ]);
+// Exact color tokens already present in the revised V86 landing. Isolated
+// exception: other V87-V89 styles still cannot introduce unrelated colors.
+const v86RevisedTokens=new Set(["#291019","#13090d","#f0d9e2","#401725","#aa5169","#c77992","#b7bcc6","#f5f5f6","#a7aeb9","#ba7186","#e9e9eb","#0d1014","#333942","#bdc3cc","#f4f4f6","#b67588","#a13a53","#89213b","#07090c","#e5e8ef","#e5e9f1","#e7ecf2","#af576d","#74273d"]);
 function rgbHex(input){
   const x=input.slice(1).toLowerCase();
   if(x.length===3||x.length===4)return "#"+[...x.slice(0,3)].map(c=>c+c).join("");
@@ -32,22 +35,22 @@ function rgbToHex([r,g,b]){
   return "#"+[r,g,b].map(n=>Number(n).toString(16).padStart(2,"0")).join("");
 }
 
-test("V89 strips old brand colors from every legacy CSS layer, not only the final override",()=>{
+test("V89 keeps existing V86 revised identity and rejects new unrelated CSS tokens",()=>{
   for(const file of cssFiles){
     const code=read(file);
     for(const m of code.matchAll(/#[0-9a-fA-F]{3,8}\b/g)){
       const value=rgbHex(m[0]);
-      assert.ok(palette.has(value),`${file}: unexpected old token ${m[0]}`);
+      assert.ok(palette.has(value)||(file.endsWith("veto-charts-v86-landing.css")&&v86RevisedTokens.has(value)),`${file}: unexpected old token ${m[0]}`);
     }
     // rgb() literals with explicit channel triples must also be canonical.
     for(const m of code.matchAll(/rgba?\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})/g)){
       const value=rgbToHex(m.slice(1,4));
-      assert.ok(palette.has(value),`${file}: unexpected legacy rgba color ${value}`);
+      assert.ok(palette.has(value)||(file.endsWith("veto-charts-v86-landing.css")&&v86RevisedTokens.has(value)),`${file}: unexpected legacy rgba color ${value}`);
     }
   }
 });
 
-test("V90 reserves green for bullish candles; all branded UI is crimson red",()=>{
+test("V90 retains green/red market candles and burgundy decorative scan",()=>{
   for(const path of cssFiles){
     const source=read(path);
     if(path.endsWith("veto-charts-v88-brand.css")){
@@ -62,7 +65,12 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
   }
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
-  assert.match(chart,/stroke="#ff553d"/);
+  // Historic screenshot tests predated the approved Obsidian/Burgundy branding.
+  // Bearish candles still receive their semantic red through the shade variable;
+  // the visual-only replay scan must no longer be a second bright-red highlight.
+  assert.match(chart,/stroke="#A36A7B" strokeWidth="1"/);
+  assert.match(chart,/fill="#A36A7B" opacity=".08"/);
+  assert.doesNotMatch(chart,/stroke="#ff553d"/);
 });
 
 test("V89 confirms an annotation only once its next two demo candles exist",()=>{

@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import "./system-status.css";
 
 export const Route = createFileRoute("/system-status")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "VETO System Status — Public Market Data Transparency" },
       { name: "description", content: "Public read-only verification of VETO worker heartbeat, live Market State evidence, and source age. No fabricated signals." },
@@ -56,9 +56,9 @@ function SystemStatusPage() {
     : `${verified} / ${PRODUCTION_DECISION_SYMBOLS.length}`;
   return (
     <div className="veto-system-public">
-      <PublicNav />
+      {import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] !== "true" && <PublicNav />}
       <main className="veto-system-public__main">
-        <Link to="/markets" className="veto-system-public__back">
+        <Link to={import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? "/veto-charts" : "/markets"} className="veto-system-public__back">
           <ArrowLeft size={15} aria-hidden="true" />{ru ? "К рынкам" : "Back to markets"}
         </Link>
         <header className="veto-system-public__header">

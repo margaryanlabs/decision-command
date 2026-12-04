@@ -59,3 +59,16 @@
 .v72-twin strong{font-size:10px;font-weight:800;letter-spacing:.08em;color:#d6a19b}
 .v72-twin span{font-size:11px;color:#ede0df;font-variant-numeric:tabular-nums}
 .v72-twin small,.v72-twin-note{font-size:10px;color:#bbb0b3;line-height:1.5}
+
+
+/* V189: evidence first. Observation journals and technical boundaries are opt-in. */
+.v72-ledger summary{cursor:pointer;list-style-position:inside}
+.v72-ledger:not([open]){padding:12px}
+.v72-ledger[open] summary{padding-bottom:8px;border-bottom:1px solid #303339}
+.v72-passport-technical{border-top:1px solid #2b2d33;padding-top:10px}
+.v72-passport-technical summary{cursor:pointer;font-size:11px;color:#bfc4cc}
+.v72-passport-technical p{font-size:11px;line-height:1.55;color:#a6aab1}
+.v72-passport-head>span{border-color:#604048;color:#d9b7bd}
+.v72-passport-mark{color:#c75b63}
+.v72-passport-boundary{border-color:#4b3037;background:#171315}
+.v72-passport-boundary strong{color:#f5e7e9}

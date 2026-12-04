@@ -1,0 +1,143 @@
+/*
+ * V197: mobile chart overlay collision guard.
+ * Decision HUD / Lens / inspector share one active interaction layer in React.
+ * This file only bounds the two compact chart triggers and the opt-in Lens
+ * explanation sheet; the SVG, pointer handlers and candle calculations stay intact.
+ */
+.v10-workspace[data-theme] .v17-chart-command-row {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding:5px 10px;min-width:0;
+  border-bottom:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v17-chart-command-row :is(.v17-lens-overlay,.v137-chart-hud) {
+  position:relative;inset:auto;min-width:0;width:auto;max-width:50%;
+}
+.v10-workspace[data-theme] .v17-chart-command-row :is(.v17-lens-trigger,.v137-chart-hud>summary) {
+  max-width:100%;min-height:38px;box-shadow:none;
+}
+.v10-workspace[data-theme] .v30-condition-chart {
+  display:inline-flex;align-items:center;gap:7px;align-self:start;
+  padding:3px 0;min-height:32px;border:0;background:transparent;
+  color:var(--v19-text);font:700 1.05rem/1.2 system-ui;cursor:pointer;text-align:start;
+}
+.v10-workspace[data-theme] .v30-condition-chart:hover {text-decoration:underline}
+.v10-workspace[data-theme] .v53-boundary-context {
+  display:grid;gap:2px;max-width:100%;color:var(--v19-text);font:650 11px/1.35 system-ui;
+}
+.v10-workspace[data-theme] .v53-boundary-context>span {color:var(--v19-muted);font-weight:500}
+.v10-workspace[data-theme] :is(.v17-decision-layout,.v17-chart-focus) {display:none}
+@media (max-width:900px) {
+  .v10-workspace[data-theme] .v17-chart-focus,
+  .v10-workspace[data-theme] .v17-decision-layout {
+    display:grid;place-items:center;flex:none;width:42px;height:42px;
+    border:1px solid var(--v19-line-strong);border-radius:8px;
+    background:var(--v19-panel);color:var(--v19-text);cursor:pointer;
+  }
+}
+@media (max-width:819px) {
+  .v10-workspace[data-theme] .v17-decision-layout {display:none}
+}
+@media (min-width:820px) and (max-width:900px) {
+  .v10-workspace[data-theme] .v17-decision-layout[aria-pressed="true"] {
+    background:var(--v19-elevated);border-color:var(--v19-accent);
+  }
+  .v10-workspace[data-theme] .v17-lens-stage[data-veto-decision-layout="beside"] {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,30%);
+    column-gap:10px;align-items:start;
+  }
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] > .v17-price-canvas {grid-area:1/1}
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] > .v18-insight {grid-area:1/2;min-width:0}
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] > :not(.v17-price-canvas,.v18-insight) {grid-column:1/-1}
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-now-grid {grid-template-columns:minmax(0,1fr)}
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-now-cell + .v30-now-cell {
+    border-left:0;border-top:1px solid var(--v19-line);
+  }
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-condition-chart {overflow-wrap:normal;white-space:normal}
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-now-bottom {display:flex;flex-direction:column;align-items:stretch}
+}
+@media(min-width:701px) {
+  .v10-workspace[data-theme] .v17-chart-command-row .v17-lens-explanation,
+  .v10-workspace[data-theme] .v17-chart-command-row .v137-chart-hud-panel {
+    position:absolute;top:100%;bottom:auto;width:min(340px,calc(100vw - 40px));max-width:none;
+  }
+  .v10-workspace[data-theme] .v17-chart-command-row .v137-chart-hud-panel {right:0}
+}
+@media(max-width:700px){
+  /* Closed triggers occupy independent half-width slots. V196 makes its
+     content a fixed sheet, so its parent can remain compact even when open. */
+  .v10-workspace[data-theme] .v17-lens-overlay{
+    left:8px;top:8px;max-width:calc(50% - 13px);min-width:0;
+  }
+  .v10-workspace[data-theme] .v137-chart-hud,
+  .v10-workspace[data-theme] .v137-chart-hud[open]{
+    right:8px;top:8px;
+    width:max-content;max-width:calc(50% - 13px);min-width:0;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger{
+    box-sizing:border-box;min-width:0;max-width:100%;min-height:42px;
+    gap:5px;padding:8px 9px;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger>span{
+    display:none;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger>strong{
+    font-size:10px;line-height:1.1;letter-spacing:0;
+    white-space:nowrap;
+  }
+  .v10-workspace[data-theme] .v137-chart-hud>summary{
+    box-sizing:border-box;max-width:100%;min-width:0;min-height:42px;
+    padding:8px 9px;gap:5px;touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v17-chart-command-row :is(.v17-lens-trigger,.v137-chart-hud>summary) {
+    min-height:42px;
+  }
+  /* The buttons don't stretch across the center and swallow chart touches. */
+  .v10-workspace[data-theme] .v17-lens-overlay:not([data-v46-lens-state="open"]){
+    /* Empty overlay area must not block candle taps. */
+    pointer-events:none;
+  }
+  .v10-workspace[data-theme] .v17-lens-overlay:not([data-v46-lens-state="open"]) > .v17-lens-trigger{
+    /* pointer-events inherits: keep the *actual* Lens opener tappable
+       while the rest of its closed overlay remains click-through. */
+    pointer-events:auto;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation{
+    box-sizing:border-box;
+    bottom:calc(80px + env(safe-area-inset-bottom,0px));
+    max-height:min(44dvh,calc(100dvh - 140px));
+    overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+    scroll-padding-top:55px;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"]{
+    max-height:min(64dvh,calc(100dvh - 126px));
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation-head{
+    position:sticky;top:-19px;z-index:2;
+    padding:7px 0 8px;
+    background:var(--v19-panel,#161518);
+    border-bottom:1px solid var(--v19-line,#39353b);
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation-head>button{
+    min-width:42px;min-height:42px;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation :is(
+    .v46-lens-invalidation,.v70-proof p,.v17-lens-explanation-title strong
+  ){
+    overflow-wrap:anywhere;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger:focus-visible,
+  .v10-workspace[data-theme] .v17-lens-explanation-head>button:focus-visible{
+    outline:2px solid var(--v19-accent,#be6b76);outline-offset:2px;
+  }
+}
+@media(max-width:350px){
+  .v10-workspace[data-theme] .v137-chart-hud>summary>span{display:none}
+  .v10-workspace[data-theme] .v17-lens-trigger>strong{font-size:9px}
+  .v10-workspace[data-theme] .v137-chart-hud>summary{padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] :is(
+    .v17-lens-trigger,.v17-lens-explanation,.v137-chart-hud>summary
+  ){animation:none!important;transition:none!important}
+}

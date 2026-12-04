@@ -1,0 +1,23 @@
+# Unified release offline QA; existing adopted services only.
+# Review plan: exactly these two existing resource IDs, no creates/deletes/cost increases.
+services:
+  - type: web
+    runtime: static
+    name: veto-ai-model-lab-node-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: integration/veto-unified-production-20261201
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      env -i PATH="$PATH" HOME="$HOME" CI=true bash docs/veto-ai/run_unified_offline_gate.sh "$RENDER_GIT_COMMIT" node
+    staticPublishPath: .veto-ai-qa-public
+  - type: web
+    runtime: python
+    name: veto-ai-model-lab-python-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: integration/veto-unified-production-20261201
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      env -i PATH="$PATH" HOME="$HOME" CI=true bash docs/veto-ai/run_unified_offline_gate.sh "$RENDER_GIT_COMMIT" python
+    startCommand: env -i PATH="$PATH" HOME="$HOME" python -m http.server "${PORT:-10000}" --directory .veto-ai-qa-public

@@ -48,6 +48,8 @@ export function tradeRiskPreview(value: unknown) {
   const riskIncludingCostsPct = totalLossUsd === null || typeof accountEquityUsd !== "number" ? null : totalLossUsd / accountEquityUsd * 100;
   const grossTargetProfitUsd = targetMovePct === null ? null : notionalUsd * targetMovePct / 100;
   const netTargetProfitUsd = grossTargetProfitUsd === null || costUsd === null ? null : grossTargetProfitUsd - costUsd;
+  // Keep the policy value unrounded. The public display ratio remains rounded.
+  const netRatio = netTargetProfitUsd === null || totalLossUsd === null || totalLossUsd === 0 ? null : netTargetProfitUsd / totalLossUsd;
   const limitExceeded = typeof maxAccountRiskPct === "number" && (riskIncludingCostsPct ?? accountRiskPct ?? 0) > maxAccountRiskPct;
   const insufficientMargin = typeof accountEquityUsd === "number" && typeof leverage === "number" &&
     notionalUsd / leverage > accountEquityUsd;
@@ -81,7 +83,8 @@ export function tradeRiskPreview(value: unknown) {
     potentialTargetProfitUsd: targetMovePct === null ? null : round(notionalUsd * targetMovePct / 100, 2),
     riskRewardRatio: targetMovePct === null || stopMovePct === 0 ? null : round(targetMovePct / stopMovePct, 3),
     estimatedNetTargetProfitUsd: netTargetProfitUsd === null ? null : round(netTargetProfitUsd,2),
-    netRiskRewardRatio: netTargetProfitUsd === null || totalLossUsd === null || totalLossUsd === 0 ? null : round(netTargetProfitUsd / totalLossUsd,3),
+    netRiskRewardRatio: netRatio === null ? null : round(netRatio,3),
+    netRiskRewardRatioUnrounded: netRatio,
     accountRiskPct: accountRiskPct === null ? null : round(accountRiskPct),
     accountRiskIncludingCostsPct: riskIncludingCostsPct === null ? null : round(riskIncludingCostsPct),
     estimatedInitialMarginUsd: typeof leverage === "number" ? round(notionalUsd / leverage, 2) : null,
@@ -94,7 +97,7 @@ export function tradeRiskPreview(value: unknown) {
 
 /**
  * Reverse planning from a caller-defined risk budget.
- * This only calculates an illustrative maximum NOTIONAL before costs.
+ * Illustrative maximum NOTIONAL; includes costs only when supplied.
  * Account risk budget and observed stop distances are not trade authorization.
  */
 export function tradeRiskBudgetPreview(value:unknown) {
@@ -114,8 +117,19 @@ export function tradeRiskBudgetPreview(value:unknown) {
   const riskUsd=(accountEquityUsd as number)*(riskBudgetPct as number)/100;
   const costs=typeof estimatedRoundTripCostPct==="number"?estimatedRoundTripCostPct/100:0;
   const uncapped=riskUsd/(move+costs);
-  const capped=typeof maxNotionalUsd==="number" ? Math.min(uncapped,maxNotionalUsd) : uncapped;
   if (!Number.isFinite(uncapped)||uncapped>1000000000000) return null;
+  // The forward preview admits at most 1e9 notional. Never return a
+  // suggested ceiling outside its input domain.
+  const capped=Math.min(uncapped,typeof maxNotionalUsd==="number"?maxNotionalUsd:Infinity,1_000_000_000);
+  let cents=Math.floor(capped*100);
+  // Match the forward calculator's operation order at the boundary.
+  // Floating-point roundoff must not turn the ceiling into excess risk.
+  const exceeds=(notional:number)=>{
+    const loss=notional*(move*100)/100+notional*(typeof estimatedRoundTripCostPct==="number"?estimatedRoundTripCostPct:0)/100;
+    return loss>riskUsd||loss/(accountEquityUsd as number)*100>(riskBudgetPct as number)||notional>capped;
+  };
+  if(cents>0&&exceeds(cents/100))cents--;
+  if(exceeds(cents/100))return null;
   return {
     kind:"VETO_HYPOTHETICAL_RISK_BUDGET",
     source:"USER_SUPPLIED_VALUES_ONLY",isLive:false,authorizesTrade:false,
@@ -123,10 +137,54 @@ export function tradeRiskBudgetPreview(value:unknown) {
     estimatedRoundTripCostPct:estimatedRoundTripCostPct??null,
     costsIncluded:typeof estimatedRoundTripCostPct==="number",
     requestedRiskBudgetUsd:round(riskUsd,2),
-    hypotheticalNotionalCeilingUsd:round(capped,2),
+    // A rounded-up notional can exceed the stated risk cap.
+    hypotheticalNotionalCeilingUsd:cents / 100,
     uncappedNotionalCeilingUsd:round(uncapped,2),
     maxNotionalApplied:typeof maxNotionalUsd==="number",
+    modelNotionalLimitApplied:uncapped>1_000_000_000&&!(typeof maxNotionalUsd==="number"&&maxNotionalUsd<1_000_000_000),
     warnings:["NOT_A_POSITION_RECOMMENDATION","USER_ASSUMED_COSTS_OR_MISSING_COST_ESTIMATE","GAPS_FUNDING_LIQUIDATION_NOT_CALCULATED","NOT_A_PERSONAL_ACCOUNT_RISK_GATE"],
     nextStep:"Verify market evidence, actual available margin, venue contract terms and risk policy independently."
   };
+}
+
+
+/** Chart-only buying-power illustration, never an exchange margin check.
+ * Spot cannot borrow. A derivative cap is calculated only from explicitly
+ * supplied leverage; an unknown leverage is not silently treated as 125x. */
+export function chartPositionNotionalCap(equity:number,derivative:boolean,leverage?:number):number|null{
+  if(!inRange(equity,0.01,1_000_000_000))return null;
+  if(!derivative)return equity;
+  if(!inRange(leverage,1,125))return null;
+  return Math.min(1_000_000_000,equity*leverage);
+}
+
+
+export type ChartDraftRiskReason =
+  | "SOURCE_UNAVAILABLE" | "INVALID_DRAFT" | "COSTS_UNSPECIFIED"
+  | "BUYING_POWER_UNKNOWN" | "BUYING_POWER_EXCEEDED"
+  | "RISK_LIMIT_EXCEEDED" | "NET_TARGET_NONPOSITIVE";
+
+/** Local draft review only. Passing model checks cannot substitute for the
+ * account-bound Risk Firewall, execution permission or venue margin rules. */
+export function reviewChartPositionDraft(args:{
+  ready:boolean;
+  preview:ReturnType<typeof tradeRiskPreview>;
+  buyingPowerCap:number|null;
+}){
+  const reasons:ChartDraftRiskReason[]=[];
+  if(!args.ready)reasons.push("SOURCE_UNAVAILABLE");
+  const p=args.preview;
+  if(!p)reasons.push("INVALID_DRAFT");
+  if(p){
+    if(p.inputs.estimatedRoundTripCostPct===null)reasons.push("COSTS_UNSPECIFIED");
+    if(p.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED"))reasons.push("RISK_LIMIT_EXCEEDED");
+    // Monetary values are rounded for presentation, not policy. The forward
+    // preview already flags the exact net profit before rounding to cents.
+    if(p.warnings.includes("TARGET_PROFIT_NONPOSITIVE_AFTER_ASSUMED_COSTS"))reasons.push("NET_TARGET_NONPOSITIVE");
+  }
+  if(args.buyingPowerCap===null||!Number.isFinite(args.buyingPowerCap)||args.buyingPowerCap<=0)
+    reasons.push("BUYING_POWER_UNKNOWN");
+  else if(p&&p.inputs.positionUsd>args.buyingPowerCap)reasons.push("BUYING_POWER_EXCEEDED");
+  return {state:reasons.length?"WAIT":"MODEL_REVIEW_ONLY",reasons,
+    firewallAdmission:"NOT_REQUESTED",tradeAuthorized:false,execution:"DISABLED"} as const;
 }

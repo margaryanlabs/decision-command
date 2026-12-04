@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+# Generated from pinned NASA public source at build time, never hand-edited
+public/earth/*.png
 dist-ssr
 .output
 .vinxi

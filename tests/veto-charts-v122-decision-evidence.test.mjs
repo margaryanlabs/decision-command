@@ -88,7 +88,7 @@ test("V122 prohibits partial, inconsistent and cross-time outcome sets",()=>{
 test("V122 server route enforces auth, strict UUID, owner-filter and no data writes",()=>{
  const route=file("src/routes/api.charts-decision-evidence.ts");
  const server=file("src/lib/chart-prospective-memory.server.ts");
- assert.match(route,/verifySupabaseUser\(request\)/);
+ assert.match(route,/verifyVetoChartsUser\(request\)/);
  assert.match(route,/AUTH_REQUIRED/);
  assert.match(route,/Vary":"Authorization"/);
  assert.match(route,/cache/i);

@@ -5,6 +5,18 @@ import {
 
 /** Only the tiny storage interface is needed: deterministic test doubles and
  * browsers use the same validation rules. This is not a signed server ledger. */
+/** One canonical device-only key for terminal and account views. Not a user-scoped server record. */
+export const VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1" as const;
+/** Legacy bytes have no verifiable owner. Never assign them to a newly
+ * authenticated account or silently import them into the guest namespace.
+ * Browser isolation is a UI boundary, not encryption or server RLS. */
+export function watchArchiveKey(owner:string|null):string{
+  return owner===null||owner==="guest"
+    ? VETO_WATCH_STORAGE_KEY+":v2:guest"
+    : VETO_WATCH_STORAGE_KEY+":v2:account:"+encodeURIComponent(owner);
+}
+
+export const VETO_WATCH_ARCHIVE_LIMIT = 10 as const;
 export type WatchArchiveStore = Pick<Storage, "getItem" | "setItem">;
 export type WatchArchiveFailure = "UNAVAILABLE" | "CORRUPT" | "CONFLICT" | "INVALID";
 export type WatchArchiveRead =

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {iosEnvironmentIssues,simulatorBundleIssues} from "./ios-build.mjs";
+const config={appId:"com.vetointelligence.mobile",webDir:"dist"};
+const env={platform:"darwin",nodeVersion:"v22.21.1",xcode:"Xcode 26.0",simulatorSdk:"/sdk",lock:true,installed:true,config};
+const hash="a".repeat(64);
+test("complete local simulator environment passes",()=>assert.deepEqual(iosEnvironmentIssues(env),[]));
+test("Linux and missing SDK/dependencies are blocked",()=>assert.deepEqual(iosEnvironmentIssues({...env,platform:"linux",nodeVersion:"v22.16.0",xcode:"",simulatorSdk:"",lock:false,installed:false}),["NODE_22_21_1_REQUIRED","MACOS_REQUIRED","XCODE_MISSING","IOS_SIMULATOR_SDK_MISSING","LOCKFILE_MISSING","IOS_DEPENDENCIES_MISSING"]));
+test("remote URL or alternate app identity rejected",()=>assert.deepEqual(iosEnvironmentIssues({...env,config:{...config,appId:"other",server:{url:"https://vetointelligence.com"}}}),["APP_ID_MISMATCH","REMOTE_SERVER_CONFIG_FORBIDDEN"]));
+test("simulator bundle verifies exact local index and identity",()=>assert.deepEqual(simulatorBundleIssues({bundleId:config.appId,config,indexHash:hash,expectedHash:hash,executable:true}),[]));
+test("wrong bundle, remote config, asset mismatch and no executable blocked",()=>assert.deepEqual(simulatorBundleIssues({bundleId:"other",config:{...config,server:{}},indexHash:hash,expectedHash:"b".repeat(64),executable:false}),["REMOTE_SERVER_CONFIG_FORBIDDEN","BUNDLE_ID_MISMATCH","LOCAL_ASSET_MISMATCH","EXECUTABLE_MISSING"]));

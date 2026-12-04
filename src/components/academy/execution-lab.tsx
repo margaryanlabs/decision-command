@@ -1,3 +1,5 @@
+import { AcademyExecutionPractice } from "@/components/academy/academy-practice-cards";
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { ArrowDownUp, Activity, AlertTriangle, Layers3 } from "lucide-react";
 import type { AcademyLanguage } from "@/lib/academy-language";
@@ -61,12 +63,12 @@ function Input({label,value,onChange,max=100000,step=1,min=0}:{label:string;valu
     <span className="min-h-9 text-[11px] leading-5 text-white/55">{label}</span>
     <input type="number" inputMode="decimal" aria-label={label} min={min} max={max} step={step} value={value}
       onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n))onChange(Math.max(min,Math.min(max,n)));}}
-      className="w-full min-w-0 bg-transparent font-mono text-lg font-bold text-white outline-none focus:text-[#ff553d]"/>
+      className="w-full min-w-0 bg-transparent font-mono text-lg font-bold text-white outline-none focus:text-[#a95270]"/>
   </label>;
 }
 function Value({label,value,accent=false}:{label:string;value:string;accent?:boolean}){
   return <div className="min-w-0 border-b border-white/10 pb-4"><div className="text-[11px] leading-5 text-white/50">{label}</div>
-    <div className={`mt-1 break-all font-mono text-lg font-semibold min-[400px]:text-xl ${accent?"text-[#ff6652]":"text-white"}`}>{value}</div>
+    <div className={`mt-1 break-all font-mono text-lg font-semibold min-[400px]:text-xl ${accent?"text-[#d58fa5]":"text-white"}`}>{value}</div>
   </div>;
 }
 export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
@@ -85,23 +87,23 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
   const perp=useMemo(()=>simulateLinearPerpIllustration({marginUsd:margin,leverage,adverseMovePct:adverse,feeBpsEachSide:feeEach,fundingPctPerInterval:funding,intervals}),[margin,leverage,adverse,feeEach,funding,intervals]);
 
   return <section id="execution-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
-    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.17em] text-[#ff553d]"><Layers3 className="size-4"/>{t.eyebrow}</div>
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.17em] text-[#a95270]"><Layers3 className="size-4"/>{t.eyebrow}</div>
     <h2 className="mt-4 max-w-4xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-5 max-w-3xl text-sm leading-7 text-white/55">{t.intro}</p>
+    <AcademyLabIntro lab="execution" language={language} details={t.intro}/>
     <div role="group" aria-label="Execution education modes" className="mt-8 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
       {(["book","perp"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
-        className={`min-h-12 rounded-xl border px-4 py-3 text-xs font-semibold transition ${mode===id?"border-[#ff553d]/60 bg-[#ff553d]/[.13] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
+        className={`min-h-12 rounded-xl border px-4 py-3 text-xs font-semibold transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.13] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
     </div>
     {mode==="book"?<div className="mt-5 grid min-w-0 gap-4 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div role="group" aria-label="Snapshot execution side" className="mb-5 grid grid-cols-2 gap-2">
-          {(["buy","sell"] as const).map(item=><button key={item} aria-pressed={side===item} onClick={()=>setSide(item)} className={`min-h-11 rounded-xl border text-xs font-bold ${side===item?"border-[#ff553d]/60 bg-[#ff553d]/10 text-white":"border-white/10 text-white/55"}`}>{t[item]}</button>)}
+          {(["buy","sell"] as const).map(item=><button key={item} aria-pressed={side===item} onClick={()=>setSide(item)} className={`min-h-11 rounded-xl border text-xs font-bold ${side===item?"border-[#a95270]/60 bg-[#a95270]/10 text-white":"border-white/10 text-white/55"}`}>{t[item]}</button>)}
         </div>
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <Input label={t.quantity} value={quantity} onChange={setQuantity} max={100} step={.5}/>
           <Input label={t.feeBps} value={feeBps} onChange={setFeeBps} max={500} step={1}/>
         </div>
-        <div className="mt-6 text-[10px] font-bold tracking-[.16em] text-[#ff553d]">{t.levels}</div>
+        <div className="mt-6 text-[10px] font-bold tracking-[.16em] text-[#a95270]">{t.levels}</div>
         <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
           <div className="min-w-0 rounded-xl border border-white/10 p-2 min-[380px]:p-3">
             <div className="mb-3 text-[10px] font-bold tracking-[.08em] text-white/50">{t.bids}</div>
@@ -109,12 +111,12 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
           </div>
           <div className="min-w-0 rounded-xl border border-white/10 p-2 min-[380px]:p-3">
             <div className="mb-3 text-[10px] font-bold tracking-[.08em] text-white/50">{t.asks}</div>
-            {ASK.map(x=><div key={x.price} className="flex justify-between gap-1 py-2 font-mono text-[11px] text-[#ff6652] min-[420px]:text-xs"><span>{fmt(x.price)}</span><span>{fmt(x.size,0)}</span></div>)}
+            {ASK.map(x=><div key={x.price} className="flex justify-between gap-1 py-2 font-mono text-[11px] text-[#d58fa5] min-[420px]:text-xs"><span>{fmt(x.price)}</span><span>{fmt(x.size,0)}</span></div>)}
           </div>
         </div>
       </div>
-      <div className="min-w-0 rounded-xl border border-[#ff553d]/20 bg-[#0b0c0e] p-4 sm:p-6">
-        <div className="mb-5 flex items-center gap-2 text-[10px] font-bold tracking-[.1em] text-[#ff553d]"><ArrowDownUp className="size-4"/>{t.scenario}</div>
+      <div className="min-w-0 rounded-xl border border-[#a95270]/20 bg-[#0b0c0e] p-4 sm:p-6">
+        <div className="mb-5 flex items-center gap-2 text-[10px] font-bold tracking-[.1em] text-[#a95270]"><ArrowDownUp className="size-4"/>{t.scenario}</div>
         <div className="grid grid-cols-2 gap-4">
           <Value label={t.bestBid} value={fmt(fill.bestBid??0)}/>
           <Value label={t.bestAsk} value={fmt(fill.bestAsk??0)}/>
@@ -139,7 +141,7 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
         <Input label={t.funding} value={funding} onChange={setFunding} min={-5} max={5} step={.01}/>
         <Input label={t.intervals} value={intervals} onChange={setIntervals} max={90}/>
       </div>
-      <div className="grid min-w-0 grid-cols-2 content-start gap-4 rounded-xl border border-[#ff553d]/20 bg-[#0b0c0e] p-3 sm:p-6">
+      <div className="grid min-w-0 grid-cols-2 content-start gap-4 rounded-xl border border-[#a95270]/20 bg-[#0b0c0e] p-3 sm:p-6">
         <Value label={t.notional} value={"$"+fmt(perp.notional)}/>
         <Value label={t.loss} value={"$"+fmt(perp.grossPriceLoss)}/>
         <Value label={t.tradeFees} value={"$"+fmt(perp.entryExitFees)}/>
@@ -148,9 +150,12 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
         <Value label={t.remainingMargin} value={"$"+fmt(perp.hypotheticalRemainingMargin,4)} accent={perp.hypotheticalRemainingMargin<0}/>
       </div>
     </div>}
+    {mode==="book"&&<AcademyExecutionPractice key={`${fill.side}:${fill.quantity}:${fill.filled}:${fill.remaining}:${fill.takerFeeBps}`}
+      language={language} requested={fill.quantity} filled={fill.filled} remaining={fill.remaining}
+      onStress={()=>setQuantity(12)} onReset={()=>setQuantity(6)}/>}
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55">
-      <AlertTriangle className="mt-1 size-4 shrink-0 text-[#ff553d]"/>
-      <span>{mode==="book"?t.cautionBook:t.cautionPerp}</span>
+      <AlertTriangle className="mt-1 size-4 shrink-0 text-[#a95270]"/>
+      <AcademyLabMore language={language} text={mode==="book"?t.cautionBook:t.cautionPerp}/>
     </div>
   </section>;
 }

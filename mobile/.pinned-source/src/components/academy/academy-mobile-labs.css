@@ -1,0 +1,64 @@
+/* V142 Charts Academy mobile learning focus. Entirely scoped to Academy. */
+.veto-academy-mobile-lab-state{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;padding:12px 3px;border-bottom:1px solid rgba(191,101,128,.2)}
+.veto-academy-mobile-lab-state>span{font-size:12px;color:#ada2a8}
+.veto-academy-mobile-lab-state>strong{font-size:12px;color:#e4bbc7;font-weight:700}
+.veto-academy-lab-nav a[aria-current="location"]{border-color:rgba(186,92,122,.60);background:rgba(154,55,85,.18);color:#fff}
+.veto-academy-lab-nav a:focus-visible{outline:2px solid #c47a93;outline-offset:2px}
+@media(min-width:768px){.veto-academy-mobile-lab-state{display:none}}
+@media(max-width:767px){
+  /* Both sticky bars remain visible when a deep link selects a lab. */
+  .veto-academy-theme-page section[id$="-lab"]{scroll-margin-top:160px}
+
+  .veto-academy-theme-page .veto-charts-academy-nav__inner{
+    min-height:56px;flex-direction:row;align-items:center;gap:6px;
+    padding:6px 10px;
+  }
+  .veto-academy-theme-page .veto-charts-academy-nav__brand{
+    min-height:42px!important;font-size:12px;letter-spacing:.06em;gap:4px;
+  }
+  .veto-academy-theme-page .veto-charts-academy-nav__brand small{display:none}
+  .veto-academy-theme-page .veto-charts-academy-nav__links{
+    flex:1;justify-content:flex-end;flex-wrap:nowrap;
+    min-width:0;overflow-x:auto;gap:1px;
+  }
+  .veto-academy-theme-page .veto-charts-academy-nav__links a{
+    font-size:11px;min-height:42px;white-space:nowrap;
+    padding:7px 7px;
+  }
+  .veto-academy-theme-page .veto-academy-lab-nav{
+    top:56px;
+    padding-top:5px;padding-bottom:5px;
+    background:rgba(9,9,12,.97);
+    box-shadow:0 9px 20px rgba(0,0,0,.25);
+  }
+  .veto-academy-theme-page .veto-academy-lab-nav a{
+    font-size:12px;min-height:44px;
+    padding-left:11px;padding-right:11px;
+  }
+  .veto-academy-theme-page #research-lab{
+    margin-top:8px;
+    padding-top:21px;
+    scroll-margin-top:160px;
+  }
+  .veto-academy-theme-page #research-lab .text-\[10px\],
+  .veto-academy-theme-page #research-lab .text-\[11px\]{
+    font-size:12px;line-height:1.55;
+  }
+  .veto-academy-theme-page #research-lab input,
+  .veto-academy-theme-page #research-lab button,
+  .veto-academy-theme-page #research-lab select{
+    touch-action:manipulation;
+  }
+  .veto-academy-theme-page .veto-academy-mobile-lab-state+div>section{
+    margin-top:8px;
+    padding-top:23px;
+    scroll-margin-top:160px;
+  }
+}
+@media(max-width:420px){
+  .veto-academy-theme-page .veto-charts-academy-nav__brand img{width:20px;height:20px}
+  .veto-academy-theme-page .veto-charts-academy-nav__links a{padding:7px 5px;font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .veto-academy-lab-nav a{scroll-behavior:auto}
+}

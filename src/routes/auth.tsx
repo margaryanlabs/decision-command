@@ -22,8 +22,14 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { safePrivateDestination } from "@/domain/private-access-routing";
 import { buildVetoAuthRedirectUrl } from "@/domain/veto-auth-redirect";
 
+type AuthSearch = {
+  next?: string | undefined;
+  mode?: "signin" | undefined;
+  intent?: "confirm" | "recovery" | undefined;
+};
+
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     next: typeof search['next'] === "string" ? safePrivateDestination(search['next']) : undefined,
     mode: search['mode'] === "signin" ? ("signin" as const) : undefined,
     intent: search['intent'] === "confirm" || search['intent'] === "recovery" ? search['intent'] : undefined,

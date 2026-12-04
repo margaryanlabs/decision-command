@@ -1,14 +1,19 @@
+import {mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
 import { createFileRoute } from "@tanstack/react-router";
-import { verifySupabaseUser } from "@/lib/supabase-auth.server";
+import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
 import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
+import {listV176OwnerMemory,v176MemoryReadEnabled} from "@/lib/veto-charts-v176-memory.server";
+import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 import {
   issueProspectiveChartReceipt,
   listProspectiveChartReceipts,
+  prospectiveMemoryWritesEnabled,
 } from "@/lib/chart-prospective-memory.server";
 
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
+  "Vary": "Authorization",
   "X-Content-Type-Options": "nosniff",
 };
 const reply = (payload: object, status = 200) =>
@@ -63,9 +68,10 @@ async function readSmallJSON(request: Request) {
 export const Route = createFileRoute("/api/charts-memory")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
+      OPTIONS:({request})=>mobilePreflight(request,"memory"),
+      GET: ({request})=>mobileOrigin(request,"memory",async(request)=>{
         let user;
-        try { user = await verifySupabaseUser(request); }
+        try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
         if (!user) return reply({ ok: false, code: "AUTH_REQUIRED" }, 401);
         try {
@@ -77,21 +83,37 @@ export const Route = createFileRoute("/api/charts-memory")({
           const review=reviewProspectiveDecisionMemory(result.receipts);
           if(review.state==="WITHHELD")
             return reply({ok:false,code:"MEMORY_REVIEW_INTEGRITY_FAILED",reason:review.reason},503);
+          // Existing V120 prospective-memory payload remains unchanged.
+          // V176 is an OPTIONAL owner-scoped research extension, never
+          // a replacement or a backfill of older chart hypotheses.
+          const v176Enabled=v176MemoryReadEnabled();
+          // Older V120 owner receipts must remain readable on Free.
+          // Only the OPTIONAL V176 deep research view requires active Pro.
+          const v176Access=v176Enabled
+            ?await checkChartsPaidCapability(user.id,"RESEARCH_MEMORY"):null;
+          const v176Allowed=v176Access?.status==="GRANTED";
+          const v176Research=v176Allowed
+            ?await listV176OwnerMemory(user.id):null;
           return reply({
             ok: true,
             receipts: result.receipts,
             review,
             scope: "PROSPECTIVE_RECEIPTS_ONLY",
             calibration: null,
-            writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
+            writeEnabled: prospectiveMemoryWritesEnabled(user.id),
+            v176Research:v176Research,
+            v176State:!v176Enabled?"DISABLED":
+              v176Access?.status==="UNAVAILABLE"?"UNAVAILABLE":
+              v176Access?.status!=="GRANTED"?"PLAN_REQUIRED":
+              v176Research?"READY":"UNAVAILABLE",
           });
         } catch {
           return reply({ ok: false, code: "STORE_UNAVAILABLE" }, 503);
         }
-      },
-      POST: async ({ request }) => {
+      }),
+      POST:({request})=>mobileOrigin(request,"memory",async(request)=>{
         let user;
-        try { user = await verifySupabaseUser(request); }
+        try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
         if (!user) return reply({ ok: false, code: "AUTH_REQUIRED" }, 401);
         const input = await readSmallJSON(request);
@@ -112,7 +134,7 @@ export const Route = createFileRoute("/api/charts-memory")({
         } catch {
           return reply({ ok: false, code: "SOURCE_OR_STORE_UNAVAILABLE" }, 503);
         }
-      },
+      }),
     },
   },
 });
