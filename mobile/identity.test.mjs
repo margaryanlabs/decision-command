@@ -46,3 +46,24 @@ test('verified PRO receipt retains diagnostic and never upgrades AI',async()=>{c
 test('renewal revalidates the same owner and fresh server rights; new tokens remain in memory',async()=>{let allow=true,refreshCalls=0;const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:4102444800};const auth={verifyOtp:async()=>({data:{session:original}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async opts=>{assert.equal(opts.refresh_token,'refresh');refreshCalls++;return {data:{session:{...original,access_token:'new',refresh_token:'next'}}}}};const c=createIdentityController(auth,async url=>url.includes('membership')?response(200,paid):allow?response(200,{code:'AUTHORIZED',scope:'dialogue'}):response(403,null));assert.equal((await c.verify('a@example.com','123456')).ai,'authorized');allow=false;const renewed=await c.renewSession();assert.equal(renewed.state,'verified');assert.equal(renewed.ai,'restricted');assert.equal(c.hasSession(),true);assert.equal(refreshCalls,1)});
 test('renewal rejects a changed owner before checking server rights',async()=>{const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:4102444800};let reads=0;const c=createIdentityController({verifyOtp:async()=>({data:{session:original}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>({data:{session:{...original,user:{id:'other'}}}})},async()=>{reads++;return response(403,null)});await c.verify('a@example.com','123456');assert.equal((await c.renewSession()).state,'signed-out');assert.equal(c.hasSession(),false);assert.equal(reads,2)});
 test('renewal response after logout is discarded',async()=>{const original={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:4102444800};let resolve;const c=createIdentityController({verifyOtp:async()=>({data:{session:original}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:()=>new Promise(r=>{resolve=r}),signOut:async()=>({})},async()=>response(403,null));await c.verify('a@example.com','123456');const pending=c.renewSession();await c.signOut();resolve({data:{session:original}});assert.equal((await pending).state,'superseded');assert.equal(c.hasSession(),false)});
+
+test('automatic renewal is limited to an admitted live session near expiry',async()=>{
+ const expires_at=Math.floor(Date.now()/1000)+60;
+ const candidate={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at};
+ const auth={verifyOtp:async()=>({data:{session:candidate}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>({data:{session:{...candidate,access_token:'new',refresh_token:'next'}}})};
+ const c=createIdentityController(auth,async()=>response(403,null));
+ assert.equal(c.renewalDue(),false);await c.verify('a@example.com','123456');
+ assert.equal(c.renewalDue(),true);assert.equal(c.renewalDue(expires_at*1000-90001),false);assert.equal(c.renewalDue(expires_at*1000),false);
+ assert.equal((await c.renewSession()).state,'verified');assert.equal(c.renewalDue(),false);
+ await c.signOut();assert.equal(c.renewalDue(),false);
+});
+test('automatic renewal does not interrupt admitted active AI work',async()=>{
+ let resolve,refreshes=0;const candidate={access_token:'old',refresh_token:'refresh',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60};
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:candidate}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>{refreshes++;return {data:{session:candidate}}}},async(url,opts)=>opts.method==='POST'?new Promise(r=>{resolve=r}):url.includes('membership')?response(200,paid):response(200,{code:'AUTHORIZED',scope:'dialogue'}));
+ await c.verify('a@example.com','123456');const p=c.aiRequest('dialogue_list',{});assert.equal(c.renewalDue(),false);assert.equal((await c.renewSession()).state,'busy');assert.equal(refreshes,0);
+ resolve(response(200,{ok:true}));assert.equal((await p).state,'received');assert.equal(c.renewalDue(),true);
+});
+test('missing refresh token cannot activate automatic renewal',async()=>{
+ const c=createIdentityController({verifyOtp:async()=>({data:{session:{access_token:'old',user:{id:'u'},expires_at:Math.floor(Date.now()/1000)+60}}}),getUser:async()=>({data:{user:{id:'u'}}}),refreshSession:async()=>assert.fail('no refresh token')},async()=>response(403,null));
+ await c.verify('a@example.com','123456');assert.equal(c.renewalDue(),false);
+});

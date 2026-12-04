@@ -68,7 +68,7 @@ export function mobileProviderUrl(value,origin){try{const u=new URL(value);retur
 
 // Never write tokens or OTPs to persistent storage. Server grants access separately.
 export function createIdentityController(auth,fetcher=fetch,inboxReader=null,unifiedEnabled=false,registrationEnabled=false){
- let revision=0,session=null,aiAccess='signed-out';
+ let revision=0,session=null,aiAccess='signed-out',nextAutomaticRenewalAt=0;
  const pending=new Set();
  function clear(){session=null;aiAccess='signed-out';for(const c of pending)c.abort();pending.clear()}
  const signedOut=()=>({state:'signed-out',membership:{state:'signed-out'},ai:'signed-out'});
@@ -84,11 +84,17 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
  async requestCode(email,mode='login'){if(!['login','register'].includes(mode)||mode==='register'&&registrationEnabled!==true)return false;if(typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email))return false;try{const {error}=await auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:mode==='register'}});return !error}catch{return false}},
  async verify(email,code){const id=++revision;clear();if(typeof code!=='string'||!/^\d{6,8}$/.test(code))return {state:'invalid-code'};try{return await admit(id,await auth.verifyOtp({email,token:code,type:'email'}))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
  async exchangeOAuth(code){const id=++revision;clear();if(typeof code!=='string'||!code||code.length>2048)return {state:'invalid-code'};try{return await admit(id,await auth.exchangeCodeForSession(code))}catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
+ // Only an already admitted, unexpired in-memory session is eligible.
+ renewalDue(now=Date.now()){
+  return Number.isFinite(now)&&now>=nextAutomaticRenewalAt&&pending.size===0&&Boolean(session&&typeof session.refresh_token==='string'&&session.refresh_token&&typeof auth.refreshSession==='function'&&Number.isFinite(session.expires_at)&&session.expires_at*1000>now&&session.expires_at*1000-now<=90000);
+ },
  async renewSession(){
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now()){if(session){++revision;clear()}return signedOut()}
   if(pending.size)return {state:'busy'};
   const owner=session.user?.id,refreshToken=session.refresh_token;
   if(typeof owner!=='string'||!owner||typeof refreshToken!=='string'||!refreshToken||typeof auth.refreshSession!=='function')return {state:'unavailable'};
+  // Avoid a tight refresh loop even if a provider returns a very short-lived token.
+  nextAutomaticRenewalAt=Date.now()+30000;
   const id=++revision;clear();
   const controller=new AbortController();pending.add(controller);
   try{
