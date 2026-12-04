@@ -932,3 +932,9 @@
 .app .copilot-research summary{min-height:44px;align-content:center;cursor:pointer}
 .app .copilot-research p{margin:5px 0;font-size:13px}
 .app .copilot-research .financial-answer-card,.app .copilot-research .vai-research-card{margin:0}
+
+/* Four research workspaces; bounded market loading on narrow screens. */
+.app .product-markets .market-research-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .product-markets .market-research-entry>button{min-width:0;overflow-wrap:anywhere}
+.app .product-markets .market-cancel{min-height:44px;align-self:flex-start}
+@media(min-width:680px){.app .product-markets .market-research-entry{grid-template-columns:repeat(4,minmax(0,1fr))}}
