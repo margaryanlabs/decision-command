@@ -35,6 +35,8 @@ class StoragePermission:
     conversation: UUID
     locale: str
     consent_revision: str
+    write_until_ms: int
+    retain_until_ms: int
 
 
 def response_binding(approval, storage):
@@ -42,10 +44,14 @@ def response_binding(approval, storage):
     if (not isinstance(storage, StoragePermission) or storage.actor != d.actor
             or storage.request != d.request_id or not isinstance(storage.conversation, UUID)
             or storage.locale not in ('ru', 'en') or not isinstance(storage.consent_revision, str)
-            or not re.fullmatch(r'[0-9a-f]{64}', storage.consent_revision)):
+            or not re.fullmatch(r'[0-9a-f]{64}', storage.consent_revision)
+            or type(storage.write_until_ms) is not int or type(storage.retain_until_ms) is not int
+            or not 0 < storage.write_until_ms <= d.expires_ms
+            or not storage.write_until_ms <= storage.retain_until_ms <= 253402300799000):
         raise ValueError('INVALID_STORAGE_PERMISSION')
     fingerprint = digest({'approval': approval.fingerprint(), 'conversation': str(storage.conversation),
-                          'locale': storage.locale, 'storage_revision': storage.consent_revision})
+                          'locale': storage.locale, 'storage_revision': storage.consent_revision,
+                          'write_until_ms': storage.write_until_ms, 'retain_until_ms': storage.retain_until_ms})
     return Binding(d.actor, d.request_id, fingerprint, d.export_sha256)
 
 
@@ -78,7 +84,8 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         return Result('STORAGE_NOT_APPROVED')
 
     def storage_valid():
-        return storage is None or revalidate_storage(storage) is True
+        return storage is None or (clock_ms() < storage.write_until_ms
+                                   and revalidate_storage(storage) is True)
 
     def fresh():
         now = clock_ms()
@@ -98,6 +105,10 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
             from .hybrid_response_store import HybridResponseStore
             response_store = HybridResponseStore(connect, binding)
         expiry = datetime.fromtimestamp(d.expires_ms / 1000, timezone.utc)
+        export_expiry = datetime.fromtimestamp(approval.valid_until_ms / 1000, timezone.utc)
+        if storage is not None:
+            write_expiry = datetime.fromtimestamp(storage.write_until_ms / 1000, timezone.utc)
+            retention_expiry = datetime.fromtimestamp(storage.retain_until_ms / 1000, timezone.utc)
     except Exception:
         return Result("EXPORT_NOT_APPROVED")
     try:
@@ -113,6 +124,8 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     observed = None
     settled = False
     saved_answer = None
+    storage_denied = False
+    confirmed_receipt = None
 
     def claim(dispatch, body_hash):
         nonlocal claim_attempted, claimed
@@ -137,7 +150,7 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         store.uncertain(observed)
 
     def record(dispatch, receipt, answer=None):
-        nonlocal observed, settled, saved_answer
+        nonlocal observed, settled, saved_answer, storage_denied, confirmed_receipt
         if dispatch != d or not claimed or not isinstance(receipt, Receipt):
             raise ValueError("INVALID_RECEIPT")
         fields = asdict(receipt)
@@ -164,10 +177,30 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
                 saved_answer = answer
         else:
             state = store.record(observed, receipt.charged_credits, actual, fingerprint)
-        settled = state == "settled_new"
+        # The proposed storage RPC commits accounting even when text is denied.
+        # This is a confirmed charge, not a reason to reconcile or redispatch.
+        storage_denied = (state == 'response_unavailable' or
+                          (response_store is not None and answer is not None and not persist
+                           and state == 'settled_new'))
+        settled = state == 'settled_new' or state == 'response_unavailable'
+        if settled:
+            confirmed_receipt = receipt
         return state
 
     try:
+        # Both grants must commit before transport can attempt a claim. A denial
+        # or lost grant acknowledgement is safe to release before any claim.
+        grants_ok = fresh() and store.grant_export(export_expiry, verified_explicit_consent=True) is True
+        if grants_ok and response_store is not None:
+            grants_ok = fresh() and response_store.grant(conversation=storage.conversation,
+                locale=storage.locale, revision=storage.consent_revision,
+                write_until=write_expiry, retain_until=retention_expiry,
+                verified_storage_consent=True) is True
+        if not grants_ok:
+            cancel_attempted = True
+            if store.cancel_ready() != 'cancelled_new':
+                return Result('RECONCILIATION_REQUIRED')
+            return Result('DISPATCH_DENIED')
         args = dict(env=env, client=client, dispatch=d, text=text, now_ms=clock_ms(),
                     claim=claim, record=record, uncertain=uncertain,
                     expected_provider_name=approval.provider_name)
@@ -181,11 +214,22 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
             if store.cancel_ready() != "cancelled_new":
                 return Result("RECONCILIATION_REQUIRED")
             return result
+        if storage_denied and settled:
+            return Result('RESPONSE_STORAGE_UNAVAILABLE', receipt=confirmed_receipt, generation_id=observed)
         if result.state in ("GENERAL_RESPONSE", "INCOMPLETE_RESPONSE") and not settled:
             return Result("RECONCILIATION_REQUIRED", generation_id=observed)
-        if response_store is not None and result.state == 'GENERAL_RESPONSE' and (
-                saved_answer is None or result.answer != saved_answer):
-            return Result('RESPONSE_STORAGE_UNAVAILABLE', generation_id=observed)
+        if response_store is not None and result.state == 'GENERAL_RESPONSE':
+            # Recheck persisted text and consent before final delivery. An in-flight
+            # read or already emitted provisional SSE delta cannot be recalled.
+            try:
+                deliver = (saved_answer is not None and result.answer == saved_answer
+                           and clock_ms() < storage.retain_until_ms
+                           and revalidate_storage(storage) is True
+                           and response_store.recover(storage.conversation, read_approved=True) == saved_answer)
+            except Exception:
+                deliver = False
+            if not deliver:
+                return Result('RESPONSE_STORAGE_UNAVAILABLE', receipt=confirmed_receipt, generation_id=observed)
         return result
     except Exception:
         # Lost claim/settlement acknowledgement is not permission to retry POST.
