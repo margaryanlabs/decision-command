@@ -949,7 +949,7 @@
 
 /* Premium V2 — neutral semantic tokens for the isolated professional shell.
  * Official exchange logos and market polarity retain their independent colors. */
-:is([data-vcd-review="true"],[data-vcd-research-shell="true"])[data-theme="light"]{
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme="light"]{
  --v19-bg:#F5F5F6;--v19-header:#FFFFFF;--v19-surface:#FFFFFF;--v19-elevated:#F0F0F2;
  --v19-plot:#FFFFFF;--v19-panel:#FFFFFF;--v19-control:#F0F0F2;--v19-control-active:#E4E4E7;
  --v19-line:#D4D4D8;--v19-line-strong:#777780;--v19-text:#18181B;--v19-muted:#52525B;
@@ -971,7 +971,7 @@
  --v19-ink-evidence-text:#27272A;--v19-ink-dark-text:#18181B;--v19-ink-hover-bg:#27272A;
  --v19-ink-hover-text:#F5F5F6;--v19-ink-volume-rule:#D4D4D8;
 }
-:is([data-vcd-review="true"],[data-vcd-research-shell="true"])[data-theme="dark"]{
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme="dark"]{
  --v19-bg:#0A0A0C;--v19-header:#0A0A0C;--v19-surface:#0A0A0C;--v19-plot:#0A0A0C;
  --v19-panel:#111113;--v19-elevated:#18181B;--v19-control:#18181B;--v19-control-active:#27272A;
  --v19-line:#27272A;--v19-line-strong:#777780;--v19-text:#F5F5F6;--v19-muted:#B4B4BC;
