@@ -291,10 +291,12 @@ export async function chartsAccountSnapshot(userId:string){
  if(orders.error||notices.error||payable.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
  const legacy=await client.from("vc_entitlements")
    .select("user_id,tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
- if(legacy.error)throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
+ if(legacy.error||(legacy.data!==null&&legacy.data?.user_id!==userId))throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
+ if(membership!==null&&membership.user_id!==userId)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
  const stars=await readChartsStarsAccess(client,userId);
- const webTier=resolveChartsOwnerTier(userId,membership,legacy.data);
- const starsChosen=preferChartsStarsAccess(webTier,membership?.active_until??legacy.data?.active_until,stars);
+ const nowMs=Date.now();
+ const webTier=resolveChartsOwnerTier(userId,membership,legacy.data,nowMs);
+ const starsChosen=stars!==null&&resolveChartsOwnerTier(userId,stars,null,nowMs)!=="FREE"&&preferChartsStarsAccess(webTier,membership?.active_until??legacy.data?.active_until,stars);
  const tier=starsChosen&&stars?stars.plan_code:webTier;
  const active=membership!==null&&tier!=="FREE";
  const legacyActive=membership===null&&tier==="PRO";
