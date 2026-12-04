@@ -192,3 +192,6 @@ Reuse strict financial readout, scenario, canonical book and checkpoint validato
 
 ## Mobile 1.0 P0-I1 — Markets catalog recovery and research navigation
 Added a 15-second foreground request deadline, explicit cancellation, stale-response suppression by task identity, retained catalog on failed refresh and clear no-catalog vs empty-filter states. Removed misleading zero listings before receipt. Added direct Portfolio scenario entry to Markets alongside Global, Invest and EYE. Seven isolated exact-presentation groups passed (five existing, two new). Actual fetch timeout/browser behavior, build, source coverage and physical owner acceptance remain untested. No deploy or additional resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I2A — EYE independent source recovery
+Market and source-health requests settle independently, preserve successful side of a partial refresh, have bounded 15s foreground wait, explicit cancellation, task-identity rejection of late responses and retained data labels. Public reader checks abort before decode and after response. Source-health display distinguishes old snapshots and rights review. Ten isolated exact JS groups passed with mock transport. No macro values, cross-asset feed, source rights, server flag or real browser acceptance asserted. No deploy/new resources. Commercial HOLD.

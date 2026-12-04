@@ -938,3 +938,6 @@
 .app .product-markets .market-research-entry>button{min-width:0;overflow-wrap:anywhere}
 .app .product-markets .market-cancel{min-height:44px;align-self:flex-start}
 @media(min-width:680px){.app .product-markets .market-research-entry{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.app .eye-workspace>.eye-watch{min-height:44px;align-self:flex-start}
+.app .eye-workspace .eye-source{gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
