@@ -42,3 +42,10 @@ if(strict&&process.env.VITE_MOBILE_EYE_ENABLED==='true'){
  const eye=spawnSync(process.execPath,['--experimental-strip-types',fileURLToPath(new URL('./eye-release-probe.mjs',import.meta.url))],{stdio:'inherit',timeout:35000});
  if(eye.status!==0||eye.error)process.exitCode=1;
 }
+
+// New Invest candidate is default-off. If explicitly enabled in the release environment,
+// require the same actual public response decoder and cross-origin admission for every seed issuer.
+if(strict&&process.env.VITE_MOBILE_INVEST_FILINGS_ENABLED==='true'){
+ const invest=spawnSync(process.execPath,[fileURLToPath(new URL('./invest-release-probe.mjs',import.meta.url))],{stdio:'inherit',timeout:85000});
+ if(invest.status!==0||invest.error)process.exitCode=1;
+}

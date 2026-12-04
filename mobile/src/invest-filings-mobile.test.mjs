@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {investReleaseTargets,investResponseAdmitted,investReleaseEvidence} from '../scripts/invest-release-contract.mjs';
 import assert from 'node:assert/strict';
 import {admittedInvestSymbol,decodeInvestFilings,readInvestFilings,investHistory} from './invest-filings-mobile.mjs';
 const now=Date.parse('2026-12-04T00:00:00Z'),accession='0000320193-26-000001';
@@ -32,4 +33,20 @@ test('history preserves signed values, missing periods and common zero baseline'
  assert.equal(h.available,2);assert.equal(h.points.length,3);assert.equal(h.points[0].value,null);assert.equal(h.points[1].left,25);assert.equal(h.points[2].width,50);
  assert.equal(investHistory({...v,quarter:[r]},'quarter','netIncome'),null);
  assert.equal(investHistory({...v,annual:[r,r]},'annual','netIncome'),null);
+});
+
+test('release targets cover all seed issuers and explicitly enabled official origin',()=>{
+ const targets=investReleaseTargets();assert.equal(targets.length,3);assert.deepEqual(targets.map(x=>x.symbol),['AAPL','MSFT','NVDA']);assert.equal(investReleaseTargets(true).length,6);assert.equal(investReleaseTargets('true').length,0);
+});
+test('Invest release rejects unsafe CORS, redirects and non-JSON responses',()=>{
+ const origin=investReleaseTargets()[0].origin,base={'content-type':'application/json','access-control-allow-origin':origin};
+ const response=(status,h)=>({status,headers:new Headers(h)});
+ assert.equal(investResponseAdmitted(response(200,base),origin),true);assert.equal(investResponseAdmitted(response(200,{...base,'access-control-allow-origin':'*'}),origin),true);
+ for(const patch of [{'access-control-allow-origin':''},{'access-control-allow-origin':'https://other.invalid'},{'set-cookie':'fixture=1'},{'access-control-allow-credentials':'true'},{'content-type':'text/html'}])assert.equal(investResponseAdmitted(response(200,{...base,...patch}),origin),false);
+ assert.equal(investResponseAdmitted(response(302,base),origin),false);
+});
+test('release requires actual decoded annual and quarterly revenue coverage for exact issuer',()=>{
+ const quarter={...row,start:'2026-07-01',end:'2026-09-30'};
+ const valid={...raw,quarters:[quarter]};assert.equal(investReleaseEvidence(JSON.stringify(valid),'AAPL',now),true);
+ assert.equal(investReleaseEvidence(JSON.stringify(valid),'NVDA',now),false);assert.equal(investReleaseEvidence(JSON.stringify(raw),'AAPL',now),false);assert.equal(investReleaseEvidence('not JSON','AAPL',now),false);assert.equal(investReleaseEvidence('x'.repeat(300001),'AAPL',now),false);
 });
