@@ -817,7 +817,7 @@
         "id": "MFE-014",
         "area": "Notifications",
         "state": "PARTIAL",
-        "remaining": "Existing Activity and gated inbox; server events and contextual push consent"
+        "remaining": "Unified Activity category controls, page-scoped unread counts, cancellable owner-only price inbox and exact Observer market handoff. Server push, delivery frequency, lifecycle and commercial/security notification contracts pending."
       },
       {
         "id": "MFE-015",
@@ -930,6 +930,15 @@
       "storage": "PUBLIC_TAB_ENUM_AND_OPT_OUT_ONLY",
       "private": "SESSION_ONLY",
       "history": "EXISTING_EXPLICIT_SERVER_READ",
+      "browser": "NOT_RUN"
+    },
+    "notifications": {
+      "state": "PARTIAL",
+      "session": "EXISTING_OBSERVER_WATCH_RESEARCH_EYE",
+      "account": "EXISTING_READ_ONLY_PRICE_ALERTS",
+      "unread": "PAGE_ONLY",
+      "push": "NOT_CONNECTED",
+      "commercial": "AWAITING_HYBRID",
       "browser": "NOT_RUN"
     }
   }
