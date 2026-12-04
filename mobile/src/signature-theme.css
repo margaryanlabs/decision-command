@@ -874,3 +874,10 @@
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-chart svg{max-width:840px;margin-inline:auto}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-chart svg text{font-size:11px;font-variant-numeric:tabular-nums}
 .app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-inspector-grid strong{font-variant-numeric:tabular-nums}
+
+/* Distinct receipt identity is separate from displayed record status. */
+.app .live-dialogue .evidence-identity-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:6px}
+.app .live-dialogue .evidence-identity-summary>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control)}
+.app .live-dialogue .evidence-identity-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+.app .live-dialogue .evidence-identity-summary small{font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id{border-inline-start:2px solid var(--brand);padding-inline-start:8px}

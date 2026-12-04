@@ -165,3 +165,6 @@ Extended existing bounded text-only answer parser with conservative paired bold 
 
 ## Mobile 1.0 P0-G3B — adaptive verified answer chart
 Verified reply chart measures its rendered width, uses native SVG geometry with a readable axis and narrow-screen timestamp density, and exposes only actual available 24–64 closed-bar window lengths (no invented 64H). Price scale remains nonnegative; flat markets retain a positive span. Existing receipt, OHLCV, selection, scenarios and historical labels preserved. Three isolated layout-policy groups passed; registered in mobile test manifest. TypeScript/JSX compilation, browser pointer/resize, real authenticated data and physical devices untested. No deploy or paid resources. Commercial HOLD.
+
+## Mobile 1.0 P0-G3C — evidence identity and shared citation navigation
+Evidence Inspector separates display rows, distinct valid receipt IDs, repeated IDs and records without IDs; no independence, confidence or truth metric inferred. Citation selection highlights all records sharing the exact admitted citation number and ID, scrolls to first matching row, and shows shared IDs explicitly. Five isolated exact-policy JS groups passed (three existing and two new). Full JSX/build, authorized response, keyboard/touch and visual acceptance not run. No server changes, deployment or new paid resources. Commercial HOLD.
