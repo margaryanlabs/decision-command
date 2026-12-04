@@ -812,8 +812,9 @@
  [data-vcd-review="true"][data-theme] [data-vcd-tools]>.vcd-settings-page,[data-vcd-review="true"][data-theme] [data-vcd-tools]>.vcd-settings-wrap,[data-vcd-review="true"][data-theme] [data-vcd-tools]>.vc-chart-workspace-options,[data-vcd-review="true"][data-theme] [data-vcd-tools]>.v10-drawing-toolbar{grid-column:2;min-width:0}
 }
 @media(max-width:900px){
- [data-vcd-review="true"][data-theme] [data-vcd-settings-detail="false"] [data-vcd-settings-page]{display:none!important}
- [data-vcd-review="true"][data-theme] [data-vcd-settings-detail="false"] .v10-drawing-toolbar{display:none!important}
+ /* Mobile settings is a two-step navigation. The index must win against
+    category-specific !important display rules, including appearance wrappers. */
+ [data-vcd-review="true"][data-theme] [data-vcd-tools="true"][data-vcd-settings-category][data-vcd-settings-detail="false"] :is([data-vcd-settings-page],.v10-drawing-toolbar){display:none!important}
  [data-vcd-review="true"][data-theme] [data-vcd-settings-detail="true"] .vcd-settings-tabs{display:none}
  [data-vcd-review="true"][data-theme] [data-vcd-settings-detail="true"] .vcd-settings-back{display:grid}
  [data-vcd-review="true"][data-theme] [data-vcd-settings-detail="true"] .vcd-settings-title{display:none}
