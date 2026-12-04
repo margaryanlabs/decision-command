@@ -975,3 +975,13 @@
 .app .invest-history-track i{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
 .app .invest-history-track b{position:absolute;top:2px;bottom:2px;background:var(--fg)}
 .app .invest-history-track b[data-negative=true]{background:var(--brand)}
+
+.app .invest-peer-mobile{min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.app .invest-peer-mobile summary{cursor:pointer;min-height:44px;align-content:center}
+.app .invest-peer-mobile[open]{display:grid;gap:8px}
+.app .invest-peer-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .invest-peer-sources>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px}
+.app .invest-peer-table{overflow-x:auto;max-width:100%}
+.app .invest-peer-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.app .invest-peer-table th,.app .invest-peer-table td{padding:7px 4px;text-align:end;border-bottom:1px solid var(--line)}
+.app .invest-peer-table th:first-child{text-align:start;overflow-wrap:anywhere}
