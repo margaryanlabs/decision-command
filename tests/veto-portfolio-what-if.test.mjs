@@ -62,3 +62,18 @@ test("ledger and Invest handoff carries only a public symbol and starts a blank 
  assert.ok(scenarios.includes("PORTFOLIO_SCENARIO_SYMBOLS.flatMap")&&scenarios.includes('isPortfolioScenarioSymbol(params["symbol"]) && lookup.has(params["symbol"])'));
  assert.ok(scenarios.includes('{ symbol, baseUsd: "", proposedUsd: "", shockPct: "" }'));
 });
+
+test("Self-financing rebalances reject material tiny-account flows and avoid fee overflow",()=>{
+ const tiny=[{instrumentId:"A",baseUsd:.0001,proposedUsd:.004,shockPct:0}];
+ assert.equal(portfolioRebalance(tiny,0),null);
+ assert.equal(portfolioRebalance([{instrumentId:"A",baseUsd:1000,proposedUsd:1000.004,shockPct:0}],0),null);
+ const decimal=portfolioRebalance([{instrumentId:"A",baseUsd:.1,proposedUsd:.3,shockPct:0},{instrumentId:"B",baseUsd:.2,proposedUsd:0,shockPct:0}],10);
+ assert.ok(decimal);
+ assert.ok(Math.abs(decimal.feeUsd-.0004)<1e-16);
+ const huge=portfolioRebalance([{instrumentId:"A",baseUsd:5e307,proposedUsd:0,shockPct:0},{instrumentId:"B",baseUsd:0,proposedUsd:5e307,shockPct:0}],1000);
+ assert.ok(huge);
+ assert.equal(huge.grossTradedUsd,1e308);
+ assert.ok(Math.abs(huge.feeUsd/1e307-1)<1e-14);
+ assert.ok(Number.isFinite(huge.netCapitalUsd));
+ assert.equal(huge.oneWayTurnoverPct,100);
+});
