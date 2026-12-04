@@ -119,6 +119,9 @@ begin
   or not uhi_private.lock_current_billing_proof(p_actor,p_order,term->>'plan',
    (term->>'starts_at')::timestamptz,(term->>'ends_at')::timestamptz)
   then raise exception 'PAID_TERM_UNAVAILABLE'; end if;
+ else
+  -- Coordinate FREE admission with the verified billing settlement actor lock.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
  end if;
  result:=uhi_private.reserve_eligible_external(p_actor,p_request,p_auth,p_credits,p_cap,p_paid,p_order,p_revision);
  if result<>'held_new' then raise exception 'DISPATCH_INTEGRITY'; end if;
@@ -143,6 +146,8 @@ begin
   or not uhi_private.lock_current_billing_proof(p_actor,d0.paid_order_id,term->>'plan',
    (term->>'starts_at')::timestamptz,(term->>'ends_at')::timestamptz)
   then return false; end if;
+ else
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
  end if;
  cutoff:=clock_timestamp();
  update uhi_private.dispatches d set state='claimed',claimed_at=cutoff
