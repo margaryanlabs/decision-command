@@ -367,6 +367,12 @@ The active watch validator now rejects creation at or after the next unprocessed
 
 Evidence clarification: the preceding lifecycle 7/7 and other earlier claimed execution counts without actual runtime output must remain unverified until reproduced. This watch test execution is supported by actual container output in this turn.
 
+### AI-NATIVE-035 historical observation boundary (2026-12-04)
+
+Executed an isolated local Python 3.13.5 regression suite against the exact original hypothesis_book.py Git blob dcec22dc82931f5d412e656729b68a212fedb4dd. Command: python -m unittest discover -s tests -v. Parent: 3/5 passed, one assertion failure (non-hourly observation treated as a missing bar), one OverflowError (oversized integer price). Candidate: 5/5 passed. The patch rejects off-grid observation timestamps and rejects nonrepresentable numeric inputs as ValueError. The suite also confirms existing cutoff, late publication, gap, inclusive range and full-horizon behavior. Local git hash-object and committed blob identities match fb457a2905ecc9e9e83d61b8c270b0f2ffc2ae9d (source) and 29d645eb95be4a0a5707ec8c47c4da7c0d90a338 (tests). Source and tests committed at 534bcd1ed34f9f3fafe92b082c3c48180a12f9e3 and 90c4867e23b9d0fde2c831f11ab0e20f2ffd5284. Synthetic isolated evaluation, not real-source historical replay, production availability or predictive validation. No requirement status promotion or deployment.
+
+Evidence clarification: the preceding watch terms 5/5 and any earlier continuation counts without actual execution output remain unverified. Do not aggregate them with this directly executed suite.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
