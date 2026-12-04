@@ -21,11 +21,14 @@ class Approval:
     paid: bool
     streaming: bool
     valid_until_ms: int
+    paid_order_id: str | None = None
+    paid_policy_revision: str | None = None
 
     def fingerprint(self):
         return digest({"dispatch": authorization_digest(self.dispatch),
                        "provider_name": self.provider_name, "paid": self.paid,
-                       "streaming": self.streaming, "valid_until_ms": self.valid_until_ms})
+                       "streaming": self.streaming, "valid_until_ms": self.valid_until_ms,
+                       "paid_order_id": self.paid_order_id, "paid_policy_revision": self.paid_policy_revision})
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,11 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     d = approval.dispatch
     if (type(approval.paid) is not bool or type(approval.streaming) is not bool
             or type(approval.valid_until_ms) is not int
+            or (approval.paid and (not isinstance(approval.paid_order_id, str)
+                or not re.fullmatch(r'vc_(plus|pro)_monthly_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', approval.paid_order_id)
+                or not isinstance(approval.paid_policy_revision, str)
+                or not re.fullmatch(r'[0-9a-f]{64}', approval.paid_policy_revision)))
+            or (not approval.paid and (approval.paid_order_id is not None or approval.paid_policy_revision is not None))
             or not isinstance(approval.provider_name, str)
             or not 1 <= len(approval.provider_name) <= 180 or not approval.provider_name.strip()):
         return Result("EXPORT_NOT_APPROVED")
@@ -112,7 +120,8 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
     except Exception:
         return Result("EXPORT_NOT_APPROVED")
     try:
-        reserved = store.authorize(d.reserved_credits, d.cap_microusd, approval.paid, expiry)
+        reserved = store.authorize(d.reserved_credits, d.cap_microusd, approval.paid, expiry,
+                                   paid_order=approval.paid_order_id, policy_revision=approval.paid_policy_revision)
     except Exception:
         return Result("RECONCILIATION_REQUIRED")
     if reserved != "ready_new":
