@@ -24,7 +24,9 @@
           "src": "src/components/ai/verified-candle-chart.tsx",
           "dst": "mobile/src/verified-candle-chart.tsx",
           "upstream": "518efeb7b9a38c632242e29d9884c0028adc725a",
-          "mobile": "3465cb2a379ee9549f3d4ff3d74c61c0817c02b5"
+          "mobile": "9cccf619e8d11befbb91247283be064bf58b2e29",
+          "previousMobile": "3465cb2a379ee9549f3d4ff3d74c61c0817c02b5",
+          "change": "P0-G3B responsive verified candle geometry; original upstream hash retained; browser and full compile pending"
         },
         {
           "src": "src/components/ai/research-visuals.tsx",
