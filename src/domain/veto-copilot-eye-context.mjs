@@ -36,15 +36,34 @@ function projectLocalMarketActivity(result,scope,cutoff){
  if(!span)return null;
  const finite=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
  const near=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
- const contiguous=n=>rows.length>=n&&rows.slice(-n).every((r,i,tail)=>r&&Number.isSafeInteger(r.openTime)&&
+ const contiguous=n=>rows.length>=n&&rows.slice(-n).every((r,i,tail)=>r&&Number.isSafeInteger(r.openTime)&&r.openTime>=0&&
    r.closeTime===r.openTime+span-1&&r.closeTime===cutoff-1-(n-1-i)*span&&
    (i===0||r.openTime-tail[i-1].openTime===span));
+ // Recompute RV and the volume baseline independently of the supplied
+ // metric receipt, using the same admitted closed candles and conventions.
+ // ATR is still the shared producer's input, not an independently rebuilt ATR.
+ const prices=contiguous(41)?rows.slice(-41).map(r=>r.close):[];
+ const returns=[];
+ if(prices.length===41&&prices.every(x=>finite(x)&&x>0)){
+  for(let i=1;i<prices.length;i++){
+   const previous=prices[i-1],current=prices[i],difference=current-previous;
+   returns.push(Math.abs(difference)<=previous*0.5?Math.log1p(difference/previous):Math.log(current)-Math.log(previous));
+  }
+ }
+ const rv=returns.length===40&&returns.every(Number.isFinite)
+  ?[Math.hypot(...returns.slice(0,20))*100,Math.hypot(...returns.slice(20))*100]:null;
+ const volumes=contiguous(21)?rows.slice(-21).map(r=>r.volume):[];
+ let baseline=null;
+ if(volumes.length===21&&volumes.every(finite)){
+  baseline=0;
+  for(let i=0;i<20;i++)baseline+=(volumes[i]-baseline)/(i+1);
+ }
  const v=result.volatility,a=result.volumeActivity,last=rows.at(-1);
  const matches=x=>x&&x.intervalMs===span&&x.lastCloseTime===cutoff-1;
  const vr=v?.previousRealized20Pct>0?v.realized20Pct/v.previousRealized20Pct:null;
  const vv=vr!==null&&Number.isFinite(vr)?vr:null;
  const regime=v?.previousRealized20Pct===0?(v.realized20Pct===0?"FLAT":"FROM_FLAT"):vr>=1.5?"EXPANDING":vr<=2/3?"COMPRESSING":"STABLE";
- const vol=matches(v)&&v.windowBars===20&&contiguous(41)&&
+ const vol=matches(v)&&v.windowBars===20&&rv!==null&&near(v.previousRealized20Pct,rv[0])&&near(v.realized20Pct,rv[1])&&
   [v.normalizedAtr14Pct,v.realized20Pct,v.previousRealized20Pct].every(finite)&&
   finite(result.atr14)&&finite(last.close)&&last.close>0&&near(v.normalizedAtr14Pct,result.atr14/last.close*100)&&
   (vv===null?v.ratio===null:near(v.ratio,vv))&&v.regime===regime
@@ -52,7 +71,7 @@ function projectLocalMarketActivity(result,scope,cutoff){
  const ar=a?.priorMeanBaseVolume>0?a.lastBaseVolume/a.priorMeanBaseVolume:null;
  const av=ar!==null&&Number.isFinite(ar)?ar:null;
  const activity=a?.lastBaseVolume===0?"NO_ACTIVITY":a?.priorMeanBaseVolume===0?"FROM_ZERO":ar>=2?"ELEVATED":ar<=0.5?"LOW":"TYPICAL";
- const volume=matches(a)&&a.baselineBars===20&&contiguous(21)&&
+ const volume=matches(a)&&a.baselineBars===20&&baseline!==null&&near(a.priorMeanBaseVolume,baseline)&&
   [a.lastBaseVolume,a.priorMeanBaseVolume].every(finite)&&a.lastBaseVolume===last.volume&&
   (av===null?a.relativeVolume===null:near(a.relativeVolume,av))&&a.activity===activity
   ?Object.freeze({relativeVolume:a.relativeVolume,activity:a.activity}):null;
