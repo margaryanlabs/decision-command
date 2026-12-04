@@ -1,0 +1,117 @@
+-- PROPOSED ONLY; requires actual billing schema compatibility and staged QA.
+-- Current known billing columns are from the existing server reader, not an
+-- inspected live schema. No webhook changes, no production migration.
+-- Lock contract: company -> order -> membership. Never invoke from inside
+-- billing settlement transaction that already holds billing locks. Reconcile
+-- in a separate transaction after verified billing commit.
+begin;
+create function uhi_private.lock_current_billing_proof(p_actor uuid,p_order text,p_plan text,
+ p_start timestamptz,p_end timestamptz) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare cutoff timestamptz; o record; m record;
+begin
+ if p_actor is null or p_order is null or p_plan not in ('PLUS','PRO')
+ or p_start is null or p_end is null then return false; end if;
+ select * into o from public.vc_billing_orders where order_id=p_order and user_id=p_actor for update;
+ if not found then return false; end if;
+ select * into m from public.vc_billing_memberships where user_id=p_actor for update;
+ if not found then return false; end if;
+ cutoff:=clock_timestamp();
+ if o.status is distinct from 'finished' or o.plan_code is distinct from p_plan
+ or o.billing_cycle is distinct from 'monthly' or o.price_currency is distinct from 'usd'
+ or o.price_usd_cents is distinct from (case p_plan when 'PLUS' then 1900 else 4900 end)
+ or o.provider_payment_id is null or o.completed_at is null or o.completed_at>cutoff
+ or o.completed_at>p_start or o.paid_period_from is distinct from p_start
+ or o.paid_period_until is distinct from p_end or not (p_start<=cutoff and cutoff<p_end)
+ or p_end-p_start>interval '32 days'
+ or m.plan_code is distinct from p_plan or m.billing_cycle is distinct from 'monthly'
+ or m.status is null or m.status not in ('active','cancel_at_period_end')
+ or m.active_from is null or m.active_until is null or m.active_from>p_start or m.active_until<p_end
+ then return false; end if;
+ if not exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
+  and e.provider_payment_id=o.provider_payment_id and e.state='finished')
+ or exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
+  and e.provider_payment_id=o.provider_payment_id and e.state='refunded')
+ then return false; end if;
+ -- A newer membership pointer may be a prepaid future renewal. Only one
+ -- current finished individual interval is eligible; ambiguity denies access.
+ if exists(select 1 from public.vc_billing_orders x where x.user_id=p_actor and x.order_id<>p_order
+  and x.plan_code=p_plan and x.billing_cycle='monthly' and x.status='finished'
+  and x.paid_period_from<=cutoff and x.paid_period_until>cutoff) then return false; end if;
+ return true;
+end $$;
+revoke all on function uhi_private.lock_current_billing_proof(uuid,text,text,timestamptz,timestamptz)
+ from public,anon,authenticated,service_role;
+
+create or replace function uhi_private.activate_paid_term(p_actor uuid,p_order text,p_plan text,
+ p_start timestamptz,p_end timestamptz,p_revision text)
+ returns text language plpgsql security definer set search_path='' as $$
+declare t uhi_private.ai_paid_terms%rowtype; lot uuid; cutoff timestamptz;
+begin
+ perform 1 from uhi_private.company_budget where singleton for update;
+ if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
+ if not exists(select 1 from uhi_private.commercial_lifecycle_config where singleton and enabled)
+ then return 'disabled'; end if;
+ cutoff:=clock_timestamp();
+ select * into t from uhi_private.ai_paid_terms where order_id=p_order for update;
+ if not found or t.actor is distinct from p_actor or t.plan is distinct from p_plan
+ or t.starts_at is distinct from p_start or t.ends_at is distinct from p_end
+ or t.policy_revision is distinct from p_revision then return 'denied'; end if;
+ if not uhi_private.lock_current_billing_proof(p_actor,p_order,p_plan,p_start,p_end)
+ then return 'denied'; end if;
+ if exists(select 1 from uhi_private.paid_refund_tombstones where order_id=p_order)
+ then return 'denied'; end if;
+ if t.revoked_at is not null or not (t.starts_at<=cutoff and cutoff<t.ends_at)
+ then return 'denied'; end if;
+ if not exists(select 1 from auth.users where id=p_actor and is_anonymous is false
+  and email_confirmed_at is not null and email_confirmed_at<=cutoff) then return 'denied'; end if;
+ if exists(select 1 from uhi_private.ai_paid_terms x where x.actor=p_actor
+  and x.order_id<>p_order and x.lot_id is not null and x.revoked_at is null
+  and x.starts_at<t.ends_at and x.ends_at>t.starts_at) then return 'overlap'; end if;
+ if t.lot_id is not null then
+  if not exists(select 1 from uhi_private.lots l where l.actor=p_actor and l.lot_id=t.lot_id
+   and l.source_key='paid:'||p_order and l.kind='monthly' and l.issued=t.credits
+   and l.expires_at=t.ends_at and l.revoked_at is null) then raise exception 'TERM_LOT_INTEGRITY'; end if;
+  return 'replay_active';
+ end if;
+ lot:=public.uhi_grant_credits(p_actor,'paid:'||p_order,'monthly',t.credits,t.ends_at);
+ if exists(select 1 from uhi_private.lots l where l.actor=p_actor and l.lot_id=lot and l.revoked_at is not null)
+ then raise exception 'REVOKED_LOT'; end if;
+ update uhi_private.ai_paid_terms set lot_id=lot where order_id=p_order;
+ return 'activated_new';
+end $$;
+
+create or replace function uhi_private.revoke_paid_term(p_actor uuid,p_order text)
+ returns text language plpgsql security definer set search_path='' as $$
+declare t uhi_private.ai_paid_terms%rowtype; refund_actor uuid; cutoff timestamptz;
+begin
+ if p_actor is null or p_order is null or char_length(p_order) not between 1 and 160 then return 'denied'; end if;
+ perform 1 from uhi_private.company_budget where singleton for update;
+ if not found then raise exception 'BUDGET_UNAVAILABLE'; end if;
+ -- Confirm the persisted provider-verified refund, not the caller's flag.
+ perform 1 from public.vc_billing_orders o where o.order_id=p_order and o.user_id=p_actor
+  and o.status='refunded' and o.provider_payment_id is not null
+  and exists(select 1 from public.vc_billing_events e where e.order_id=o.order_id
+   and e.provider_payment_id=o.provider_payment_id and e.state='refunded')
+ for update of o;
+ if not found then return 'denied'; end if;
+ select * into t from uhi_private.ai_paid_terms where order_id=p_order for update;
+ if found and t.actor is distinct from p_actor then return 'denied'; end if;
+ select actor into refund_actor from uhi_private.paid_refund_tombstones where order_id=p_order;
+ if found then
+  if refund_actor is distinct from p_actor then return 'denied'; end if;
+  return 'replay_revoked';
+ end if;
+ cutoff:=clock_timestamp();
+ insert into uhi_private.paid_refund_tombstones(order_id,actor,recorded_at) values(p_order,p_actor,cutoff);
+ update uhi_private.ai_paid_terms set revoked_at=coalesce(revoked_at,cutoff) where order_id=p_order;
+ update uhi_private.lots set revoked_at=coalesce(revoked_at,cutoff) where actor=p_actor and lot_id=t.lot_id;
+ return 'revoked_new';
+end $$;
+
+-- Preserve prior service-only RPC boundary; never expose source proof helper.
+revoke all on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text),
+ uhi_private.revoke_paid_term(uuid,text) to service_role;
+commit;
