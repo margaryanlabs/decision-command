@@ -1,4 +1,5 @@
 """Common observation consistency at the contextual agent output boundary."""
+import math
 import re
 
 from .market import canonical
@@ -46,6 +47,28 @@ def check_common(name, payload, cutoff):
         raise ValueError("unsupported memory quality claim")
 
 
+def _directions_agree(common):
+    market = next((item["payload"] for item in common if item["tool"] == "market"), {})
+    challenge = next((item["payload"] for item in common if item["tool"] == "challenge"), {})
+    reasoning = challenge.get("reasoning")
+    # Specialized projections may omit market facts; reasoning itself is optional.
+    if "facts" not in market or reasoning is None:
+        return True
+    try:
+        for metric, direction_key in (("return_1h_pct", "direction_1h"),
+                                      ("last_complete_4h_return_pct", "direction_4h"),
+                                      ("return_24h_pct", "direction_24h")):
+            value = market["facts"][metric]
+            if type(value) not in (int, float) or not math.isfinite(value):
+                return False
+            expected = "UP" if value > 0 else "DOWN" if value < 0 else "FLAT"
+            if reasoning["facts"][direction_key] != expected:
+                return False
+    except (KeyError, TypeError, ArithmeticError):
+        return False
+    return True
+
+
 def reconcile_common(evidence):
     common = [item for item in evidence if item["tool"] in COMMON
               and item["payload"]["state"] in ("OBSERVED", "HISTORICAL_STALE")]
@@ -61,7 +84,7 @@ def reconcile_common(evidence):
             continue
         if "calculation_evidence" in payload:
             calculation_evidence.add(canonical(payload["calculation_evidence"]))
-    if len(identities) > 1 or len(calculation_evidence) > 1:
+    if len(identities) > 1 or len(calculation_evidence) > 1 or not _directions_agree(common):
         # No arbitrary winner: all conflicting common sections are unavailable.
         for item in common:
             item["payload"] = {"state": "UNAVAILABLE"}
