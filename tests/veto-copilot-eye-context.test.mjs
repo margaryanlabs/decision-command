@@ -286,3 +286,23 @@ test("AA reconstructs market direction and swing state rather than trusting supp
  assert.equal(run(rows,"UP","LH / LL",[swing]).ac.objectCount,1);
  assert.equal(run(rows,"UP","LH / LL",[{...swing,label:"HH"}]).ac.objectCount,0);
 });
+
+test("AC completeness distinguishes missing, duplicated and genuinely empty evidence",()=>{
+ const cutoff=1800000000000,H=3600000,source="Hyperliquid/candleSnapshot";
+ const p={status:"READY_LOCAL",source,scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
+ const rows=Array.from({length:65},(_,i)=>({openTime:cutoff-(65-i)*H,closeTime:cutoff-(64-i)*H-1,open:110,high:115,low:i===61?100:105,close:110}));
+ const a={index:61,time:rows[61].closeTime,confirmedAt:cutoff-1,price:100};
+ const base={symbol:"BTC",interval:"1h",source,asOf:cutoff,state:"ACTIVE",side:"support",price:100,endPrice:100,endTime:cutoff-1,confirmedAt:cutoff-1,candleRefs:rows.slice(-7).map(r=>r.closeTime),anchors:[a]};
+ const zone={...base,id:"zone",kind:"support_zone",band:[100,100]};
+ const swing={...base,id:"swing",kind:"swing",state:"CONFIRMED",label:"EL",band:null};
+ const run=(objects,sourceRows=rows)=>projectIntelligenceFusion({symbol:"BTC",interval:"1h",asOf:cutoff,replaying:false,objects,result:{status:"READY",lastCloseTime:cutoff-1,rows:sourceRows,direction:"RANGE"},structure:{status:"READY",latestSwingState:"EL"}},p,null,cutoff);
+ const full=run([zone,swing]);
+ assert.equal(full.ac.coverage,"COMPLETE");assert.equal(full.ac.expectedCount,2);assert.equal(full.ac.missingCount,0);assert.equal(full.ac.objectCount,2);
+ const partial=run([zone]);assert.equal(partial.ac.coverage,"INCOMPLETE");assert.equal(partial.ac.missingCount,1);assert.ok(partial.blindSpots.includes("MISSING_CHART_EVIDENCE"));
+ const duplicate=run([zone,{...zone,id:"alias"},swing]);assert.equal(duplicate.ac.objectCount,1);assert.equal(duplicate.ac.duplicateCount,2);assert.equal(duplicate.ac.rejectedCount,2);assert.equal(duplicate.ac.missingCount,1);assert.ok(duplicate.blindSpots.includes("DUPLICATE_OBJECT_EVIDENCE"));
+ const invalid=run([zone,{...swing,label:"HL"}]);assert.equal(invalid.ac.objectCount,1);assert.equal(invalid.ac.missingCount,1);
+ const absent=run([]);assert.equal(absent.ac.missingCount,2);assert.equal(absent.ac.coverage,"INCOMPLETE");
+ const flat=run([],rows.map(r=>({...r,low:105})));assert.equal(flat.ac.coverage,"COMPLETE");assert.equal(flat.ac.expectedCount,0);assert.equal(flat.ac.missingCount,0);
+ const short=run([],rows.slice(-59));assert.equal(short.ac.coverage,"UNAVAILABLE");assert.equal(short.ac.expectedCount,null);assert.equal(short.ac.missingCount,null);assert.ok(short.blindSpots.includes("CHART_COVERAGE_UNAVAILABLE"));
+ assert.equal(run([zone,swing],rows.filter((_,i)=>i!==20)).ac.coverage,"UNAVAILABLE");
+});
