@@ -15,16 +15,20 @@ class DB:
 
     def __init__(self, result=True, lose_ack=False):
         self.result, self.lose_ack, self.calls = result, lose_ack, []
+        self.on_execute = lambda: None
+        self.rolled_back = False
 
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
+        self.rolled_back = args[0] is not None
         if self.lose_ack:
             raise RuntimeError("lost acknowledgement")
 
     def execute(self, sql, args):
         self.calls.append((sql, args))
+        self.on_execute()
         return self
 
     def fetchone(self):
@@ -110,6 +114,31 @@ class ConsentTests(unittest.TestCase):
         self.db.lose_ack = True
         self.assertEqual(self.run_action().body["code"], "RECONCILIATION_REQUIRED")
         self.assertEqual(len(self.db.calls), 1)
+
+    def test_planner_disabled_during_capture_rolls_back(self):
+        live = [True]
+        self.db.on_execute = lambda: live.__setitem__(0, False)
+        self.assertEqual(self.run_action(capture_allowed=lambda: live[0]).body["code"],
+                         "RECONCILIATION_REQUIRED")
+        self.assertTrue(self.db.rolled_back)
+        self.assertEqual(len(self.db.calls), 1)
+
+    def test_session_revoked_during_capture_rolls_back(self):
+        live = [self.identity]
+        self.db.on_execute = lambda: live.__setitem__(0, None)
+        self.assertEqual(self.run_action(verify_session=lambda: live[0]).body["code"],
+                         "RECONCILIATION_REQUIRED")
+        self.assertTrue(self.db.rolled_back)
+
+    def test_expiry_during_capture_rolls_back(self):
+        self.db.on_execute = lambda: setattr(self, "now", self.offer.dispatch.expires_ms)
+        self.assertEqual(self.run_action().body["code"], "RECONCILIATION_REQUIRED")
+        self.assertTrue(self.db.rolled_back)
+
+    def test_revoke_ignores_capture_guard(self):
+        self.assertEqual(self.run_action(action="revoke", confirmation=None, text=None,
+                         capture_allowed=lambda: False).body["code"], "CONSENT_REVOKED")
+        self.assertFalse(self.db.rolled_back)
 
     def test_body_bounds(self):
         async def chunks(*values):
