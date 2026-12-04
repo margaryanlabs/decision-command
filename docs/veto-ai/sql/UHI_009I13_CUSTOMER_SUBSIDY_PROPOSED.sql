@@ -110,6 +110,20 @@ begin
  return 'granted_new';
 end $subsidy$;
 
+-- FREE generic promotional lots also require current approved access.
+-- Called under the actor advisory lock by the scoped reserve/claim functions.
+create function uhi_private.free_activation_valid(p_actor uuid,p_cutoff timestamptz)
+ returns boolean language sql stable set search_path='' as $free_activation$
+ select not uhi_private.subsidy_paid_active(p_actor,p_cutoff)
+ and exists(select 1 from uhi_private.free_activations a
+  join auth.users u on u.id=a.actor
+  where a.actor=p_actor and a.revoked_at is null and a.approved_at<=p_cutoff
+  and a.active_until>p_cutoff and u.is_anonymous is false
+  and u.email_confirmed_at is not null and u.email_confirmed_at<=p_cutoff)
+$free_activation$;
+revoke all on function uhi_private.free_activation_valid(uuid,timestamptz)
+ from public,anon,authenticated,service_role;
+
 create or replace function uhi_private.credit_lot_eligible(p_actor uuid,p_lot uuid,
  p_order text,p_revision text,p_cutoff timestamptz) returns boolean
 language sql stable set search_path='' as $eligibility$
@@ -132,7 +146,7 @@ language sql stable set search_path='' as $eligibility$
           and g.expires_at=u.email_confirmed_at+interval '168 hours')
          or (g.kind='free_monthly' and l.kind='promotional'
           and p_cutoff>=u.email_confirmed_at+interval '168 hours'))))
-   when l.kind='promotional' then true
+   when l.kind='promotional' then p_order is not null or uhi_private.free_activation_valid(l.actor,p_cutoff)
    when l.kind='monthly' then p_order is not null and p_revision is not null
     and exists(select 1 from uhi_private.ai_paid_terms t
       where t.actor=l.actor and t.lot_id=l.lot_id and t.order_id=p_order
