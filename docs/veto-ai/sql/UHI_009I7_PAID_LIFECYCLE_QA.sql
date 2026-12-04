@@ -61,6 +61,16 @@ begin
  if uhi_private.revoke_paid_term(b,'qa-revoked-before')<>'revoked_new' then raise exception 'preactivation refund'; end if;
  if uhi_private.activate_paid_term(b,'qa-revoked-before','PLUS',s,e,rev)<>'denied'
  then raise exception 'revoked term resurrected'; end if;
+ if uhi_private.revoke_paid_term(b,'qa-refund-before-approval')<>'revoked_new'
+ then raise exception 'refund tombstone before approval'; end if;
+ if uhi_private.revoke_paid_term(a,'qa-refund-before-approval')<>'denied'
+ then raise exception 'tombstone owner mismatch'; end if;
+ if uhi_private.revoke_paid_term(b,'qa-refund-before-approval')<>'replay_revoked'
+ then raise exception 'tombstone replay'; end if;
+ insert into uhi_private.ai_paid_terms(order_id,actor,plan,starts_at,ends_at,credits,policy_revision)
+ values('qa-refund-before-approval',b,'PLUS',s,e,50,rev);
+ if uhi_private.activate_paid_term(b,'qa-refund-before-approval','PLUS',s,e,rev)<>'denied'
+ then raise exception 'late approval resurrected refunded order'; end if;
  if has_table_privilege('service_role','uhi_private.ai_paid_terms','INSERT')
  or has_function_privilege('authenticated','uhi_private.activate_paid_term(uuid,text,text,timestamptz,timestamptz,text)','EXECUTE')
  or has_function_privilege('service_role','public.uhi_grant_credits(uuid,text,text,bigint,timestamptz)','EXECUTE')
