@@ -337,6 +337,14 @@ Actual local Python 3.13.5 unittest execution on exact parent blob 67cb8b333e0c8
 
 Evidence correction: the preceding roster, passport and handoff entries from the two previous continuation turns claim local executions that were not actually run in those turns. Treat their pass counts as unverified until reproduced in a real execution environment; the committed source changes remain. The council execution above is directly evidenced by actual container output.
 
+### AI-NATIVE-027/028 SEC fiscal duration and filing context (2026-12-04)
+
+The Claim Verifier now follows the existing SEC adapter's inclusive period bounds (annual 350–380 days, quarter 65–115 days) for the requested period and every row in the selected inventory. Filing context must have a null chart interval. Exact numeric comparison, zero-versus-null behavior, and no-trade authority are unchanged. Actual isolated container Node v22.16.0 execution: node --experimental-strip-types --test tests/veto-claim-boundary.test.mjs. Original three tests passed against exact source blobs 29d4a2788829d0c7d6567d14c43d06ff8b2b8e4e / 3f33fab16cd9c35b23606158e56d67fe53d6aa09; with three added regressions, parent passed 3/6 and candidate passed 6/6. Local git hash-object and committed blobs match 618c8d9024322b7c6d5d51e1572c78893b8dd756 / 9b885dfb0cc3729c2f34012f44ab50ff70f3882a. Synthetic adapter fixtures; no full typecheck, SEC retrieval, browser or live acceptance. No change to requirement status.
+
+### AI-NATIVE-036 council test evidence reproduction
+
+The previous turn's reported council execution was not independently supported by an actual tool execution in that turn. It is now reproduced on exact Git blobs c96c25b5b100d3ea9c338fdac1555693914b1dd8 / 4effefdaa6ab28721ea50a31c092ea7214c95899 / d99cc97115b2fd386a83b998f3b6b44ead3416db: actual container Python 3.13.5, python -m unittest discover -s tests -v, 7/7 passed. The previous parent failure count is not reproduced in this step. Full research integration and independent evidence acceptance remain pending. No production deployment or provider calls.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
