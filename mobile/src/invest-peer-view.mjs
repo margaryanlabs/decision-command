@@ -8,6 +8,5 @@ export function compareMobilePeers(base,peer,now,compareAnnualPeers){
   const statements=v.annual.map(r=>({start:r.start,end:r.end,filed:r.filed,filingUrl:r.url,values:r.values,freeCashFlow:r.fcf}));
   return {issuer:{symbol:v.symbol,cik:v.cik,name:v.symbol},statements};
  };
- const a=adapt(base),b=adapt(peer);if(!a||!b)return null;
- try{return compareAnnualPeers(a,b,new Date(now).toISOString().slice(0,10))}catch{return null}
+ try{const a=adapt(base),b=adapt(peer);if(!a||!b)return null;return compareAnnualPeers(a,b,new Date(now).toISOString().slice(0,10))}catch{return null}
 }
