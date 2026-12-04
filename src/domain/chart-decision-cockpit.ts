@@ -142,7 +142,7 @@ export function summarizeHypothesisLifecycle(track:TrackedChartSetup,evaluation:
   const failedBreaks=unavailable?null:evaluation.events.filter(e=>e.reason==="BREAK_FAILED").length;
   const firstConfirmation=unavailable?null:evaluation.events.find(e=>e.reason==="TWO_CLOSES")?.at??null;
   const lastEvent=unavailable?null:evaluation.events.at(-1)??null;
-  const state=unavailable?"INSUFFICIENT":evaluation.state==="INVALIDATED"?"INVALIDATED":
+  const state:"INSUFFICIENT"|"INVALIDATED"|"EXPIRED"|"CONFIRMED"|"ACTIVE"|"CHALLENGED"|"WAITING"=unavailable?"INSUFFICIENT":evaluation.state==="INVALIDATED"?"INVALIDATED":
     evaluation.state==="EXPIRED"?"EXPIRED":evaluation.state==="CONFIRMED"?"CONFIRMED":
     evaluation.state==="CONFIRMING"?"ACTIVE":failedBreaks!==null&&failedBreaks>0?"CHALLENGED":"WAITING";
   return {state,failedBreaks,firstConfirmation,lastEvent,origin:track.origin+1,
@@ -285,7 +285,7 @@ export function summarizeCockpitTimeframes(frames: readonly {
   }
   const total = COCKPIT_MTF_INTERVALS.length;
   const covered = counts.UP + counts.DOWN + counts.RANGE;
-  const state = counts.UP && counts.DOWN ? "CONFLICT"
+  const state: "CONFLICT"|"INCOMPLETE"|"ALIGNED_UP"|"ALIGNED_DOWN"|"RANGE"|"MIXED" = counts.UP && counts.DOWN ? "CONFLICT"
     : covered !== total ? "INCOMPLETE"
     : counts.UP === total ? "ALIGNED_UP"
     : counts.DOWN === total ? "ALIGNED_DOWN"
