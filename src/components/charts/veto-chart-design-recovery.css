@@ -1437,3 +1437,18 @@
 [data-vcd-review="true"][data-theme] [data-vcd-decision-chapter]:not([data-vcd-decision-chapter="evidence"]) .vdc-historical-proof{display:none}
 [data-vcd-review="true"][data-theme] .vcd-decision-chapters>button[aria-pressed="true"]{border-color:var(--vcd-active-edge);box-shadow:inset 0 0 0 1px var(--vcd-active-edge)}
 [data-vcd-review="true"][data-theme] .vcd-decision-chapters>button:focus-visible{outline-color:var(--vcd-focus)}
+
+/* More: route links and local workspace commands share the same touch
+   geometry. Do not style a link as an entitlement or access assertion. */
+[data-vcd-review="true"][data-theme] .vcd-more-directory :is(a,button).vcd-section-action{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;min-width:0;min-height:44px;padding:8px 10px;text-align:start;white-space:normal;
+ text-decoration:none;color:var(--v19-text);background:var(--v19-control);border:1px solid var(--v19-line-strong);border-radius:6px
+}
+[data-vcd-review="true"][data-theme] .vcd-more-directory :is(a,button).vcd-section-action:focus-visible{
+ outline:2px solid var(--vcd-focus);outline-offset:2px
+}
+[data-vcd-review="true"][data-theme] .vcd-more-directory>section>h3{font-size:12px;line-height:1.4;margin-block:4px 6px}
+@media(max-width:359px){
+ [data-vcd-review="true"][data-theme] .vcd-more-directory .vcd-section-actions{grid-template-columns:minmax(0,1fr)}
+}
