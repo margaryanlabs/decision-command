@@ -774,8 +774,8 @@
       {
         "id": "MFE-007",
         "area": "Optional personalization",
-        "state": "OPEN",
-        "remaining": "Owner-scoped interests, experience, objective, skip/edit/delete; no access restriction"
+        "state": "PARTIAL",
+        "remaining": "Optional owner-session profile in You; save/skip/edit/delete and limited suggestion ordering; no persisted or server preferences; registration trigger pending"
       },
       {
         "id": "MFE-008",
@@ -792,8 +792,8 @@
       {
         "id": "MFE-010",
         "area": "First intelligence",
-        "state": "OPEN",
-        "remaining": "Capability-driven suggestions, verified result, 60-second measurement, follow-up/save"
+        "state": "PARTIAL",
+        "remaining": "Session-only time-to-first observed validated crypto receipt measured after identity verification; no telemetry or overall activation/retention claim; broader general research and saved continuation pending"
       },
       {
         "id": "MFE-011",
@@ -905,6 +905,15 @@
       "staticCache": "REGISTERED",
       "browser": "NOT_RUN",
       "native": "NOT_TESTED"
+    },
+    "personalization": {
+      "state": "SESSION_ONLY_CANDIDATE",
+      "scope": "VERIFIED_IDENTITY_EPOCH",
+      "storage": "NONE",
+      "server": "NOT_INTEGRATED",
+      "firstValue": "MONOTONIC_SESSION_OBSERVED_RECEIPT_ONLY",
+      "analytics": "NOT_SENT",
+      "browser": "NOT_RUN"
     }
   }
 }
