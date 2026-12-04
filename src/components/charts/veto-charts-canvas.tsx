@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -164,6 +164,7 @@ export function VetoChartsCanvas({
   recoveryLayout=false,
   workspaceCompact=false,
   workspacePane=false,
+  workspaceExpanded=false,
   showPriceGrid=true,showTimeGrid=true,
   onTimeCursor,
   linkedTimeCursor = null,
@@ -224,6 +225,7 @@ export function VetoChartsCanvas({
   recoveryLayout?:boolean;
   workspaceCompact?:boolean;
   workspacePane?:boolean;
+  workspaceExpanded?:boolean;
   showPriceGrid?:boolean;showTimeGrid?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
@@ -395,6 +397,8 @@ export function VetoChartsCanvas({
   // Stable server/initial render; subscribe to actual layout width on mount.
   const [layoutViewportWidth, setLayoutViewportWidth] = useState(1000);
   const [recoveryPlotHeight,setRecoveryPlotHeight]=useState<number|null>(null);
+  const [expandedPlotHeight,setExpandedPlotHeight]=useState<number|null>(null);
+  const expandedLayout=recoveryLayout&&(focused||workspaceExpanded);
   // Share a stable, accepted measurement across all modes and observer lifetimes.
   const normalViewportRef=useRef<ChartViewportSize|null>(null);
   const readStableViewport=useCallback(()=>{
@@ -429,14 +433,14 @@ export function VetoChartsCanvas({
       ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
-  const height = workspacePane
+  const height = expandedLayout?expandedChartHeight(focusViewportHeight,expandedPlotHeight):workspacePane
     ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&layoutViewportWidth>=600?2:1))))
     : layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
     : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
   // Allocate screen space without changing candle data or saved viewport.
   useEffect(()=>{
-    if(!recoveryLayout||focused||workspacePane||!host.current)return;
+    if(!recoveryLayout||(!expandedLayout&&workspacePane)||!host.current)return;
     const root=host.current.closest(".v10-workspace");
     // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
     const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
@@ -456,7 +460,8 @@ export function VetoChartsCanvas({
         const available=local??Math.floor(sample.height-top-dockHeight-footer-8);
         // Keep the minimum usable plot on unusually short viewports; allow real
         // vertical scrolling rather than clipping chart or controls.
-        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&sample.width>=600?Math.floor(available/2)-20:available));
+        if(expandedLayout)setExpandedPlotHeight(available);
+        else setRecoveryPlotHeight(Math.max(180,workspaceCompact&&sample.width>=600?Math.floor(available/2)-20:available));
       }});
     const measure=frames.schedule;
     const observer=new ResizeObserver(measure);
@@ -470,7 +475,7 @@ export function VetoChartsCanvas({
     document.addEventListener("focusout",measure);
     measure();
     return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
-  },[recoveryLayout,focused,width,workspaceCompact,workspacePane,readStableViewport]);
+  },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport]);
   useEffect(() => {
     if (!host.current) return;
     let frame:number|null=null;
@@ -1998,7 +2003,7 @@ export function VetoChartsCanvas({
       </div>}
       </>}
       {!g ? (
-        <div className="v10-feed-empty" role="status" style={workspacePane?{minHeight:height,height,boxSizing:"border-box"}:undefined}>
+        <div className="v10-feed-empty" role="status" style={workspacePane||expandedLayout?{minHeight:height,height,boxSizing:"border-box"}:undefined}>
           <Crosshair size={28} />
           <strong>
             {waiting
@@ -2032,7 +2037,7 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
-          style={workspacePane?{height}:undefined}
+          style={workspacePane||expandedLayout?{height}:undefined}
           data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}
