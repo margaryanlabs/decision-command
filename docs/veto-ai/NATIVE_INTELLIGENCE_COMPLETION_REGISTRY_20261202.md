@@ -445,6 +445,10 @@ Actual container Node v22.16.0 run in /tmp/veto-tier-accept: node --experimental
 
 Native public gateway still reports paidAiActivation NOT_OPEN and does not activate paid AI. Hybrid PR #1044 separately advanced to b20321e966a2fa6e507df25cf63c4a46467c2a96 when inspected; no merge or changes to Hybrid. No real session expiration test, database membership lifecycle, Stars integration, actual user RLS, SSR gate integration/typecheck or payment activation performed. No deployment, new paid service, or status promotion. Native and Hybrid commercial acceptance remain blocked pending actual authenticated tests on aligned runtime.
 
+### AI-NATIVE-065–067 handoff observation freshness (2026-12-05)
+
+Actual container Python 3.13.5 execution at /tmp/veto-handoff-freshness: python -m unittest discover -s tests -v. Original source and existing seven-test suite matched GitHub blobs 579039bbaa674c674a76c697293bd888892ab0a3 and 3316bf1f3949648d38fa548c2ae275568189aee8; original suite 7/7 passed. With two new tests, original source passed 8/9 methods (two failed subtests at and after the exclusive two-hour observation age), candidate passed 9/9. Candidate source/test git hash-object matched GitHub blobs 930becc00222a42f78e911825eca45796594f5c2 and f9bf61e5e1e2e9f6b00c4eddfb9c66382dc7f6f7. Source commit a669f1d6cde2e2ba3b633f883f64ef16d3ee2a3d, test commit 2ec7c38e73b57305ab7648296c88f75d083340af. The existing two-hour age limit is now evaluated at the handoff verification clock rather than only the original report cutoff. An unexpired plan cannot validate a stale observation; fresh valid plans and no-execution-authority boundaries are preserved. This is the Native explanation-only plan verifier, not the actual Hybrid dispatch or a consent/budget reservation. Hybrid PR #1044 inspected at b20321e966a2fa6e507df25cf63c4a46467c2a96, remains a separate draft. No provider transport, payment, real authenticated session, integrated Native+Hybrid execution, merge, service change, status promotion or production deployment performed.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
