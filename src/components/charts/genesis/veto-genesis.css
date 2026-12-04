@@ -151,6 +151,7 @@
 .veto-genesis .genesis-anchor { position: absolute; top: 0; scroll-margin-top: 4.5rem; }
 
 .veto-genesis .genesis-evidence { background: var(--genesis-panel); }
+.veto-genesis .genesis-evidence[aria-busy="true"] { min-block-size: 100svh; }
 .veto-genesis .genesis-evidence-heading {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(14rem,23rem);

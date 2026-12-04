@@ -20,6 +20,8 @@ Manrope Variable carries the heading. Obsidian and platinum shape the main surfa
 
 Scoped strict TypeScript and a Vite build target the landing's imported React components. Chromium exercised 15 viewport profiles, 2 themes and 2 languages, 60 layouts in total. Tests covered the archived close sequence, keyboard and touch activation, evidence disclosure, zoom and earlier windows, chart modes, fullscreen, HELIX risk branches, navigation, theme selection, reduced motion and the previous Spanish landing. The browser harness has no installed production services or account access.
 
+A three-run, cold mobile lab test used a 390 × 844 viewport, 150 ms latency, 200 kB/s download and 4× CPU throttling. The lazy chart initially displaced the downstream AI section. Reserving the evidence section reduced the maximum CLS in these runs from about 0.126 to 0. The client preview recorded a median LCP of 2.63 seconds. Full SSR and field performance still require measurement.
+
 The draft requires full application SSR and Render verification, real-device Safari and Fold acceptance, and field performance measurements. The broader roadmap also includes an accepted Mobile/PWA integration, a signed-in CoPilot handoff, public presentation of verified Hybrid membership entitlements and product acceptance. Use the real feature contracts before displaying these capabilities.
 
 ## Release and rollback

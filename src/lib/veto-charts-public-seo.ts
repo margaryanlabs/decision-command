@@ -223,7 +223,14 @@ export function chartsSeoHead(pathname: string, search: Record<string, unknown>)
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image:alt", content: imageAlt },
     ],
-    links: [{ rel: "canonical", href: url }, ...alternateLinks(path).map(link => ({ rel: "alternate", ...link }))],
+    links: [
+      { rel: "canonical", href: url },
+      ...alternateLinks(path).map(link => ({ rel: "alternate", ...link })),
+      ...(path === "/" ? [{
+        rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous" as const,
+        href: `/assets/genesis/manrope-${locale === "ru" ? "cyrillic" : "latin"}.woff2`,
+      }] : []),
+    ],
     scripts: schema ? [{ type: "application/ld+json", children: JSON.stringify(schema).replace(/</g, "\\u003c") }] : [],
   };
 }
