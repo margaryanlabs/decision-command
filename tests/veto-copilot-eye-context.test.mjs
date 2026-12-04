@@ -99,7 +99,7 @@ test("prepared fusion reads closed rows once across MA clock updates, but explic
 test("Fusion projects scoped local activity without claiming independent evidence or liquidity",()=>{
  const cutoff=1800000000000,H=3600000;
  const p={status:"READY_LOCAL",source:"Hyperliquid/candleSnapshot",scope:{venue:"hyperliquid",instrument:"BTC",market_type:"perp",timeframe:"1h",replay:false,anchor_close_ms:cutoff}};
- const rows=Array.from({length:41},(_,i)=>({openTime:cutoff-(41-i)*H,closeTime:cutoff-(40-i)*H-1,close:100*Math.exp(i<=20?i*.001:.02+(i-20)*.002),volume:i===40?200:100}));
+ const rows=Array.from({length:41},(_,i)=>{const close=100*Math.exp(i<=20?i*.001:.02+(i-20)*.002);return {openTime:cutoff-(41-i)*H,closeTime:cutoff-(40-i)*H-1,open:close,high:close+1,low:close-1,close,volume:i===40?200:100};});
  // Analytic fixture: two disjoint constant log-return windows.
  const v={intervalMs:H,lastCloseTime:cutoff-1,windowBars:20,normalizedAtr14Pct:2/rows.at(-1).close*100,realized20Pct:Math.sqrt(20)*.002*100,previousRealized20Pct:Math.sqrt(20)*.001*100,ratio:2,regime:"EXPANDING"};
  const a={intervalMs:H,lastCloseTime:cutoff-1,baselineBars:20,lastBaseVolume:200,priorMeanBaseVolume:100,relativeVolume:2,activity:"ELEVATED"};
@@ -118,6 +118,26 @@ test("Fusion projects scoped local activity without claiming independent evidenc
  assert.equal(run({volumeActivity:{...a,relativeVolume:3}}).marketActivity.volume,null);
  assert.equal(run({volatility:{...v,regime:"STABLE"}}).marketActivity.volatility,null);
  assert.equal(run({atr14:null}).marketActivity.volatility,null);
+ assert.equal(run({atr14:4,volatility:{...v,normalizedAtr14Pct:4/rows.at(-1).close*100}}).marketActivity.volatility,null);
+ for(const patch of [{high:0},{low:NaN},{open:200},{high:Infinity},{low:200}]){
+  const rejected=run({rows:rows.map((r,i)=>i===1?{...r,...patch}:r)});
+  assert.equal(rejected.marketActivity.volatility,null);
+  assert.ok(rejected.blindSpots.includes("VOLATILITY_UNAVAILABLE"));
+  assert.equal(rejected.marketActivity.volume.activity,"ELEVATED");
+ }
+ // A true-range shock at the first post-seed bar must persist through the
+ // entire prefix; a verifier using only a simple recent mean would miss it.
+ const changed=rows.map((r,i)=>i===15?{...r,high:r.close+15}:r);
+ const expected=2+(14/14)*Math.pow(13/14,25);
+ const accepted=run({rows:changed,atr14:expected,volatility:{...v,normalizedAtr14Pct:expected/rows.at(-1).close*100}});
+ assert.equal(accepted.marketActivity.volatility.regime,"EXPANDING");
+ assert.equal(run({rows:changed}).marketActivity.volatility,null);
+ // A valid earlier gap restarts Wilder; the contiguous suffix is unchanged.
+ const prefix={...rows[0],openTime:rows[0].openTime-2*H,closeTime:rows[0].closeTime-2*H};
+ assert.equal(run({rows:[prefix,...rows]}).marketActivity.volatility.regime,"EXPANDING");
+ const malformedPrefix={...prefix,high:NaN};
+ assert.equal(run({rows:[malformedPrefix,...rows]}).marketActivity.volatility,null);
+
  // Internally consistent receipts still fail if they disagree with source bars.
  assert.equal(run({volatility:{...v,realized20Pct:v.realized20Pct*2,previousRealized20Pct:v.previousRealized20Pct*2}}).marketActivity.volatility,null);
  assert.equal(run({volumeActivity:{...a,priorMeanBaseVolume:50,relativeVolume:4}}).marketActivity.volume,null);
@@ -125,7 +145,7 @@ test("Fusion projects scoped local activity without claiming independent evidenc
  assert.ok(run({volumeActivity:{...a,priorMeanBaseVolume:50,relativeVolume:4}}).blindSpots.includes("VOLUME_UNAVAILABLE"));
  assert.equal(run({rows:rows.map((r,i)=>i===2?{...r,close:NaN}:r)}).marketActivity.volatility,null);
  assert.equal(run({rows:rows.map((r,i)=>i===25?{...r,volume:-1}:r)}).marketActivity.volume,null);
- assert.equal(run({rows:rows.map(r=>({...r,close:100})),volatility:{...v,normalizedAtr14Pct:2,realized20Pct:0,previousRealized20Pct:0,ratio:null,regime:"FLAT"}}).marketActivity.volatility.regime,"FLAT");
+ assert.equal(run({rows:rows.map(r=>({...r,open:100,high:101,low:99,close:100})),volatility:{...v,normalizedAtr14Pct:2,realized20Pct:0,previousRealized20Pct:0,ratio:null,regime:"FLAT"}}).marketActivity.volatility.regime,"FLAT");
  assert.equal(run({rows:rows.map((r,i)=>({...r,volume:i===40?200:0})),volumeActivity:{...a,priorMeanBaseVolume:0,relativeVolume:null,activity:"FROM_ZERO"}}).marketActivity.volume.activity,"FROM_ZERO");
  assert.equal(run({rows:rows.filter((_,i)=>i!==30)}).marketActivity,null);
  assert.equal(run({volatility:undefined,volumeActivity:undefined}).marketActivity,null);
