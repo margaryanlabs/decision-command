@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import {
   askChartEvidence,
-  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, reviewPinnedChartLevel, type PinnedChartLevel,
+  pinChartLevel, pinnedLevelScope, selectedLevelQuestion, isSelectedLevelBreakoutQuestion, reviewPinnedChartLevel, capturePinnedEvidence, comparePinnedEvidence, type PinnedEvidenceReceipt, type PinnedEvidenceChange, type PinnedChartLevel,
   describeChartObject,
   type EvidenceReply,
 } from "@/domain/chart-analyst-tools";
@@ -244,6 +244,24 @@ export function VetoChartsContextPanel({
   const livePinReady=open&&space==="charts"&&tab==="ask"&&!context.replaying&&canEvaluateLocalChartWatch(context.result,context.interval,reviewClock);
   const levelToPin=livePinReady&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
   const pinReview=useMemo(()=>pinnedLevel&&open&&space==="charts"&&tab==="ask"?reviewPinnedChartLevel(context,pinnedLevel,reviewClock):null,[context,pinnedLevel,reviewClock,open,space,tab]);
+  const receipt=useMemo(()=>pinReview?capturePinnedEvidence(context,pinnedLevel,reviewClock,copilotOwnerKey):null,[pinReview,context,pinnedLevel,reviewClock,copilotOwnerKey]);
+  const previousPinReceipt=useRef<{scope:string;level:PinnedChartLevel;last:PinnedEvidenceReceipt|null;unavailable:boolean}|null>(null);
+  const [pinChange,setPinChange]=useState<{scope:string;level:PinnedChartLevel;change:PinnedEvidenceChange}|null>(null);
+  useLayoutEffect(()=>{
+    if(!pinnedLevel){previousPinReceipt.current=null;setPinChange(null);return;}
+    const previous=previousPinReceipt.current;
+    const same=previous?.scope===pinScope&&previous.level===pinnedLevel;
+    if(!pinReview){
+      if(!same){previousPinReceipt.current=null;setPinChange(null);}
+      return;
+    }
+    const last=same?previous.last:null;
+    const change=comparePinnedEvidence(last,receipt,same&&previous.unavailable);
+    // Retain the last valid receipt across outages and backwards clocks.
+    previousPinReceipt.current={scope:pinScope,level:pinnedLevel,last:receipt&&change!=="CLOCK_REGRESSION"?receipt:last,unavailable:!receipt};
+    setPinChange(old=>old?.scope===pinScope&&old.level===pinnedLevel&&change==="UNCHANGED"?old:{scope:pinScope,level:pinnedLevel,change});
+  },[pinScope,pinnedLevel,pinReview,receipt]);
+  const activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel?pinChange.change:null;
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
@@ -1725,6 +1743,12 @@ export function VetoChartsContextPanel({
                 submit(selectedLevelQuestion(ru),levelToPin);
               }}>{ru?"Закрепить уровень для проверки":"Pin level for review"}</button>}
               {pinReview&&<small role="status" data-pinned-observer-state={pinReview.state}>{ru?"Локальная проверка · ":"Session review · "}{({WAITING:ru?"Ожидание":"Waiting",ONE_CLOSE:ru?"Одно закрытие":"One close",CONFIRMED:ru?"Условие выполнено":"Condition met",STALE:ru?"Срез устарел":"Stale snapshot",UNAVAILABLE:ru?"Доказательства недоступны":"Evidence unavailable"} as const)[pinReview.state]}{pinReview.confirmedAt!==null?" · "+new Date(pinReview.confirmedAt+1).toISOString():""} · {activePinArchive?.state==="READY"&&activePinArchive.level===pinnedLevel?(ru?"Сохранено в этом браузере":"Saved in this browser"):(ru?"Не сохранено":"Not saved")}</small>}
+              {pinReview&&activePinChange&&<small data-pinned-evidence-change={activePinChange} role="status">{ru?"История проверки · ":"Review history · "}{({
+                FIRST_CHECK:ru?"Первичная проверка":"First check",UNCHANGED:ru?"Без изменений":"Unchanged",EXTENDED:ru?"Новые проверенные свечи":"Additional verified candles",
+                STATE_CHANGED:ru?"Условие изменилось":"Condition changed",REVISED:ru?"Ранее проверенные данные изменились":"Previously checked data changed",
+                CLOCK_REGRESSION:ru?"Срез старше предыдущего":"Snapshot older than previous",UNAVAILABLE:ru?"Проверка недоступна":"Review unavailable",
+                RECOVERED:ru?"Доказательства снова доступны":"Evidence available again",DIFFERENT_HYPOTHESIS:ru?"Другая гипотеза":"Different hypothesis"
+              } as const)[activePinChange]} · {ru?"Только текущая сессия":"Session only"}</small>}
               {pinnedLevel&&!context.replaying&&<>
                 <button type="button" disabled={!ready||(selected!=null&&selected.id!==pinnedLevel.watch.id)} onClick={()=>submitAndReveal(selectedLevelQuestion(ru),"focus")}>{selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}</button>
                 <button type="button" onClick={()=>setPinSession(null)}>{ru?"Снять закрепление":"Unpin level"}</button>
