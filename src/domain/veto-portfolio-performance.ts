@@ -85,13 +85,16 @@ export function summarizePortfolioPerformance(input: string) {
   const history = rows.slice(1).map((row, position) => {
     const previous = rows[position]!;
     if (previous.value === 0 || index === 0) throw Error("RETURN_AFTER_FULL_LOSS");
-    const periodReturn = (row.value - row.externalFlow) / previous.value - 1;
-    index *= 1 + periodReturn;
-    if (!Number.isFinite(index)) throw Error("RETURN_RANGE_EXCEEDED");
+    // Preserve a positive gross factor even when subtracting one rounds the
+    // displayed return to -100%. Do not mistake numerical underflow for loss.
+    const grossReturnFactor = (row.value - row.externalFlow) / previous.value;
+    const periodReturn = grossReturnFactor - 1;
+    index *= grossReturnFactor;
+    if (!Number.isFinite(index) || (index === 0 && grossReturnFactor > 0)) throw Error("RETURN_RANGE_EXCEEDED");
     peak = Math.max(peak, index);
     maxDrawdown = Math.max(maxDrawdown, 1 - index / peak);
     netFlows += row.externalFlow;
-    return { ...row, periodReturn, cumulativeReturn: index - 1 };
+    return { ...row, grossReturnFactor, periodReturn, cumulativeReturn: index - 1 };
   });
   return {
     openDate: start.date,
@@ -170,8 +173,8 @@ function benchmarkRisk(portfolio: Performance, levels: ReadonlyMap<number, numbe
 
   trackMonth(portfolioDate(portfolio.openDate), portfolio.openDate, 0);
   let runningLog = 0;
-  for (const { date, timeMs, periodReturn } of portfolio.history) {
-    runningLog += Math.log1p(periodReturn);
+  for (const { date, timeMs, grossReturnFactor } of portfolio.history) {
+    runningLog += Math.log(grossReturnFactor);
     trackMonth(timeMs, date, runningLog);
   }
   const lastMonth = [...marks.keys()].at(-1) ?? 0;
