@@ -174,3 +174,6 @@ Native First now uses the existing LiveDialogue composer and answer stream inste
 
 ## Mobile 1.0 P0-G4B — read-only Intelligence Control Center
 Compared Hybrid draft #1044 head fa16d4dff40f3ff487fba688ee747b4d986f4ed3. Existing uhi-wallet-v1 is read-only, no spending rights, no selected model, depth, usage or renewal contract. Added explicitly flagged AI composer control center with existing manual wallet refresh and server admission status. Replaced disabled model selectors with proposed vocabulary only. Wallet snapshots are synchronously scoped to identity epoch, abort/clear on admission/owner change; busy is distinct from unavailable. Two new isolated exact-policy groups passed. No provider activation, paid request, billing flag, deployment or new resources. Browser/full build/real account and commercial acceptance remain HOLD.
+
+## Mobile 1.0 P0-H1 — CoPilot preferred and effective sheet stops
+Separated requested Peek/Half/Full from keyboard-effective full size, preserving requested preference on keyboard dismissal. Controls expose preferred and effective states, drag operates on captured preferred stop, invalid/cancelled pointer capture does not resize. Compact controls remain inside existing 60px Peek. Six isolated exact-policy groups passed (four existing, two new). No full JSX/browser/Fold acceptance, no deploy or new resources. Commercial HOLD.

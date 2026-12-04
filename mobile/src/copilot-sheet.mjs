@@ -16,3 +16,13 @@ export function nextSheetSize(size,delta){
  if(Math.abs(delta)<36)return size;
  return SHEET_SIZES[Math.max(0,Math.min(2,index+(delta<0?1:-1)))];
 }
+
+// The keyboard override is temporary. Resize controls operate on the user's preferred stop.
+export function sheetControlState(preferred,effective){
+ if(!SHEET_SIZES.includes(preferred)||!SHEET_SIZES.includes(effective))return null;
+ return {preferred,effective,temporaryFull:effective==='full'&&preferred!=='full'};
+}
+export function sheetDragTarget(preferred,start,end){
+ if(!SHEET_SIZES.includes(preferred)||!Number.isFinite(start)||!Number.isFinite(end))return preferred;
+ return nextSheetSize(preferred,end-start);
+}

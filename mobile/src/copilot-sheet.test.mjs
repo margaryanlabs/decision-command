@@ -1,9 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {copilotSheetActive,sheetGeometry,nextSheetSize} from './copilot-sheet.mjs';
+import {copilotSheetActive,sheetGeometry,nextSheetSize,sheetControlState,sheetDragTarget} from './copilot-sheet.mjs';
 const pair={active:'charts',secondary:'ai'};
 test('one conversation sheet only on narrow chart/AI pair',()=>{assert.equal(copilotSheetActive('half',false,pair),true);assert.equal(copilotSheetActive('half',true,pair),false);assert.equal(copilotSheetActive('half',false,{active:'ai',secondary:'markets'}),false);assert.equal(copilotSheetActive(null,false,pair),false);assert.equal(copilotSheetActive('half',false,{active:'ai',secondary:'charts'}),true)});
 test('sheet stays within measured main and keyboard viewport',()=>{const bounds={left:12,right:12,bottom:55,height:700};assert.deepEqual(sheetGeometry(bounds,'half'),{left:12,right:12,bottom:55,height:392,effective:'half'});assert.equal(sheetGeometry(bounds,'peek').height,60);assert.equal(sheetGeometry(bounds,'full').height,700);assert.equal(sheetGeometry({...bounds,height:180},'half',true).height,180);assert.equal(sheetGeometry(bounds,'half',true).effective,'full');assert.equal(sheetGeometry({...bounds,height:0},'full'),null)});
 test('drag uses deliberate thresholds and bounded stops',()=>{assert.equal(nextSheetSize('half',-35),'half');assert.equal(nextSheetSize('half',-36),'full');assert.equal(nextSheetSize('full',-100),'full');assert.equal(nextSheetSize('half',36),'peek');assert.equal(nextSheetSize('peek',100),'peek')});
 
 test('subpixel viewport cannot expose zero-height sheet',()=>{assert.equal(sheetGeometry({left:0,right:0,bottom:0,height:.5},'full'),null)});
+
+test('keyboard expansion keeps the selected stop rather than persisting full',()=>{
+ const bounds={left:0,right:0,bottom:0,height:700};
+ assert.deepEqual(sheetControlState('half',sheetGeometry(bounds,'half',true).effective),{preferred:'half',effective:'full',temporaryFull:true});
+ assert.deepEqual(sheetControlState('half',sheetGeometry(bounds,'half',false).effective),{preferred:'half',effective:'half',temporaryFull:false});
+ assert.deepEqual(sheetControlState('peek',sheetGeometry(bounds,'peek',true).effective),{preferred:'peek',effective:'peek',temporaryFull:false});
+ assert.equal(sheetControlState(null,'full'),null);
+});
+test('drag operates on the preferred stop and respects invalid or small movements',()=>{
+ assert.equal(sheetDragTarget('half',100,60),'full');assert.equal(sheetDragTarget('half',100,140),'peek');assert.equal(sheetDragTarget('half',100,120),'half');assert.equal(sheetDragTarget('half',100,NaN),'half');
+});

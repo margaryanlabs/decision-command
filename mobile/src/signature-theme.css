@@ -895,3 +895,11 @@
 .app .mobile-uhi-preview .intelligence-planned summary{min-height:44px;align-content:center;cursor:pointer}
 .app .mobile-uhi-preview .intelligence-planned small,.app .mobile-uhi-preview .intelligence-planned span{font-size:var(--font-caption);color:var(--muted)}
 .app .mobile-uhi-preview .intelligence-planned p{margin:4px 0 8px;font-size:13px}
+
+/* Preferred stop and keyboard-effective stop are separate; keep header within Peek. */
+.app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true]){border-style:dashed;border-color:var(--brand)}
+.app .copilot-sheet-controls>div button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
+.app .copilot-sheet-controls>div button{min-height:40px;min-width:0}
+.app .copilot-sheet-controls>.icon-button{height:40px;width:40px}
+.app .copilot-sheet-bar[data-keyboard-expanded=true] .copilot-sheet-controls>strong{border-bottom:1px dashed var(--brand)}
+@media(max-width:360px){.app .copilot-sheet-controls strong{font-size:10px;white-space:normal;min-width:0}.app .copilot-sheet-controls>div button{padding-inline:4px}.app .copilot-sheet-controls>.icon-button{width:36px}}
