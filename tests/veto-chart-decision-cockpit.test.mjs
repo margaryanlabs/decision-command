@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -333,4 +333,35 @@ test("Hypothesis lifecycle separates a failed break, confirmation, invalidation 
  assert.equal(evaluateChartSetup(tracked,{...badClock,asOf:badClock.asOf+1},true).evidenceIssue,"SOURCE");
  const absent=context([origin,bar(1,105)],{result:{status:"READY",rows:[origin],lastCloseTime:bar(1).closeTime}});
  assert.equal(evaluateChartSetup(tracked,absent,true).evidenceIssue,"GAP");
+});
+
+test("Scenario autopsy reconstructs terminal outcomes without claiming causal attribution or PnL",()=>{
+ const run=rows=>chartSetupAutopsy(tracked,context(rows),true);
+ assert.equal(run([origin]).status,"OPEN");
+ assert.equal(run([origin,bar(1,104),bar(2,105)]).status,"OPEN");
+ const early=run([origin,bar(1,95)]);
+ assert.equal(early.status,"RECONSTRUCTED");
+ assert.equal(early.review.outcome,"INVALIDATED_BEFORE_CONFIRMATION");
+ assert.equal(early.review.terminalClose,95);
+ assert.equal(early.review.terminalAt,bar(1).closeTime+1);
+ assert.equal(early.review.observedBars,1);
+ assert.equal(early.review.firstConfirmationAt,null);
+ assert.equal(early.review.originToTerminalPricePct,-5);
+ assert.equal(early.review.trigger,101);
+ assert.equal(early.review.invalidation,95);
+ assert.equal(early.realizedPnl,null);
+ assert.equal(early.causalAttribution,false);
+ assert.equal(early.authorizesTrade,false);
+ const late=run([origin,bar(1,104),bar(2,101),bar(3,104),bar(4,105),bar(5,94),bar(6,200)]);
+ assert.equal(late.review.outcome,"INVALIDATED_AFTER_CONFIRMATION");
+ assert.equal(late.review.firstConfirmationAt,bar(4).closeTime+1);
+ assert.equal(late.review.failedBreaks,1);
+ assert.equal(late.review.observedBars,5);
+ assert.equal(late.review.terminalClose,94);
+ assert.equal(run(Array.from({length:13},(_,i)=>bar(i))).review.outcome,"EXPIRED_UNCONFIRMED");
+ assert.equal(run(Array.from({length:13},(_,i)=>bar(i,i===0?100:105))).review.outcome,"EXPIRED_AFTER_CONFIRMATION");
+ for(const rows of [[bar(0,99),bar(1,94)],[origin,bar(2,94)],[origin,{...bar(1,94),volume:-1}]]){
+  const bad=run(rows);assert.equal(bad.status,"INSUFFICIENT");assert.equal(bad.review,null);
+ }
+ assert.equal(chartSetupAutopsy(tracked,context([origin,bar(1,94)],{replaying:true}),true).status,"INSUFFICIENT");
 });
