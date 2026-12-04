@@ -117,3 +117,32 @@ test("Mobile settings index overrides category-specific important display rules"
  assert.ok(css.lastIndexOf("@media(max-width:900px){",mobile)>css.indexOf('[data-vcd-settings-category="appearance"] .vcd-settings-page[data-vcd-settings-page="appearance"]'));
  assert.ok(css.includes('[data-vcd-settings-detail="true"] .vcd-settings-tabs{display:none}'));
 });
+
+test("Ordinary zoom preserves proportional future margin without changing observed candle identities",async()=>{
+ const {chartFutureBars,chartWindow,panChartViewport,zoomChartViewport,zoomChartViewportAt}=await import("../src/domain/chart-viewport.ts");
+ const rows=Array.from({length:240},(_,i)=>({closeTime:(i+1)*3600000}));
+ const start={count:80,endTime:null,futureBars:16};
+ const near=zoomChartViewport(rows,start,.5);
+ assert.equal(near.count,40);
+ assert.equal(chartFutureBars(near,rows),8);
+ assert.equal(chartWindow(rows,near).rows.at(-1),rows.at(-1));
+ const far=zoomChartViewport(rows,near,2);
+ assert.equal(far.count,80);assert.equal(chartFutureBars(far,rows),16);
+ const zero=panChartViewport(rows,start,-16);
+ assert.equal(chartFutureBars(zero,rows),0);
+ assert.equal(chartFutureBars(zoomChartViewport(rows,zero,.5),rows),0);
+ const historical={count:80,endTime:rows[150].closeTime,futureBars:16};
+ const history=zoomChartViewport(rows,historical,.5);
+ assert.equal(chartFutureBars(history,rows),0);
+ assert.equal(history.endTime,historical.endTime);
+ const anchored=zoomChartViewportAt(rows,start,.5,.5,.5);
+ assert.equal(anchored.count,40);
+ assert.ok(chartWindow(rows,anchored).rows.length>0);
+});
+test("Hydration and scenario selection preserve canonical zero future margin",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ assert.ok(source.includes(": 0, // Missing futureBars is the canonical zero-margin viewport."));
+ assert.ok(source.includes("futureBars: view.viewport.futureBars ?? 0,"));
+ assert.ok(source.includes("[key, defaultCount, designRecovery]"));
+ assert.ok(source.includes("[key,defaultCount,designRecovery]"));
+});
