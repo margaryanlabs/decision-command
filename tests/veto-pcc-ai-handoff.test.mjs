@@ -151,3 +151,26 @@ test("EYE and email authentication preserve only the admitted public asset conte
  assert.ok(dialogue.includes('fetch("/api/veto-synapse?access=1"'));
  assert.ok(dialogue.includes('setOperatorAccess(data.scope==="operator")'));
 });
+
+test("Legacy ownerless browser memory cannot be automatically merged or uploaded; explicit AI memory stays scope-bound",async()=>{
+ const local=read("src/domain/decision-memory.ts"),cloud=read("src/lib/decision-memory-cloud.ts"),hydrator=read("src/components/system/cloud-memory-hydrator.tsx"),hook=read("src/data/decision/use-decision-memory.ts"),panel=read("src/components/ai/pcc-ai-memory-panel.tsx");
+ const mirror=cloud.slice(cloud.indexOf("export async function mirrorDecisionMemoryToCloud"),cloud.indexOf("export async function loadDecisionMemoryFromCloud"));
+ assert.doesNotMatch(mirror,/\.upsert\(|\.insert\(|auth\.getUser\(/);
+ assert.match(mirror,/synced: 0, reason: "UNAVAILABLE"/);
+ assert.doesNotMatch(local,/mirrorDecisionMemoryToCloud/);
+ assert.doesNotMatch(hydrator,/loadDecisionMemoryFromCloud|saveDecisionMemory\(/);
+ assert.doesNotMatch(hook,/loadDecisionMemoryFromCloud|mergeDecisionMemory/);
+ assert.match(hook,/const cloudState = "LOCAL"/);
+ assert.match(cloud,/\.eq\("user_id", user.id\)/);
+ assert.match(cloud,/verified.id !== user.id/);
+ assert.match(panel,/renderedScope.current===scopeKey/);
+ assert.match(panel,/summaryScope===scopeKey/);
+ assert.match(panel,/afterSession.data.session.access_token!==accessToken/);
+ const match=panel.match(/const current=\(\)=>([^;]+);/);
+ assert.ok(match);
+ const current=new Function("active","controller","renderedScope","scopeKey","return "+match[1]);
+ for(const sameRequest of [true,false])for(const aborted of [true,false])for(const sameScope of [true,false]){
+  const controller={signal:{aborted}};
+  assert.equal(current({current:sameRequest?controller:{}},controller,{current:sameScope?"scope":"other"},"scope"),sameRequest&&!aborted&&sameScope);
+ }
+});
