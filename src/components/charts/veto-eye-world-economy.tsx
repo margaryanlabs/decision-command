@@ -36,8 +36,8 @@ export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
     </form>
     {left===right&&<p role="status">{ru?"Выберите разные страны.":"Choose different economies."}</p>}
     {status==="unavailable"&&<p role="status">{ru?"Оба источника сейчас недоступны. Повторите запрос.":"Neither series is available. Please retry."}</p>}
-    {status==="partial"&&data&&<div aria-live="polite">
-      <p role="status">{ru?"Доступен только один ряд. Сравнение станет возможным после получения второго.":"Only one series is available. A comparison requires both."}</p>
+    {(status==="partial"||(status==="ready"&&!compare))&&data&&<div aria-live="polite">
+      <p role="status">{status==="partial"?(ru?"Доступен только один ряд. Сравнение станет возможным после получения второго.":"Only one series is available. A comparison requires both."):(ru?"Нет общего года. Показаны последние наблюдения отдельно; разница не рассчитывается.":"No common year. Latest observations are shown separately; no spread is calculated.")}</p>
       <div className="vel-world-brief-metrics vel-daily-result">
         {([{country:left,series:data.a},{country:right,series:data.b}]).map(({country,series})=>{
           const point=series?.points.at(-1);
@@ -45,9 +45,9 @@ export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
         })}
       </div>
     </div>}
-    {status==="ready"&&!compare&&<p role="status">{ru?"Нет совпадающего года наблюдений.":"No common observation year."}</p>}
     {compare&&data?.a&&data.b&&<div aria-live="polite">
       <p>{ru?"Последний общий год":"Latest common year"} · {compare.latest.year}</p>
+      {(data.a.points.at(-1)?.year!==compare.latest.year||data.b.points.at(-1)?.year!==compare.latest.year)&&<p role="note" data-eye-annual-period-mismatch>{ru?"Более новые наблюдения одной из стран не входят в сравнение.":"Newer observations for either country are excluded from the comparison."} · {label(left)} {data.a.points.at(-1)?.year} / {label(right)} {data.b.points.at(-1)?.year}</p>
       <div className="vel-world-brief-metrics vel-daily-result">
         <article><h3>{label(left)}</h3><strong>{fmt(compare.latest.left)}%</strong><a href={data.a.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a></article>
         <article><h3>{label(right)}</h3><strong>{fmt(compare.latest.right)}%</strong><a href={data.b.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a></article>
