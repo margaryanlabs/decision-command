@@ -194,11 +194,12 @@ test("nonrepresentable analytics must not publish READY evidence",async()=>{
  const end=Math.floor(now/SPAN)*SPAN;
  const candles=Array.from({length:90},(_,i)=>({openTime:end-(90-i)*SPAN,closeTime:end-(89-i)*SPAN-1,open:1e308,high:1e308,low:1e308,close:1e308,volume:1,trades:1}));
  const extreme=analyzeNativeFixedChart(candles,"hyperliquid","1h",end);
- assert.equal(extreme.status,"INSUFFICIENT");
+ // Constant extreme prices have finite, representable means and zero range.
+ assert.equal(extreme.status,"READY");
  assert.equal(extreme.rows.length,90);
- assert.equal(extreme.direction,null);
- assert.equal(extreme.atr14,null);
- assert.deepEqual(extreme.ema20,[]);
+ assert.equal(extreme.direction,"RANGE");
+ assert.equal(extreme.atr14,0);
+ assert.equal(extreme.ema20.at(-1),1e308);
  assert.deepEqual(extreme.supports,[]);
  assert.deepEqual(extreme.fibonacci,[]);
  const ordinary=candles.map(c=>({...c,open:100,high:100,low:100,close:100}));
@@ -393,4 +394,35 @@ test("Volume-weighted studies avoid intermediate overflow and preserve gap and a
  const day=rows.map((b,i)=>({...b,openTime:utc+i*SPAN,closeTime:utc+(i+1)*SPAN-1}));
  approx(calc("vwap",1,day)[2],101);
  assert.ok(calc("vwap",1,day.slice(1)).every(v=>v===null));
+});
+
+test("Price studies retain textbook means, finite large prices and warm-up after gaps",async()=>{
+ const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+ const rows=series(60).map((b,i)=>({...b,open:100+i,high:100+i,low:100+i,close:100+i}));
+ const calc=(id,period=3,bars=rows)=>calculateChartStudy(bars,SPAN,{id,period});
+ const near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=1e-12*Math.max(1,Math.abs(b)));
+ near(calc("sma")[0][2],101);
+ near(calc("ema")[0][3],102);
+ near(calc("wma")[0][2],608/6);
+ const [m,u,l]=calc("bollinger");
+ near(m[2],101);near(u[2],101+2*Math.sqrt(2/3));near(l[2],101-2*Math.sqrt(2/3));
+ const [line,signal,hist]=calc("macd",9);
+ near(line.at(-1),7);near(signal.at(-1),7);near(hist.at(-1),0);
+ const flat=rows.map(b=>({...b,open:1e308,high:1e308,low:1e308,close:1e308}));
+ for(const id of ["sma","ema","wma","bollinger","supertrend"]){
+  const values=calc(id,3,flat);
+  for(const series of values)near(series.at(-1),1e308);
+ }
+ for(const series of calc("macd",9,flat))near(series.at(-1),0);
+ const wide=rows.map((b,i)=>({...b,open:i%2?3e200:1e200,high:i%2?3e200:1e200,low:i%2?3e200:1e200,close:i%2?3e200:1e200}));
+ const band=calc("bollinger",2,wide);
+ near(band[0][1],2e200);near(band[1][1],4e200);near(band[2][1],0);
+ const gap=rows.filter((_,i)=>i!==10);
+ for(const id of ["sma","ema","wma","bollinger"]){
+  assert.equal(calc(id,3,gap)[0][10],null);assert.equal(calc(id,3,gap)[0][11],null);
+ }
+ const bad=rows.map((b,i)=>i===10?{...b,close:Infinity}:b);
+ assert.equal(calc("ema",3,bad)[0][10],null);
+ assert.equal(calc("ema",3,bad)[0][12],null);
+ near(calc("ema",3,bad)[0][13],112);
 });
