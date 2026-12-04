@@ -1,3 +1,4 @@
+import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
 import {takeArchiveRequest} from "@/domain/veto-archive-request-scope.mjs";
 import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -208,6 +209,38 @@ export function VetoChartsContextPanel({
   const [pinSession,setPinSession]=useState<{scope:string;level:PinnedChartLevel}|null>(null);
   const pinnedLevel=pinSession?.scope===pinScope?pinSession.level:null;
   useLayoutEffect(()=>{setPinSession(old=>old?.scope===pinScope?old:null);},[pinScope]);
+  const pinContext=useMemo(()=>({symbol:context.symbol,interval:context.interval,replaying:context.replaying}),[context.symbol,context.interval,context.replaying]);
+  const pinStorageKey=pinnedArchiveKey(pinContext,copilotOwnerKey);
+  const [pinArchive,setPinArchive]=useState<{scope:string;raw:string|null;level:PinnedChartLevel|null;state:"READY"|"BLOCKED"}|null>(null);
+  const activePinArchive=pinArchive?.scope===pinScope?pinArchive:null;
+  useLayoutEffect(()=>{
+    if(!pinStorageKey){setPinArchive(null);return;}
+    try{
+      const saved=readPinnedArchive(window.localStorage,pinContext,copilotOwnerKey);
+      if(saved.ok){
+        setPinArchive({scope:pinScope,raw:saved.raw,level:saved.level,state:"READY"});
+        if(saved.level)setPinSession({scope:pinScope,level:saved.level});
+      }else setPinArchive({scope:pinScope,raw:null,level:null,state:"BLOCKED"});
+    }catch{setPinArchive({scope:pinScope,raw:null,level:null,state:"BLOCKED"});}
+    const changed=(event:StorageEvent)=>{
+      if(event.key!==pinStorageKey&&event.key!==null)return;
+      setPinArchive(old=>old?.scope===pinScope?{...old,state:"BLOCKED"}:old);
+      setPinSession(old=>old?.scope===pinScope?null:old);
+    };
+    window.addEventListener("storage",changed);
+    return()=>window.removeEventListener("storage",changed);
+  },[pinScope,pinStorageKey,pinContext,copilotOwnerKey]);
+  function persistPin(level:PinnedChartLevel|null){
+    if(!pinStorageKey||activePinArchive?.state!=="READY")return;
+    if(level&&level!==pinnedLevel)return;
+    try{
+      const result=writePinnedArchive(window.localStorage,pinContext,copilotOwnerKey,activePinArchive.raw,level);
+      if(result.ok){
+        setPinArchive({scope:pinScope,raw:result.raw,level,state:"READY"});
+        if(!level)setPinSession(null);
+      }else setPinArchive({...activePinArchive,state:"BLOCKED"});
+    }catch{setPinArchive({...activePinArchive,state:"BLOCKED"});}
+  }
   const livePinReady=open&&space==="charts"&&tab==="ask"&&!context.replaying&&canEvaluateLocalChartWatch(context.result,context.interval,reviewClock);
   const levelToPin=livePinReady&&selected?.id!==pinnedLevel?.watch.id?pinChartLevel(context):null;
   const pinReview=useMemo(()=>pinnedLevel&&open&&space==="charts"&&tab==="ask"?reviewPinnedChartLevel(context,pinnedLevel,reviewClock):null,[context,pinnedLevel,reviewClock,open,space,tab]);
@@ -1691,11 +1724,14 @@ export function VetoChartsContextPanel({
                 revealAskAnswer.current="focus";
                 submit(selectedLevelQuestion(ru),levelToPin);
               }}>{ru?"Закрепить уровень для проверки":"Pin level for review"}</button>}
-              {pinReview&&<small role="status" data-pinned-observer-state={pinReview.state}>{ru?"Локальная проверка · ":"Session review · "}{({WAITING:ru?"Ожидание":"Waiting",ONE_CLOSE:ru?"Одно закрытие":"One close",CONFIRMED:ru?"Условие выполнено":"Condition met",STALE:ru?"Срез устарел":"Stale snapshot",UNAVAILABLE:ru?"Доказательства недоступны":"Evidence unavailable"} as const)[pinReview.state]}{pinReview.confirmedAt!==null?" · "+new Date(pinReview.confirmedAt+1).toISOString():""} · {ru?"Не сохранено":"Not saved"}</small>}
+              {pinReview&&<small role="status" data-pinned-observer-state={pinReview.state}>{ru?"Локальная проверка · ":"Session review · "}{({WAITING:ru?"Ожидание":"Waiting",ONE_CLOSE:ru?"Одно закрытие":"One close",CONFIRMED:ru?"Условие выполнено":"Condition met",STALE:ru?"Срез устарел":"Stale snapshot",UNAVAILABLE:ru?"Доказательства недоступны":"Evidence unavailable"} as const)[pinReview.state]}{pinReview.confirmedAt!==null?" · "+new Date(pinReview.confirmedAt+1).toISOString():""} · {activePinArchive?.state==="READY"&&activePinArchive.level===pinnedLevel?(ru?"Сохранено в этом браузере":"Saved in this browser"):(ru?"Не сохранено":"Not saved")}</small>}
               {pinnedLevel&&!context.replaying&&<>
                 <button type="button" disabled={!ready||(selected!=null&&selected.id!==pinnedLevel.watch.id)} onClick={()=>submitAndReveal(selectedLevelQuestion(ru),"focus")}>{selectedLevelQuestion(ru)} · {pinnedLevel.watch.threshold}</button>
                 <button type="button" onClick={()=>setPinSession(null)}>{ru?"Снять закрепление":"Unpin level"}</button>
+                {activePinArchive?.state==="READY"&&activePinArchive.level!==pinnedLevel&&<button type="button" onClick={()=>persistPin(pinnedLevel)}>{activePinArchive.level?(ru?"Заменить сохранённую гипотезу":"Replace saved hypothesis"):(ru?"Сохранить гипотезу":"Save hypothesis")}</button>}
               </>}
+              {activePinArchive?.state==="READY"&&activePinArchive.level&&<button type="button" onClick={()=>persistPin(null)}>{ru?"Удалить сохранённую гипотезу":"Delete saved hypothesis"}</button>}
+              {activePinArchive?.state==="BLOCKED"&&<small role="alert">{ru?"Хранилище недоступно или изменилось в другой вкладке. Перезагрузите страницу; прежние записи не перезаписаны.":"Storage unavailable or changed in another tab. Reload; previous records were not overwritten."}</small>}
               {(ru
                 ? [
                     "Почему это построение?",
