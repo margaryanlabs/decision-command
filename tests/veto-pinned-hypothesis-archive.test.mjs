@@ -3,7 +3,7 @@ import test from "node:test";
 import {readFileSync} from "node:fs";
 import {pinnedLevelScope} from "../src/domain/chart-analyst-tools.ts";
 import {createScenarioWatch} from "../src/domain/veto-charts-scenario-watch.ts";
-import {pinnedArchiveKey,decodeSavedPin,readPinnedArchive,writePinnedArchive} from "../src/domain/veto-pinned-hypothesis-archive.ts";
+import {pinnedArchiveKey,decodeSavedPin,readPinnedArchive,writePinnedArchive,decodePinnedReceipt,appendPinnedReceipt,PIN_EVIDENCE_LIMIT} from "../src/domain/veto-pinned-hypothesis-archive.ts";
 
 const H=3600000, anchor=1800000000000;
 const context={symbol:"BTC",interval:"1h",replaying:false};
@@ -86,4 +86,52 @@ test("saved pin is retired on stale writes and only relevant localStorage events
  const persist=panel.slice(panel.indexOf("function persistPin("),panel.indexOf("const livePinReady"));
  assert.equal(persist.split('setPinArchive({...activePinArchive,state:"BLOCKED"})').length-1,2);
  assert.equal(persist.split("setPinSession(old=>old?.scope===pinScope?null:old)").length-1,2);
+});
+
+const identity=JSON.stringify([pinnedLevelScope(context,owner),watch.id,watch.levelKind,watch.threshold,watch.createdAt,watch.confirmationBars,pin.originValues]);
+const origin={time:anchor,values:pin.originValues};
+function receiptBar(i,close,volume=10){
+ const time=anchor+i*H;
+ return {time,values:[time-H+1,time,100,Math.max(102,close),Math.min(98,close),close,volume,1].join("|")};
+}
+function receipt(bars,state,confirmedAt=null,cutoff=bars.at(-1).time+1){
+ return {identity,cutoff,state,confirmedAt,bars};
+}
+test("historical receipt replays closed evidence and rejects forged scope, chronology and verdict",()=>{
+ const first=receipt([origin,receiptBar(1,101)],"ONE_CLOSE");
+ const confirmed=receipt([origin,receiptBar(1,101),receiptBar(2,102)],"CONFIRMED",anchor+2*H);
+ assert.deepEqual(decodePinnedReceipt(first,context,owner,pin),first);
+ assert.deepEqual(decodePinnedReceipt(confirmed,context,owner,pin),confirmed);
+ for(const bad of [
+   {...first,state:"CONFIRMED",confirmedAt:anchor+H},
+   {...first,cutoff:first.cutoff+H},
+   {...first,cutoff:first.cutoff-1},
+   {...first,bars:[origin,receiptBar(2,101)]},
+   {...first,bars:[origin,receiptBar(1,99)]},
+   {...first,bars:[{...origin,values:receiptBar(0,99).values},receiptBar(1,101)]},
+   {...confirmed,bars:[...confirmed.bars,receiptBar(3,103)],cutoff:confirmed.cutoff+H},
+   {...confirmed,confirmedAt:anchor+H},
+   {...first,identity:"another"},
+   {...first,extra:true}
+ ]) assert.equal(decodePinnedReceipt(bad,context,owner,pin),null);
+ assert.equal(decodePinnedReceipt(first,context,"owner-b",pin),null);
+ assert.equal(decodePinnedReceipt(first,{...context,replaying:true},owner,pin),null);
+ assert.equal(decodePinnedReceipt(first,context,"guest",pin),null);
+});
+test("revision ledger bounds history, deduplicates, retains cutoff and rejects stale updates",()=>{
+ const make=(volume,cutoff=anchor+2*H+1)=>receipt([origin,receiptBar(1,101,volume),receiptBar(2,102)],"CONFIRMED",anchor+2*H,cutoff);
+ const append=(history,value)=>appendPinnedReceipt(history,value,context,owner,pin);
+ let history=[];
+ for(let n=1;n<=6;n++){
+  const r=append(history,make(n));assert.ok(r.ok);assert.equal(r.changed,true);history=r.history;
+ }
+ assert.equal(history.length,PIN_EVIDENCE_LIMIT);
+ assert.deepEqual(history[0],make(3));
+ assert.equal(append(history,make(6)).changed,false);
+ const later=append(history,make(6,anchor+3*H+1));
+ assert.ok(later.ok);assert.equal(later.changed,true);assert.equal(later.history.length,PIN_EVIDENCE_LIMIT);
+ assert.deepEqual(append(later.history,make(7)),{ok:false,reason:"CLOCK_REGRESSION"});
+ assert.deepEqual(append([make(2),make(2)],make(3)),{ok:false,reason:"INVALID"});
+ assert.deepEqual(append([{...make(1),state:"WAITING"}],make(2)),{ok:false,reason:"INVALID"});
+ assert.deepEqual(append([...history,make(7)],make(8)),{ok:false,reason:"INVALID"});
 });
