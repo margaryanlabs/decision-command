@@ -159,6 +159,14 @@ Native reuses the existing closed-bar regime calculation and checks the current 
 
 Local verification passed 236 Python tests and 25 Web dialogue tests. Independent Decimal calculations reproduced both windows. The stateless #1044 UHI route and Web decoder carried four volatility outputs, five coverage and scope controls and the original historical market reply on archived fixtures. Hosted source coverage and integration acceptance remain pending.
 
+### AI-NATIVE-006/011/025 combined return and volatility
+
+The follow-up to #1055 decomposes explicit English and Russian return and volatility requests for one selected Binance.US Spot instrument. Both results use one verified archived observation with the same 24-hour window, request cutoff and source citation. Explicit change questions compare two adjacent 24-hour windows and report the change in return and the change in realized volatility separately in percentage points.
+
+The response reuses the verified close-to-close return and realized volatility calculations. It carries both methods and calculation inputs. Unsupported method, period and multi-instrument requests receive clarification before reading the archive. Missing, stale or inconsistent evidence withholds the combined conclusion.
+
+Local verification passed 237 Python tests and 25 Web dialogue tests. Independent Decimal calculations reproduced both metrics and their changes. The stateless #1044 UHI route and Web decoder carried four combined answers, four volatility-only replies, nine controls and the existing historical market payload on archived fixtures. Hosted integration acceptance remains pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
@@ -184,12 +192,12 @@ Local verification passed 236 Python tests and 25 Web dialogue tests. Independen
 | AI-NATIVE-003 | Runtime reconciliation | PARTIAL | Contextual agent and dialogue blobs match deployed API. Worker publication and model gateway differ. |
 | AI-NATIVE-004 | Security baseline | PARTIAL | Public admission, origin, role checks and historical QA database receipts. #1012 adds the hosted A/B runner. Real VETO ID sessions remain pending. |
 | AI-NATIVE-005 | Native Completion Registry | IMPLEMENTED | This source and runtime inventory. Update from new exact-SHA receipts. |
-| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded current-turn recognition and tests. Held-out RU/EN intent, clarification and entity tests pending. |
+| AI-NATIVE-006 | Financial language understanding | PARTIAL | Bounded current-turn recognition now includes explicit combined return and volatility questions in RU and EN. Independent hidden intent, clarification and entity tests remain pending. |
 | AI-NATIVE-007 | Entity intelligence | PARTIAL | Global Instrument Registry and existing research mappings. Cross-class ambiguity and venue coverage pending. |
 | AI-NATIVE-008 | Universal context | PARTIAL | Financial-context and chart-reference projections. End-to-end context, availability and replay pending. |
 | AI-NATIVE-009 | Intelligence Router | PARTIAL | Existing Financial Router and bounded operator execution source. UHI #1044 owns shared turn planning. Financial task decomposition and broad public execution remain pending. |
 | AI-NATIVE-010 | Financial Tool Registry | PARTIAL | Public MCP catalogue and research adapters. Shared execution contracts, permissions and complete passports pending. |
-| AI-NATIVE-011 | Research Orchestrator | PARTIAL | Bounded contextual research, jobs and explicit multi-source macro requests through the Native response contract. Shared dependencies, checkpoint, cancellation and real progress pending. |
+| AI-NATIVE-011 | Research Orchestrator | PARTIAL | Bounded contextual research, jobs, multi-source macro requests and two-metric spot requests that share one verified observation. Durable checkpoints, cancellation and real progress remain pending. |
 | AI-NATIVE-012 | Financial knowledge | PARTIAL | Versioned knowledge projection and LABS sources. Full methodology and provenance coverage pending. |
 | AI-NATIVE-013 | Knowledge retrieval | PARTIAL | Existing memory and knowledge projections. Query and permissions acceptance pending. |
 | AI-NATIVE-014 | Financial World Model | PARTIAL | Point-in-time public projections. Verified relationships and runtime access limited. |
@@ -203,7 +211,7 @@ Local verification passed 236 Python tests and 25 Web dialogue tests. Independen
 | AI-NATIVE-022 | Portfolio Intelligence | PARTIAL | Owner-scoped Portfolio and local evidence projections. Actual dialogue RLS and public access pending. |
 | AI-NATIVE-023 | Macro Intelligence | PARTIAL | Direct and composed CPI-U, Treasury 2Y/10Y and EUR/USD reference requests use the pinned official archive at the current cutoff. Mixed questions retain the original market cutoff. Hosted sources, vintage availability and real-user acceptance remain pending. |
 | AI-NATIVE-024 | Cross-market intelligence | PARTIAL | The Binance.US Spot pilot uses the requested pair and 24h/48h window in focused correlation and relative performance answers. Native dialogue also presents inflation, rates and the ECB FX reference together with source-level coverage. General cross-asset-class analysis and hosted user execution remain pending. |
-| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native contextual reasoning binds scoped return and volatility comparisons to their applicable closed-bar windows, units and data cutoffs. Broader exact-claim evaluation remains pending. |
+| AI-NATIVE-025 | Financial reasoning | PARTIAL | Native binds combined return and volatility comparisons to the same closed-bar windows and data cutoff while preserving each method and unit. Broader exact-claim evaluation remains pending. |
 | AI-NATIVE-026 | Challenge | PARTIAL | Native challenge and hypothesis source. Real-user and independent financial evaluation pending. |
 | AI-NATIVE-027 | Claim verification | PARTIAL | The spot candidate verifies return and volatility windows from archived inputs and attaches synchronized source receipts to pair claims. Broader financial claims and hosted evaluation remain pending. |
 | AI-NATIVE-028 | Self-critique | PARTIAL | Native abstains when an observed number disagrees with its closed bars or when projections of the same observation carry conflicting return receipts. Broader evaluation before conclusion remains pending. |

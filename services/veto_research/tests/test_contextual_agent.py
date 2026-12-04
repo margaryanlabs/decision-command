@@ -533,6 +533,7 @@ class AgentTests(unittest.TestCase):
                         self.assertAlmostEqual(current["volatility_pct"], float(latest), places=12)
                         self.assertEqual("previous" in proof, comparison)
                         self.assertEqual("change_pp" in proof, comparison)
+                        self.assertNotIn("returns", payload)
                         if comparison:
                             old = proof["previous"]
                             self.assertEqual((old["start_ms"], old["end_ms"], old["samples"]),
@@ -544,6 +545,52 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual([call.args[0] for call in reads.call_args_list],
                                          [readable["artifact_id"], readable["raw_sha256"]])
                         db.execute.assert_called_once()
+
+                return_now = (closes[-1]/closes[-25]-1)*100
+                return_before = (closes[-25]/closes[-49]-1)*100
+                for question, locale, comparison, text in (
+                    ("What were the return and realized volatility for SOL over the last 24 hours?",
+                     "en", False, "Close-to-close return for the same 24h"),
+                    ("Покажи волатильность и доходность SOL за 24 часа", "ru", False, "Доходность по закрытиям"),
+                    ("How have SOL returns and volatility changed?", "en", True, "Return change"),
+                    ("Как изменились доходность и волатильность SOL?", "ru", True, "Изменение доходности"),
+                ):
+                    with self.subTest(question=question):
+                        payload, answer = ask(question, locale)
+                        self.assertEqual(payload["state"], "OBSERVED")
+                        vol, returns = payload["volatility"], payload["returns"]
+                        self.assertEqual(returns["method"], "SIMPLE_CLOSE_TO_CLOSE_PERCENT")
+                        self.assertEqual(returns["unit"], "PERCENT")
+                        self.assertEqual((returns["as_of_ms"], returns["raw_sha256"]),
+                                         (vol["as_of_ms"], vol["raw_sha256"]))
+                        self.assertEqual("previous" in returns, comparison)
+                        self.assertEqual("previous" in vol, comparison)
+                        windows = [("recent", return_now, closes[-25], closes[-1])]
+                        if comparison:
+                            windows.append(("previous", return_before, closes[-49], closes[-25]))
+                            self.assertAlmostEqual(returns["change_pp"], float(return_now-return_before), places=12)
+                            self.assertAlmostEqual(vol["change_pp"], float(latest-previous), places=12)
+                        for key, rate, start_close, end_close in windows:
+                            window = returns[key]
+                            self.assertEqual((window["start_ms"], window["end_ms"]),
+                                             (vol[key]["start_ms"], vol[key]["end_ms"]))
+                            self.assertEqual((window["start_close"], window["end_close"]),
+                                             (float(start_close), float(end_close)))
+                            self.assertAlmostEqual(window["return_pct"], float(rate), places=12)
+                        self.assertAlmostEqual(vol["recent"]["volatility_pct"], float(latest), places=12)
+                        self.assertIn(text, answer)
+                        self.assertEqual(answer.count("[" + readable["evidence_id"] + "]"), 1)
+                        self.assertEqual([call.args[0] for call in reads.call_args_list],
+                                         [readable["artifact_id"], readable["raw_sha256"]])
+                        db.execute.assert_called_once()
+
+                for question in ("Show return and annualized volatility for SOL",
+                                 "Доходность и волатильность SOL за 48 часов",
+                                 "Show return and volatility for SOL and BTC"):
+                    payload, _ = ask(question)
+                    self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                    db.execute.assert_not_called()
+                    reads.assert_not_called()
 
                 for question in ("Realized volatility SOL over 48h", "Annualized volatility for SOL", "Volatility for BTC"):
                     payload, _ = ask(question)
@@ -562,6 +609,9 @@ class AgentTests(unittest.TestCase):
                 cutoff = end + 2*STEP
                 payload, _ = ask("Realized volatility for SOL")
                 self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                payload, answer = ask("Show returns and volatility for SOL")
+                self.assertEqual(payload, {"state": "UNAVAILABLE"})
+                self.assertIn("return and volatility calculations are unavailable", answer)
                 generic, _ = ask("Market price", external_planner=False)
                 self.assertEqual(generic["state"], "HISTORICAL_STALE")
                 self.assertNotIn("volatility", generic)
@@ -570,6 +620,12 @@ class AgentTests(unittest.TestCase):
             forged = a.project("market", verified, NOW, store)
             forged["facts"]["realized_hourly_log_volatility_24h_pct"] += 10
             blocked = a.answer("Realized volatility for SOL", SCOPE, lambda _: forged, as_of_ms=NOW)
+            self.assertEqual(blocked["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
+
+            invalid_returns = a.project("market", verified, NOW, store)
+            invalid_returns["calculation_evidence"]["windows"][-1]["return_pct"] += 10
+            blocked = a.answer("Show returns and volatility for SOL", SCOPE, lambda _: invalid_returns,
+                               as_of_ms=NOW)
             self.assertEqual(blocked["evidence"][0]["payload"], {"state": "UNAVAILABLE"})
 
     def test_core05_deep_research_bounded_public_plan(self):
