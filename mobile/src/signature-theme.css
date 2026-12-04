@@ -908,3 +908,10 @@
 .app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand)}
 .app .live-dialogue .bound-chart-draft small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
 .app .live-dialogue .bound-chart-draft button{min-height:44px;justify-self:start;white-space:normal}
+
+/* Point & Ask: one bilingual reference presentation, not a proof or trade signal. */
+.app .point-reference-detail{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .point-reference-detail small{font-size:var(--font-caption);color:var(--muted);line-height:1.4}
+.app .point-reference-detail .point-reference-price{font-size:16px;font-variant-numeric:tabular-nums}
+.app .point-reference-state{font-size:var(--font-caption);color:var(--muted);border-inline-start:2px solid var(--brand);padding-inline-start:6px}
+.app .point-reference button{min-height:44px;white-space:normal}
