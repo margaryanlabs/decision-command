@@ -122,6 +122,7 @@ export function VetoChartsCanvas({
   onSelect,
   viewport,
   onViewport,
+  onReturnToLatest,
   ema,
   studies,
   drawings,
@@ -179,6 +180,8 @@ export function VetoChartsCanvas({
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
   onViewport: (next: ChartViewport) => void;
+  /** Explicit latest/reset command may release an inherited linked cutoff. */
+  onReturnToLatest?:()=>void;
   ema: boolean;
   studies?: ChartStudy[];
   drawings: ManualChartDrawing[];
@@ -2154,6 +2157,7 @@ export function VetoChartsCanvas({
             if (event.key === "Home") {
               updatePriceRange(null);setPriceZoom(1);
               onViewport({ ...viewport, endTime: null });
+              onReturnToLatest?.();
             }
             if (event.key === "Escape") {
               onSelect(null);
@@ -3079,6 +3083,7 @@ export function VetoChartsCanvas({
               const count = recoveryLayout ? (width<500?28:width<900?48:76) : (mobile ? 40 : 120);
               updatePriceRange(null);setPriceZoom(1);
               onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) });
+              onReturnToLatest?.();
             }}
           >
             <RotateCcw size={14} />
