@@ -46,11 +46,10 @@ export function copilotObserverView(rows,scope,status,mode){
  const seen=new Set(),entries=[];
  for(const r of rows){
   if(!r||typeof r.id!=='string'||seen.has(r.id)||r.symbol!==scope.instrument||r.interval!==scope.timeframe||!stamp(r.close)||!stamp(r.observedAt)||r.close>=r.observedAt||r.close>=cutoff)continue;
+  if(mode==='PIN'&&r.observedAt>cutoff)continue;
   if(r.kind==='observer'){
    if(r.source!=='Hyperliquid PERP'||!['STRUCTURE_DIRECTION_CHANGED','BOS_CONFIRMED','SHIFT_CANDIDATE','DIRECTION_DISAGREEMENT','ATR_CHANGE','LEVEL_ADDED','LEVEL_UPDATED','LEVEL_NO_LONGER_DETECTED'].includes(r.event))continue;
-  }else if(r.kind==='watch'){
-   if(r.source!=='Charts local watch'||!['ABOVE','BELOW'].includes(r.direction)||!price(r.level)||![1,2].includes(r.bars))continue;
-  }else continue;
+  }else continue; // Legacy Watch has no admitted venue/market identity; Activity remains available.
   seen.add(r.id);entries.push(r);
  }
  entries.sort((a,b)=>b.close-a.close||b.observedAt-a.observedAt||a.id.localeCompare(b.id));

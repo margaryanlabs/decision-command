@@ -222,3 +222,6 @@ Read-only owner-epoch projection with synchronous current-session guard, bounded
 
 ## Mobile 1.0 P0-I5C — activity inbox continuity
 Owner-epoch guard on admitted inbox pages; exact unread filter and cursor admission, repeated cursor rejection, 40-page-transition depth bound, foreground deadline/cancel and explicit local activity clear confirmation. Existing server read-only contract retained. Thirteen isolated exact JS groups passed (11 existing, two new; test harness object equality corrected for key ordering). Real pagination, account isolation, full JSX/native build and physical acceptance not tested. No server writes, new alerts, push activation or deployment. Commercial HOLD.
+
+## Mobile 1.0 P0-J1 — integration contract correction
+Audit confirmed Reply is decoded to answer/mode/evidence/research, without top-level decision/authority. CoPilot now trusts exact existing financialAnswerReadout WAIT validation and denies any contradictory optional top-level fields. Legacy Watch events without venue identity no longer appear as exact Hyperliquid chart evidence; PIN excludes observations received after cutoff. All 19 isolated JS groups passed, including actual financial readout fixture wired into CoPilot. Full native suite/JSX/browser and real account acceptance pending. No deployment or new resources. Commercial HOLD.

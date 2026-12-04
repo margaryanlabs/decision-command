@@ -3,9 +3,9 @@ const stamp=v=>Number.isSafeInteger(v)&&v>=1e12&&v<=4102444800000;
 export function copilotResearchView({scope,mode,market,reference,epoch,authorized,now},validators){
  if(authorized!==true||!Number.isSafeInteger(epoch)||epoch!==market?.snapshotEpoch||!['FOLLOW','PIN'].includes(mode)||scope?.venue!=='hyperliquid'||scope.market_type!=='perp'||scope.quote!=='USD'||scope.replay!==false||!['BTC','ETH','SOL'].includes(scope.instrument)||scope.base!==scope.instrument||!stamp(scope.anchor_close_ms)||!stamp(now)||scope.anchor_close_ms>now)return null;
  const asset=scope.instrument+'USDT',snapshot=market.snapshots?.[asset],reply=snapshot?.reply;
- if(!snapshot||snapshot.archived!==false||!reference||snapshot.financialReference!==reference||!Array.isArray(reply?.evidence)||reply.decision!=='WAIT'||reply.grants_execution_authority!==false)return null;
+ if(!snapshot||snapshot.archived!==false||!reference||snapshot.financialReference!==reference||!Array.isArray(reply?.evidence)||(reply.decision!==undefined&&reply.decision!=='WAIT')||(reply.grants_execution_authority!==undefined&&reply.grants_execution_authority!==false))return null;
  const facts=validators?.financial(reference,asset,reply);
- if(!facts||facts.receiptId!==snapshot.evidenceId||facts.observedMs!==snapshot.observedMs||!stamp(facts.receivedMs)||facts.receivedMs>now||!stamp(facts.availableMs)||facts.availableMs>facts.receivedMs)return null;
+ if(!facts||facts.decision!=='WAIT'||facts.receiptId!==snapshot.evidenceId||facts.observedMs!==snapshot.observedMs||!stamp(facts.receivedMs)||facts.receivedMs>now||!stamp(facts.availableMs)||facts.availableMs>facts.receivedMs)return null;
  // PIN must not import later research into an earlier chart context.
  if(mode==='PIN'&&facts.receivedMs>scope.anchor_close_ms)return null;
  const unique=tool=>{const rows=reply.evidence.filter(e=>e?.tool===tool);return rows.length===1?rows[0].payload:null};

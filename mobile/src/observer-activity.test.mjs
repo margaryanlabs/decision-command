@@ -16,7 +16,7 @@ test('CoPilot observer view scopes exact instrument, interval and closed cutoff'
  const r=observerReceipt(event,now),s={venue:'hyperliquid',market_type:'perp',quote:'USD',instrument:'ETH',base:'ETH',timeframe:'1h',anchor_close_ms:to+1,replay:false};
  const watch={id:'watch:1',kind:'watch',symbol:'ETH',interval:'1h',source:'Charts local watch',direction:'ABOVE',level:2000,bars:1,close:to,observedAt:now};
  const rows=[r,watch,r,{...r,id:'foreign',symbol:'BTC'},{...r,id:'interval',interval:'4h'},{...r,id:'future',close:to+1,observedAt:now+100},{...r,id:'research',kind:'research'},{...watch,id:'bad',source:'server'}];
- const v=copilotObserverView(rows,s,'CHART_READY','FOLLOW');assert.deepEqual(v.counts,{observer:1,watch:1});assert.equal(v.entries.length,2);assert.equal(v.status,'CHART_READY');
+ const v=copilotObserverView(rows,s,'CHART_READY','FOLLOW');assert.deepEqual(v.counts,{observer:1,watch:0});assert.equal(v.entries.length,1);assert.equal(v.status,'CHART_READY');
  const pinned=copilotObserverView(rows,s,'CHART_READY','PIN');assert.equal(pinned.status,'PINNED');assert.deepEqual(pinned.counts,v.counts);
  assert.equal(copilotObserverView(rows,s,'CHART_READY','INDEPENDENT'),null);assert.equal(copilotObserverView(rows,{...s,replay:true},'CHART_READY','FOLLOW'),null);
 });
@@ -25,4 +25,11 @@ test('CoPilot summary is bounded and missing observations remain empty',()=>{
  const r=observerReceipt(event,now),rows=Array.from({length:5},(_,i)=>({...r,id:'local:'+i,close:to-i*3600000}));
  const v=copilotObserverView(rows,s,'OFFLINE','FOLLOW');assert.equal(v.status,'OFFLINE');assert.equal(v.counts.observer,5);assert.equal(v.entries.length,3);assert.equal(v.entries[0].close,to);
  assert.deepEqual(copilotObserverView([],s,'unexpected','FOLLOW').counts,{observer:0,watch:0});
+});
+
+test('legacy watch without venue never becomes exact chart evidence and PIN excludes late observations',()=>{
+ const s={venue:'hyperliquid',market_type:'perp',quote:'USD',instrument:'ETH',base:'ETH',timeframe:'1h',anchor_close_ms:to+1,replay:false};
+ const r=observerReceipt(event,now),late={...r,id:'late',observedAt:now+1},watch={id:'w',kind:'watch',source:'Charts local watch',symbol:'ETH',interval:'1h',direction:'ABOVE',level:2000,bars:1,close:to,observedAt:now};
+ assert.equal(copilotObserverView([r,late,watch],s,'CHART_READY','FOLLOW').entries.length,2);
+ assert.deepEqual(copilotObserverView([r,late,watch],s,'CHART_READY','PIN').counts,{observer:1,watch:0});
 });
