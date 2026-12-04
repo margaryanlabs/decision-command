@@ -1094,6 +1094,23 @@
         "browser": "NOT_RUN",
         "physical": "NOT_TESTED",
         "production": "UNCHANGED"
+      },
+      "ownerVideo20261204": {
+        "state": "REJECTED",
+        "liveCommit": "85aa4018c2e9ca97d593a04e477b6edeb1b804df",
+        "failedCandidate": "2b996e08eace9568e10bdc03d7ef077379e8ad5b",
+        "deploy": "dep-dc9a6el9el5s73b47na0",
+        "viteBuild": "PASS",
+        "browser": "BLOCKED_LOCAL_DRAFT_EXIT",
+        "sourceCorrection": "EXPLICIT_BACK_TO_AI_IN_BROWSER_TEST",
+        "ownerFindings": [
+          "CANDLE_GEOMETRY_AND_HEIGHT",
+          "MULTICHART_DENSITY",
+          "AI_DISABLED",
+          "IDENTITY_NOT_FULLY_INTEGRATED",
+          "PERSONAL_AND_SETTINGS_HIERARCHY"
+        ],
+        "remaining": "Run full candidate QA again; separately audit original web auth contract, secure mobile OAuth and server entitlement. No enable flags or production changes."
       }
     },
     "continuation": [

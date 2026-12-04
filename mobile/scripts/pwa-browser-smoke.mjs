@@ -120,7 +120,10 @@ try{
  await input.fill('');
  console.log('MOBILE_AI_GUEST PASS unified workspace, blocked transport UI, local draft continuity, bounded stream');
  // Owner-facing sign-in entry must actually expose VETO ID, not just navigate to profile.
- await page.setViewportSize({width:390,height:844});await nav.getByRole('button').nth(0).click();
+ await page.setViewportSize({width:390,height:844});
+ // Returning to the same selected tab is intentionally a no-op; close the open drafts explicitly.
+ await ai.getByRole('button',{name:'Back to AI',exact:true}).click();
+ await draft.waitFor({state:'detached'});
  await ai.getByRole('button',{name:'VETO ID',exact:true}).click();
  const idDetail=page.locator('#mobile-identity-detail');
  await page.waitForFunction(()=>document.getElementById('mobile-identity-detail')?.open===true);
