@@ -15,6 +15,8 @@ _REQUEST = re.compile(
 _AMOUNT = re.compile(r"[+-]?(?:[0-9]{1,12}|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3}){1,3})(?:[.,][0-9]{1,2})?")
 _GROUPING = str.maketrans("", "", " \u00a0\u202f")
 _PAIR = {"EUR", "USD"}
+# Bounded recognition of common unsupported currency pairs, not a market data catalogue.
+_OTHER_CURRENCY_CODES = frozenset("AED AMD AUD BRL CAD CHF CNY CZK DKK GEL GBP HKD HUF IDR ILS INR ISK JPY KRW MXN MYR NOK NZD PHP PLN RON RUB SAR SEK SGD THB TRY TWD UAH VND ZAR BTC ETH SOL".split())
 
 
 class ConversionRequest(NamedTuple):
@@ -34,6 +36,8 @@ def request(question):
     raw_amount = match["amount"]
     source, target = match["source"].upper(), match["target"].upper()
     if not re.match(r"[+-]?[0-9]", raw_amount) and not (match["verb"] and {source, target} & _PAIR):
+        return None
+    if not {source, target} & _PAIR and not {source, target} <= _OTHER_CURRENCY_CODES:
         return None
     if match.end() != len(text):
         return ConversionRequest(reason="INVALID_REQUEST")

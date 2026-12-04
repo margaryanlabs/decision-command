@@ -165,6 +165,8 @@ class PlannerBoundaryTests(unittest.TestCase):
             ("Convert 1.234,56 EUR to USD","INVALID_AMOUNT"),
             ("Convert 1e3 EUR to USD","INVALID_AMOUNT"),
             ("Convert 100 GBP to USD","UNSUPPORTED_PAIR"),
+            ("Convert 100 GBP to JPY","UNSUPPORTED_PAIR"),
+            ("100 BTC in ETH","UNSUPPORTED_PAIR"),
             ("Convert 100 EUR to USD at 1.10","INVALID_REQUEST"),
             ("100 USD in EUR tomorrow","INVALID_REQUEST"),
         ):
@@ -174,6 +176,11 @@ class PlannerBoundaryTests(unittest.TestCase):
                 self.assertFalse(self.env["planner_allowed"](question,SCOPE))
         for ordinary in ("Convert this PDF to TXT","Сколько изменилась волатильность?","EUR/USD reference rate"):
             self.assertIsNone(fx_conversion.request(ordinary))
+        for ordinary in ("Convert 100 bps to pct","What is 100 bps in pct?",
+                         "Переведи 100 bps в pct","100 kgm to lbs","100 day in yrx"):
+            with self.subTest(question=ordinary):
+                self.assertIsNone(fx_conversion.request(ordinary))
+                self.assertEqual(self.env["macro_snapshot_plan"](ordinary),((),()))
         combined="Previous question / Предыдущий вопрос: Convert 100 EUR to USD\nCurrent question / Текущий вопрос: Why?"
         self.assertEqual(self.env["dialogue_topic"](combined),("Why?",[]))
         self.assertFalse(self.env["planner_allowed"](combined,SCOPE))

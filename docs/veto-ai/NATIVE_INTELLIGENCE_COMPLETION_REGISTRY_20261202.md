@@ -183,6 +183,10 @@ Native uses the existing approved ECB reference archive. The calculation multipl
 
 Local verification passed 240 Python and 25 Web dialogue tests. The stateless #1044 UHI route and Web decoder carried five conversions, five control cases and 20 prior macro fixture replies. Hosted data coverage and integration acceptance remain pending.
 
+### AI-NATIVE-006 current-turn FX intent boundary
+
+The FX parser no longer claims numeric non-currency unit conversions when neither side is EUR or USD and the pair is not in a bounded recognition list of common monetary codes. The list does not authorize any additional conversion or market source. Added planner boundary regressions for basis-point and other unit queries and controls for unsupported monetary pairs. Twenty isolated parser assertions passed; full repository and hosted integration tests have not been rerun for this change.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
