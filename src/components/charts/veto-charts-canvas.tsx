@@ -4,7 +4,7 @@ import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from 
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,resolvePriceViewport,automaticPriceViewport,validPriceViewport,closedPlotExtents,validPlotCandle,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -547,27 +547,13 @@ export function VetoChartsCanvas({
       top = recoveryLayout ? 18 : 30,
       bottom = height - 112;
     if(![left,right,top,bottom].every(Number.isFinite)||right<=left||bottom<=top)return null;
-    let {lo,hi,maxVolume}=closedExtents;
-    if(!recoveryLayout)maxVolume=Math.max(1,maxVolume);
     const followsMarket = !replaying && viewport.endTime == null;
-    const forming = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
+    const candidate = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
       ? openCandle : null;
-    const mid = followsMarket && liveMidPrice!==null && Number.isFinite(liveMidPrice) && liveMidPrice>0 ? liveMidPrice : null;
-    if (forming) {
-      const row=forming.row;
-      if(!validPlotCandle(row))return null;
-      lo = Math.min(lo, forming.row.low);
-      hi = Math.max(hi, forming.row.high);
-      maxVolume = Math.max(maxVolume, forming.row.volume);
-    }
-    if (mid != null) {
-      lo = Math.min(lo, mid);
-      hi = Math.max(hi, mid);
-    }
-    const auto=automaticPriceViewport(lo,hi,priceZoom);
-    if(!auto)return null;
-    const range=resolvePriceViewport(auto,recoveryLayout?manualPriceRange:null);
-    if(!validPriceViewport(range))return null;
+    const frame=resolveLivePlotFrame(closedExtents,candidate,followsMarket?liveMidPrice:null,priceZoom,recoveryLayout?manualPriceRange:null);
+    if(!frame)return null;
+    const {range,forming,mid,liveWithheld}=frame;
+    const maxVolume=recoveryLayout?frame.maxVolume:Math.max(1,frame.maxVolume);
     const {low,high}=range;
     const spread=high-low;
     const futureBars = window.end === result.rows.length - 1
@@ -596,6 +582,7 @@ export function VetoChartsCanvas({
       futureBars,
       forming,
       followsMarket,
+      liveWithheld,
       mid,
       liveEnd,
       span,
@@ -1958,6 +1945,7 @@ export function VetoChartsCanvas({
         </div>
       </details>
         {candleRibbon}
+        {g?.liveWithheld&&<small role="status">{ru?"Текущие данные недоступны; закрытые свечи сохранены.":"Live data withheld; closed candles retained."}</small>}
         {manualPriceRange&&g&&g.rows.length>0&&visibleCandles===0&&<div data-veto-price-outside role="status"><small>{ru?"Свечи вне ручной шкалы цен.":"Candles are outside the manual price scale."}</small> <button type="button" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?"Восстановить автошкалу":"Restore AutoScale"}</button></div>}
         <details className="vcd-autoanalysis-menu" ref={analysisMenu} onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}>
           <summary aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"} title={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>AutoAnalysis <ChevronDown size={12}/></summary>
@@ -2069,6 +2057,7 @@ export function VetoChartsCanvas({
            data-vcd-price-axis-top={recoveryLayout?g.top:undefined}
            data-vcd-price-axis-bottom={recoveryLayout?g.bottom:undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
+          data-veto-live-withheld={g.liveWithheld?"true":undefined}
           data-veto-visible-candles={visibleCandles}
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
