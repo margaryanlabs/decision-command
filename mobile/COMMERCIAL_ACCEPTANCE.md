@@ -207,3 +207,6 @@ Preserve existing server same-filing comparable revenue change with bounded fisc
 
 ## Mobile 1.0 P0-I3C — comparative company intelligence
 Read-only AAPL/MSFT/NVDA peer comparison candidate under existing default-off SEC admission. Reuses original src/domain/veto-invest-peers.ts directly; adapter supplies annual records only and exact issuer identity. Explicit second-company request with timeout/cancel, both filing links, fiscal end gap and ratio differences in percentage points. Two isolated adapter test groups passed with injected engine; original TS engine integration, full build, real API/CORS and device acceptance NOT RUN. No live multiples or broader coverage, no deployment/new resources. Commercial HOLD.
+
+## Mobile 1.0 P0-I4A — hypothetical allocation concentration
+Existing scenario editor now displays base/proposed instrument weight distribution, largest weight, HHI and effective positions using the shared portfolioWhatIf engine with zero shock exclusively for allocation arithmetic. No real ledger/balance, fund look-through, correlation, portfolio risk or trading authority inferred. Draft-only memory unchanged. Three isolated adapter groups passed using injected engine. Full build, integration with actual TS engine and physical acceptance pending. No deployment/new resources. Commercial HOLD.
