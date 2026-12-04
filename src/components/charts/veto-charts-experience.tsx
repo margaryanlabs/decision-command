@@ -3443,7 +3443,17 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-workspace-shortcut onClick={()=>{designNavigate("chart");chooseSettingsCategory("workspace");setToolsExpanded(true);}}>{ru?"Настройки рабочей области":"Workspace settings"} <ChevronRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
                   <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
-                  <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
+                  <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Дополнительные действия":"More actions"} <MoreHorizontal size={15}/></button>
+                  </div></section>
+                  <section aria-labelledby="vcd-more-products-title"><h3 id="vcd-more-products-title">{ru?"Экосистема VETO":"VETO ecosystem"}</h3><div className="vcd-section-actions">
+                    <Link className="vcd-section-action" to="/veto-ai">VETO AI <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/eye">VETO Eye <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/portfolio">{ru?"Портфель":"Portfolio"} <ArrowUpRight size={15}/></Link>
+                  </div></section>
+                  <section aria-labelledby="vcd-more-account-title"><h3 id="vcd-more-account-title">{ru?"Аккаунт и поддержка":"Account & support"}</h3><div className="vcd-section-actions">
+                    {memberExperienceEnabled?<Link className="vcd-section-action" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-vcd-account-route><UserRound size={15}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}<ArrowUpRight size={15}/></Link>:<a className="vcd-section-action" href="/auth?next=%2Fveto-charts" data-vcd-account-route>{labels.signIn}<ArrowUpRight size={15}/></a>}
+                    <Link className="vcd-section-action" to="/support">{ru?"Помощь и поддержка":"Help & support"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                 </div>}
             {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{ru?"Виртуальная торговля":"Paper Workspace"}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
@@ -4123,24 +4133,24 @@ export function VetoChartsExperience() {
             <Crosshair size={17} />
             {ru ? "Доказательства" : "Evidence"}
           </button>
-          <button type="button" onClick={() => chooseSpace("radar")}>
+          {!designActive&&<button type="button" onClick={() => chooseSpace("radar")}>
             <Radar size={17} />
             {ru ? "Радар рынка" : "Market Radar"}
-          </button>
-          <button type="button" onClick={() => chooseSpace("research")}>
+          </button>}
+          {!designActive&&<button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
-          </button>
+          </button>}
           {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="v45-more-legal"
             href={accountAssetHref(symbol, interval) ?? "/account"}>
             <Globe2 size={17} aria-hidden="true"/>{ru ? "Анализ рынка в кабинете" : "Asset intelligence"}
           </a>}
-          {memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
-            <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
+          {!designActive&&memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"}>
+            <UserRound size={17}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}
           </Link>}
-          <Link className="v45-more-legal" to="/support">
+          {!designActive&&<Link className="v45-more-legal" to="/support">
             <BookOpen size={17}/>{ru ? "VETO Assist и поддержка" : "VETO Assist & support"}
-          </Link>
+          </Link>}
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
             <Search size={17}/>
