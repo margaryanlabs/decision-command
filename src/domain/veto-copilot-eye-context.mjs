@@ -121,6 +121,9 @@ function buildBlindSpots(ac,aa,activity,priceVolume){
  const issues=[];
  if(ac.objectCount===0)issues.push("NO_CHART_OBJECTS");
  if(ac.rejectedCount>0)issues.push("REJECTED_OBJECTS");
+ if(ac.duplicateCount>0)issues.push("DUPLICATE_OBJECT_EVIDENCE");
+ if(ac.coverage==="INCOMPLETE")issues.push("MISSING_CHART_EVIDENCE");
+ if(ac.coverage==="UNAVAILABLE")issues.push("CHART_COVERAGE_UNAVAILABLE");
  if(aa.direction===null)issues.push("DIRECTION_UNAVAILABLE");
  if(aa.swingState===null)issues.push("STRUCTURE_UNAVAILABLE");
  if(!activity?.volatility)issues.push("VOLATILITY_UNAVAILABLE");
@@ -135,6 +138,9 @@ function buildBlindSpots(ac,aa,activity,priceVolume){
 const blindSpotLabels={
  NO_CHART_OBJECTS:["No admitted chart objects","Нет допущенных объектов графика"],
  REJECTED_OBJECTS:["Some chart objects were rejected","Часть объектов графика отклонена"],
+ DUPLICATE_OBJECT_EVIDENCE:["Duplicate chart evidence rejected","Дубли доказательств графика отклонены"],
+ MISSING_CHART_EVIDENCE:["Expected chart evidence missing","Отсутствуют ожидаемые доказательства графика"],
+ CHART_COVERAGE_UNAVAILABLE:["Chart evidence coverage unavailable","Полнота доказательств графика недоступна"],
  DIRECTION_UNAVAILABLE:["Direction unavailable","Направление недоступно"],
  STRUCTURE_UNAVAILABLE:["Structure unavailable","Структура недоступна"],
  VOLATILITY_UNAVAILABLE:["Volatility unavailable","Волатильность недоступна"],
@@ -255,9 +261,33 @@ function reconstructStructureEvidence(rows,span){
   .filter(p=>p.index>=rows.length-90).sort((a,b)=>a.index-b.index||a.side.localeCompare(b.side));
  const end=recent.at(-1),start=end?recent.findLast(p=>p.index<end.index&&p.side!==end.side):null;
  const fibonacci=rows.length>=60&&start&&end&&start.price!==end.price?{first:start.index,second:end.index}:null;
- return {events:events.slice(-12),lines,swingLabels,latestSwingState:rows.length>=65?latest.join(" / ")||null:null,direction,clusters,fibonacci};
+ const expected=rows.length>=60&&direction!==null&&clusters.size===2?new Map():null;
+ if(expected){
+  const key=(kind,side,points)=>expected.set(evidenceKey(kind,side,points),kind);
+  for(const [side,groups] of clusters){
+   const points=side==="support"?lows:highs;
+   for(const group of groups)key(side+"_zone",side,group.indexes.map(i=>points.find(p=>p.index===i)));
+  }
+  if(fibonacci)key("fibonacci","neutral",[start,end]);
+  if(rows.length>=65){
+   const swings=[...highs.map(p=>({...p,side:"resistance"})),...lows.map(p=>({...p,side:"support"}))]
+    .sort((a,b)=>a.index-b.index||(a.side==="resistance"?-1:1)).slice(-28);
+   for(const p of swings)key("swing",p.side,[p]);
+   for(const [side,line] of lines){
+    const points=side==="support"?lows:highs;
+    key("trendline",side,[points.find(p=>p.index===line.first),points.find(p=>p.index===line.second)]);
+   }
+   for(const event of events.slice(-12)){
+    const up=event.direction==="UP",points=up?highs:lows;
+    key("structure_event",up?"support":"resistance",[points.find(p=>p.index===event.pivot),{index:event.index,price:rows[event.index].close}]);
+   }
+  }
+ }
+ return {events:events.slice(-12),lines,swingLabels,latestSwingState:rows.length>=65?latest.join(" / ")||null:null,direction,clusters,fibonacci,expected};
 }
 
+// Semantic identity ignores the supplied ID; price disambiguates simultaneous high/low pivots.
+function evidenceKey(kind,side,anchors){return JSON.stringify([kind,side,anchors.map(a=>[a.index,a.price])]);}
 function verifyObjectGeometry(o,rows,indexByTime,span,structure){
  const positive=x=>Number.isFinite(x)&&x>0;
  const near=(a,b)=>positive(a)&&positive(b)&&Math.abs(a-b)<=1e-10*Math.max(a,b);
@@ -368,17 +398,25 @@ export function prepareIntelligenceFusion(context,projection){
  const ids=new Map();
  for(const o of context.objects){if(o&&typeof o.id==="string")ids.set(o.id,(ids.get(o.id)??0)+1);}
  const kinds=["support_zone","resistance_zone","trendline","swing","structure_event","fibonacci"];
- const objects=context.objects.filter(o=>o&&ids.get(o.id)===1&&kinds.includes(o.kind)&&
+ const candidates=context.objects.filter(o=>o&&ids.get(o.id)===1&&kinds.includes(o.kind)&&
    o.symbol===symbol&&o.interval===scope.timeframe&&o.source===projection.source&&o.asOf===cutoff&&
    ["ACTIVE","CONFIRMED","BROKEN","CANDIDATE"].includes(o.state)&&
    Number.isFinite(o.price)&&o.price>0&&times.has(o.confirmedAt)&&o.confirmedAt<cutoff&&
    Array.isArray(o.candleRefs)&&o.candleRefs.length>0&&o.candleRefs.every(t=>times.has(t)&&t<cutoff)&&
    Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0)&&verifyObjectGeometry(o,context.result.rows,indexByTime,span,reconstructed));
+ const expected=reconstructed?.expected??null;
+ const semanticCounts=new Map();
+ for(const o of candidates){const key=evidenceKey(o.kind,o.side,o.anchors);semanticCounts.set(key,(semanticCounts.get(key)??0)+1);}
+ const objects=candidates.filter(o=>{const key=evidenceKey(o.kind,o.side,o.anchors);return semanticCounts.get(key)===1&&(!expected||expected.has(key));});
+ const admittedKeys=new Set(objects.map(o=>evidenceKey(o.kind,o.side,o.anchors)));
+ const duplicateCount=candidates.filter(o=>semanticCounts.get(evidenceKey(o.kind,o.side,o.anchors))>1).length;
+ const missingCount=expected===null?null:[...expected.keys()].filter(key=>!admittedKeys.has(key)).length;
  const direction=reconstructed?.direction&&reconstructed.direction===context.result.direction?reconstructed.direction:null;
  const structure=context.structure?.status==="READY"?context.structure:null;
  const counts=new Map();
  for(const o of objects)counts.set(o.kind,(counts.get(o.kind)??0)+1);
- const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
+ const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,duplicateCount,expectedCount:expected?.size??null,missingCount,
+   coverage:expected===null?"UNAVAILABLE":missingCount===0?"COMPLETE":"INCOMPLETE",
    objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
  const marketActivity=projectLocalMarketActivity(context.result,scope,cutoff);
  const aa=Object.freeze({direction,swingState:structure&&reconstructed?.latestSwingState&&reconstructed.latestSwingState===structure.latestSwingState?reconstructed.latestSwingState:null});
@@ -414,6 +452,7 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
  const evidence=[tr("Closed chart cutoff: ","Срез закрытых свечей: ")+new Date(f.cutoff).toISOString(),
   "AC · "+tr("admitted local objects: ","допущенные локальные объекты: ")+f.ac.objectCount+" · "+tr("excluded: ","исключено: ")+f.ac.rejectedCount,
   "AA · "+(directions[f.aa.direction]??"—")+" · "+(f.aa.swingState??"—")];
+ evidence.push("AC · "+tr("Expected evidence: ","Ожидаемые доказательства: ")+(f.ac.expectedCount??"—")+" · "+tr("missing: ","отсутствует: ")+(f.ac.missingCount??"—")+" · "+tr("duplicate entries: ","дубли записей: ")+f.ac.duplicateCount);
  const activity=f.marketActivity;
  if(activity?.volatility)evidence.push("AA · "+tr("Non-annualized RV 20: ","Негодовая RV 20: ")+activity.volatility.realized20Pct.toPrecision(4)+"% · "+activity.volatility.regime+" · NATR 14: "+activity.volatility.normalizedAtr14Pct.toPrecision(4)+"%");
  if(activity?.volume)evidence.push("AA · RVOL 20: "+(activity.volume.relativeVolume===null?"—":activity.volume.relativeVolume.toPrecision(4)+"×")+" · "+activity.volume.activity);
@@ -427,7 +466,7 @@ export function answerIntelligenceFusion(context,projection,eye,now,ru){
   evidence.push("MA · "+tr("Observed reference sections: ","Наблюдаемые разделы обзора: ")+observed.length+"/3 · "+tr("report time: ","время отчёта: ")+new Date(f.ma.readAt).toISOString());
   for(const s of f.ma.sections)evidence.push(s.kind+" · "+s.state+(s.state==="OBSERVED"?" · "+tr("retained sample count: ","размер сохранённой выборки: ")+s.retainedCount:"")+(s.capturedAt!==null?" · "+new Date(s.capturedAt).toISOString():"")+(s.relation==="AFTER_CHART_CUTOFF"?" · "+tr("after chart cutoff","после среза графика"):""));
  }
- const complete=f.ac.objectCount>0&&f.aa.direction!==null&&observed.length===3;
+ const complete=f.ac.objectCount>0&&f.ac.coverage==="COMPLETE"&&f.ac.rejectedCount===0&&f.aa.direction!==null&&observed.length===3;
  return {conclusion:complete?tr("Three analytical layers available; no independent directional confirmation.","Три аналитических слоя доступны; независимого подтверждения направления нет."):
   tr("Partial evidence coverage; no combined directional conclusion.","Неполное покрытие доказательств; общего направленного вывода нет."),evidence,limitations};
 }
