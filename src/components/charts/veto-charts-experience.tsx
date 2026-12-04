@@ -867,7 +867,7 @@ export function VetoChartsExperience() {
         ...old,
         [key]: { ...(old[key] ?? initialView(defaultCount, designRecovery ? 0.04 : 0.22)), ...patch },
       })),
-    [key, defaultCount],
+    [key, defaultCount, designRecovery],
   );
   const onViewport = useCallback((viewport: ChartViewport) => {
     // Touch sensors emit redundant pinch/pan frames. Avoid invalidating the
@@ -877,7 +877,7 @@ export function VetoChartsExperience() {
       if(sameChartViewport(current.viewport,viewport))return old;
       return {...old,[key]:{...current,viewport}};
     });
-  },[key,defaultCount]);
+  },[key,defaultCount,designRecovery]);
 
   useEffect(() => {
     setDefaultCount(designRecovery?(window.innerWidth<600?28:window.innerWidth<=900?48:76):(window.matchMedia("(max-width:700px)").matches?40:120));
@@ -929,7 +929,7 @@ export function VetoChartsExperience() {
                 endTime: Number.isFinite(v.viewport.endTime) ? v.viewport.endTime : null,
                 futureBars: Number.isFinite(v.viewport.futureBars)
                   ? Math.max(0, Math.min(48, Math.round(v.viewport.futureBars!)))
-                  : Math.round(Math.max(20, Math.min(240, v.viewport.count)) * 0.22),
+                  : 0, // Missing futureBars is the canonical zero-margin viewport.
               },
             };
           }
@@ -1889,7 +1889,7 @@ export function VetoChartsExperience() {
         viewport: {
           ...view.viewport,
           endTime: null,
-          futureBars: view.viewport.futureBars ?? Math.round(view.viewport.count * 0.22),
+          futureBars: view.viewport.futureBars ?? 0,
         },
       }),
     });
