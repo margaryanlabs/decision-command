@@ -42,6 +42,13 @@ const isRecord=(x:unknown):x is Record<string,unknown>=>
  x!==null&&typeof x==="object"&&!Array.isArray(x);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const rank:Record<VetoChartsTier,number>={FREE:0,PLUS:1,PRO:2,RESEARCH:3};
+export function chartsCapabilityMinPlan(capability:unknown):VetoChartsTier|null{
+ return typeof capability==="string"&&Object.hasOwn(CHARTS_CAPABILITY_MIN_PLAN,capability)
+  ?CHARTS_CAPABILITY_MIN_PLAN[capability as ChartsServerCapability]:null;
+}
+export function isChartsOwnerId(owner:unknown):owner is string{
+ return typeof owner==="string"&&uuid.test(owner);
+}
 function futureExpiry(expires:unknown,nowMs:number):boolean{
  if(typeof expires!=="string"||!expires.trim())return false;
  const time=Date.parse(expires);
@@ -51,9 +58,11 @@ export function resolveChartsOwnerTier(
  ownerId:string,membership:unknown,legacy:unknown,
  nowMs=Date.now(),
 ):VetoChartsTier{
- if(!uuid.test(ownerId)||!Number.isSafeInteger(nowMs)||nowMs<=0)return "FREE";
+ if(!isChartsOwnerId(ownerId)||!Number.isSafeInteger(nowMs)||nowMs<=0)return "FREE";
  const current=isRecord(membership)?membership as MembershipRow:null;
  // Existing membership is authoritative, including expiry, downgrade and revocation.
+ // An unexpected or malformed membership is not an absence of membership.
+ if(membership!==null&&membership!==undefined&&current?.user_id!==ownerId)return "FREE";
  if(current?.user_id===ownerId){
    const start=typeof current.active_from==="string"?Date.parse(current.active_from):NaN;
    if((current.status==="active"||current.status==="cancel_at_period_end")&&
@@ -70,10 +79,11 @@ export function decideChartsCapability(input:{
  ownerId:string;membership:unknown;legacy:unknown;
  capability:ChartsServerCapability;nowMs?:number;
 }):ChartsAccessVerdict{
- const needed=CHARTS_CAPABILITY_MIN_PLAN[input.capability];
+ const needed=chartsCapabilityMinPlan(input.capability);
  // Unknown capability names must not evaluate as "no minimum".
  if(!needed||needed==="RESEARCH")return {
   decision:"PLAN_UNAVAILABLE",requiredPlan:"RESEARCH",effectivePlan:"FREE"};
+ if(!isChartsOwnerId(input.ownerId))return {decision:"PLAN_UNAVAILABLE",requiredPlan:needed,effectivePlan:"FREE"};
  const current=resolveChartsOwnerTier(input.ownerId,input.membership,
   input.legacy,input.nowMs);
  return {decision:rank[current]>=rank[needed]?"ALLOW":"PLAN_REQUIRED",
