@@ -61,7 +61,7 @@ begin
  or not exists(select 1 from auth.users u where u.id=p_actor and u.is_anonymous is false
  and u.email_confirmed_at is not null and u.email_confirmed_at<=cutoff) then return 'denied'; end if;
  if p_kind='welcome' then
-  source:='welcome:v1'; lot_kind:='welcome'; n:=100; expiry:=cutoff+interval '7 days';
+  source:='welcome:v1'; lot_kind:='welcome'; n:=100; expiry:=cutoff+interval '168 hours';
  else
   source:='free-monthly:'||to_char(cutoff at time zone 'UTC','YYYY-MM');
   lot_kind:='promotional'; n:=50;
@@ -101,7 +101,8 @@ language sql stable set search_path='' as $eligibility$
   and (l.expires_at is null or l.expires_at>p_cutoff)
   and case
    when l.kind='welcome' or (l.kind='promotional' and l.source_key like 'free-monthly:%') then
-    exists(select 1 from uhi_private.subsidy_grants g
+    exists(select 1 from uhi_private.subsidy_config where singleton and enabled)
+    and exists(select 1 from uhi_private.subsidy_grants g
       join uhi_private.free_activations a on a.actor=g.actor and a.activation_id=g.activation_id
       where g.actor=l.actor and g.lot_id=l.lot_id and g.source_key=l.source_key
       and g.credits=l.issued and g.expires_at=l.expires_at
