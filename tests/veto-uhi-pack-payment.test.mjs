@@ -38,11 +38,17 @@ test("only eligible settled transitions",()=>{
  for(const payment_status of ["confirmed","partially_paid","wrong_asset_confirmed","waiting"])assert.equal(verify(order,{...receipt,payment_status}).ok,false);
  assert.equal(verify({...order,status:"finished"}).ok,true);
 });
-test("refund only for settled order, same binding, no reactivation",()=>{
+test("verified refund before or after local settlement, same binding, no reactivation",()=>{
  const refund={...receipt,payment_status:"refunded",actually_paid:undefined};
- assert.equal(verify(order,refund).ok,false);
+ assert.equal(verify(order,refund).proof?.state,"refunded");
+ assert.equal(verify({...order,status:"created"},refund).proof?.state,"refunded");
+ assert.equal(verify({...order,status:"failed"},refund).ok,false);
  assert.equal(verify({...order,status:"finished"},refund).proof?.state,"refunded");
  assert.equal(verify({...order,status:"refunded"},refund).proof?.state,"refunded");
  assert.equal(verify({...order,status:"finished"},{...refund,payment_id:"987"}).ok,false);
  assert.equal(verify({...order,status:"refunded"}).ok,false);
+});
+test("state coercion never grants a candidate",()=>{
+ assert.equal(verify({...order,status:["waiting"]}).ok,false);
+ assert.equal(verify({...order,status:{toString:()=> "waiting"}}).ok,false);
 });
