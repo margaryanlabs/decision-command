@@ -129,3 +129,11 @@ test("Genesis AI replay is explicit about archive, runtime and credit boundaries
   assert.match(css,/\.genesis-replay-facts/);
   assert.match(css,/\.genesis-ai-replay button:disabled/);
 });
+
+test("shared Genesis evidence carries an explicit EN or RU locale",()=>{
+  const scene=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const crawler=read("src/lib/veto-charts-crawler.server.ts");
+  assert.match(scene,/&lang=\$\{ru \? "ru" : "en"\}#capabilities/);
+  assert.match(crawler,/const preserveCaseLocale = path === "\/" && sharedCase.length === 1/);
+  assert.match(crawler,/const explicitEnglish = !preserveCaseLocale/);
+});

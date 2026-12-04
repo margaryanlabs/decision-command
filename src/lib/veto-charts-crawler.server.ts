@@ -35,7 +35,10 @@ export function crawlerResponse(request: Request, enabled: boolean): Response | 
   if (!publicPage(path)) return undefined;
   // Query-driven product state remains intact. Redirect only safe canonical aliases.
   const alternateHost = url.hostname === "www." + primaryHost;
-  const explicitEnglish = url.searchParams.getAll("lang").length === 1 && url.searchParams.get("lang") === "en";
+  const sharedCase = url.searchParams.getAll("case");
+  const preserveCaseLocale = path === "/" && sharedCase.length === 1 && /^[012]$/.test(sharedCase[0] ?? "");
+  const explicitEnglish = !preserveCaseLocale &&
+    url.searchParams.getAll("lang").length === 1 && url.searchParams.get("lang") === "en";
   const faqAlias = path === "/support" && url.searchParams.get("view") === "faq" && !url.searchParams.has("article");
   if (alternateHost || path !== url.pathname || explicitEnglish || faqAlias) {
     if (explicitEnglish) url.searchParams.delete("lang");
