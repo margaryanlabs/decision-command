@@ -59,14 +59,20 @@ function Invest() {
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<{ symbol: string; view: View; end: string } | null>(null);
   const [query,setQuery] = useState("");
-  const [matches,setMatches] = useState<SecIssuer[]>([]);
-  const [searchState,setSearchState] = useState<"idle"|"searching"|"ready"|"error">("idle");
+  const [directory,setDirectory] = useState<{query:string;status:"searching"|"ready"|"error";matches:SecIssuer[]}|null>(null);
+  const cleanedQuery=query.trim();
+  const currentDirectory=directory?.query===cleanedQuery?directory:null;
+  const searchState=cleanedQuery.length<2?"idle":currentDirectory?.status??"searching";
+  const matches=searchState==="ready"?currentDirectory?.matches??[]:[];
   useEffect(()=>{
-    const cleaned=query.trim();
-    if(cleaned.length<2){setMatches([]);setSearchState("idle");return;}
+    const cleaned=cleanedQuery;
+    if(cleaned.length<2){setDirectory(null);return;}
     const controller=new AbortController();
-    setMatches([]);
-    setSearchState("searching");
+    setDirectory({query:cleaned,status:"searching",matches:[]});
+    const timeout=setTimeout(()=>{
+      controller.abort();
+      setDirectory({query:cleaned,status:"error",matches:[]});
+    },12000);
     const timer=setTimeout(()=>{
       void fetch("/api/charts-sec-issuers?"+new URLSearchParams({q:cleaned}),{
         signal:controller.signal,headers:{Accept:"application/json"},
@@ -76,17 +82,17 @@ function Invest() {
            !data.ok||!("issuers" in data)||!Array.isArray(data.issuers))
           throw Error("SEC_DIRECTORY_UNAVAILABLE");
         if(!controller.signal.aborted){
-          setMatches((data.issuers as unknown[]).filter((item):item is SecIssuer=>
+          const matches=(data.issuers as unknown[]).filter((item):item is SecIssuer=>
             !!item&&typeof item==="object"&&
             typeof (item as SecIssuer).symbol==="string"&&
             typeof (item as SecIssuer).cik==="number"&&
-            typeof (item as SecIssuer).name==="string"));
-          setSearchState("ready");
+            typeof (item as SecIssuer).name==="string");
+          setDirectory({query:cleaned,status:"ready",matches});
         }
-      }).catch(()=>{if(!controller.signal.aborted)setSearchState("error");});
+      }).catch(()=>{if(!controller.signal.aborted)setDirectory({query:cleaned,status:"error",matches:[]});}).finally(()=>clearTimeout(timeout));
     },250);
-    return()=>{clearTimeout(timer);controller.abort();};
-  },[query]);
+    return()=>{clearTimeout(timer);clearTimeout(timeout);controller.abort();};
+  },[cleanedQuery]);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(()=>{controller.abort();setState({symbol,attempt,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
@@ -140,10 +146,10 @@ function Invest() {
       <input id="veto-sec-company-search" type="search" autoComplete="off"
         placeholder={title("Ticker or issuer name, e.g. TSLA, JPM…","Тикер или компания, например TSLA, JPM…")}
         value={query} onChange={event=>setQuery(event.target.value.slice(0,64))}/>
-      {searchState==="searching"&&<small role="status">{title("Searching SEC directory…","Поиск в справочнике SEC…")}</small>}
-      {searchState==="error"&&<small role="status">{title("SEC directory unavailable; featured company research remains accessible.",
+      {searchState==="searching"&&<small role="status" data-veto-feedback="pending">{title("Searching SEC directory…","Поиск в справочнике SEC…")}</small>}
+      {searchState==="error"&&<small role="status" data-veto-feedback="unavailable">{title("SEC directory unavailable; featured company research remains accessible.",
         "Справочник SEC недоступен; анализ избранных компаний остаётся доступным.")}</small>}
-      {searchState==="ready"&&!matches.length&&<small role="status">{title("No exact issuer matches in current SEC directory.",
+      {searchState==="ready"&&!matches.length&&<small role="status" data-veto-feedback="empty">{title("No exact issuer matches in current SEC directory.",
         "Совпадений в текущем справочнике SEC нет.")}</small>}
       {matches.length>0&&<div className="veto-invest-filings__matches">
         {matches.map(company=><Link key={company.symbol+company.cik} to="/invest"
@@ -166,10 +172,10 @@ function Invest() {
           </Link>}
       </div>}
     </div>
-    {!issuer && !result ? <p role="status">{title("Checking the issuer and its SEC filing identity…","Проверяем эмитента и его SEC идентификатор…")}</p> : null}
-    {issuer && !result ? <p role="status">{title("Loading filings…", "Загружаем отчётность…")}</p> : null}
+    {!issuer && !result ? <p role="status" data-veto-feedback="pending">{title("Checking the issuer and its SEC filing identity…","Проверяем эмитента и его SEC идентификатор…")}</p> : null}
+    {issuer && !result ? <p role="status" data-veto-feedback="pending">{title("Loading filings…", "Загружаем отчётность…")}</p> : null}
     {result && !result.ok ? <div className="veto-invest-filings__retry">
-      <p role="status">{result.code === "INVEST_ISSUER_UNSUPPORTED"
+      <p role="status" data-veto-feedback={result.code==="INVEST_ISSUER_UNSUPPORTED"?"empty":"unavailable"}>{result.code === "INVEST_ISSUER_UNSUPPORTED"
         ? title("Company not listed in the SEC ticker directory.", "Компании нет в справочнике тикеров SEC.")
         : result.code === "SEC_SOURCE_BUSY"
           ? title("Several filings are loading. Try again shortly.", "Сейчас загружаются другие отчёты. Повторите через несколько секунд.")
@@ -188,7 +194,7 @@ function Invest() {
         </select>
       </label>
     </div>}
-    {result?.ok && !statement && <p role="status">
+    {result?.ok && !statement && <p role="status" data-veto-feedback="empty">
       {view === "trailing"
         ? title("Trailing results require a fiscal-year report and comparable interim periods.",
           "Для расчёта за 12 месяцев нужен годовой отчёт и сопоставимые промежуточные периоды.")
