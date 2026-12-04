@@ -215,6 +215,10 @@ The existing knowledge-memory comparator independently checks supported metric, 
 
 The existing public world projection now tracks distinct candidate instrument identities by symbol before evidence reconciliation. A conflicting or cross-instrument receipt collision cannot create artificial uniqueness by removing a competing candidate. Literal publication mentions are emitted only when one structurally valid projected instrument identity exists for the symbol and it remains admitted. Duplicate identical contexts remain deduplicated. This is scoped mapping, not causal attribution or a global ticker registry. Added regression for both input orders, shared-receipt collision and duplicate control. Node 22.16.0 focused world-model suite passed 7/7 with candidate module and test files matching Git blobs dfdc644feecaeb50323f40079513161b65e887db and f5b29e1d90e6a53e4ee01cbaf86dee08b18fe04e. The parent module (148e462259d7c2406aa76275ab12062efa441523) passed six existing tests and failed the new regression. Full integration and hosted EYE acceptance remain pending.
 
+### AI-NATIVE-009/010/011 research coverage disclosure
+
+Deep Research reports now distinguish current section coverage from coverage of the three core macro sources (BLS CPI, ECB FX, US Treasury). Missing or historical-only data cannot count as current source coverage, and optional SEC coverage does not inflate the count. The existing section manifest and fingerprint contract remain unchanged. The new dependency-free coverage helper and its three isolated unittest tests passed on Python 3.13.5, with matching Git blob hashes 48c77405b87ac4f2f8c58a7e557ce1b2976b732a and 2c3ca4fd37927a98fd51031bcc709c54612192e5. The report integration regression was added but not run; full repository, hosted and client acceptance remain pending.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |

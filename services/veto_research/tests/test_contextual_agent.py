@@ -785,6 +785,20 @@ class AgentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.deep_research_report(evidence[::-1],SCOPE,NOW)
 
+    def test_deep_research_discloses_macro_sources_separately_from_sections(self):
+        evidence=[{"tool":name,"payload":{"state":"OBSERVED"}} for name in a.PUBLIC_TOOLS]
+        macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
+        macro.update(facts={"bls_cpi":{}},missing={"ecb_fx":"STALE","treasury_yields":"UNAVAILABLE"})
+        for locale,expected in (("en","Core macro source coverage: 1/3."),
+                                ("ru","Покрытие основных макроисточников: 1/3.")):
+            scope={**SCOPE,"locale":locale}
+            manifest=a.deep_research_manifest(evidence,scope,NOW)
+            self.assertEqual(manifest["observed"],4)
+            self.assertEqual(manifest["status"],"COMPLETE_SECTION_COVERAGE")
+            report=a.deep_research_report(evidence,scope,NOW,manifest=manifest)
+            self.assertIn(expected,report)
+            self.assertIn(a.MACRO_SOURCE_LABELS["ecb_fx"][locale=="en"],report)
+
     def test_core05_isolates_read_failure_and_includes_coverage(self):
         def read(name):
             if name=="market":
