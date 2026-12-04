@@ -38,6 +38,16 @@ try{
  assert.equal(await page.locator('.embedded-terminal').count(),0,'terminal must not mount on cold AI startup');
  const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||/\\.js(?:\\?|$)/.test(e.name));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
  console.log('MOBILE COLD START MEASURED (Chromium, no device SLA): '+JSON.stringify(coldStart));
+ await nav.getByRole('button').nth(1).click();
+ await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ assert.equal(await nav.getByRole('button').nth(1).getAttribute('aria-current'),'page','public workspace restored');
+ await page.locator('.app>header button').nth(2).click();
+ await page.getByLabel('Resume last public workspace',{exact:false}).uncheck();
+ await page.keyboard.press('Escape');await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ assert.equal(await nav.getByRole('button').nth(0).getAttribute('aria-current'),'page','disabled resume starts AI');
+ await page.locator('.app>header button').nth(2).click();
+ await page.getByLabel('Resume last public workspace',{exact:false}).check();
+ await page.keyboard.press('Escape');await page.locator('.app-settings').waitFor({state:'hidden'});
  assert.equal(await page.locator('.app-settings').isVisible(),false);
  await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
  await page.keyboard.press('Escape');

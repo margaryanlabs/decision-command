@@ -810,8 +810,8 @@
       {
         "id": "MFE-013",
         "area": "Return experience",
-        "state": "OPEN",
-        "remaining": "Owner-authorized restore, compact genuine personal context"
+        "state": "PARTIAL",
+        "remaining": "Device-local public top-level workspace resume and optional always-AI startup; authorized session summary and explicit saved history entry. No private state persisted; server brief, watchlist, account session restoration and cross-device resume pending."
       },
       {
         "id": "MFE-014",
@@ -924,6 +924,13 @@
       "history": "STATELESS_ONLY",
       "live": "NOT_TESTED",
       "ui": "DEFAULT_OFF_INDEPENDENT_NATIVE_HOME_CANDIDATE"
+    },
+    "returnExperience": {
+      "state": "PARTIAL",
+      "storage": "PUBLIC_TAB_ENUM_AND_OPT_OUT_ONLY",
+      "private": "SESSION_ONLY",
+      "history": "EXISTING_EXPLICIT_SERVER_READ",
+      "browser": "NOT_RUN"
     }
   }
 }
