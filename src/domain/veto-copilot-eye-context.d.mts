@@ -6,6 +6,9 @@ export function projectEyeContext(raw:unknown,projection:CopilotProjection,now:n
 import type {ChartContext,IntelligenceKind} from "./chart-intelligence.ts";
 export type BlindSpotCode="NO_CHART_OBJECTS"|"REJECTED_OBJECTS"|"DUPLICATE_OBJECT_EVIDENCE"|"MISSING_CHART_EVIDENCE"|"CHART_COVERAGE_UNAVAILABLE"|"DIRECTION_UNAVAILABLE"|"STRUCTURE_UNAVAILABLE"|"VOLATILITY_UNAVAILABLE"|"VOLUME_UNAVAILABLE"|"PRICE_VOLUME_UNAVAILABLE"|"PRICE_VOLUME_OPPOSITION"|"NO_TRADED_VOLUME"|"DIRECTION_STRUCTURE_CONFLICT";
 export function blindSpotLabel(code:BlindSpotCode,ru:boolean):string;
+export type FusionQualityState="STALE"|"HISTORICAL"|"CONFLICT"|"REFERENCE_READY"|"PARTIAL";
+export type FusionQuality=Readonly<{state:FusionQualityState;chartFreshness:"HISTORICAL"|"UNAVAILABLE"|"STALE"|"CURRENT";localComplete:boolean;referenceComplete:boolean;observedReferenceCount:number;referencesAfterCutoff:number;conflicts:readonly BlindSpotCode[];independentDirectionalConfirmation:false;tradeAuthorized:false}>;
+export function fusionQualityLabel(state:FusionQualityState,ru:boolean):string;
 export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"SLICE"}|{
  status:"LOCAL_REFERENCE";cutoff:number;
  ac:Readonly<{objectCount:number;rejectedCount:number;duplicateCount:number;expectedCount:number|null;missingCount:number|null;coverage:"COMPLETE"|"INCOMPLETE"|"UNAVAILABLE";objectKinds:readonly Readonly<{kind:IntelligenceKind;count:number}>[]}>;
@@ -16,6 +19,7 @@ export type IntelligenceFusion=Readonly<{status:"UNAVAILABLE";reason:"CONTEXT"|"
   source:"SHARED_CLOSED_CANDLES";independentConfirmation:false;tradeAuthorized:false}>|null;
  priceVolume:Readonly<Pick<import("./auto-chart-analysis.ts").AutoChartPriceVolume,"state"|"priceChangePct"|"signedVolumeShare">>|null;
  blindSpots:readonly BlindSpotCode[];
+ quality:FusionQuality;
  ma:Extract<EyeContextProjection,{status:"INDEPENDENT_REFERENCE"}>|null;
  sharedCandleSource:true;independentConfirmation:false;historicalJoin:false;causalAttribution:false;tradeAuthorized:false;decision:"WAIT";
 }>;
