@@ -22,7 +22,10 @@ def evaluate_personal_edge_promotion(
     minimum_drawdown_reduction_r: float = 1.0,
 ) -> PersonalEdgePromotionDecision:
     def finite(value):
-        return type(value) in (int, float) and isfinite(value)
+        try:
+            return type(value) in (int, float) and isfinite(value)
+        except OverflowError:
+            return False
 
     if (any(type(v) is not int or v <= 0 for v in (minimum_sample, minimum_blocked))
             or not finite(minimum_block_precision) or not 0 <= minimum_block_precision <= 1
@@ -54,4 +57,16 @@ def evaluate_personal_edge_promotion(
         reasons.append("SHADOW_REVIEW_NOT_PASSED")
     if reasons:
         return PersonalEdgePromotionDecision("HOLD_SHADOW",tuple(reasons))
+    # Summaries round each aggregate to four decimals independently.
+    def reconciles(actual, expected):
+        return finite(actual) and finite(expected) and abs(actual - expected) <= 0.0002
+
+    p = performance
+    if (any(not finite(v) for v in metrics)
+            or min(p.avoided_loss_r, p.missed_opportunity_r, p.actual_max_drawdown_r, p.shadow_max_drawdown_r) < 0
+            or not reconciles(p.block_precision, p.avoided_loss_n / p.blocked_n)
+            or not reconciles(p.improvement_r, p.shadow_total_r - p.actual_total_r)
+            or not reconciles(p.improvement_r, p.avoided_loss_r - p.missed_opportunity_r)
+            or not reconciles(p.drawdown_reduction_r, p.actual_max_drawdown_r - p.shadow_max_drawdown_r)):
+        return PersonalEdgePromotionDecision("HOLD_SHADOW",("INCONSISTENT_SHADOW_AGGREGATES",))
     return PersonalEdgePromotionDecision("ELIGIBLE_FOR_PILOT",())
