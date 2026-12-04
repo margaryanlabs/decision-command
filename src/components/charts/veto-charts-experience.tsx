@@ -382,11 +382,12 @@ export function VetoChartsExperience() {
     if(!memberExperienceEnabled)return;
     const auth=vetoChartsSupabase();
     if(!auth)return;
-    let mounted=true;
+    let mounted=true,authChanged=false;
     void auth.auth.getUser().then(({data,error})=>{
-      if(mounted)setMemberOwnerId(error ? null : data.user?.id ?? null);
-    }).catch(()=>{if(mounted)setMemberOwnerId(null);});
+      if(mounted&&!authChanged)setMemberOwnerId(error ? null : data.user?.id ?? null);
+    }).catch(()=>{if(mounted&&!authChanged)setMemberOwnerId(null);});
     const {data:{subscription}}=auth.auth.onAuthStateChange((_event,session)=>{
+      authChanged=true;
       if(mounted)setMemberOwnerId(session?.user?.id ?? null);
     });
     return()=>{mounted=false;subscription.unsubscribe();};
@@ -609,7 +610,12 @@ export function VetoChartsExperience() {
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   useEffect(()=>{if(designRecovery&&assetOpen){setLensOpen(false);setLensExpanded(false);setAnalysisFullscreen(false);}},[designRecovery,assetOpen]);
-  const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
+  const [noticeSession,setNoticeSession]=useState<{owner:string|null;items:ScenarioWatch[]}>({owner:memberOwnerId,items:[]});
+  const watchNotice=noticeSession.owner===memberOwnerId?noticeSession.items:[];
+  const setWatchNotice=useCallback((update:(items:ScenarioWatch[])=>ScenarioWatch[])=>{
+    setNoticeSession(old=>({owner:memberOwnerId,items:update(old.owner===memberOwnerId?old.items:[])}));
+  },[memberOwnerId]);
+  useLayoutEffect(()=>{setNoticeSession(old=>old.owner===memberOwnerId?old:{owner:memberOwnerId,items:[]});},[memberOwnerId]);
   const [watchFocusNonce, setWatchFocusNonce] = useState(0);
   const [watchFollowRequest, setWatchFollowRequest] = useState<{
     nonce: number; scenario: ChartScenario;
@@ -620,7 +626,7 @@ export function VetoChartsExperience() {
       const fresh = confirmed.filter(watch => !known.has(watch.id));
       return fresh.length ? [...previous, ...fresh] : previous;
     });
-  }, []);
+  }, [setWatchNotice]);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
   const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">("dark");
