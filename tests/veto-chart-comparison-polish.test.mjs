@@ -338,3 +338,29 @@ test("three linked panes bound lookup work to logarithmic probes after one valid
  const canvas=read("src/components/charts/veto-charts-canvas.tsx");
  assert.ok(canvas.includes("prepareWorkspaceBarLookup(result.rows),[result.rows]"));
 });
+
+test("Linked zoom preserves independent pane history and future padding",async()=>{
+ const {workspacePaneViewport,updateWorkspacePaneViewport}=await import("../src/domain/chart-workspace.ts");
+ const shared=3600000*100-1;
+ const latest={market:"BTC",interval:"1h",viewCount:60,futureBars:12};
+ const inherited=workspacePaneViewport(latest,shared);
+ const zoom=updateWorkspacePaneViewport(latest,{...inherited,count:30},shared);
+ assert.equal(zoom.end,undefined);
+ assert.equal(zoom.futureBars,12);
+ assert.equal(zoom.viewCount,30);
+ assert.equal(workspacePaneViewport(zoom,null).endTime,null);
+ assert.equal(workspacePaneViewport(zoom,null).futureBars,12);
+ const local={...latest,end:shared+3600000};
+ const changed=updateWorkspacePaneViewport(local,{...workspacePaneViewport(local,shared),count:90},shared);
+ assert.equal(changed.end,local.end);
+ assert.equal(changed.viewCount,90);
+ const older={...local,end:shared-3600000};
+ assert.equal(updateWorkspacePaneViewport(older,{...workspacePaneViewport(older,shared),count:20},shared).end,older.end);
+ const pan=updateWorkspacePaneViewport(latest,{count:30,endTime:shared-3600000},shared);
+ assert.equal(pan.end,shared-3600000);
+ assert.equal(pan.futureBars,0);
+ const independent=updateWorkspacePaneViewport(latest,{count:42,endTime:shared});
+ assert.equal(independent.end,shared);
+ assert.equal(independent.futureBars,0);
+ assert.equal(latest.viewCount,60);
+});
