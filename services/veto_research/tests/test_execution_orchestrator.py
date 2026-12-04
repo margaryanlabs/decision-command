@@ -68,7 +68,7 @@ def load():
 
 class OrchestratorTests(unittest.TestCase):
     def setUp(self):
-        self.m=load(); self.d=Dispatch(); self.a=self.m.Approval(self.d,'Vendor',True,False,1900)
+        self.m=load(); self.d=Dispatch(); self.a=self.m.Approval(self.d,'Vendor',True,False,1900,'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64)
         self.m.Binding.return_value.body=self.d.export_sha256
         self.store=self.m.DispatchStore.return_value
         self.store.authorize.return_value='ready_new';self.store.claim.return_value=True
@@ -83,6 +83,11 @@ class OrchestratorTests(unittest.TestCase):
         module.HybridResponseStore=Mock(return_value=getattr(self,'response',None))
         with patch.dict(sys.modules,{module.__name__:module}):
             return self.m.run(**args)
+    def test_paid_term_required_before_reservation(self):
+        self.a=self.m.Approval(self.d,'Vendor',True,False,1900)
+        self.assertEqual(self.run_attempt().state,'EXPORT_NOT_APPROVED')
+        self.store.authorize.assert_not_called()
+
     def test_export_grant_denied_never_executes(self):
         self.store.grant_export.return_value=False
         self.assertEqual(self.run_attempt().state,'DISPATCH_DENIED')
@@ -206,7 +211,7 @@ class OrchestratorTests(unittest.TestCase):
         r=self.run_attempt();self.assertEqual(r.state,'RECONCILIATION_REQUIRED');self.assertIsNone(r.answer)
     def test_approval_binds_provider_and_transport(self):
         self.assertNotEqual(self.a.fingerprint(),self.m.Approval(self.d,'Other',True,False,1900).fingerprint())
-        self.assertNotEqual(self.a.fingerprint(),self.m.Approval(self.d,'Vendor',True,True,1900).fingerprint())
+        self.assertNotEqual(self.a.fingerprint(),self.m.Approval(self.d,'Vendor',True,True,1900,'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64).fingerprint())
     def test_invalid_export_no_reservation(self):
         self.assertEqual(self.run_attempt(text='changed').state,'EXPORT_NOT_APPROVED');self.store.authorize.assert_not_called()
 
@@ -228,7 +233,7 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(self.response.record.call_args.kwargs['conversation'],self.permission.conversation)
     def test_stream_response_path(self):
         args=self.storage_args();self.env['VETO_OPENROUTER_STREAM_ENABLED']='true'
-        self.a=self.m.Approval(self.d,'Vendor',True,True,1900)
+        self.a=self.m.Approval(self.d,'Vendor',True,True,1900,'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64)
         self.m.execute_stream.side_effect=self.completed
         self.assertEqual(self.run_attempt(**args).answer,'hello');self.response.record.assert_called_once();self.m.execute.assert_not_called()
     def test_storage_revoked_after_claim(self):
