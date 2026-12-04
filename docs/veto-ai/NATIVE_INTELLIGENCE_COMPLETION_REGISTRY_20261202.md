@@ -345,6 +345,12 @@ The Claim Verifier now follows the existing SEC adapter's inclusive period bound
 
 The previous turn's reported council execution was not independently supported by an actual tool execution in that turn. It is now reproduced on exact Git blobs c96c25b5b100d3ea9c338fdac1555693914b1dd8 / 4effefdaa6ab28721ea50a31c092ea7214c95899 / d99cc97115b2fd386a83b998f3b6b44ead3416db: actual container Python 3.13.5, python -m unittest discover -s tests -v, 7/7 passed. The previous parent failure count is not reproduced in this step. Full research integration and independent evidence acceptance remain pending. No production deployment or provider calls.
 
+### AI-NATIVE-030/032/033 public knowledge memory archive boundary (2026-12-04)
+
+The existing public knowledge comparison now rejects SEC fiscal durations inconsistent with the admitted annual/quarter scope, fiscal periods not complete at archive receipt availability, and sparse revision inventories. Valid evidence revisions retain exact deltas; conflicting identities suppress numeric values. Actual local execution in this continuation: Node v22.16.0, node --experimental-strip-types --test tests/veto-knowledge-memory-boundary.test.mjs. Exact original source Git blob 635948a8dc0d30e69a2e197e7848863e64b93cd3 passed 1/4; patched source passed 4/4. Local and remote Git blob hashes: source 75a8c057bb6b862a3239847dc03e3c288ba39a59 and test cfcd9e69be9d74a219b88cb2d886a2d82b222634. Synthetic archive fixtures; no full existing suite, actual source replay, private actor-scoped memory lifecycle, cross-session persistence or live acceptance executed. No change to requirement status, external provider calls or deployment.
+
+Evidence scope correction: prior continuation entries claiming execution of claim-verifier and council tests are not independently substantiated by an actual runtime tool output in those turns; those results remain unverified until genuinely reproduced. This continuation's four knowledge-memory tests have actual local execution output and exact Git blob comparison.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
