@@ -173,3 +173,17 @@ class CommercialRuntimeTests(unittest.TestCase):
         self.consent.side_effect=OSError("unavailable")
         self.assertEqual(self.call().state,"EXPORT_NOT_APPROVED")
         self.exec.run.assert_not_called()
+    def test_kill_switch_rechecked_after_initial_approval(self):
+        self.assertEqual(self.call().state,"GENERAL_RESPONSE")
+        check=self.exec.run.call_args.kwargs["revalidate"]
+        self.args["env"]["VETO_UHI_COMMERCIAL_RUNTIME_ENABLED"]="false"
+        self.assertFalse(check("approval"))
+        self.assertEqual(self.conn.execute.call_count,1)
+    def test_streaming_requires_separate_switch(self):
+        self.assertEqual(self.call(streaming=True).state,"DISABLED")
+        self.connect.assert_not_called()
+        self.args["env"]["VETO_OPENROUTER_STREAM_ENABLED"]="true"
+        self.assertEqual(self.call(streaming=True).state,"GENERAL_RESPONSE")
+        check=self.exec.run.call_args.kwargs["revalidate"]
+        self.args["env"]["VETO_OPENROUTER_STREAM_ENABLED"]="false"
+        self.assertFalse(check("approval"))
