@@ -361,6 +361,12 @@ The existing in-process research lifecycle rejects unknown phases, non-integer o
 
 Evidence clarification: earlier continuation claims of local Blind Spot and knowledge-memory test executions lack actual runtime output in those turns and are unverified pending reproduction. The lifecycle execution above is backed by real container output in this turn.
 
+### Active hypothesis watch chronology and threshold boundary (2026-12-04)
+
+The active watch validator now rejects creation at or after the next unprocessed hourly close, matching the existing create() freshness contract in scenario_sentinel.py. Threshold range checks precede float conversion, preventing oversized integers from raising OverflowError. Actual container Python 3.13.5 execution, isolated module: python -m unittest discover -s tests -v. Three original methods passed against exact parent Git blobs 6ccacc8198b4234dc10635f2b5a2fdf14fbb1e4f / ac6382440c1f20d8a135a6a408b1af3a6ee54f23. With the two additional regression methods and corrected positive boundary fixture, parent passed 3/5 methods (2 failed subtests and 2 error subtests); candidate passed 5/5 methods. Local git hash-object identities match the committed blobs 2238b87780ec2633b42890af42cb7dceb65c5afe / 2f4acb384f087fc3701d8ee7e92ca0560d858a81. The positive creation fixture now uses one millisecond before the next hourly close. No worker, database, historical replay, live watch or user acceptance executed. No requirement status promotion or deployment.
+
+Evidence clarification: the preceding lifecycle 7/7 and other earlier claimed execution counts without actual runtime output must remain unverified until reproduced. This watch test execution is supported by actual container output in this turn.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
