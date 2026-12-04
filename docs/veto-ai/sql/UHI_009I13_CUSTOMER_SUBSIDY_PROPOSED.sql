@@ -153,4 +153,44 @@ revoke all on function uhi_private.grant_welcome(uuid,bigint,bigint,timestamptz)
  uhi_private.subsidy_paid_active(uuid,timestamptz)
  from public,anon,authenticated,service_role;
 grant execute on function uhi_private.grant_customer_subsidy(uuid,text) to service_role;
+-- Narrow runtime projection: no browser RPC, no grant, no external call.
+-- A paid projection requires fresh persisted billing proof in the same
+-- transaction. If paid proof fails, never silently downgrade to FREE.
+-- Empty limited-mode approvals are intentional until a separate approved
+-- per-mode policy is persisted. Use ceil(start)/floor(end) conservatively.
+create function uhi_private.read_current_ai_activation(p_actor uuid) returns jsonb
+language plpgsql security definer set search_path='' as $runtime_activation$
+declare t jsonb; a uhi_private.free_activations%rowtype;
+ cutoff timestamptz; starts_at timestamptz; ends_at timestamptz;
+ plan text; source text; order_id text; revision text;
+begin
+ if p_actor is null then return null; end if;
+ perform 1 from uhi_private.company_budget where singleton and enabled for update;
+ if not found then return null; end if;
+ t:=uhi_private.current_paid_term(p_actor);
+ if t is not null then
+  plan:=t->>'plan'; order_id:=t->>'order_id'; revision:=t->>'policy_revision';
+  starts_at:=(t->>'starts_at')::timestamptz; ends_at:=(t->>'ends_at')::timestamptz;
+  if not uhi_private.lock_current_billing_proof(p_actor,order_id,plan,starts_at,ends_at)
+  then return null; end if;
+  source:='approved_ai_monthly';
+ else
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(p_actor::text));
+  cutoff:=clock_timestamp();
+  if uhi_private.subsidy_paid_active(p_actor,cutoff) then return null; end if;
+  select * into a from uhi_private.free_activations where actor=p_actor for update;
+  if not found or a.revoked_at is not null then return null; end if;
+  plan:='FREE'; source:='approved_ai_free'; starts_at:=a.approved_at; ends_at:=a.active_until;
+ end if;
+ cutoff:=clock_timestamp();
+ if not (starts_at<=cutoff and cutoff<ends_at)
+ or not exists(select 1 from auth.users u where u.id=p_actor and u.is_anonymous is false
+  and u.email_confirmed_at is not null and u.email_confirmed_at<=cutoff)
+ then return null; end if;
+ return jsonb_build_object('actor',p_actor,'plan',plan,'source',source,'order_id',order_id,
+ 'starts_ms',ceil(extract(epoch from starts_at)*1000)::bigint,
+ 'ends_ms',floor(extract(epoch from ends_at)*1000)::bigint,'policy_revision',revision);
+end $runtime_activation$;
+revoke all on function uhi_private.read_current_ai_activation(uuid) from public,anon,authenticated,service_role;
+grant execute on function uhi_private.read_current_ai_activation(uuid) to service_role;
 commit;
