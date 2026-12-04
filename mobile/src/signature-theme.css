@@ -828,3 +828,6 @@
 .app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>button[data-mobile-chart-ask] span{display:none}
 .app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>span{display:none}
 .app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>small{font-size:10px;flex:1;min-width:0;overflow-wrap:anywhere}
+
+.app .embedded-terminal [data-native-research-shell=true] .mobile-extended-ask{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--brand-border);border-radius:10px;background:var(--surface);color:var(--fg);font-weight:600;white-space:nowrap}
+.app .embedded-terminal [data-native-research-shell=true] .v18-market-hero{flex-wrap:wrap;gap:6px;min-width:0}

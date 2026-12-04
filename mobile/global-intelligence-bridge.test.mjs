@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {copilotReceipt,eyeComparisonDraft,sessionDraft,visibleSessionDraft} from "./src/global-intelligence-bridge.mjs";
+import {copilotReceipt,eyeComparisonDraft,sessionDraft,visibleSessionDraft,extendedResearchDraft} from "./src/global-intelligence-bridge.mjs";
 const at=1796126400000;
 const scope={venue:"hyperliquid",market_type:"perp",instrument:"BTC",base:"BTC",quote:"USD",timeframe:"4h",anchor_close_ms:at,replay:false,intent:"REFERENCE"};
 const reference={context:{instrument:{id:"spot:binance_us:BTCUSDT"}},research:{receiptId:"a".repeat(64)},authorizesTrade:false,sourceVerification:"SERVER_REPORTED"};
@@ -13,3 +13,6 @@ test("no draft from stale, cached, future, invalid, unsupported or missing EYE d
 test("draft cannot cross actor session epoch",()=>{const d=sessionDraft({symbol:"BTCUSDT",question:"Research BTC"},1,"id");assert.equal(visibleSessionDraft(d,1),d);assert.equal(visibleSessionDraft(d,2),null);assert.equal(sessionDraft({symbol:"BTC",question:"Research BTC"},1,"id"),null);assert.equal(sessionDraft({symbol:"BTCUSDT",question:""},1,"id"),null)});
 
 test("handoff rejects malformed instrument, epoch and id before creating session draft",()=>{const d={symbol:"BTCUSDT",question:"Research BTC"};for(const symbol of [42,null,{},["BTCUSDT"],"BTCUSDTUSDT","BTC","SOLUSD"])assert.equal(sessionDraft({...d,symbol},1,"id"),null);for(const epoch of [null,undefined,-1,1.5,"1",NaN])assert.equal(sessionDraft(d,epoch,"id"),null);assert.equal(sessionDraft(d,1,"x".repeat(129)),null);assert.equal(visibleSessionDraft({epoch:null},null),null);assert.equal(sessionDraft(d,0,"id").epoch,0)});
+
+test('extended Ask drafts explicitly separate venue and timeframe, without price or evidence claims',()=>{const r={mode:'extended',coin:'BTC',base:'BTC',quote:'USD',venue:'Hyperliquid',kind:'perp',interval:'8h',close:1796126400000,price:123456};for(const ru of [true,false]){const d=extendedResearchDraft(r,ru);assert.equal(d.symbol,'BTCUSDT');assert.ok(d.question.includes('8h')&&d.question.includes('Binance.US Spot (1h)')&&d.question.includes('Hyperliquid Perp'));assert.ok(!d.question.includes('123456')&&!d.question.includes('1796126400000'));assert.deepEqual(Object.keys(d).sort(),['question','symbol'])}});
+test('extended Ask rejects unsupported or ambiguous market identity and intervals',()=>{const r={mode:'extended',coin:'ETH',base:'ETH',quote:'USD',venue:'Hyperliquid',kind:'perp',interval:'12h'};assert.equal(extendedResearchDraft(r).symbol,'ETHUSDT');for(const patch of [{mode:'follow'},{coin:'HYPE',base:'HYPE'},{base:'BTC'},{quote:'USDT'},{kind:'spot'},{venue:'Binance'},{interval:'6h'},{interval:'1s'},{interval:null}])assert.equal(extendedResearchDraft({...r,...patch}),null);assert.equal(extendedResearchDraft(null),null)});

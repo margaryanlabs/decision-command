@@ -441,6 +441,14 @@ try{
   const research=multi.locator('[data-native-extended-research=true][data-vcp-extended-research="8h"]');
   await research.waitFor({timeout:25000});
   assert.equal(await research.getAttribute('data-research-trade-authorized'),'false');
+  assert.equal(await multi.locator('[data-mobile-extended-ask=true]').count(),1);
+  await page.setViewportSize({width:390,height:844});
+  await multi.locator('[data-mobile-extended-ask=true]').click();
+  const extendedSheet=page.locator('.pane-slot[data-copilot-sheet=half][data-sheet-ready=true]');await extendedSheet.waitFor();
+  await extendedSheet.getByRole('group',{name:'Context mode',exact:true}).getByRole('button',{name:'Independent',exact:true}).waitFor();
+  assert.equal(await extendedSheet.getByRole('button',{name:'Independent',exact:true}).getAttribute('aria-pressed'),'true');
+  await extendedSheet.getByRole('button',{name:'Close CoPilot',exact:true}).click();await extendedSheet.waitFor({state:'hidden'});
+  await research.waitFor();
   assert.equal(await page.locator('.app>nav').count(),1);
   await nav.getByRole('button').nth(3).click();
   await research.waitFor({state:'detached'});

@@ -1274,6 +1274,20 @@
         "isolatedGroups": 3,
         "browser": "NOT_RUN",
         "commercial": "HOLD"
+      },
+      "p0d": {
+        "state": "CANDIDATE",
+        "base": "5c1eb2a1413269df8e93978634637b64b2f8ec55",
+        "extendedAsk": "INDEPENDENT_UNSENT_REFERENCE_ONLY",
+        "guest": "NO_DRAFT_REPLACEMENT_NO_SEND",
+        "unsupported": "INDEPENDENT_NO_SYMBOL",
+        "chartReceipt": "NOT_VERIFIED_EXTENDED",
+        "isolatedGroups": 2,
+        "stageScriptSyntax": "PASS",
+        "browser": "NOT_RUN",
+        "persistentRestoration": "NOT_IMPLEMENTED",
+        "serverAI": "BLOCKED",
+        "commercial": "HOLD"
       }
     }
   }

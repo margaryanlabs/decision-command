@@ -814,3 +814,10 @@ const autoControlFrom='updatePriceRange(manualPriceRef.current?null:{low:g.low,h
 if(mobileAutoControl.split(autoControlFrom).length!==2)throw Error('MOBILE_AUTO_CONTROL_DRIFT');
 mobileAutoControl=mobileAutoControl.replace(autoControlFrom,'updatePriceRange(null);setPriceZoom(1);');
 writeFileSync(recoveryCanvasPath,mobileAutoControl);
+
+// Mobile 1.0 P0-D: explicit independent Ask action on the extended research header.
+let mobileExtendedAskOwner=readFileSync(path,'utf8');
+const extendedAskFrom="onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>",extendedAskTo="onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>\n      {mobileEmbedded&&mobileActive&&mobileOnAsk&&<button type=\"button\" className=\"mobile-extended-ask\" data-mobile-chart-ask=\"true\" data-mobile-extended-ask=\"true\" aria-label=\"CoPilot\" onClick={()=>mobileOnAsk({mode:\"extended\",coin:selectedVerifiedMarket?.coin,base:selectedVerifiedMarket?.base,quote:selectedVerifiedMarket?.quote,venue:selectedVerifiedMarket?.venue,kind:selectedVerifiedMarket?.kind,interval:extendedResearch})}>{ru?\"Спросить VETO\":\"Ask VETO\"}</button>}";
+if(mobileExtendedAskOwner.split(extendedAskFrom).length!==2)throw Error('MOBILE_EXTENDED_ASK_DRIFT');
+mobileExtendedAskOwner=mobileExtendedAskOwner.replace(extendedAskFrom,extendedAskTo);
+writeFileSync(path,mobileExtendedAskOwner);

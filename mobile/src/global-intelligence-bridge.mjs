@@ -20,3 +20,11 @@ export function sessionDraft(draft,epoch,id){
  return {id,symbol:draft.symbol,question:draft.question,epoch};
 }
 export function visibleSessionDraft(seed,epoch){return Number.isSafeInteger(epoch)&&epoch>=0&&seed&&seed.epoch===epoch?seed:null}
+
+// Extended research currently has no validated mobile chart receipt. Its Ask
+// action is an explicit independent draft, never a FOLLOW/PIN evidence handoff.
+export function extendedResearchDraft(reference,ru=false){
+ if(reference?.mode!=="extended"||reference.venue!=="Hyperliquid"||reference.kind!=="perp"||reference.quote!=="USD"||!["BTC","ETH","SOL"].includes(reference.coin)||reference.base!==reference.coin||!["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d","3d","1w","1M"].includes(reference.interval))return null;
+ const symbol=reference.coin+"USDT";
+ return {symbol,question:ru?`Исследуй ${symbol} на Binance.US Spot (1h). Я выбрал ${reference.coin} Hyperliquid Perp (${reference.interval}) в расширенном графике. Это только указание инструмента и интервала: свечи и доказательства этого графика не переданы. Не считай рынки или интервалы эквивалентными и не утверждай, что проверены данные выбранного графика.`:`Research ${symbol} on Binance.US Spot (1h). I selected ${reference.coin} Hyperliquid Perp (${reference.interval}) in extended research. This is only an instrument and interval reference: no candles or evidence from that chart are supplied. Do not treat markets or intervals as equivalent or claim to have verified the selected chart.`};
+}

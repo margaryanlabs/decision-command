@@ -35,7 +35,7 @@ import {chartContext,sameChartContext} from "./copilot-context.mjs";
 import {pointReference,pointDraft} from "./point-ask.mjs";
 import {bindFollowDraft,admittedFollowDraft} from "./follow-draft.mjs";
 import {createChartContextSession,mobileCopilotScope,localComparisonDraft} from "./mobile-copilot-session.mjs";
-import {copilotReceipt,sessionDraft,visibleSessionDraft} from "./global-intelligence-bridge.mjs";
+import {copilotReceipt,sessionDraft,visibleSessionDraft,extendedResearchDraft} from "./global-intelligence-bridge.mjs";
 import {FinancialReceipt} from "./financial-receipt.jsx";
 import {watchReceipt,appendActivity,observerStatus,researchReceipt} from "./session-activity.mjs";
 import {observerReceipt,eyeReferenceReceipt,admitForegroundObserver} from "./observer-activity.mjs";
@@ -139,6 +139,16 @@ function App(){
  const receiveObserverEvents=useCallback(rows=>{if(!admitForegroundObserver(rows,observerChartVisible.current,document.visibilityState==="visible")||scopeRef.current!==scopeKey)return;const now=Date.now();setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,v=>appendActivity(v,rows.map(w=>observerReceipt(w,now))),()=>[]))},[scopeKey]);
  const observer=observerStatus({online,visible:visibleTab("charts"),chartState:chartSelection?.state});
  function openCopilot(){roomReturn.current=null;setRoomStack([]);setSettings(false);setSheetSize("half");setState(v=>copilotWorkspace(v,true))}
+ function openChartCopilot(reference){
+  if(scopeRef.current!==scopeKey||!visibleTab("charts"))return;
+  if(reference?.mode==="extended"){
+   // Do not carry a previous PIN, chart evidence, or forced ticker into extended research.
+   changeContextMode("INDEPENDENT");setChartSelection(null);setChat(v=>setContext(v,null,null));
+   const draft=extendedResearchDraft(reference,lang==="ru");
+   if(canUseAi&&identity.isCurrentSession()&&draft)prepareResearchDraft(draft);
+  }
+  openCopilot();
+ }
  function closeCopilot(){setSheetSize(null);setState(v=>({...v,active:"charts",secondary:null,leftPane:"charts"}));requestAnimationFrame(()=>document.querySelector("[data-mobile-chart-ask=true]")?.focus({preventScroll:true}))}
  const activeScope=mobileCopilotScope(chartSelection);
  useEffect(()=>{contextSession.setActive(activeScope)},[contextSession,chartSelection]);
@@ -186,7 +196,7 @@ function App(){
   if(tab==="activity")return <ActivityWorkspace identity={identity} ru={lang==="ru"} active={visibleTab("activity")} sessionActivity={sessionActivity} observer={observer} onClear={()=>setSessionActivity([])} onChart={()=>choose("charts")} onChartTarget={target=>{if(scopeRef.current!==scopeKey||!["BTC","ETH","SOL"].includes(target?.coin))return;setChartSelection(null);setTerminalMarket({coin:target.coin});choose("charts")}} onResearch={symbol=>{chooseAsset(symbol);choose("ai")}} onMemory={()=>{choose("you");requestAnimationFrame(()=>{const d=document.getElementById("mobile-decision-memory");if(d){d.open=true;d.scrollIntoView({block:"nearest"})}})}}/>;
   if(tab==="you")return <CommandCenter onIdentity={()=>setIdentityOpen(true)} identity={identity} journeyDiagnostics={journeyView(journey,ownerScope,identity.isCurrentSession())} devicePreferences={{language:lang,split,light,returnPreference:returnPref}} onResetDevice={resetInterfacePreferences} personalScope={ownerScope} preferences={personal} onPreferences={changePersonal} firstValue={activation?.scope===ownerScope?activation?.first:null} researchCount={sessionActivity.filter(x=>x.kind==="research").length} reviewMarket={canUseAi&&market.snapshotEpoch===identity.sessionEpoch?market:null} onReviewAi={symbol=>{chooseAsset(symbol);choose("ai")}} ru={lang==="ru"} onAi={()=>choose("ai")} onCharts={()=>choose("charts")} onMarkets={()=>choose("markets")} onOpenRoom={openRoom} onActivity={()=>choose("activity")} active={visibleTab("you")}/>;
   if(tab==="markets")return marketsActive||marketsVisited?<Suspense fallback={<section className="workspace" role="status">{lang==="ru"?"Загрузка рынков…":"Loading markets…"}</section>}><ProductMarkets key={scopeKey} ru={lang==="ru"} active={marketsActive} onOpenRoom={openRoom} onOpenChart={m=>{setChartSelection(null);setTerminalMarket(m);choose("charts")}}/></Suspense>:null;
-  if(tab==="charts")return <ChartsWorkspace key={scopeKey} ownerEpoch={identity.sessionEpoch} market={canUseAi&&market.snapshotEpoch===identity.sessionEpoch?market:clearSnapshots(market)} onAsset={chooseMarketAsset} onAsk={symbol=>{chooseAsset(symbol);openCopilot()}} ru={lang==="ru"} terminalMarket={terminalMarket} active={visibleTab("charts")} light={light} onContext={receiveChartContext} onNavigate={terminalNavigate} chartSelection={chartSelection} onCopilot={openCopilot} selectedPoint={selectedPoint} onPointAsk={preparePointAsk} onWatchEvents={receiveWatchEvents} onObserverEvents={receiveObserverEvents}/>;
+  if(tab==="charts")return <ChartsWorkspace key={scopeKey} ownerEpoch={identity.sessionEpoch} market={canUseAi&&market.snapshotEpoch===identity.sessionEpoch?market:clearSnapshots(market)} onAsset={chooseMarketAsset} onAsk={symbol=>{chooseAsset(symbol);openCopilot()}} ru={lang==="ru"} terminalMarket={terminalMarket} active={visibleTab("charts")} light={light} onContext={receiveChartContext} onNavigate={terminalNavigate} chartSelection={chartSelection} onCopilot={openChartCopilot} selectedPoint={selectedPoint} onPointAsk={preparePointAsk} onWatchEvents={receiveWatchEvents} onObserverEvents={receiveObserverEvents}/>;
   const Icon=icons[tab],prefix=tab==="markets"?"market":tab;
   return <section key={tab} className="workspace module" aria-label={s[tab]}><div className="workspace-bar"><span className="eyebrow">{s[tab]}</span><Icon size={20}/></div><h1>{s[prefix+"Title"]}</h1><p>{s.pending}</p>{tab==="you"&&<IdentityPanel identity={identity} ru={lang==="ru"}/>}<div className="module-list">{s[prefix+"Items"].map(item=><div className="module-row" key={item}><div><strong>{item}</strong><small>{s.hold}</small></div><LockKeyhole size={16}/></div>)}</div><p className="privacy-note">{s.noData}</p></section>
  }
