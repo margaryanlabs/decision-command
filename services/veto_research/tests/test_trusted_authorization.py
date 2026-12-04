@@ -43,6 +43,8 @@ class Approval:
     paid: bool
     streaming: bool
     valid_until_ms: int
+    paid_order_id: str | None = None
+    paid_policy_revision: str | None = None
 @dataclass
 class Plan:
     modes: tuple
@@ -72,13 +74,13 @@ def load():
 class AuthorizationTests(unittest.TestCase):
     def setUp(self):
         self.m=load();d=Dispatch();self.d=d
-        self.e=self.m.Entitlement(d.actor,'PRO','verified_ai_entitlement',True,True,1800,frozenset())
+        self.e=self.m.Entitlement(d.actor,'PRO','verified_ai_entitlement',True,True,1800,frozenset(),'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64)
         self.c=self.m.Consent(d.actor,d.request_id,d.export_sha256,DataScope.PUBLIC,True,1900)
         self.p=self.m.Endpoint(d.model_id,d.provider_slug,'Vendor',d.mode,True,True,True,1,2,100,1000,1700)
         self.args=dict(economy=Economy({'PRO':Plan(tuple(Mode),(Mode.SIGMA,),9000000),'FREE':Plan((Mode.PULSE,Mode.CORE),(Mode.CORE,),50000)}),dispatch=d,text='hello',depth=Depth.AUTO,coverage=Coverage.GAP,entitlement=self.e,consent=self.c,endpoint=self.p,streaming=False,now_ms=1000,enabled=True)
     def issue(self,**kw):return self.m.issue(**dict(self.args,**kw))
     def test_approved_expiry_and_paid(self):
-        a=self.issue();self.assertEqual(a,Approval(self.d,'Vendor',True,False,1700))
+        a=self.issue();self.assertEqual(a,Approval(self.d,'Vendor',True,False,1700,'vc_pro_monthly_12345678-1234-4123-8123-123456789abc','a'*64))
     def test_charts_and_operator_not_ai_entitlement(self):
         for source in ('charts','operator','legacy'):
             self.assertIsNone(self.issue(entitlement=replace(self.e,source=source)))
@@ -93,7 +95,7 @@ class AuthorizationTests(unittest.TestCase):
         for coverage in (Coverage.COMPLETE,Coverage.PARTIAL,Coverage.UNAVAILABLE):self.assertIsNone(self.issue(coverage=coverage))
         self.assertIsNone(self.issue(depth=Depth.MAX))
     def test_limited_mode_requires_separate_approval(self):
-        e=replace(self.e,plan='FREE');self.assertIsNone(self.issue(entitlement=e))
+        e=replace(self.e,plan='FREE',paid_order_id=None,paid_policy_revision=None);self.assertIsNone(self.issue(entitlement=e))
         a=self.issue(entitlement=replace(e,limited_modes_approved=frozenset((Mode.CORE,))))
         self.assertFalse(a.paid)
     def test_endpoint_exact_attestation(self):
@@ -108,6 +110,15 @@ class AuthorizationTests(unittest.TestCase):
         d=replace(self.d,export_sha256=digest({'text':'hello','stream':True}));c=replace(self.c,body_sha256=d.export_sha256)
         self.assertTrue(self.issue(dispatch=d,consent=c,streaming=True).streaming)
         self.assertIsNone(self.issue(dispatch=d,consent=c,streaming=True,endpoint=replace(self.p,streaming=False)))
+    def test_exact_term_and_revision_revalidation(self):
+        a=self.issue()
+        for e in (replace(self.e,paid_order_id=None),replace(self.e,paid_policy_revision='bad'),
+                  replace(self.e,paid_order_id='vc_plus_monthly_12345678-1234-4123-8123-123456789abc')):
+            self.assertIsNone(self.issue(entitlement=e))
+        for e in (replace(self.e,paid_order_id='vc_pro_monthly_12345678-1234-4123-8123-123456789abd'),
+                  replace(self.e,paid_policy_revision='b'*64)):
+            self.assertIsNotNone(self.issue(entitlement=e))
+            self.assertFalse(self.m.still_valid(a,**dict(self.args,entitlement=e)))
     def test_disabled(self):self.assertIsNone(self.issue(enabled=False))
 
 if __name__=='__main__':unittest.main()
