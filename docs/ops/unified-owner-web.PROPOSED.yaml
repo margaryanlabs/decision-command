@@ -11,3 +11,4 @@ services:
     autoDeployTrigger: 'off'
     buildCommand: npm ci --no-audit --no-fund && npm run qa:charts-v134-candidate
     startCommand: npm run start:charts-server-v124
+    staticPublishPath: public
