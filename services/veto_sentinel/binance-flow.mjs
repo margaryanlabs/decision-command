@@ -26,6 +26,7 @@ export function archivedBinancePositioning(rawBytes,normalizedBytes,index,grant,
  const decoded=decodeBinanceFlow(raw,index);
  if(decoded.state!=="DECODED_PROVIDER_FIELDS")return decoded;
  const e=verified.receipt,f=verified.feature,d=decoded.feature;
+ if(grant.validFrom>d.start)return fail("RIGHTS_DO_NOT_COVER_WINDOW");
  if(e.profile!==index.profile||e.marketType!==index.marketType||e.assetClass!=="crypto"||e.eventAt!==index.eventAt||e.observedAt!==index.observedAt||e.coverage!=="PARTIAL"||Object.keys(d).some(k=>f[k]!==d[k]))return fail("NORMALIZATION_MISMATCH");
  const feature=positioningFeatures(e,d,cutoff,maxAgeMs);
  if(feature.state!=="OBSERVED_FEATURES")return fail(feature.reason);
