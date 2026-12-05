@@ -23,30 +23,30 @@ export async function preparePackMerchantEvidence(input:Input):Promise<Result>{
   try{
     const p=input.payload;
     if(!record(p)||!verifyChartsIpnSignature(p,input.signature,secret))return {state:'DENIED'};
-    const id=p.order_id, payment=chartsProviderPaymentId(p.payment_id), status=p.payment_status;
+    const id=p["order_id"], payment=chartsProviderPaymentId(p["payment_id"]), status=p["payment_status"];
     if(typeof id!=='string'||!orderPattern.test(id)||!payment||
        (status!=='finished'&&status!=='refunded'))return {state:'DENIED'};
     const stored=await input.readOrder(id);
     if(!enabled())return {state:'DISABLED'};
-    if(!record(stored)||stored.order_id!==id||chartsProviderPaymentId(stored.provider_payment_id)!==payment)
+    if(!record(stored)||stored["order_id"]!==id||chartsProviderPaymentId(stored["provider_payment_id"])!==payment)
       return {state:'DENIED'};
     const receipt=await input.fetchReceipt(payment);
     if(!enabled())return {state:'DISABLED'};
     // A stale independent response conflicting with the signed terminal event
     // must not authorize a grant. Reconciliation is required instead.
-    if(!record(receipt)||receipt.payment_status!==status)return {state:'RECONCILE'};
+    if(!record(receipt)||receipt["payment_status"]!==status)return {state:'RECONCILE'};
     // Host must preserve merchant decimal lexemes; lossy JSON numbers cannot
     // be recovered safely at this boundary. Fail closed rather than round.
-    if(typeof stored.pay_amount!=='string'||typeof receipt.pay_amount!=='string'||
-       typeof receipt.price_amount!=='string'||(status==='finished'&&typeof receipt.actually_paid!=='string'))
+    if(typeof stored["pay_amount"]!=='string'||typeof receipt["pay_amount"]!=='string'||
+       typeof receipt["price_amount"]!=='string'||(status==='finished'&&typeof receipt["actually_paid"]!=='string'))
       return {state:'RECONCILE'};
-    const verified=verifyUhiPackReceipt(stored.user_id,stored,receipt,
+    const verified=verifyUhiPackReceipt(stored["user_id"],stored,receipt,
       {ipnSignatureVerified:true,receiptFetchedServerSide:true});
     if(!verified.ok)return {state:'DENIED'};
-    const quote=chartsCryptoAmount(receipt.pay_amount);
-    const paid=status==='finished'?chartsCryptoAmount(receipt.actually_paid):null;
+    const quote=chartsCryptoAmount(receipt["pay_amount"]);
+    const paid=status==='finished'?chartsCryptoAmount(receipt["actually_paid"]):null;
     if(quote===null||(status==='finished'&&paid===null))return {state:'DENIED'};
-    const payCurrency=receipt.pay_currency;
+    const payCurrency=receipt["pay_currency"];
     if(typeof payCurrency!=='string')return {state:'DENIED'};
     const quoteUnits=quote.toString(), paidUnits=paid?.toString()??null;
     const digest=packEvidenceDigest(verified.proof,payCurrency,quoteUnits,paidUnits);
@@ -81,7 +81,7 @@ export async function settlePackMerchantEvent(input:Input, transaction:Transacti
       const result=await tx.query(terminalSql,params);
       if(!result || !Array.isArray(result.rows) || result.rows.length!==1 || !record(result.rows[0]))
         throw Error('INVALID_SETTLEMENT_RESULT');
-      const outcome=result.rows[0].outcome;
+      const outcome=result.rows[0]["outcome"];
       const states:Record<string,SettlementState>={disabled:'DISABLED',denied:'DENIED',
         reconcile:'RECONCILE',unavailable:'UNAVAILABLE',granted_new:'GRANTED',refund_recorded:'REFUND_RECORDED',replay:'REPLAY'};
       if(typeof outcome!=='string'||!Object.hasOwn(states,outcome) ||

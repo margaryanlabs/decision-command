@@ -30,37 +30,37 @@ const deny=(reason:string):PackVerification=>({ok:false,reason});
  * verification, authoritative settlement and atomic grant are separate gates.
  */
 export function verifyUhiPackReceipt(verifiedOwner:unknown,stored:unknown,receipt:unknown,checks:unknown):PackVerification {
- if(!record(checks)||checks.ipnSignatureVerified!==true||checks.receiptFetchedServerSide!==true)
+ if(!record(checks)||checks["ipnSignatureVerified"]!==true||checks["receiptFetchedServerSide"]!==true)
   return deny("UNVERIFIED_SOURCE");
- if(typeof verifiedOwner!=="string"||!UUID.test(verifiedOwner)||!record(stored)||stored.user_id!==verifiedOwner)
+ if(typeof verifiedOwner!=="string"||!UUID.test(verifiedOwner)||!record(stored)||stored["user_id"]!==verifiedOwner)
   return deny("OWNER_MISMATCH");
- if(!record(receipt)||!isSku(stored.credits)||typeof stored.order_id!=="string"||
-  stored.order_id!==packOrderId(stored.credits,stored.order_id.split("_").at(-1))||
-  stored.policy_revision!==UHI_PACK_POLICY_REVISION||stored.provider!=="NOWPAYMENTS"||
-  stored.price_currency!=="usd"||stored.price_usd_cents!==packPriceCents(stored.credits)||
-  typeof stored.pay_currency!=="string"||!(CURRENCIES as readonly string[]).includes(stored.pay_currency))
+ if(!record(receipt)||!isSku(stored["credits"])||typeof stored["order_id"]!=="string"||
+  stored["order_id"]!==packOrderId(stored["credits"],stored["order_id"].split("_").at(-1))||
+  stored["policy_revision"]!==UHI_PACK_POLICY_REVISION||stored["provider"]!=="NOWPAYMENTS"||
+  stored["price_currency"]!=="usd"||stored["price_usd_cents"]!==packPriceCents(stored["credits"])||
+  typeof stored["pay_currency"]!=="string"||!(CURRENCIES as readonly string[]).includes(stored["pay_currency"]))
   return deny("INVALID_PACK_ORDER");
- const paymentId=chartsProviderPaymentId(stored.provider_payment_id);
- const quote=chartsCryptoAmount(stored.pay_amount);
+ const paymentId=chartsProviderPaymentId(stored["provider_payment_id"]);
+ const quote=chartsCryptoAmount(stored["pay_amount"]);
  if(!paymentId||quote===null)return deny("INVALID_STORED_QUOTE");
- if(receipt.order_id!==stored.order_id||chartsProviderPaymentId(receipt.payment_id)!==paymentId)
+ if(receipt["order_id"]!==stored["order_id"]||chartsProviderPaymentId(receipt["payment_id"])!==paymentId)
   return deny("PAYMENT_BINDING_MISMATCH");
- if(receipt.price_currency!=="usd"||parseUsdCents(receipt.price_amount)!==stored.price_usd_cents||
-  receipt.pay_currency!==stored.pay_currency||chartsCryptoAmount(receipt.pay_amount)!==quote)
+ if(receipt["price_currency"]!=="usd"||parseUsdCents(receipt["price_amount"])!==stored["price_usd_cents"]||
+  receipt["pay_currency"]!==stored["pay_currency"]||chartsCryptoAmount(receipt["pay_amount"])!==quote)
   return deny("RECEIPT_PRICE_MISMATCH");
- const state=receipt.payment_status;
+ const state=receipt["payment_status"];
  if(state==="finished"){
-  if(typeof stored.status!=="string"||!["waiting","confirming","confirmed","sending","partially_paid","finished"].includes(stored.status))
+  if(typeof stored["status"]!=="string"||!["waiting","confirming","confirmed","sending","partially_paid","finished"].includes(stored["status"]))
    return deny("STATE_TRANSITION");
-  const paid=chartsCryptoAmount(receipt.actually_paid);
+  const paid=chartsCryptoAmount(receipt["actually_paid"]);
   if(paid===null||paid<quote)return deny("UNDERPAID");
  }else if(state==="refunded"){
   // Verified refund may arrive before local finished/grant. Persisting the
   // refund tombstone must not require an already granted lot.
-  if(typeof stored.status!=="string"||!["created","waiting","confirming","confirmed","sending","partially_paid","finished","refunded"].includes(stored.status))
+  if(typeof stored["status"]!=="string"||!["created","waiting","confirming","confirmed","sending","partially_paid","finished","refunded"].includes(stored["status"]))
    return deny("STATE_TRANSITION");
  }else return deny("UNSETTLED_RECEIPT");
- return {ok:true,proof:{owner:verifiedOwner,orderId:stored.order_id,credits:stored.credits,
-  priceCents:UHI_PACK_PRICE_CENTS[stored.credits],policyRevision:UHI_PACK_POLICY_REVISION,
+ return {ok:true,proof:{owner:verifiedOwner,orderId:stored["order_id"],credits:stored["credits"],
+  priceCents:UHI_PACK_PRICE_CENTS[stored["credits"]],policyRevision:UHI_PACK_POLICY_REVISION,
   provider:"NOWPAYMENTS",providerPaymentId:paymentId,state}};
 }
