@@ -100,7 +100,8 @@ if [[ "$mode" == node ]]; then
     tests/veto-copilot-chart-context.test.mjs \
     tests/veto-financial-world.test.mjs \
     tests/veto-portfolio-performance.test.mjs \
-    tests/decision-memory.test.mjs
+    tests/decision-memory.test.mjs \
+    tests/veto-pcc-membership.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
   run_copilot || copilot_status=$?
