@@ -194,3 +194,21 @@ test("Genesis III shares the evidence timeline and keeps membership claims bound
   assert.match(catalogue,/PRO: \{\s*monthlyUsd: 49/);
   assert.match(css,/\.genesis-memory-timeline button\[aria-pressed="true"\]/);
 });
+
+test("Genesis III mobile continuity preserves the selected case and locale without native-release claims",()=>{
+  const scenes=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const scene=scenes.slice(scenes.indexOf("export function VetoGenesisMobile"),scenes.indexOf("export function VetoGenesisTechnology"));
+  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+  const nav=read("src/components/charts/veto-charts-global-nav.tsx");
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  assert.match(scene,/\/\?case=\$\{step\}&lang=\$\{ru \? "ru" : "en"\}#capabilities/);
+  assert.match(scene,/await navigator\.share\(\{ title: "VETO Intelligence", url \}\)/);
+  assert.match(scene,/error\.name === "AbortError"/);
+  assert.match(scene,/await navigator\.clipboard\.writeText\(url\)/);
+  assert.match(scene,/kind: "manual"/);
+  assert.match(scene,/signed-in synchronization require separate verification/);
+  assert.match(landing,/<VetoGenesisMobile ru=\{ru\} onNavigate=\{track\} step=\{close\}\/>/);
+  assert.match(nav,/url\.pathname \+ url\.search \+ url\.hash/);
+  assert.match(nav,/getElementById\(id!\)\?\.scrollIntoView/);
+  assert.match(css,/\.genesis-mobile-grid \{ grid-template-columns: minmax\(0,1fr\); \}/);
+});
