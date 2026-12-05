@@ -147,3 +147,27 @@ export function expandedChartHeight(viewportHeight:number,available:number|null)
  const measured=available!==null&&Number.isFinite(available)?available:viewport-160;
  return Math.max(180,Math.floor(Math.min(viewport,measured)));
 }
+
+/** Shared SVG vertical layout in viewBox units. Compact workspaces reserve
+ * less space for the volume strip; both renderers and the live bar must use
+ * the same bounds, so resizing cannot move volume marks into the price plot. */
+export function chartVerticalGeometry(height:number,recovery:boolean){
+ if(!Number.isFinite(height)||height<=0)return null;
+ const top=recovery?18:30;
+ const volumeBottom=height-30;
+ const volumeHeight=recovery?Math.max(24,Math.min(48,Math.round(height*.10))):40;
+ const volumeTop=volumeBottom-volumeHeight;
+ const volumeRule=recovery?volumeTop-16:height-91;
+ const volumeLabel=recovery?volumeTop-4:height-77;
+ const bottom=recovery?volumeRule-6:height-112;
+ if(bottom<=top)return null;
+ return {top,bottom,volumeTop,volumeBottom,volumeHeight,volumeRule,volumeLabel};
+}
+
+/** A price gesture must start within the price plot or its dedicated axis.
+ * Volume, the time axis, and other non-price strips may pan time only.
+ * For a two-finger gesture the caller passes the initial midpoint. */
+export function chartPriceGestureOrigin(point:{x:number;y:number}|null,bounds:{left:number;right:number;top:number;bottom:number},axis:boolean):boolean{
+ if(!point||![point.x,point.y,bounds.left,bounds.right,bounds.top,bounds.bottom].every(Number.isFinite)||bounds.right<=bounds.left||bounds.bottom<=bounds.top)return false;
+ return point.y>=bounds.top&&point.y<=bounds.bottom&&(axis?point.x>=bounds.right:point.x>=bounds.left&&point.x<bounds.right);
+}

@@ -106,3 +106,13 @@ export function highlightNearObservedBoundary(object:ObservedHighlightBoundary,a
  }
  return near;
 }
+
+/** Highlight must not make a dimmed non-selected object compete with the
+ * current selection. Subtle is a stroke accent, not an opacity promotion.
+ * Standard opacity and the underlying priority hierarchy remain unchanged. */
+export function chartHighlightedOpacity(base:number,tier:HighlightTier,mode:HighlightMode,dimmed:boolean):number{
+ if(!Number.isFinite(base)||base<=0)return 0;
+ if(dimmed)return Math.min(base,.22);
+ if(mode==="off"||mode==="subtle"||tier==="STANDARD")return base;
+ return Math.max(base,chartHighlightStyle(tier,mode).opacity);
+}

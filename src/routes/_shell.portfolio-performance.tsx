@@ -86,6 +86,7 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
       ? tr("Portfolio and benchmark cumulative returns", "Накопленная доходность портфеля и бенчмарка")
       : tr("Flow-adjusted cumulative returns over the imported dates", "Накопленная доходность с учётом денежных потоков по датам оценок")} />
     {result && <section aria-label={tr("Benchmark results", "Результаты сравнения")} className="grid gap-3">
+      <p className="text-sm text-muted-foreground" data-portfolio-benchmark-source>{tr("User-supplied index levels; source label is not independently verified.", "Уровни индекса введены пользователем; указанный источник независимо не проверен.")}</p>
       <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2 border-current" />{tr("Portfolio TWR", "Доходность портфеля (TWR)")}</li>
         <li className="flex min-w-0 items-center gap-2"><span aria-hidden className="w-5 shrink-0 border-t-2 border-dashed border-current opacity-65" />
@@ -176,6 +177,7 @@ function HistoricalTailRisk({ performance }: { performance: Performance }) {
   const calendar = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   return <section aria-labelledby="portfolio-tail-risk-heading" className="grid gap-3 border-t border-current/15 pt-4">
     <h3 id="portfolio-tail-risk-heading" className="font-medium">{tr("Historical downside risk", "Исторический риск потерь")}</h3>
+    <p className="text-sm text-muted-foreground" data-portfolio-tail-coverage>{tr("Adjacent-day returns / all valuation intervals: ", "Доходности соседних дней / все интервалы оценок: ")}{risk.observations}/{performance.history.length} · {tr("Calendar days in period: ", "Календарных дней в периоде: ")}{performance.days}. {tr("Historical sample only; not a current risk forecast.", "Только историческая выборка, не текущий прогноз риска.")}</p>
     {risk.status === "ready" && <>
       <p className="text-sm text-muted-foreground">
         {calendar.format(new Date(risk.firstDate))} – {calendar.format(new Date(risk.lastDate))} ·{" "}
@@ -314,7 +316,8 @@ function PortfolioPerformance() {
       {error && <p role="alert">{errors[error] ?? tr("Check the valuation format.", "Проверьте формат оценок.")}</p>}
     </form>
     {data && <section aria-label={tr("Performance results", "Результаты расчёта")} className="grid gap-4 rounded-lg border border-current/20 p-4">
-      <h2>{period.format(new Date(data.openDate))} – {period.format(new Date(data.closeDate))}</h2>
+      <h2>{period.format(new Date(data.openDate))} – {period.format(new Date(data.closeDate))} · {outcome?.currency}</h2>
+      <p className="text-sm text-muted-foreground" data-portfolio-performance-scope>{tr("Historical user-entered valuations, not live account balances. Changing the currency label does not convert amounts.", "Исторические оценки пользователя, а не текущий баланс счёта. Смена обозначения валюты не конвертирует суммы.")}</p>
       <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-3">
         {[
           [tr("Time-weighted return", "Взвешенная по времени"), percent.format(data.timeWeightedReturn)],

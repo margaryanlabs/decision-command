@@ -6,8 +6,35 @@ source_root=$(git rev-parse --show-toplevel)
 cd "$source_root"
 actual=$(git rev-parse HEAD)
 [[ "$actual" == "$1" ]] || { echo 'HOLD: checkout revision mismatch' >&2; exit 3; }
-# A correct HEAD alone does not prove the worktree matches the candidate.
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo 'HOLD: tracked checkout changes' >&2; exit 3; }
+# Never execute the gate against modified tracked sources. Render can prepare
+# dependencies before invoking this script; recover by checking out the exact
+# approved revision separately, not by resetting the existing worktree.
+tracked_changes=$(git status --porcelain --untracked-files=no)
+if [[ -n "$tracked_changes" ]]; then
+  printf 'UNIFIED_GATE_DIRTY_CHECKOUT sha=%s\n%s\n' "$actual" "$tracked_changes" >&2
+  [[ "${VETO_QA_CLEAN_CHECKOUT:-0}" != 1 ]] || { echo 'HOLD: isolated checkout is dirty' >&2; exit 3; }
+  isolated_home=$(mktemp -d)
+  isolated_checkout="$isolated_home/checkout"
+  cleanup_isolated(){
+    if [[ -f "$isolated_checkout/.git" ]]; then
+      git -C "$source_root" worktree remove --force "$isolated_checkout" || true
+    fi
+    rm -rf -- "$isolated_home"
+  }
+  trap cleanup_isolated EXIT
+  rm -rf -- "$source_root/.veto-ai-qa-public"
+  git worktree add --detach --quiet "$isolated_checkout" "$actual"
+  [[ "$(git -C "$isolated_checkout" rev-parse HEAD)" == "$actual" ]] || exit 3
+  [[ -z "$(git -C "$isolated_checkout" status --porcelain --untracked-files=no)" ]] || { echo 'HOLD: isolated checkout is dirty' >&2; exit 3; }
+  (
+    cd "$isolated_checkout"
+    VETO_QA_CLEAN_CHECKOUT=1 bash docs/veto-ai/run_unified_offline_gate.sh "$actual" "$2"
+  )
+  # Only publish the child gate's allowlisted receipts after successful completion.
+  [[ -f "$isolated_checkout/.veto-ai-qa-public/index.html" ]] || exit 3
+  cp -R -- "$isolated_checkout/.veto-ai-qa-public" "$source_root/.veto-ai-qa-public"
+  exit 0
+fi
 mode=$2
 qa_home=$(mktemp -d)
 copilot_checkout="$qa_home/copilot"
@@ -97,7 +124,11 @@ if [[ "$mode" == node ]]; then
     tests/veto-charts-watch-center.test.mjs \
     tests/veto-watch-archive.test.mjs \
     tests/veto-pinned-hypothesis-archive.test.mjs \
-    tests/veto-copilot-chart-context.test.mjs
+    tests/veto-copilot-chart-context.test.mjs \
+    tests/veto-financial-world.test.mjs \
+    tests/veto-portfolio-performance.test.mjs \
+    tests/decision-memory.test.mjs \
+    tests/veto-pcc-membership.test.mjs
   # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
   run_copilot || copilot_status=$?

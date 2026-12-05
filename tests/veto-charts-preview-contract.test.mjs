@@ -88,13 +88,16 @@ test("V79 batched and diagnostic SVG candle geometry stay memoized outside hover
   // The normal path renders direction-grouped SVG paths, not hundreds of
   // per-candle rects. Legacy per-candle DOM is only for explicit A/B QA.
   assert.match(batch, /rendererMode==="batch"\?v79BatchCandlePaths\(g\.rows/);
-  assert.match(batch, /\[g,height,rendererMode\]/);
+  assert.match(batch, /\[g,rendererMode,v79BatchCandlePaths\]/);
+  assert.match(batch, /g\.volumeBottom,g\.volumeHeight,g\.maxVolume/);
+  assert.match(canvas, /const v79BatchCandlePaths=useMemo\(createV79ClosedMarkCache,\[\]\)/);
   assert.match(legacyCandles, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyCandles, /g\.rows\.map/);
   assert.match(legacyCandles, /\[g,rendererMode,recoveryLayout\]/);
   assert.match(legacyVolume, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyVolume, /g\.rows\.map/);
-  assert.match(legacyVolume, /\[g,height,rendererMode\]/);
+  assert.match(legacyVolume, /\[g,rendererMode\]/);
+  assert.match(legacyVolume, /height=\{\(c.volume\/g.maxVolume\)\*g.volumeHeight\}/);
   assert.doesNotMatch(batch + legacyCandles + legacyVolume,
     /\bhover\b|pendingHover|queueHover/,
     "pointer hover must not regenerate immutable candle or volume geometry");

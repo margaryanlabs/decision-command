@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {parsePccAiContextRequest,projectPccAiDecisionContext} from "../src/domain/veto-pcc-ai-context.ts";
-import {decisionAiAssetHref,decisionAiNavigationAvailable} from "../src/domain/veto-pcc-ai-handoff.ts";
+import {decisionAiAssetHref,decisionAiNavigationAvailable,dialogueAuthReturnPath} from "../src/domain/veto-pcc-ai-handoff.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("only exact public assets survive the account-to-AI handoff",()=>{
  for(const s of ["BTC","ETH","SOL"]){
@@ -129,4 +129,147 @@ test("AI panel requires explicit read, clears on auth change and never adds memo
  assert.match(panel,/after\?\.data.user\?\.id!==owner/);
  assert.match(panel,/if\(!current\(\)\|\|!result/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|dialogue_ask|contextual_ask|external_planner|consent_to_store/);
+});
+
+test("EYE and email authentication preserve only the admitted public asset context",()=>{
+ for(const [asset,ticker] of [["BTCUSDT","BTC"],["ETHUSDT","ETH"],["SOLUSDT","SOL"]]){
+  for(const locale of ["en","ru"]){
+   assert.equal(dialogueAuthReturnPath(asset,locale),decisionAiAssetHref(ticker,locale));
+  }
+ }
+ for(const input of [null,undefined,{},["SOLUSDT"],"SOL","NVDA","SOLUSDT&owner=private","//evil.example","BTCUSDT?receipt_id=123"]){
+  assert.equal(dialogueAuthReturnPath(input,"en"),"/veto-ai");
+ }
+ for(const locale of ["ru&owner=private","hy",null])assert.equal(dialogueAuthReturnPath("SOLUSDT",locale),"/veto-ai");
+ const eye=read("src/components/charts/veto-eye-lite.tsx");
+ const dialogue=read("src/components/ai/veto-ai-dialogue.tsx");
+ const ui=read("src/components/charts/veto-decision-ai-handoff.tsx");
+ assert.ok(eye.includes('<VetoDecisionAiHandoff symbol={selectedMarket} ru={ru}/>'));
+ assert.ok(dialogue.includes('shouldCreateUser:false,emailRedirectTo:window.location.origin+dialogueAuthReturnPath(asset,locale)'));
+ assert.ok(ui.includes('referrerPolicy="no-referrer"'));
+ assert.ok(ui.includes('Personal AI context remains closed.'));
+ assert.ok(dialogue.includes('fetch("/api/veto-synapse?access=1"'));
+ assert.ok(dialogue.includes('setOperatorAccess(data.scope==="operator")'));
+});
+
+test("Legacy ownerless browser memory cannot be automatically merged or uploaded; explicit AI memory stays scope-bound",async()=>{
+ const local=read("src/domain/decision-memory.ts"),cloud=read("src/lib/decision-memory-cloud.ts"),hydrator=read("src/components/system/cloud-memory-hydrator.tsx"),hook=read("src/data/decision/use-decision-memory.ts"),panel=read("src/components/ai/pcc-ai-memory-panel.tsx");
+ const mirror=cloud.slice(cloud.indexOf("export async function mirrorDecisionMemoryToCloud"),cloud.indexOf("export async function loadDecisionMemoryFromCloud"));
+ assert.doesNotMatch(mirror,/\.upsert\(|\.insert\(|auth\.getUser\(/);
+ assert.match(mirror,/synced: 0, reason: "UNAVAILABLE"/);
+ assert.doesNotMatch(local,/mirrorDecisionMemoryToCloud/);
+ assert.doesNotMatch(hydrator,/loadDecisionMemoryFromCloud|saveDecisionMemory\(/);
+ assert.doesNotMatch(hook,/loadDecisionMemoryFromCloud|mergeDecisionMemory/);
+ assert.match(hook,/const cloudState = "LOCAL"/);
+ assert.match(cloud,/\.eq\("user_id", user.id\)/);
+ assert.match(cloud,/verified.id !== user.id/);
+ assert.match(panel,/renderedScope.current===scopeKey/);
+ assert.match(panel,/summaryScope===scopeKey/);
+ assert.match(panel,/afterSession.data.session.access_token!==accessToken/);
+ const match=panel.match(/const current=\(\)=>([^;]+);/);
+ assert.ok(match);
+ const current=new Function("active","controller","renderedScope","scopeKey","return "+match[1]);
+ for(const sameRequest of [true,false])for(const aborted of [true,false])for(const sameScope of [true,false]){
+  const controller={signal:{aborted}};
+  assert.equal(current({current:sameRequest?controller:{}},controller,{current:sameScope?"scope":"other"},"scope"),sameRequest&&!aborted&&sameScope);
+ }
+});
+
+test("Institutional browser journals isolate two owners, quarantine v1 and reject stale scope handles",()=>{
+ const source=read("src/domain/decision-memory.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const map=new Map([["veto:decision-memory:v1",JSON.stringify([{id:"unowned-legacy"}])]]);
+ const browser={localStorage:{getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)}};
+ const exports={};
+ new Function("window","exports",compiled)(browser,exports);
+ const {bindDecisionMemoryOwner:bind,loadDecisionMemory:load,saveDecisionMemory:save,rememberDecision:remember,subscribeDecisionMemory:subscribe,notifyDecisionMemoryStorage:notify}=exports;
+ const ownerA="11111111-1111-4111-8111-111111111111",ownerB="22222222-2222-4222-8222-222222222222";
+ let changes=0;const unsubscribe=subscribe(()=>changes++);
+ assert.deepEqual(load(),[]);
+ assert.equal(save([{id:"unowned"}]),false);
+ assert.throws(()=>remember({id:"no-owner"}),/DECISION_MEMORY_OWNER_REQUIRED/);
+ const a=bind(ownerA);assert.ok(a);assert.deepEqual(load(),[]);
+ assert.equal(save([{id:"a"}],a),true);
+ const b=bind(ownerB);assert.ok(b);assert.deepEqual(load(),[]);
+ assert.deepEqual(load(a),[]);
+ assert.equal(save([{id:"stale-a"}],a),false);
+ assert.equal(save([{id:"b"}],b),true);
+ const a2=bind(ownerA);assert.notEqual(a,a2);
+ assert.deepEqual(load(),[{id:"a"}]);
+ assert.equal(save([{id:"old-session"}],a),false);
+ assert.equal(save([{id:"unscoped"}]),false);
+ const previous=changes;notify(b.key);assert.equal(changes,previous);notify(a2.key);assert.equal(changes,previous+1);
+ bind(null);assert.deepEqual(load(),[]);assert.equal(save([{id:"signed-out"}],a2),false);
+ assert.equal(bind("not-an-owner"),null);
+ assert.equal(map.get("veto:decision-memory:v1"),JSON.stringify([{id:"unowned-legacy"}]));
+ assert.equal(map.get(b.key),JSON.stringify([{id:"b"}]));
+ assert.equal(map.get(a.key),JSON.stringify([{id:"a"}]));
+ unsubscribe();
+ const bridge=read("src/components/system/cloud-memory-hydrator.tsx"),hook=read("src/data/decision/use-decision-memory.ts");
+ assert.match(bridge,/bindDecisionMemoryOwner\(null\)/);
+ assert.match(bridge,/request!==revision/);
+ assert.match(bridge,/client.auth.getUser\(token\)/);
+ assert.match(bridge,/latest.data.session.access_token!==token/);
+ assert.match(hook,/eventScope===scope\?reconcileDecisionMemory/);
+ assert.match(hook,/eventScope!==scope\|\|scope!==currentDecisionMemoryScope\(\)/);
+ assert.match(hook,/useSyncExternalStore\(/);
+});
+
+test("Entitlement policy rejects inherited capabilities, owner mismatch and anonymous grants",()=>{
+ const source=read("src/domain/veto-charts-tier-access.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};new Function("exports",compiled)(exports);
+ const {chartsCapabilityMinPlan:minimum,decideChartsCapability:decide,resolveChartsOwnerTier:resolve}=exports;
+ const ownerId="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222";
+ const nowMs=Date.parse("2026-12-05T00:00:00Z");
+ const active_until="2027-01-01T00:00:00Z",active_from="2026-12-01T00:00:00Z";
+ const legacy={user_id:ownerId,tier:"PRO",active_until};
+ const membership={user_id:ownerId,plan_code:"PLUS",status:"active",active_from,active_until};
+ for(const capability of ["__proto__","constructor","toString","hasOwnProperty","unknown",null,["SERVER_RESEARCH"]]){
+  assert.equal(minimum(capability),null);
+  assert.equal(decide({ownerId,membership,legacy,capability,nowMs}).decision,"PLAN_UNAVAILABLE");
+ }
+ for(const wrong of [{...membership,user_id:other},{},[],false,"invalid"]){
+  assert.equal(resolve(ownerId,wrong,legacy,nowMs),"FREE");
+  assert.equal(decide({ownerId,membership:wrong,legacy,capability:"SERVER_RESEARCH",nowMs}).decision,"PLAN_REQUIRED");
+ }
+ assert.equal(resolve(ownerId,null,legacy,nowMs),"PRO");
+ assert.equal(resolve(ownerId,membership,legacy,nowMs),"PLUS");
+ assert.equal(resolve(ownerId,{...membership,status:"revoked"},legacy,nowMs),"FREE");
+ assert.equal(resolve(ownerId,{...membership,active_until:new Date(nowMs).toISOString()},legacy,nowMs),"FREE");
+ for(const invalid of ["",null,{},[ownerId],"invalid"]){
+  assert.equal(decide({ownerId:invalid,membership:null,legacy:null,capability:"PUBLIC_MARKET_CONTEXT",nowMs}).decision,"PLAN_UNAVAILABLE");
+ }
+ assert.equal(decide({ownerId,membership:null,legacy:null,capability:"PUBLIC_MARKET_CONTEXT",nowMs}).decision,"ALLOW");
+ assert.equal(decide({ownerId,membership:null,legacy,capability:"RESEARCH_API_FUTURE",nowMs}).decision,"PLAN_UNAVAILABLE");
+ const server=read("src/lib/veto-charts-tier-access.server.ts");
+ assert.ok(server.indexOf("if(!isChartsOwnerId(ownerId))")<server.indexOf('if(requiredPlan==="FREE")'));
+ assert.ok(server.includes("active.data?.user_id!==ownerId"));
+ assert.ok(server.includes("legacy.data?.user_id!==ownerId"));
+ assert.ok(server.includes("stars.user_id!==ownerId"));
+ assert.ok(server.includes("capability,nowMs"));
+});
+
+test("Commercial readout refuses stale or future terms and non-Stars products in Stars receipts",()=>{
+ const source=read("src/domain/veto-charts-billing-readout.ts");
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};
+ new Function("exports","require",compiled)(exports,()=>({parseChartsCheckoutAvailability:()=>[],readChartsInvoiceId:()=>null}));
+ const decode=exports.readVerifiedChartsBillingSnapshot,now=Date.parse("2026-12-05T12:00:00Z");
+ const term={tier:"PRO",cycle:"monthly",status:"active",activeFrom:"2026-12-01T00:00:00Z",activeUntil:"2027-01-01T00:00:00Z",cancelAtPeriodEnd:false};
+ const base={ok:true,ready:true,active:true,tier:"PRO",recurring:false,membership:term,orders:[],notifications:[]};
+ assert.ok(decode(base,now));
+ for(const activeUntil of [new Date(now).toISOString(),"2026-12-04T00:00:00Z","bad"])assert.equal(decode({...base,membership:{...term,activeUntil}},now),null);
+ assert.equal(decode({...base,membership:{...term,activeFrom:"2026-12-06T00:00:00Z"}},now),null);
+ assert.equal(decode(base,NaN),null);
+ assert.ok(decode({...base,membership:{...term,tier:"HELIX"}},now));
+ assert.equal(decode({...base,recurring:true,membership:{...term,tier:"HELIX",cycle:"stars"}},now),null);
+ assert.ok(decode({...base,recurring:true,membership:{...term,cycle:"stars"}},now));
+ assert.ok(decode({...base,tier:"FREE",active:false,membership:null},now));
+ const server=read("src/lib/veto-charts-billing.server.ts"),gate=read("src/lib/veto-charts-tier-access.server.ts"),stars=read("src/lib/veto-charts-stars-access.server.ts");
+ assert.ok(server.includes('membership.user_id!==userId'));
+ assert.ok(server.includes('resolveChartsOwnerTier(userId,stars,null,nowMs)!=="FREE"'));
+ assert.ok(gate.includes('resolveChartsOwnerTier(ownerId,stars,null,nowMs)!=="FREE"'));
+ assert.ok(stars.includes('data.user_id!==ownerId'));
+ assert.ok(stars.includes('data.plan_code!=="PLUS"&&data.plan_code!=="PRO"'));
 });

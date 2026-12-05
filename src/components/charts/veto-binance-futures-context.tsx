@@ -16,7 +16,7 @@ const number = (value: number, digits=2) =>
   }).format(value) : "—";
 function fresh<T>(part: BinanceContextPart<T> | undefined, now: number): T | null {
   return part?.state === "VERIFIED" && part.data &&
-    part.observedAt !== null && part.observedAt <= now &&
+    part.observedAt !== null && Number.isSafeInteger(part.observedAt) && part.observedAt>0 && Number.isSafeInteger(now) && part.observedAt <= now &&
     now - part.observedAt <= BINANCE_CONTEXT_MAX_AGE_MS ? part.data : null;
 }
 
@@ -36,7 +36,7 @@ export function VetoBinanceFuturesContext({
   const [data, setData] = useState<BinanceFuturesContext | null>(null);
   const [requesting, setRequesting] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [clock, setClock] = useState(() => Date.now());
+  const [, setClock] = useState(() => Date.now());
 
   useEffect(() => {
     setData(null);
@@ -92,17 +92,22 @@ export function VetoBinanceFuturesContext({
     if (!open) return;
     const tick = () => setClock(Date.now());
     tick();
-    const timer = window.setInterval(tick, 5_000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(tick, 1_000);
+    document.addEventListener("visibilitychange",tick);
+    window.addEventListener("offline",tick);
+    window.addEventListener("online",tick);
+    return () => {window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);window.removeEventListener("offline",tick);window.removeEventListener("online",tick);};
   }, [open]);
 
   if (!symbol.startsWith("BINANCE:USDM:")) return null;
-  const snapshot = enabled && data?.instrumentId === symbol ? data : null;
+  const active=enabled&&(typeof document==="undefined"||document.visibilityState==="visible")&&(typeof navigator==="undefined"||navigator.onLine);
+  const clock=Date.now();
+  const snapshot = active && data?.instrumentId === symbol ? data : null;
   const premium = fresh(snapshot?.premium, clock);
   const oi = fresh(snapshot?.openInterest, clock);
   const depth = fresh(snapshot?.depth, clock);
   const available = [premium, oi, depth].filter(Boolean).length;
-  const status = !enabled ? "DISABLED" : requesting && !snapshot ? "LOADING"
+  const status = !enabled ? "DISABLED" : !active ? "PAUSED" : requesting && !snapshot ? "LOADING"
     : !snapshot || available === 0 ? "UNAVAILABLE"
       : available === 3 ? "PARTIAL_SNAPSHOT" : "PARTIAL";
   const onClickRefresh = () => {
@@ -116,6 +121,7 @@ export function VetoBinanceFuturesContext({
       <span className="v153-context-brand"><Activity size={16} aria-hidden="true"/>
         <strong>BINANCE FUTURES</strong><small>{ru?"РЫНОЧНЫЙ КОНТЕКСТ":"MARKET CONTEXT"}</small></span>
       <span className="v153-context-status">{status === "DISABLED" ? (ru?"ВЫКЛ.":"OFF")
+        : status === "PAUSED" ? (ru ? "ПАУЗА" : "PAUSED")
         : status === "LOADING" ? (ru ? "ЗАГРУЗКА" : "LOADING")
           : status === "PARTIAL_SNAPSHOT" ? (ru ? "3 ИСТОЧНИКА" : "3 SOURCES")
             : available ? `${available}/3` : (ru?"НЕТ ДАННЫХ":"NO DATA")}</span>

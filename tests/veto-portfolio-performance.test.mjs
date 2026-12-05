@@ -134,3 +134,27 @@ test("historical tail risk uses equally timed returns and excludes external flow
   assert.deepEqual(historicalPortfolioTailRisk(summarizePortfolioPerformance(valuations(...entries.slice(0, 100)))),
     {status: "insufficient", observations: 99});
 });
+
+test("A positive residual after a near-total loss may recover without a false full-loss error",()=>{
+ const result=summarizePortfolioPerformance(valuations("2025-01-01,1000000000000000,0","2025-01-02,0.000000000001,0","2025-01-03,1000000000000000,0"));
+ assert.equal(result.history[0].periodReturn,-1);
+ assert.ok(result.history[0].grossReturnFactor>0);
+ assert.ok(Math.abs(result.timeWeightedReturn)<1e-12);
+ assert.equal(result.maxDrawdown,1);
+ assert.throws(()=>summarizePortfolioPerformance(valuations("2025-01-01,100,0","2025-01-02,0,0","2025-01-03,100,0")),/RETURN_AFTER_FULL_LOSS/);
+});
+test("Monthly benchmark risk retains a finite log index after near-total loss and recovery",()=>{
+ const book=[],levels=[];
+ for(let i=0;i<=12;i++){
+  const date=new Date(Date.UTC(2024,i+1,0)).toISOString().slice(0,10);
+  book.push(date+","+(i===1?"0.000000000001":"1000000000000000")+",0");
+  levels.push(date+",100,USD");
+ }
+ const p=summarizePortfolioPerformance(valuations(...book));
+ const r=comparePortfolioBenchmark(p,benchmark(...levels),"USD");
+ assert.equal(r.risk.status,"ready");
+ assert.equal(r.risk.months,12);
+ assert.ok(Number.isFinite(r.risk.trackingError));
+ assert.ok(Number.isFinite(r.risk.informationRatio));
+ assert.ok(Math.abs(p.timeWeightedReturn)<1e-12);
+});

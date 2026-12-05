@@ -446,3 +446,79 @@ test("Inspector selection is unique, enabled and independent of absent Fibonacci
  assert.ok(shell.includes("resolveV60Selection(objects,view,chartObjectLayer)"));
  assert.ok(shell.includes('if(result.status==="READY"&&view.selectedId&&!selected)'));
 });
+
+test("Visible structure labels survive a historical pan and off-scale prices do not consume label budget",async()=>{
+ const {latestVisibleStructureId,evidencePriceLabelInView}=await import("../src/domain/chart-visual-priority.ts");
+ const items=[{id:"old",kind:"structure_event",confirmedAt:100},{id:"new",kind:"structure_event",confirmedAt:200},{id:"zone",kind:"support_zone",confirmedAt:300}];
+ assert.equal(latestVisibleStructureId(items),"new");
+ assert.equal(latestVisibleStructureId(items,new Map([["old","primary"],["new","hidden"]])),"old");
+ assert.equal(latestVisibleStructureId(items,new Map()),undefined);
+ for(const p of [90,100,110])assert.equal(evidencePriceLabelInView(p,90,110),true);
+ for(const p of [89.99,110.01,NaN,Infinity])assert.equal(evidencePriceLabelInView(p,90,110),false);
+ assert.equal(evidencePriceLabelInView(100,110,90),false);
+});
+test("Subtle highlighting never promotes contextual opacity, hidden evidence remains hidden",async()=>{
+ const {chartHighlightedOpacity}=await import("../src/domain/chart-smart-highlight.ts");
+ for(const mode of ["off","subtle","smart","pro"])for(const tier of ["STANDARD","IMPORTANT","CRITICAL"])for(const base of [0,.27,.55,1]){
+  const normal=chartHighlightedOpacity(base,tier,mode,false);
+  const dim=chartHighlightedOpacity(base,tier,mode,true);
+  assert.equal(dim,Math.min(base,.22));
+  assert.ok(normal>=base&&normal<=1);
+  if(!base||mode==="off"||mode==="subtle"||tier==="STANDARD")assert.equal(normal,base);
+ }
+});
+
+test("Inline conditional badge uses the same occupied rectangles and keeps the trigger unchanged",async()=>{
+ const {layoutChartStructureBadges}=await import("../src/domain/chart-label-layout.ts");
+ const overlaps=(a,b)=>a.x<b.x+b.width+3&&a.x+a.width+3>b.x&&a.y<b.y+b.height+3&&a.y+a.height+3>b.y;
+ for(const width of [124,180,240,320,480,720])for(const height of [40,60,86,140,240,480])for(let seed=0;seed<12;seed++){
+  const plot={x:10,y:20,width,height};
+  const candidate={id:"scenario",x:14,y:20+seed*3,width:Math.min(width-8,320),height:22,selected:true,priority:100};
+  const reserved=Array.from({length:seed},(_,i)=>({x:10+((i*67+seed*5)%width),y:20+((i*23+seed*11)%height),width:48+i%3*15,height:18}));
+  const before=JSON.stringify({candidate,reserved});
+  const placements=layoutChartStructureBadges([candidate],reserved,plot);
+  assert.equal(JSON.stringify({candidate,reserved}),before);
+  assert.deepEqual(placements,layoutChartStructureBadges([candidate],[...reserved].reverse(),plot));
+  for(const p of placements){
+   const box={...p,width:candidate.width,height:candidate.height};
+   assert.ok(box.x>=plot.x&&box.y>=plot.y&&box.x+box.width<=plot.x+plot.width&&box.y+box.height<=plot.y+plot.height);
+   assert.ok(reserved.every(r=>!overlaps(box,r)));
+  }
+ }
+ const canvas=read("src/components/charts/veto-charts-canvas.tsx");
+ const inline=canvas.slice(canvas.indexOf("const inlineScenarioBadge=useMemo"),canvas.indexOf("const loadedCloseTimes"));
+ for(const part of ["priceLabelPositions","structureBadgePositions","scenarioBadgePositions","layoutChartStructureBadges","evidencePriceLabelInView"])assert.ok(inline.includes(part));
+ assert.ok(canvas.includes('y1={g.y(visibleScenario.trigger)}'));
+ assert.ok(canvas.includes('x={inlineScenarioBadge.x}'));
+ assert.ok(canvas.includes('y={inlineScenarioBadge.y + 14}'));
+});
+
+test("Premium light and dark palette is applied at the actual main and extended chart roots",()=>{
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ assert.ok(shell.includes('data-vcd-research-controls={designRecovery&&researchActive?"true":undefined}'));
+ assert.ok(shell.includes("data-theme={terminalTheme}"));
+ const root=':is([data-vcd-review="true"],[data-vcd-research-controls="true"])';
+ const luminance=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+ for(const theme of ["light","dark"]){
+  const selector=root+'[data-theme="'+theme+'"]{';
+  const start=css.indexOf(selector);assert.ok(start>=0);
+  const body=css.slice(start+selector.length,css.indexOf("}",start));
+  const tokens=Object.fromEntries([...body.matchAll(/(--[\w-]+):(#(?:[0-9a-fA-F]{6}))\b/g)].map(m=>[m[1],m[2]]));
+  assert.equal(tokens["--v19-bg"],theme==="light"?"#F5F5F6":"#0A0A0C");
+  for(const bg of ["--v19-panel","--v19-control","--v19-plot"]){
+   for(const fg of ["--v19-text","--v19-muted","--v19-subtle","--v19-bull","--v19-bear"]){
+    assert.ok(contrast(tokens[fg],tokens[bg])>=4.5,theme+" "+fg+" "+bg);
+   }
+   for(const fg of ["--v19-line-strong","--vcd-focus","--vcd-active-edge"]){
+    assert.ok(contrast(tokens[fg],tokens[bg])>=3,theme+" "+fg+" "+bg);
+   }
+  }
+  assert.ok(contrast("#F5F5F6","#681A2B")>=4.5);
+  assert.equal(tokens["--v19-bull"],tokens["--v19-ink-bull"]);
+  assert.equal(tokens["--v19-bear"],tokens["--v19-ink-bear"]);
+ }
+ assert.ok(css.includes("border-color:var(--vcd-active-edge)"));
+ assert.ok(css.includes("outline:2px solid var(--vcd-focus)"));
+});

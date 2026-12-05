@@ -362,6 +362,7 @@ export function VetoChartsContextPanel({
     answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
+  const briefBehindLatest=!context.replaying&&context.visibleWindow?.lastCloseTime!=null&&context.result.lastCloseTime!=null&&context.visibleWindow.lastCloseTime<context.result.lastCloseTime;
   const volatility = ready ? context.result.volatility : null;
   const volumeActivity = ready ? context.result.volumeActivity : null;
   const priceVolume = ready ? context.result.priceVolume : null;
@@ -1250,8 +1251,15 @@ export function VetoChartsContextPanel({
                       ? "Направление EMA20 / EMA50 согласуется с движением за 20 закрытых свечей. Это описание наблюдений."
                       : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
               </p>
-              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
+              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{context.symbol} · {context.interval.toUpperCase()}</small><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
+              {recoveryLayout&&briefBehindLatest&&<p className="vcd-brief-scope" data-vcd-brief-scope="latest-not-visible" role="note">{ru?"Обзор относится к последнему закрытию, а не к исторической области на графике.":"This brief describes the latest close, not the historical window visible on the chart."}</p>}
             </div>
+            {recoveryLayout&&<nav className="vcd-intelligence-path" data-vcd-intelligence-path aria-label={ru?"Инструменты анализа":"Intelligence workflow"}>
+              <button type="button" data-vcd-intelligence-step="aa" aria-current="page" onClick={()=>setTab("overview")}><small>01 · AA</small><strong>{ru?"Автоанализ":"AutoAnalysis"}</strong><span>{ru?"Обзор рынка":"Market brief"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ac" onClick={()=>setTab("structure")}><small>02 · AC</small><strong>AutoCharts</strong><span>{ru?"Уровни и структура":"Levels & structure"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ma" onClick={()=>setTab("context")}><small>03 · MA</small><strong>{ru?"Контекст рынка":"Market context"}</strong><span>{ru?"Доп. исследования":"Further research"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ai" onClick={()=>setTab("ask")}><small>04 · AI</small><strong>Ask VETO</strong><span>{ru?"Вопрос по срезу":"Ask about this slice"}</span></button>
+            </nav>}
             {recoveryLayout&&<div className="vcd-brief-next"><strong>{ru?"Что изменит вывод":"What changes the conclusion"}</strong><p>{ru?"Новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"A newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p></div>}
             {recoveryLayout&&<details className="vcd-market-brief-guide"><summary>{ru?"Условия и торговые ограничения":"Conditions and trading limitations"}</summary>            <VetoChartsTradeGuide ru={ru} now={tradeNow}
               onScenarios={() => setTab("scenarios")}/></details>}
@@ -1298,7 +1306,7 @@ export function VetoChartsContextPanel({
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
             </div>
-            {(["resistance_zone", "support_zone"] as const).map((kind) => {
+            {(!recoveryLayout||ready)&&(["resistance_zone", "support_zone"] as const).map((kind) => {
               const obj = context.objects
                 .filter((o) => o.kind === kind)
                 .sort(
@@ -1308,13 +1316,14 @@ export function VetoChartsContextPanel({
                 )[0];
               return obj ? row(obj) : null;
             })}
+            {recoveryLayout&&!ready&&<p className="v10-note" role="status">{ru?"Границы скрыты до подтверждения источника.":"Boundaries withheld until the source is verified."}</p>}
             <div className="v10-section-label">{ru ? "ПОСЛЕДНЕЕ СОБЫТИЕ" : "LATEST EVENT"}</div>
-            {context.objects
+            {(!recoveryLayout||ready)&&context.objects
               .filter((o) => o.kind === "structure_event")
               .sort((a, b) => b.confirmedAt - a.confirmedAt)
               .slice(0, 1)
               .map(row)}
-            {!context.objects.some((o) => o.kind === "structure_event") && (
+            {(!recoveryLayout||ready)&&!context.objects.some((o) => o.kind === "structure_event") && (
               <p className="v10-note">
                 {ru
                   ? "Подтверждённый BOS в доступном срезе не найден."

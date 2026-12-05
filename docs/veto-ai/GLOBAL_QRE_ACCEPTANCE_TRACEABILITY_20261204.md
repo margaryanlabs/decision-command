@@ -34,3 +34,30 @@ Latest inspected GitHub PR-triggered CI for audited SHA: startup_failure. Earlie
 - Recover original 68 sections and precise QRE-001–060 titles before original-plan sign-off.
 - Owner acceptance and explicit release approval precede commercial launch.
 No production deployment or Landing changes in this audit. Historical test receipts and targeted V8 checks must not be treated as current full system acceptance.
+
+## Owner recovery continuation — 2026-12-05 (PR #1060)
+The recovery branch remains stacked on rejected baseline `15043c3beb3490b5caab76ca5383f3e38e3afa3e`. Inspected code head `b9dfa5c6fb5b2947a6116f660066401a19a51799` had 92 commits and 45 changed files. The subsequent QA manifest commit `7cce561b1865e9891eee491a949ceba43bb2bfa0` adds financial-world, portfolio-performance and decision-memory tests to the existing offline gate. These are engineering records, not replacements for original QRE titles.
+
+| Area | Candidate evidence | Remaining acceptance |
+|---|---|---|
+| Chart workspace | Settings cascade, viewport/price geometry, gestures, inspector, comparison, timeframe and highlight fixes | Full browser, physical devices, owner video recheck |
+| Intelligence / Decisions / LIVE / More | Compact contextual navigation, bounded status and evidence presentation, source freshness | End-to-end real data and action parity |
+| EYE | Globe pointer/visibility guards, calendar spacing, annual period comparison | Live source and rendered UI |
+| Invest / Portfolio | SEC errors and periods, draft protection, gross return factor, historical risk coverage | Real source, route generation/build and rendered UI |
+| Financial World / AI handoff | Ambiguous ticker rejection, public ticker transfer and email return | Live authenticated flows, native/Hybrid integration |
+| Memory / identity | Disable ownerless cloud synchronization; isolate institutional local storage; scope checks | Existing callers, real two-account sessions, RLS, migration and safe cloud writes |
+| Commercial | Exact-owner capability checks, term expiry, Stars boundaries | Real membership read, payment/credits integration; no activation |
+
+### Parallel integration review
+File-name overlap at the inspected heads: Hybrid #1044 shares `src/components/ai/veto-ai-dialogue.tsx`; AI #993 shares that file, `src/domain/veto-financial-world.ts` and `tests/veto-financial-world.test.mjs`. Landing #1059 and Mobile #1007 show no shared changed path with #1060 in the returned lists. This is not a semantic compatibility or merge-conflict proof. Preserve all independent branches; reconcile shared files with their owners before integration. The Hybrid wallet and SQL are not deployed or integrated by this audit.
+
+### CI evidence and blockers
+For code head `b9dfa5c6fb5b2947a6116f660066401a19a51799`, pull-request run [47442844688](https://github.com/margaryanlabs/decision-command/actions/runs/47442844688) and push run [47442840870](https://github.com/margaryanlabs/decision-command/actions/runs/47442840870) both returned startup_failure and zero jobs. Root cause not established. No full gate execution certified. The checked-in route tree lacks Invest and portfolio scenario/performance routes; the existing generation script runs before typecheck, but generated output and actual reachability have not been tested. Do not treat source inspection as route acceptance.
+
+Original 68 sections and QRE-001–060 remain incompletely mapped. No new paid resource, production deploy, merge, release approval, or database changes. HOLD remains mandatory.
+
+### Release engineering continuation
+- CI at `693c146e40e09976b014c47d0e69db71c230f1a0`: PR runs 47445242665 and 47445210887 returned startup_failure.
+- Existing approved Render Node/Python QA services `srv-dc1sdbt6e07s73e8nh1g` and `srv-dc1scfifngtc738hgfqg` are configured on `integration/veto-unified-production-20261201`, not this recovery branch. No redeploy or service reconfiguration performed; an old-branch receipt would not certify the current candidate.
+- Fixed clock-dependent HELIX membership fixture in `b9d95b20ba35682365a824666639935871d2bec9`: use 2026-11-15 within the historical term and explicitly reject its end timestamp. Included the changed suite in the existing gate in `0cbbbfb26932c56e24420b5c6b23cd34ea5ee8ae`.
+- Native Node v22.16.0 `--experimental-strip-types --test`: extracted exact revised membership test body, 1/1 test passed (6 assertions). Both local domain source files matched the exact Git blobs `a6c50d469b39a39531dcbc541768b87365f2475a` and `f49fd8313efe26e5a5e6db40b4dae04da1aaa06d`. This is not a full repository checkout, full PCC suite or typecheck. No real billing access was attempted.

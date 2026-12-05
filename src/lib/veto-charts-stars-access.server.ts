@@ -9,7 +9,9 @@ export async function readChartsStarsAccess(client:SupabaseClient,ownerId:string
   const {data,error}=await client.from("vc_telegram_active_stars")
     .select("user_id,plan_code,status,active_from,active_until").eq("user_id",ownerId).maybeSingle();
   if(error)throw new Error("STARS_ENTITLEMENTS_UNAVAILABLE");
-  if(!data||resolveChartsOwnerTier(ownerId,data,null)==="FREE")return null;
+  if(data===null)return null;
+  if(!data||data.user_id!==ownerId||(data.plan_code!=="PLUS"&&data.plan_code!=="PRO"))throw Error("STARS_ENTITLEMENTS_INVALID");
+  if(resolveChartsOwnerTier(ownerId,data,null)==="FREE")return null;
   return data as StarsAccess;
 }
 export function preferChartsStarsAccess(web:VetoChartsTier,webEnds:unknown,stars:StarsAccess|null){

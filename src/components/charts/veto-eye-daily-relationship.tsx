@@ -22,7 +22,10 @@ export function VetoEyeDailyRelationship({ru}:{ru:boolean}){
   const fmt=(v:number,digits=2)=>v.toLocaleString(ru?"ru-RU":"en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   const values=r?.chart.flatMap(p=>[p.left,p.right])??[];
   const min=values.length?Math.min(...values):0,max=values.length?Math.max(...values):1,span=Math.max(max-min,0.01);
-  const line=(key:"left"|"right")=>r?.chart.map((p,i)=>(i===0?"M":"L")+(12+i*336/Math.max(1,r.chart.length-1)).toFixed(2)+" "+(110-(p[key]-min)*94/span).toFixed(2)).join(" ")??"";
+  const firstDate=Date.parse(r?.chart[0]?.date??"");
+  const lastDate=Date.parse(r?.chart.at(-1)?.date??"");
+  const timeX=(date:string)=>12+336*(Date.parse(date)-firstDate)/Math.max(1,lastDate-firstDate);
+  const line=(key:"left"|"right")=>r?.chart.map((p,i)=>(i===0?"M":"L")+timeX(p.date).toFixed(2)+" "+(110-(p[key]-min)*94/span).toFixed(2)).join(" ")??"";
   return <section className="vel-eye-daily-relation" id="eye-daily-relationships" aria-labelledby="eye-daily-title">
     <header><div><h3 id="eye-daily-title">{ru?"Межрыночные связи":"Cross-market relationships"}</h3><p>{ru?"Сравнение доходностей на совпадающих датах наблюдений.":"Compare returns over matching observation dates."}</p></div></header>
     <form onSubmit={e=>{e.preventDefault();void run();}}>
@@ -41,7 +44,7 @@ export function VetoEyeDailyRelationship({ru}:{ru:boolean}){
           <article><h3>{right}</h3><strong>{r.rightReturn===null?"—":fmt(r.rightReturn)+"%"}</strong><span>{ru?"Доходность цены":"Price return"}</span></article>
         </div>
         <div className="vel-daily-chart"><div><span>{left} ━</span><span>{right} ┄</span><small>{ru?"Начальное значение = 100":"Start = 100"}</small></div>
-          <svg viewBox="0 0 360 122" role="img" aria-label={ru?"Нормализованные цены на совпадающих датах":"Normalized prices on matched dates"}>
+          <svg data-eye-date-scale="calendar" viewBox="0 0 360 122" role="img" aria-label={ru?"Нормализованные цены на совпадающих датах":"Normalized prices on matched dates"}>
             {[16,47,79,110].map(y=><line key={y} x1="12" y1={y} x2="348" y2={y} stroke="#39393c" strokeWidth=".5"/>)}
             <path d={line("left")} fill="none" stroke="#f5f5f6" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
             <path d={line("right")} fill="none" stroke="#a0a0a4" strokeWidth="1.8" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
