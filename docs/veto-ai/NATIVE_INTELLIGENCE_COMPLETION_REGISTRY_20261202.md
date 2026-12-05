@@ -501,6 +501,10 @@ Added three integration-level pure portfolio projection tests. Parent Node run 4
 
 Hosted GitHub Actions at pinned parent: PR run 47459894291 and push run 47459888633 both startup_failure with zero jobs. Cause not established; neither run tested the candidate. Full repository CI, real data/actors, Hybrid handoff runtime, commercial acceptance and deployment remain open. No release status promotions or service changes.
 
+### Native Financial Brain System Acceptance — missing evidence envelope parity (2026-12-05)
+
+Actual pure boundary tests in /tmp/veto-reply-alignment, Python 3.13.5, python run_local.py. Original dialogue.py and existing two test files matched GitHub blobs a9a0e3b435e5686f3e489b19684883d272fc8986, 2f9e22c5fc2cfb2f32771ddc16764443a02615ae and 7dbb1dc049c834804ad0ae6ffd26046d770ddaed at parent be63462ce5bb50092216307e8306ee1eb57aca68. Expanded parent 13/14 methods passed (16 failed subtests, before.log); candidate 14/14 passed (after.log). Candidate and new test git hash-object matched remote blobs 24cce67f3d272bdfe841254029187d050bf26c18 and a078ebe02b916126e2113ba858fb970741f3bb3c; source b9e817e32f86716f3cf21193ba7d667754566684, test 6ce2c46b7bb9c5a1f3bc0369aab5a10250b8cdf0. Align server persistence validation with the existing Web decodeReply state-only rule (client source blob 1e121c8d713c19196f80e143f94378f7659b78d1, inspected not executed this checkpoint). Reject extra facts or receipt fields for each of eight recognized unavailable states; preserve observed/historical payloads. Empty evidence compatibility remains as before, although client expects nonempty evidence; complete server/client parity is not established. The local test harness stubs unavailable psycopg and db.session to raise on use, so no real persistence/auth was exercised. Parent hosted runs 47460476443 and 47460470473 report startup_failure. No deployment, provider calls, full integrated suite, or status promotion.
+
 ### Work ownership across the completion registry
 
 | Items | Current responsibility |
