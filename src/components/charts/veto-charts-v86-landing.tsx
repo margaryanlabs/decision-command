@@ -12,7 +12,7 @@ import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 import { VetoGenesisResearch } from "./genesis/veto-genesis-research";
 import type { GenesisClose } from "./genesis/veto-genesis-evidence";
 import { VetoGenesisHero } from "./genesis/veto-genesis-hero";
-import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisTechnology, VetoGenesisFAQ, VetoGenesisLiving } from "./genesis/veto-genesis-scenes";
+import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisTechnology, VetoGenesisFAQ, VetoGenesisLiving, VetoGenesisMobile } from "./genesis/veto-genesis-scenes";
 import { VetoHelixKineticStory } from "./veto-helix-kinetic-story";
 import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
@@ -462,6 +462,7 @@ export function VetoChartsLanding({ standalone = false, genesis = false, initial
         <VetoGenesisHelix ru={ru} onNavigate={track}/>
         <VetoGenesisResearch key={locale} ru={ru} onNavigate={track}/>
         <VetoGenesisLiving ru={ru} onNavigate={track} step={close} selectStep={selectClose}/>
+        <VetoGenesisMobile ru={ru} onNavigate={track} step={close}/>
         <VetoGenesisTechnology ru={ru}/>
       </> : <>
       <section className="vl-hero" aria-labelledby="vc86-main-heading">
