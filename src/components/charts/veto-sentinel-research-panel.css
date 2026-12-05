@@ -1,0 +1,11 @@
+.veto-sentinel-reference{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere;color:inherit;font-size:12px}
+.veto-sentinel-reference header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-inline-start:2px solid #681a2b;padding-inline-start:8px}
+.veto-sentinel-reference p,.veto-sentinel-reference dl,.veto-sentinel-reference dd{margin:0}
+.veto-sentinel-reference small{font-size:11px;line-height:1.45}
+.veto-sentinel-reference article{display:grid;gap:6px;padding:9px;border:1px solid currentColor;border-radius:8px;min-width:0}
+.veto-sentinel-reference dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:8px}
+.veto-sentinel-reference dt{font-size:11px}
+.veto-sentinel-reference dd{font-variant-numeric:tabular-nums}
+.veto-sentinel-reference button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:7px;min-height:44px;padding:6px}
+.veto-sentinel-reference :is(button,summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.veto-sentinel-reference ul{padding-inline-start:20px;margin:4px 0}

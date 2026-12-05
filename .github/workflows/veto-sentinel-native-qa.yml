@@ -1,0 +1,48 @@
+name: VETO SENTINEL native QA
+on:
+  pull_request:
+    branches: [integration/veto-unified-production-20261201]
+    paths:
+      - 'services/veto_sentinel/**'
+      - 'services/veto_research/veto_research/sentinel_spot_archive*.py'
+      - 'services/veto_research/tests/test_sentinel_spot_archive*.py'
+      - 'src/domain/veto-sentinel-*'
+      - 'src/domain/veto-charts-v71-liquidity.ts'
+      - 'src/domain/veto-live-market.ts'
+      - 'src/domain/veto-portfolio-what-if.ts'
+      - 'tests/veto-sentinel-*.test.mjs'
+      - 'package.json'
+      - '.github/workflows/veto-sentinel-native-qa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-native-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  native-contracts:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify candidate SHA
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          node --version
+      - name: Native Python Spot QA
+        run: python3 -m unittest discover -s services/veto_research/tests -p 'test_sentinel_spot_archive*.py' -v
+      - name: Native SENTINEL contracts and V57 regression
+        run: npm run test:sentinel
