@@ -108,3 +108,31 @@ def contribution(revenue_microusd, external_microusd, payment_microusd, infrastr
     margin = revenue - external - payment - infrastructure
     return {"contribution_microusd":margin,
             "contribution_margin":Decimal(margin)/Decimal(revenue) if revenue else None}
+
+
+def pack_economics(economy, *, credits, price_cents, payment_microusd,
+                   infrastructure_microusd, other_cost_microusd, minimum_margin_bps):
+    """Conservative full-redemption contribution, not authorization or funding.
+
+    All costs and the minimum margin must be explicit trusted policy inputs.
+    The credit cap already includes allocated provider funding fees; do not
+    add them twice. Payment, infrastructure and other costs are separate.
+    No catalogue override may silently reprice the fixed settlement revision.
+    """
+    credits = integer(credits, 1, 10_000_000)
+    price_cents = integer(price_cents, 1, 1_000_000)
+    if (DEFAULT_PACKAGES.get(credits) != price_cents
+            or economy.packages.get(credits) != price_cents):
+        raise ValueError("PACK_POLICY_MISMATCH")
+    minimum_margin_bps = integer(minimum_margin_bps, 0, 10_000)
+    payment, infrastructure, other = (integer(x, 0, 10**12) for x in (
+        payment_microusd, infrastructure_microusd, other_cost_microusd))
+    revenue = price_cents * 10_000
+    external_cap = credits * MICROUSD_PER_CREDIT
+    margin = revenue - external_cap - payment - infrastructure - other
+    required = (revenue * minimum_margin_bps + 9999) // 10000
+    return {"revenue_microusd": revenue, "external_cap_microusd": external_cap,
+            "contribution_microusd": margin,
+            "required_contribution_microusd": required,
+            "remaining_cost_headroom_microusd": margin - required,
+            "meets_margin": margin >= required}
