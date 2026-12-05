@@ -1,0 +1,47 @@
+{
+  "classification": "OFFLINE_RELEASE_READINESS_Q047E",
+  "parent": "7ae4b8e0c181dee2466f4c4088ac48803b0e13cb",
+  "protocolCommit": "b5d9969aabddd672a550a2e4e7d6c7e2ff8dfc5d",
+  "blobs": {
+    "gate": "bc4303b4637fd40446e47f2f688d43aa52044960",
+    "test": "98c2c634843fe52ef7f21d879ea0923295f171fa",
+    "priorReadiness": "03b6d613bef3e54f55bafd7e9a6dc12cbfba712d",
+    "prospectiveValidation": "ea6a66ccfcc49ec2e044b98af0fbf286dbf9353d"
+  },
+  "checks": {
+    "passed": 53,
+    "total": 53,
+    "method": "Exact GitHub readback in JS isolate, ESM imports/exports adapted; native Node/full CI not executed"
+  },
+  "observedParentCI": [
+    {
+      "id": 47534699799,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47534696320,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    }
+  ],
+  "actual": {
+    "status": "HOLD",
+    "reason": "NO_LOCKED_CANDIDATE",
+    "structuralPasses": 0,
+    "requiredGates": 10,
+    "qaLastObserved": "INACTIVE on 2026-12-05 (Q047C)",
+    "verifiedProspectiveDays": 0,
+    "verifiedClosedEvents": 0,
+    "paperReady": false
+  },
+  "limitations": [
+    "Caller-provided evidence references and digest shapes are not authentic evidence",
+    "Control diagnostic is not connected to server or dispatch and cannot execute exits",
+    "No locked candidate, no independent validation, no effective DB or RLS acceptance",
+    "Prior checks not rerun; no production change"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
