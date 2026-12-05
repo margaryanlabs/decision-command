@@ -143,12 +143,26 @@ export function VetoChartsGlobalNav() {
             </section>
           ))}
         </nav>
-        {genesisHome && <div className="vi-nav-preferences">
-          <a href={hrefFor("/") + "#veto-technology"}
-            onClick={event => openDestination(event, hrefFor("/") + "#veto-technology")}>
-            {ru ? "Технологии" : "Technology"}
-          </a>
-        </div>}
+        {genesisHome && <nav className="vi-nav-genesis-sections" aria-label={ru ? "Разделы главной страницы" : "Explore the landing"}>
+          {[
+            ["capabilities", ru ? "Charts / CoPilot" : "Charts / CoPilot"],
+            ["veto-research", ru ? "Мировые исследования" : "Global research"],
+            ["veto-living", "Living Intelligence"],
+            ["veto-mobile-showcase", ru ? "Мобильный доступ" : "Mobile access"],
+            ["veto-technology", "CORE / LABS"],
+            ["veto-pricing", ru ? "Подписки" : "Membership"],
+          ].map(([id, label]) => <a key={id} href={hrefFor("/") + "#" + id}
+            onClick={event => {
+              if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              event.preventDefault();
+              // Preserve the selected case and locale when jumping within the same document.
+              const url = new URL(window.location.href);
+              url.hash = id;
+              closeMenu(false);
+              router.history.replace(url.pathname + url.search + url.hash);
+              window.requestAnimationFrame(() => document.getElementById(id!)?.scrollIntoView({ block: "start" }));
+            }}>{label}<ChevronRight size={14} aria-hidden="true"/></a>)}
+        </nav>}
         <div className="vi-nav-preferences">
           <VetoLanguageSwitcher mode="full" />
           <VetoAppearanceToggle/>
