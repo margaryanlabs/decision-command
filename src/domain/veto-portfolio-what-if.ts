@@ -17,10 +17,13 @@ function measure(positions: readonly WhatIfPosition[], amount: "baseUsd" | "prop
   const weights = positions.map(position => position[amount] / total * 100);
   const impact = positions.map(position => position[amount] * (position.shockPct / 100));
   const pnl = impact.reduce((sum, value) => sum + value, 0);
-  const returnPct=pnl/total*100;
-  if (!Number.isFinite(pnl) || !Number.isFinite(total + pnl) || !Number.isFinite(returnPct)) return null;
+  // Sum surviving position values directly; total + pnl can erase small residuals.
+  const stressedTotal = positions.reduce((sum, position) =>
+    sum + position[amount] * ((100 + position.shockPct) / 100), 0);
+  const returnPct = pnl / total * 100;
+  if (![pnl, stressedTotal, returnPct].every(Number.isFinite)) return null;
   return {
-    total, weights, impact, pnl, stressedTotal: total + pnl,
+    total, weights, impact, pnl, stressedTotal,
     returnPct,
     largestWeightPct: Math.max(...weights),
   };
