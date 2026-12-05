@@ -1,3 +1,4 @@
+import {settleOnAbort} from './abortable-request.mjs';
 import {readActivity} from './activity-read.mjs';
 import {readAccessPair} from './identity-access-read.mjs';
 import {postMobileAi} from './ai-transport.mjs';
@@ -76,10 +77,16 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
  const recoverable=now=>Number.isFinite(now)&&Boolean(session&&session.user?.id&&typeof session.refresh_token==='string'&&session.refresh_token&&typeof auth.refreshSession==='function'&&Number.isFinite(session.expires_at)&&now-session.expires_at*1000<300000);
  const signedOut=()=>({state:'signed-out',membership:{state:'signed-out'},ai:'signed-out'});
  async function admit(id,result){const {data,error}=result;if(id!==revision)return {state:'superseded'};if(error||typeof data?.session?.access_token!=='string'||!data.session.access_token.trim())return {state:'invalid-code'};
- const candidate=data.session;if(typeof candidate.user?.id!=='string'||!candidate.user.id.trim()||!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};
- if(verified.error||verified.data?.user?.id!==candidate.user.id||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};
+ const candidate=data.session;if(typeof candidate.user?.id!=='string'||!candidate.user.id.trim()||!Number.isFinite(candidate.expires_at)||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};
  const controller=new AbortController();pending.add(controller);let access;
- try{access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal)}finally{pending.delete(controller)}
+ const timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const verified=await settleOnAbort(controller.signal,()=>auth.getUser(candidate.access_token));
+  clearTimeout(timer);
+  if(id!==revision)return {state:'superseded'};
+  if(controller.signal.aborted||verified?.error||verified?.data?.user?.id!==candidate.user.id||candidate.expires_at*1000<=Date.now())return {state:'unavailable'};
+  access=await readIdentityAccess(candidate.access_token,fetcher,controller.signal);
+ }finally{clearTimeout(timer);pending.delete(controller)}
  if(id!==revision||controller.signal.aborted)return {state:'superseded'};
  if(access.ai==='signed-out'||candidate.expires_at*1000<=Date.now())return signedOut();session=candidate;aiAccess=access.ai;return {state:'verified',...access};
  }
@@ -123,7 +130,7 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null,uni
    aiAccess=access.ai;return {state:'verified',...access};
   }finally{pending.delete(controller)}
  },
- async signOut(){++revision;clear();nextAutomaticRenewalAt=0;try{const {error}=await auth.signOut({scope:'local'});return {...signedOut(),revoked:!error}}catch{return {...signedOut(),revoked:false}}},
+ async signOut(){const id=++revision;clear();nextAutomaticRenewalAt=0;try{const {error}=await auth.signOut({scope:'local'});return id===revision?{...signedOut(),revoked:!error}:{state:'superseded'}}catch{return id===revision?{...signedOut(),revoked:false}:{state:'superseded'}}},
  async aiRequest(action,payload,signal){
   if(renewing)return {state:'busy'};
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
