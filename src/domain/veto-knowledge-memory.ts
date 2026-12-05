@@ -51,17 +51,24 @@ function index(a:ArchivedKnowledge){
   s.authorizesTrade!==false||!stamp(s.cutoffMs)||s.cutoffMs>a.completedMs||
   !Array.isArray(s.entries)||s.entries.length>1024)return null;
  const out=new Map<string,{fact:Fact|null;unresolved:boolean}>();
- let count=0;
+ let count=0,conflicts=0,multipleRevisions=0,usable=0;
  for(const e of s.entries){
   if(!e||!text(e.key)||out.has(e.key)||!Array.isArray(e.versions)||
    (count+=e.versions.length)>1024||!Array.from(e.versions).every(f=>validFact(f,e.key,s.cutoffMs))||
    new Set(e.versions.map(f=>f.revisionKey)).size!==e.versions.length)return null;
   if(e.state==="OBSERVED"&&e.versions.length===1&&e.selectedRevisionKey===e.versions[0]?.revisionKey){
+   usable++;
    out.set(e.key,{fact:e.versions[0]!,unresolved:false});
   }else if(((e.state==="MULTIPLE_REVISIONS"&&e.versions.length>=2)||e.state==="CONFLICT")&&e.selectedRevisionKey===null){
+   if(e.state==="CONFLICT")conflicts++;else multipleRevisions++;
    out.set(e.key,{fact:null,unresolved:true});
   }else return null;
  }
+ // Reconcile archive summary with the builder's bounded inventory.
+ if(!Number.isSafeInteger(s.rejected)||s.rejected<0||count+s.rejected+2*conflicts>1024||
+  s.conflicts!==conflicts||s.multipleRevisions!==multipleRevisions)return null;
+ const expected=!out.size?"UNAVAILABLE":usable&&!s.rejected&&!conflicts&&!multipleRevisions?"READY":"PARTIAL";
+ if(s.state!==expected)return null;
  return out;
 }
 export function compareKnowledgeMemory(before:ArchivedKnowledge,after:ArchivedKnowledge):KnowledgeMemory{
