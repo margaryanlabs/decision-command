@@ -34,7 +34,9 @@ def validate_reply(reply):
         or reply["llm_calls_attempted"] != 0
         or reply.get("quality_claim") != "NOT_ESTABLISHED"
         or not isinstance(reply.get("answer"), str) or not reply["answer"].strip()
+        or len(reply["answer"].encode("utf-16-le")) > 32_000
         or not isinstance(reply.get("evidence"), list)
+        or not 1 <= len(reply["evidence"]) <= len(EVIDENCE_TOOLS)
         or len(json.dumps(reply, ensure_ascii=False, allow_nan=False).encode()) > 500_000):
         raise ValueError("INVALID_REPLY")
     # Validate the shared envelope, not source authenticity or factual correctness.
