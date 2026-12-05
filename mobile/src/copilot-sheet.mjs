@@ -26,3 +26,19 @@ export function sheetDragTarget(preferred,start,end){
  if(!SHEET_SIZES.includes(preferred)||!Number.isFinite(start)||!Number.isFinite(end))return preferred;
  return nextSheetSize(preferred,end-start);
 }
+
+// An in-progress drag belongs to one pointer and one measured CSS coordinate system.
+function dragRect(rect){
+ if(!rect||![rect.left,rect.top,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)return null;
+ return {left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+}
+export function beginSheetDrag({id,y,preferred,effective,rect}){
+ const bounds=dragRect(rect);
+ return Number.isSafeInteger(id)&&id>=0&&Number.isFinite(y)&&sheetControlState(preferred,effective)&&bounds?{id,y,preferred,effective,bounds}:null;
+}
+export function finishSheetDrag(drag,{id,y,preferred,effective,rect}){
+ const bounds=dragRect(rect);
+ if(!drag||drag.id!==id||drag.preferred!==preferred||drag.effective!==effective||!bounds||!drag.bounds||!Number.isFinite(y))return preferred;
+ if(Object.keys(bounds).some(key=>!Number.isFinite(drag.bounds[key])||Math.abs(bounds[key]-drag.bounds[key])>1))return preferred;
+ return sheetDragTarget(preferred,drag.y,y);
+}
