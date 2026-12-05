@@ -1,5 +1,5 @@
 """Reference EUR/USD arithmetic over the existing verified ECB observation."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 import re
 from typing import NamedTuple
@@ -63,7 +63,22 @@ def project(macro, conversion):
     if macro.get("context_basis") != "REQUEST_SNAPSHOT":
         return macro
     rate_evidence = macro["facts"]["ecb_fx"]
-    rate = Decimal(rate_evidence["values"]["usd_per_eur"])
+    if (not isinstance(conversion, ConversionRequest) or conversion.reason is not None
+            or (conversion.source, conversion.target) not in (("EUR", "USD"), ("USD", "EUR"))
+            or not isinstance(conversion.amount, Decimal) or not conversion.amount.is_finite()
+            or not -2 <= conversion.amount.as_tuple().exponent <= 0
+            or not Decimal("-999999999999.99") <= conversion.amount <= Decimal("999999999999.99")):
+        raise ValueError("invalid conversion request")
+    raw_rate = rate_evidence["values"]["usd_per_eur"]
+    if (not isinstance(raw_rate, str) or len(raw_rate) > 64
+            or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?", raw_rate)):
+        raise ValueError("invalid ECB reference rate")
+    try:
+        rate = Decimal(raw_rate)
+    except InvalidOperation as exc:
+        raise ValueError("invalid ECB reference rate") from exc
+    if not rate.is_finite() or not Decimal("0.000001") <= rate <= Decimal("1000000"):
+        raise ValueError("ECB reference rate out of range")
     amount = Fraction(conversion.amount)
     quote = Fraction(rate)
     multiply = conversion.source == "EUR"
