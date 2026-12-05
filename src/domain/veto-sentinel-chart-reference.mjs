@@ -52,6 +52,7 @@ function projectSentinelChart(projection,report,policy,now){
  if(scope.replay||projection.remote!=="REFERENCE_ONLY")return unavailable("REPLAY_NOT_ADMITTED");
  if(projection.focus!==null)return unavailable("FOCUSED_REFERENCE_NOT_ADMITTED");
  if(!report||report.version!=="sentinel-public-reference-v1"||report.publicOnly!==true||report.tradeAuthorized!==false||report.score!==null||report.probability!==null||report.contextKey!==key||!same(report.scope,scope)||report.chartSource!==projection.source||!stamp(report.asOf)||report.asOf>anchor||!stamp(report.availableAt)||report.availableAt<report.asOf||report.availableAt>anchor||now-report.asOf>policy.maxAgeMs||!Array.isArray(report.indicators)||report.indicators.length>9)return unavailable("UNADMITTED_OR_STALE_REPORT");
+ if(report.periodEnd!==undefined&&(!stamp(report.periodEnd)||report.periodEnd>report.asOf||report.periodEnd>anchor||now-report.periodEnd>policy.maxAgeMs))return unavailable("INVALID_SOURCE_PERIOD");
  const seen=new Set(),admitted=new Map();
  for(const row of report.indicators){
   if(!row||!catalog.some(x=>x.id===row.id)||seen.has(row.id))return unavailable("INVALID_INDICATOR_SET");
@@ -67,7 +68,7 @@ function projectSentinelChart(projection,report,policy,now){
   admitted.set(row.id,Object.freeze({id:row.id,state:"OBSERVED_FEATURES",modelVersion:row.modelVersion,observedAt:row.observedAt,availableAt:row.availableAt,coverage:row.coverage,evidenceIds:Object.freeze([...row.evidenceIds]),values:Object.freeze(values),score:null}));
  }
  const rows=catalog.map(c=>admitted.get(c.id)||Object.freeze({id:c.id,state:"INSUFFICIENT_DATA",score:null,reason:"NO_ADMITTED_FEATURE"}));
- return Object.freeze({state:admitted.size?"RESEARCH_REFERENCE":"INSUFFICIENT_DATA",reason:admitted.size?"DESCRIPTIVE_ONLY":"NO_ADMITTED_FEATURES",modelVersion:"sentinel-chart-reference-v0.6",contextKey:key,chartCutoff:anchor,asOf:report.asOf,availableAt:report.availableAt,scope:Object.freeze(Object.fromEntries(keys.map(k=>[k,scope[k]]))),indicators:Object.freeze(rows),score:null,probability:null,tradeAuthorized:false,remoteAllowed:false});
+ return Object.freeze({state:admitted.size?"RESEARCH_REFERENCE":"INSUFFICIENT_DATA",reason:admitted.size?"DESCRIPTIVE_ONLY":"NO_ADMITTED_FEATURES",modelVersion:"sentinel-chart-reference-v0.6",contextKey:key,chartCutoff:anchor,...(report.periodEnd===undefined?{}:{periodEnd:report.periodEnd}),asOf:report.asOf,availableAt:report.availableAt,scope:Object.freeze(Object.fromEntries(keys.map(k=>[k,scope[k]]))),indicators:Object.freeze(rows),score:null,probability:null,tradeAuthorized:false,remoteAllowed:false});
 }
 function selectSentinelPanels(view,requested,mode){
  if(!view||!Array.isArray(view.indicators)||!Array.isArray(requested)||requested.length>9||new Set(requested).size!==requested.length||requested.some(id=>!catalog.some(c=>c.id===id)))return [];
@@ -79,6 +80,6 @@ function sentinelAskReference(view,projection,indicatorId){
  if(view?.state!=="RESEARCH_REFERENCE"||view.contextKey!==contextKey(projection)||projection.scope.replay||view.remoteAllowed!==false)return null;
  const row=view.indicators.find(x=>x.id===indicatorId&&x.state==="OBSERVED_FEATURES");
  if(!row)return null;
- return Object.freeze({kind:"SENTINEL_LOCAL_EVIDENCE",contextKey:view.contextKey,indicatorId,scope:view.scope,chartCutoff:view.chartCutoff,asOf:view.asOf,modelVersion:row.modelVersion,coverage:row.coverage,evidenceIds:row.evidenceIds,values:row.values,questions:Object.freeze(["EXPLAIN_OBSERVED_FACTORS","CHECK_EVIDENCE_LIMITS","CONSIDER_ALTERNATIVE_HYPOTHESES"]),riskScore:null,marketPrediction:false,tradeAuthorized:false,remoteAllowed:false});
+ return Object.freeze({kind:"SENTINEL_LOCAL_EVIDENCE",contextKey:view.contextKey,indicatorId,scope:view.scope,chartCutoff:view.chartCutoff,...(view.periodEnd===undefined?{}:{periodEnd:view.periodEnd}),asOf:view.asOf,modelVersion:row.modelVersion,coverage:row.coverage,evidenceIds:row.evidenceIds,values:row.values,questions:Object.freeze(["EXPLAIN_OBSERVED_FACTORS","CHECK_EVIDENCE_LIMITS","CONSIDER_ALTERNATIVE_HYPOTHESES"]),riskScore:null,marketPrediction:false,tradeAuthorized:false,remoteAllowed:false});
 }
 export {catalog,contextKey,projectSentinelChart,selectSentinelPanels,sentinelAskReference};
