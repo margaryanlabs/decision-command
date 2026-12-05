@@ -3906,6 +3906,7 @@ export function VetoChartsExperience() {
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
             copilotStrategyReview={copilotReview}
+            sentinelMode={v60VisualMode(view.mode)==="clean"?"Clean":v60VisualMode(view.mode)==="smart"?"Smart":"Pro"}
             context={context}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
             tradeNow={marketRead}
