@@ -5,12 +5,14 @@ No external tool execution, user-supplied object IDs, trading or job mutations.
 """
 from __future__ import annotations
 from datetime import UTC,datetime
+from decimal import Decimal
 import json
 import os
 import re
 import math
 
 from . import copilot, market_brief as mb, global_context as gc, scenario_sentinel as sentinel
+from . import cross_market, fx_conversion, market_volatility
 from .market import canonical,digest
 from .objects import configured_objects
 
@@ -37,6 +39,67 @@ def enabled():
 
 
 CROSS_MARKET_QUESTION=re.compile(r"(?i)cross.market|correlat|relative performance|межрыноч|коррел|относительн.{0,12}доход")
+MARKET_CHANGE_QUESTION=re.compile(
+    r"(?i)\b(?:what changed since|compare (?:with|to)) (?:the )?(?:previous|last) (?:verified )?(?:close|observation)\b"
+    r"|\b(?:что изменилось с|сравни с) (?:предыдущ|прошл|последн)\w* (?:проверенн\w* )?(?:закрыти|наблюдени|свеч)\w*"
+)
+MACRO_SNAPSHOT_TOPICS={
+    "bls_cpi":r"(?:u\.?s\.? )?(?:cpi(?:-u)?|cpi inflation|ипц(?: сша)?|инфляци[яю] в сша)",
+    "ecb_fx":r"(?:eur/?usd (?:ecb )?reference rate|(?:справочный курс|курс ецб) eur/?usd)",
+    "treasury_yields":r"(?:u\.?s\.? )?(?:treasury yield curve|treasury 2s10s spread|2s10s treasury spread|"
+                    r"крив(?:ая|ую) доходности сша|спред 2[лy][ /-]10[лy] сша)",
+}
+TREASURY_COMPARISON_QUESTION=re.compile(
+    r"(?:how (?:has|did) the (?:u\.?s\.? )?treasury (?:yield curve|2s10s spread) change(?:d)?|"
+    r"treasury (?:yield curve|2s10s spread) change|"
+    r"как изменилась кривая доходности сша|как изменился спред 2[лy][ /-]10[лy] сша)"
+)
+CPI_COMPARISON_QUESTION=re.compile(
+    r"(?:how (?:has|did) (?:the )?(?:u\.?s\.? )?cpi(?:-u)? (?:yoy|year[ -]over[ -]year)(?: inflation)? change(?:d)?|"
+    r"(?:u\.?s\.? )?cpi(?:-u)? (?:yoy|year[ -]over[ -]year) change|"
+    r"как изменился годовой ипц сша|как изменилась годовая инфляция в сша)"
+)
+MACRO_COMPARISON_FIELDS={"treasury_yields":"treasury_comparison","bls_cpi":"cpi_comparison"}
+MACRO_SOURCE_LABELS={
+    "bls_cpi":("ИПЦ США","US CPI-U"),
+    "ecb_fx":("Справочный курс EUR/USD ЕЦБ","ECB EUR/USD reference rate"),
+    "treasury_yields":("Кривая доходности США 2–10 лет","US Treasury 2–10-year yields"),
+    "sec_edgar":("Годовая отчётность SEC","SEC annual filing"),
+}
+
+
+def macro_comparison_source(question):
+    text=question.strip().casefold().rstrip(".!?").strip()
+    for source,pattern in (("treasury_yields",TREASURY_COMPARISON_QUESTION),("bls_cpi",CPI_COMPARISON_QUESTION)):
+        if pattern.fullmatch(text):
+            return source
+    return None
+
+
+def macro_snapshot_source(question):
+    """Match an explicit latest official snapshot, including localised queries."""
+    comparison=macro_comparison_source(question)
+    if comparison:
+        return comparison
+    text=re.sub(r"[.!?]+$","",question.strip().casefold()).strip()
+    text=re.sub(r"^(?:show(?: me)?|give me|what is|what's|покажи(?:те)?|какой|какая) +","",text)
+    text=re.sub(r"^(?:the )?(?:(?:latest|current|последн\w*|текущ\w*|сейчас) )?","",text)
+    return next((source for source,pattern in MACRO_SNAPSHOT_TOPICS.items() if re.fullmatch(pattern,text)),None)
+
+
+def macro_snapshot_plan(question):
+    """Resolve a bounded list only when every requested metric is supported."""
+    if fx_conversion.request(question) is not None:
+        return ("ecb_fx",),()
+    text=re.sub(r"^(?:compare|сравни(?:те)?)\s+","",question.strip(),flags=re.IGNORECASE)
+    clauses=re.split(r"\s*,\s*(?:(?:and|и)\s+)?|\s+(?:and|и)\s+",text,maxsplit=3,flags=re.IGNORECASE)
+    if len(clauses)>3:
+        return (),()
+    sources=tuple(macro_snapshot_source(clause) for clause in clauses)
+    if None in sources:
+        return (),()
+    comparisons=tuple(dict.fromkeys(source for clause in clauses if (source:=macro_comparison_source(clause))))
+    return tuple(dict.fromkeys(sources)),comparisons
 
 
 def split_dialogue_question(question):
@@ -51,16 +114,23 @@ def split_dialogue_question(question):
 
 
 def matched_sections(text):
-    text=text.casefold()
+    if macro_snapshot_plan(text)[0]:
+        return ["macro"]
+    if cross_market.explicit_comparison(text):
+        return ["challenge"]
+    if market_volatility.request(text,None) is not None:
+        return ["market"]
+    text,comparison=MARKET_CHANGE_QUESTION.subn("",text.casefold())
     return [name for name in TOOLS if re.search(PATTERNS[name],text) or
-            (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
+            (name=="challenge" and CROSS_MARKET_QUESTION.search(text)) or
+            (name=="market" and comparison)]
 
 
 def dialogue_topic(question):
     """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
     hits=matched_sections(current)
-    if hits or not previous:
+    if hits or not previous or fx_conversion.request(previous) is not None:
         return current,hits
     return previous,matched_sections(previous)
 
@@ -87,6 +157,11 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
+            and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
+            and fx_conversion.request(split_dialogue_question(question)[0]) is None
+            and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
+            and market_volatility.request(dialogue_topic(question)[0],scope["symbol"]) is None
+            and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
             and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
 
@@ -112,14 +187,18 @@ def external_plan(client,key,question,scope):
     return checked_plan(payload["sections"],PUBLIC_TOOLS)
 
 
-def observation_index(conn,symbol,as_of_ms):
+def observation_index(conn,symbol,as_of_ms, *, observed_ms=None):
     """Select only completed DB-indexed artifacts; no external I/O here."""
     mb.scope(symbol)
-    return conn.execute("""select observed_ms,artifact_id,evidence_id,raw_sha256,
+    query="""select observed_ms,artifact_id,evidence_id,raw_sha256,
         ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
         from genesis.market_observations where symbol=%s and state='complete'
-        and finished_at<=to_timestamp(%s/1000.0)
-        order by observed_ms desc limit 1""",(symbol,as_of_ms)).fetchone()
+        and finished_at<=to_timestamp(%s/1000.0)"""
+    params=(symbol,as_of_ms)
+    if observed_ms is not None:
+        query+=" and observed_ms=%s"
+        params+=(observed_ms,)
+    return conn.execute(query+" order by observed_ms desc limit 1",params).fetchone()
 
 
 def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
@@ -195,6 +274,29 @@ class RequestObservation:
         return self.value
 
 
+def _macro_payload(current, basis):
+    facts={source:{key:value for key,value in row.items() if key not in ("capture_age_ms","observation_age_days")}
+           for source,row in current["facts"].items()}
+    if not facts:
+        return {"state":"NOT_CONFIGURED" if current.get("status")=="NOT_CONFIGURED" else "NO_CURRENT_MACRO_CONTEXT"}
+    payload={"state":"OBSERVED","facts":facts,"missing":current["missing"],"artifact_id":current["artifact_id"],
+            "snapshot_created_ms":current["snapshot_created_ms"],"original_cutoff_ms":current["original_cutoff_ms"],
+            "as_of_ms":current["as_of_ms"],"context_basis":basis,"causal_attribution":False}
+    for field in MACRO_COMPARISON_FIELDS.values():
+        if field in current:
+            payload[field]=current[field]
+    return payload
+
+
+def project_macro_snapshot(sources, cutoff, *, comparisons=()):
+    result=_macro_payload(gc.configured_context(
+        cutoff,sources=sources,compare_treasury="treasury_yields" in comparisons,compare_cpi="bls_cpi" in comparisons,
+    ),"REQUEST_SNAPSHOT")
+    if result["state"]=="OBSERVED":
+        result["requested_sources"]=list(sources)
+    return result
+
+
 def project(section,observation,now_ms,objects, *, cross_context=None):
     if not observation:
         return {"state":"NO_VERIFIED_OBSERVATION"}
@@ -206,21 +308,29 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
     if section=="market":
         result={**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
         if observation.get("candles") is not None:
-            from .candle_projection import validate
-            result["candles"]=validate(observation["candles"],result)
+            from .financial_reasoning import close_return_evidence
+            result["candles"]=observation["candles"]
+            result["calculation_evidence"]=close_return_evidence(b,result["candles"])
         return result
     if section=="challenge":
         from .challenge import evaluate
         result={**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
         if observation["fresh"]:
-            from .financial_reasoning import synthesize
+            from .financial_reasoning import close_return_evidence, synthesize
             # Only the replay-verified base and recomputed regime; stored optional contexts are not current.
             core={k:b[k] for k in ("version","mode","decision","context","evidence","facts","timeframe_alignment","hypothesis","market_regime") if k in b}
             try:
-                result["reasoning"]=synthesize(core,now_ms)
+                reasoning=synthesize(core,now_ms)
+                if observation.get("candles") is not None:
+                    reasoning["calculation_evidence"]=close_return_evidence(core,observation["candles"])
+                result["reasoning"]=reasoning
                 if cross_context is not None:
                     from .reasoning_context import admit_cross_market
-                    result["reasoning"]["supplemental_context"]=admit_cross_market(cross_context,result["reasoning"],observation["available_ms"])
+                    reasoning["supplemental_context"]=admit_cross_market(
+                        cross_context,reasoning,observation["available_ms"],
+                        anchor_return_pct=core["facts"]["return_24h_pct"],
+                        anchor_raw_sha256=core["evidence"].get("raw_sha256"),
+                    )
             except (ValueError,KeyError,TypeError,ArithmeticError):
                 pass
         return result
@@ -243,13 +353,9 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
         # The same immutable source must qualify at both times. Read/rebuild once.
         if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
             return {"state":"NOT_CONFIGURED"}
-        current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"])
-        facts={k:{"values":v["values"],"observation_period":v["observation_period"],
-                 "evidence_id":v["evidence_id"],"source":k}
-               for k,v in current["facts"].items()
-               if k!="sec_edgar" or os.getenv("VETO_SEC_SOURCE_APPROVED")=="true"}
-        return {"state":"OBSERVED" if facts else "NO_CURRENT_MACRO_CONTEXT",
-                "facts":facts,"artifact_id":artifact,"causal_attribution":False}
+        current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"],
+                        include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true")
+        return _macro_payload(current,"MARKET_OBSERVATION")
     raise ValueError("unknown tool")
 
 
@@ -267,22 +373,40 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru):
+def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatility=None, conversion=None, symbol=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
         tool,data=item["tool"],item["payload"]
+        if tool=="challenge" and comparison is not None:
+            from .reasoning_context import render_pair_comparison
+            out.append(render_pair_comparison(data,symbol,comparison,ru))
+            continue
+        if tool=="market" and volatility is not None:
+            out.append(market_volatility.render(data,symbol,volatility,ru))
+            continue
+        if tool=="macro" and conversion is not None:
+            out.append(fx_conversion.render(data,conversion,ru))
+            continue
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
-            out.append(f"{tool}: "+("подтверждённые данные недоступны." if ru else "verified evidence unavailable."))
+            label=", ".join(MACRO_SOURCE_LABELS[source][0 if ru else 1] for source in macro_sources) if tool=="macro" and macro_sources else tool
+            out.append(f"{label}: "+("подтверждённые данные недоступны." if ru else "verified evidence unavailable."))
             continue
         prefix=("Исторический срез, не текущий рынок. " if ru else "Historical snapshot, not current market. ") if state=="HISTORICAL_STALE" else ""
         cite=" ["+data["evidence_id"]+"]" if "evidence_id" in data else ""
         if tool=="market":
             f=data["facts"]
+            comparison=data.get("observation_comparison")
+            hour=("1ч " if ru else "1h ")+f"{f['return_1h_pct']:+.2f}%; "
+            if comparison and comparison.get("state")=="BASELINE_CONFLICT":
+                hour=""
             out.append(prefix+f"{data['context']['instrument']} Binance.US spot, 1h, {_date(data['observed_ms'])}: "+
-                (f"закрытие {f['close']:.8g} USDT; 1ч {f['return_1h_pct']:+.2f}%; 24ч {f['return_24h_pct']:+.2f}%."
-                 if ru else f"close {f['close']:.8g} USDT; 1h {f['return_1h_pct']:+.2f}%; 24h {f['return_24h_pct']:+.2f}%.")+cite)
+                (f"закрытие {f['close']:.8g} USDT; {hour}24ч {f['return_24h_pct']:+.2f}%."
+                 if ru else f"close {f['close']:.8g} USDT; {hour}24h {f['return_24h_pct']:+.2f}%.")+cite)
+            if "observation_comparison" in data:
+                from .market_evolution import describe
+                out.append(describe(data,ru))
             regime=data.get("market_regime")
             if regime is not None:
                 if (regime["version"]!="closed-bar-regime-v1" or regime["evidence_id"]!=data["evidence_id"]
@@ -337,6 +461,8 @@ def render(sections,evidence,ru):
                 if "supplemental_context" in reasoning:
                     from .reasoning_context import render_cross_market
                     out.extend(render_cross_market(reasoning,ru))
+                from .blind_spots import explain_blind_spots
+                out.append(explain_blind_spots(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
@@ -351,11 +477,60 @@ def render(sections,evidence,ru):
                     out.extend(prefix+line+cite for line in explain_adaptive_review(
                         data["adaptive_review"],checkpoint,data["resolved_now"],data["missing_hours"],ru))
         elif tool=="macro":
+            language=0 if ru else 1
             for source,r in data["facts"].items():
                 values=r["values"]
                 key={"bls_cpi":"yoy_pct","ecb_fx":"usd_per_eur","treasury_yields":"spread_bps","sec_edgar":"annual_change_pct"}[source]
                 unit={"bls_cpi":"%","ecb_fx":" USD/EUR","treasury_yields":" bps","sec_edgar":"%"}[source]
-                out.append(f"{source} · {r['observation_period']}: {values[key]}{unit} [{r['evidence_id']}]")
+                value=values[key]+unit
+                if source=="bls_cpi":
+                    value=f"{values['index']}, {value} г/г" if ru else f"{values['index']}, {value} year over year"
+                elif source=="ecb_fx":
+                    value=f"1 EUR = {values[key]} USD"
+                elif source=="treasury_yields":
+                    value=(f"2 г. {values['two_year_pct']}%, 10 л. {values['ten_year_pct']}%, спред {value}" if ru else
+                           f"2Y {values['two_year_pct']}%, 10Y {values['ten_year_pct']}%, spread {value}")
+                out.append(f"{MACRO_SOURCE_LABELS[source][language]} · {r['observation_period']}: {value} [{r['evidence_id']}]")
+            comparison=data.get("treasury_comparison")
+            if comparison and comparison["state"]=="COMPARED":
+                earlier=comparison["previous"]
+                change=Decimal(comparison["spread_change_bps"])
+                out.append((f"Предыдущее наблюдение за {earlier['period']} — 2 г. {earlier['two_year_pct']}%, "
+                            f"10 л. {earlier['ten_year_pct']}%, спред {earlier['spread_bps']} б.п. "
+                            f"Изменение спреда {change:+f} б.п." if ru else
+                            f"Previous observation on {earlier['period']} had 2Y {earlier['two_year_pct']}%, "
+                            f"10Y {earlier['ten_year_pct']}%, and a {earlier['spread_bps']} bps spread. "
+                            f"The spread changed by {change:+f} bps.")+f" [{comparison['evidence_id']}]")
+            elif comparison:
+                out.append("В этом архиве нет предыдущего полного наблюдения для сравнения." if ru else
+                           "This archive has no previous complete observation for comparison.")
+            comparison=data.get("cpi_comparison")
+            if comparison and comparison["state"]=="COMPARED":
+                earlier=comparison["previous"]
+                change=Decimal(comparison["change_pp"])
+                out.append((f"За {earlier['period']} годовой темп ИПЦ США составлял {earlier['yoy_pct']}%. "
+                            f"Изменение годового темпа {change:+f} п.п. Оба месяца взяты из одного снимка BLS "
+                            "без сезонной корректировки." if ru else
+                            f"In {earlier['period']}, US CPI-U was {earlier['yoy_pct']}% year over year. "
+                            f"The annual rate changed by {change:+f} percentage points. "
+                            "Both months come from the same unadjusted BLS snapshot.")+f" [{comparison['evidence_id']}]")
+            elif comparison:
+                first,second=comparison["required_periods"]
+                out.append((f"Для сравнения годовых темпов нужны значения ИПЦ за {first} и {second}. "
+                            "В архиве нет полного набора." if ru else
+                            f"Comparing annual CPI rates requires index values for {first} and {second}. "
+                            "The archive lacks the complete pair."))
+            if data.get("missing"):
+                gaps={
+                    "UNAVAILABLE":("снимок отсутствует","snapshot missing"),
+                    "SOURCE_READ_UNAVAILABLE":("архив недоступен","archive unavailable"),
+                    "EVIDENCE_REJECTED":("снимок не прошёл проверку","verification failed"),
+                    "NOT_AVAILABLE_AT_CUTOFF":("снимок ещё не был доступен","unavailable at cutoff"),
+                    "STALE":("снимок устарел","snapshot stale"),
+                }
+                missing=", ".join(f"{MACRO_SOURCE_LABELS[source][language]} ({gaps[reason][language]})"
+                                  for source,reason in data["missing"].items())
+                out.append(("Пропущены источники — " if ru else "Sources omitted — ")+missing+".")
             out.append("Причинная связь не установлена." if ru else "No causal attribution established.")
         elif tool=="microstructure":
             c=data["context"]
@@ -396,10 +571,39 @@ def checked_result(name,result,scope):
         if result["context"]!=mb.scope(scope["symbol"]):
             raise ValueError("tool scope mismatch")
     elif name=="macro":
+        if "fx_conversion" in result:
+            raise ValueError("conversion requires the active request")
         if not isinstance(result["facts"],dict) or not result["facts"] or not set(result["facts"])<=set(gc.METRICS):
             raise ValueError("invalid macro facts")
-        for row in result["facts"].values():
-            receipt(row["evidence_id"])
+        receipt(result["artifact_id"])
+        created,original,cutoff=(result[k] for k in ("snapshot_created_ms","original_cutoff_ms","as_of_ms"))
+        missing=result["missing"]
+        basis=result["context_basis"]
+        if (any(type(t) is not int for t in (created,original,cutoff)) or not created<=original<=cutoff
+                or basis not in ("REQUEST_SNAPSHOT","MARKET_OBSERVATION")
+                or (basis=="REQUEST_SNAPSHOT" and original!=cutoff)
+                or not isinstance(missing,dict) or not set(missing)<=set(gc.METRICS)
+                or missing.keys() & result["facts"].keys() or result["causal_attribution"] is not False):
+            raise ValueError("invalid macro snapshot")
+        if basis=="REQUEST_SNAPSHOT":
+            requested=result["requested_sources"]
+            returned=result["facts"].keys() | missing.keys()
+            if (not isinstance(requested,list) or len(requested)!=len(returned)
+                    or set(requested)!=returned or not returned<=set(gc.SOURCES)):
+                raise ValueError("inconsistent coverage for requested macro sources")
+        for source,row in result["facts"].items():
+            gc.validate_receipt(source,row)
+            _,_,reason=gc.receipt_freshness(source,row,created_ms=created,
+                original_cutoff_ms=original,as_of_ms=cutoff)
+            if reason:
+                raise ValueError("official source not admissible at response cutoff: "+reason)
+        for source,calc in (("treasury_yields",gc.treasury_comparison),("bls_cpi",gc.cpi_yoy_comparison)):
+            field=MACRO_COMPARISON_FIELDS[source]
+            if field in result:
+                comparison=result[field]
+                expected=calc(result["facts"][source],comparison.get("previous"))
+                if basis!="REQUEST_SNAPSHOT" or canonical(comparison)!=canonical(expected):
+                    raise ValueError("inconsistent macro comparison")
     elif name=="microstructure":
         from . import microstructure as ms
         c=result["context"]
@@ -421,9 +625,13 @@ def checked_result(name,result,scope):
             raise ValueError("invalid watch result")
         for row in result["watches"]:
             receipt(row["last_evidence_id"])
-    if name=="market" and "candles" in result:
-        from .candle_projection import validate
-        validate(result["candles"],result)
+    if name=="market":
+        if "calculation_evidence" in result:
+            from .financial_reasoning import validate_market_return_evidence
+            validate_market_return_evidence(result)
+        elif "candles" in result:
+            from .candle_projection import validate
+            validate(result["candles"],result)
     # Canonical encoding rejects NaN, Infinity and non-serializable values.
     if len(canonical(result))>MAX_TOOL_BYTES:
         raise ValueError("oversized tool result")
@@ -449,25 +657,18 @@ def deep_research_requested(question,scope):
 
 def deep_research_manifest(evidence,scope,cutoff):
     """Structured receipt over reconciled evidence; not independent validation."""
-    from .agent_evidence import stamp
-    if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
-        raise ValueError("invalid research plan or cutoff")
-    states={item["tool"]:item["payload"]["state"] for item in evidence}
-    observed=sum(state=="OBSERVED" for state in states.values())
-    historical=sum(state=="HISTORICAL_STALE" for state in states.values())
-    unavailable=len(states)-observed-historical
-    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
-                                  "as_of_ms":cutoff,"evidence":evidence}))
-    return {"version":"deep-research-v1","symbol":scope["symbol"],"interval":scope["interval"],
-            "locale":scope["locale"],"as_of_ms":cutoff,"evidence_fingerprint":fingerprint,
-            "status":"COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE",
-            "sections":[{"tool":tool,"state":state} for tool,state in states.items()],
-            "observed":observed,"historical":historical,"unavailable":unavailable}
+    from .research_passport import build_manifest
+    return build_manifest(evidence,scope,cutoff)
 
 
 def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     """Summarize reconciled evidence; section coverage is not source independence."""
-    manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
+    from .research_coverage import macro_coverage_line
+    from .native_council import render as render_native_council
+    from .research_passport import verify_manifest
+    manifest=(deep_research_manifest(evidence,scope,cutoff) if manifest is None
+              else verify_manifest(manifest,evidence,scope,cutoff))
+    macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
     ru=scope["locale"]=="ru"
     states={item["tool"]:item["state"] for item in manifest["sections"]}
     observed,historical,unavailable=(manifest[k] for k in ("observed","historical","unavailable"))
@@ -486,6 +687,8 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
          f"Section coverage: {observed}/4 current, {historical} historical, {unavailable} unavailable."),
         "; ".join((labels[k]+": "+display_states.get(v,"недоступен")) if ru else
                   en_labels[k]+": "+v for k,v in states.items()),
+        macro_coverage_line(macro,gc.SOURCES,MACRO_SOURCE_LABELS,ru),
+        render_native_council(evidence,gc.SOURCES,ru),
         ("Проверка альтернатив: расчёт доступен, но не доказывает прогноз." if current_reasoning else
          "Проверка альтернатив: актуальное рассуждение не подтверждено.") if ru else
         ("Alternative assessment: calculation available, not a proven forecast." if current_reasoning else
@@ -497,11 +700,21 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     return "\n\n".join(lines)
 
 
-def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
+def answer(question,scope,read_tool,*,planner=None,as_of_ms=None,
+           on_research_progress=None,should_cancel_research=None,on_research_checkpoint=None):
     from .agent_evidence import check_common,reconcile_common
+    from .research_lifecycle import checkpoint
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
+    topic,_=dialogue_topic(question)
+    comparison=cross_market.comparison_request(topic,scope["symbol"])
+    volatility=market_volatility.request(topic,scope["symbol"])
+    conversion=fx_conversion.request(topic)
     deep=deep_research_requested(question,scope)
     sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
+    if comparison:
+        sections=["challenge"]
+    elif volatility:
+        sections=["market"]
     mode="RULE_BASED"
     calls=0
     # External routing is optional; known private inputs stay local.
@@ -512,16 +725,42 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             mode="LLM_ROUTED"
         except Exception:
             mode="RULE_BASED_FALLBACK"
+    macro_sources,macro_comparisons=macro_snapshot_plan(topic)
+    requested=comparison or volatility or conversion
     evidence=[]
+    def progress(phase):
+        if deep:
+            checkpoint(phase,len(evidence),len(sections),on_progress=on_research_progress,
+                       should_cancel=should_cancel_research)
     for name in sections:
+        progress("READING")
         try:
-            result=checked_result(name,read_tool(name),scope)
+            result=({"state":"UNAVAILABLE"} if requested and requested.reason
+                    else checked_result(name,read_tool(name),scope))
+            if name=="macro" and result.get("context_basis")=="REQUEST_SNAPSHOT":
+                expected={MACRO_COMPARISON_FIELDS[source] for source in macro_comparisons if source in result["facts"]}
+                actual=set(MACRO_COMPARISON_FIELDS.values()) & result.keys()
+                if (result["requested_sources"]!=list(macro_sources)
+                        or actual!=expected):
+                    raise ValueError("macro evidence does not match the active question")
             check_common(name,result,cutoff)
+            if comparison and not comparison.reason:
+                from .reasoning_context import project_pair_comparison
+                result=project_pair_comparison(result,comparison)
+            elif volatility and not volatility.reason:
+                result=market_volatility.project(result,volatility,cutoff)
+            elif conversion and not conversion.reason:
+                result=fx_conversion.project(result,conversion)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
+        if deep and on_research_checkpoint is not None:
+            from .research_checkpoint import build as build_checkpoint
+            on_research_checkpoint(build_checkpoint(question,scope,cutoff,evidence))
+    progress("RECONCILING")
     reconcile_common(evidence)
-    text=render(sections,evidence,scope["locale"]=="ru")
+    text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
+                comparison=comparison,volatility=volatility,conversion=conversion,symbol=scope["symbol"])
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text
@@ -530,4 +769,5 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
     if manifest is not None:
         result["research"]=manifest
+    progress("REPORT_READY")
     return result

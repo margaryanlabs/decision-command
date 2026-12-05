@@ -1,0 +1,62 @@
+diff --git a/services/veto_research/veto_research/api.py b/services/veto_research/veto_research/api.py
+--- a/services/veto_research/veto_research/api.py
++++ b/services/veto_research/veto_research/api.py
+@@ -286,0 +287,3 @@
++    from .cross_market import comparison_request
++    from .market_volatility import request as volatility_request
++
+@@ -296,0 +300,3 @@
++    comparison=comparison_request(topic,request.symbol)
++    volatility=volatility_request(topic,request.symbol)
++    macro_sources,macro_comparisons=contextual_agent.macro_snapshot_plan(topic)
+@@ -299,0 +306,2 @@
++        if name=="macro" and macro_sources:
++            return contextual_agent.project_macro_snapshot(macro_sources,cutoff,comparisons=macro_comparisons)
+@@ -309,1 +317,1 @@
+-                and contextual_agent.CROSS_MARKET_QUESTION.search(topic)):
++                and (comparison or contextual_agent.CROSS_MARKET_QUESTION.search(topic))):
+@@ -314,1 +322,2 @@
+-                    observation["brief"]["evidence"]["observation_time_ms"],cutoff)
++                    observation["brief"]["evidence"]["observation_time_ms"],cutoff,
++                    **({"peer":comparison.peer} if comparison else {}))
+@@ -318,2 +327,6 @@
+-        return contextual_agent.project(name,observation,cutoff,objects)
+-    key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
++        result=contextual_agent.project(name,observation,cutoff,objects)
++        if name=="market" and observation and contextual_agent.MARKET_CHANGE_QUESTION.search(topic):
++            from .market_evolution import configured as compare_previous
++            result["observation_comparison"]=compare_previous(db.session,actor,result,objects)
++        return result
++    key=copilot.active_provider() if not (macro_sources or comparison or volatility) and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
+diff --git a/services/veto_research/veto_research/dialogue.py b/services/veto_research/veto_research/dialogue.py
+--- a/services/veto_research/veto_research/dialogue.py
++++ b/services/veto_research/veto_research/dialogue.py
+@@ -7,0 +8,4 @@
++EVIDENCE_TOOLS = frozenset(("market", "challenge", "macro", "memory", "sentinel", "microstructure"))
++EVIDENCE_STATES = frozenset(("OBSERVED", "HISTORICAL_STALE", "UNAVAILABLE",
++    "NO_VERIFIED_OBSERVATION", "NO_MEMORY", "NO_MACRO_CONTEXT", "NO_CURRENT_MACRO_CONTEXT",
++    "NOT_CONFIGURED", "NO_WATCHES", "NO_MICROSTRUCTURE"))
+@@ -29,1 +33,2 @@
+-        or reply.get("mode") != "RULE_BASED" or reply.get("llm_calls_attempted") != 0
++        or reply.get("mode") != "RULE_BASED" or type(reply.get("llm_calls_attempted")) is not int
++        or reply["llm_calls_attempted"] != 0
+@@ -31,0 +37,1 @@
++        or len(reply["answer"].encode("utf-16-le")) > 32_000
+@@ -32,0 +39,1 @@
++        or not 1 <= len(reply["evidence"]) <= len(EVIDENCE_TOOLS)
+@@ -34,0 +42,15 @@
++    # Validate the shared envelope, not source authenticity or factual correctness.
++    seen = set()
++    for row in reply["evidence"]:
++        if (not isinstance(row, dict) or set(row) != {"tool", "payload"}
++                or not isinstance(row["tool"], str) or row["tool"] not in EVIDENCE_TOOLS
++                or row["tool"] in seen or not isinstance(row["payload"], dict)
++                or not isinstance(row["payload"].get("state"), str)
++                or row["payload"]["state"] not in EVIDENCE_STATES
++                or (row["payload"]["state"] not in ("OBSERVED", "HISTORICAL_STALE")
++                    and set(row["payload"]) != {"state"})):
++            raise ValueError("INVALID_REPLY")
++        seen.add(row["tool"])
++    if "research" in reply:
++        from .research_passport import verify_report
++        verify_report(reply["research"], reply["evidence"], reply["answer"])

@@ -10,12 +10,48 @@ export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALL
 export function evidenceCitationIds(reply:Reply):string[]{
  return [...new Set(reply.evidence.flatMap(evidenceReceiptIds))];
 }
+/** A projected pair is a second source, not a raw digest or an arbitrary nested hash. */
+function pairReceipt(p:Row):string|null{
+ const relative=p["relative_performance"]!==undefined;
+ if(relative&&p["correlation"]!==undefined)return null;
+ const c=record(p[relative?"relative_performance":"correlation"]),calc=record(c?.["calculation_evidence"]);
+ const anchor=record(p["context"])?.["instrument"],peer=c?.["peer"],end=p["observed_ms"],available=p["available_ms"],cutoff=c?.["as_of_ms"],known=calc?.["peer_available_ms"];
+ const stamp=(v:unknown):v is number=>finite(v)&&Number.isSafeInteger(v)&&v>=1e12&&v<=4102444800000;
+ if(!c||!calc||p["decision"]!=="WAIT"||p["risk_authority"]!==false||
+ !ASSETS.includes(anchor as Asset)||!ASSETS.includes(peer as Asset)||peer===anchor||
+ !receipt(p["evidence_id"])||!receipt(c["peer_evidence_id"])||c["peer_evidence_id"]===p["evidence_id"]||
+ c["causal_attribution"]!==false||!stamp(end)||end%3600000!==0||!stamp(available)||!stamp(cutoff)||!stamp(known)||
+ available<end||available>cutoff||known<end||known>cutoff||cutoff-end>=7200000||calc["anchor_available_ms"]!==available||
+ !receipt(calc["anchor_raw_sha256"])||!receipt(calc["peer_raw_sha256"])||calc["window_return_method"]!=="SIMPLE_CLOSE_TO_CLOSE_PERCENT"||
+ !Array.isArray(calc["windows"])||calc["windows"].length!==1)return null;
+ const w=record(calc["windows"][0]),hours=w?.["hours"],left=w?.["left_return_pct"],right=w?.["right_return_pct"],gap=w?.["relative_return_pp"];
+ if(!w||(hours!==24&&hours!==48)||w["samples"]!==hours||w["end_ms"]!==end||w["start_ms"]!==end-hours*3600000||
+ !finite(left)||!finite(right)||left<=-100||right<=-100||!finite(gap)||gap!==left-right)return null;
+ if(relative){
+  if(c["version"]!=="native-relative-performance-v1"||calc["version"]!=="relative-return-calculation-v1"||
+   c["state"]!==(gap===0?"TIED":"COMPARED")||c["higher_return_instrument"]!==(gap===0?null:gap>0?anchor:peer))return null;
+ }else{
+  const corr=w["correlation"],agreement=w["direction_agreement"];
+  if(c["version"]!=="native-correlation-v1"||calc["version"]!=="cross-market-calculation-v1"||calc["correlation_method"]!=="PEARSON_HOURLY_LOG_RETURNS"||
+   (corr!==null&&(!finite(corr)||Math.abs(corr)>1))||c["state"]!==(corr===null?"UNDEFINED_LOW_VARIANCE":"COMPUTED")||
+   !finite(agreement)||agreement<0||agreement>1)return null;
+ }
+ return c["peer_evidence_id"];
+}
 /** Only receipt fields emitted by the existing server tools, never arbitrary nested hashes. */
 export function evidenceReceiptIds(e:Evidence):string[]{
  const p=e.payload;
  if(p["state"]!=="OBSERVED"&&p["state"]!=="HISTORICAL_STALE")return [];
  const ids:unknown[]=[];
  if(e.tool==="market"||e.tool==="challenge"||e.tool==="memory")ids.push(p["evidence_id"]);
+ if(e.tool==="market"&&p["state"]==="OBSERVED"){
+  const c=record(p["observation_comparison"]),old=record(c?.["previous"]),end=p["observed_ms"],known=old?.["available_ms"];
+  if(c?.["version"]==="market-observation-comparison-v1"&&(c["state"]==="COMPARED"||c["state"]==="BASELINE_CONFLICT")&&
+   finite(end)&&Number.isSafeInteger(end)&&old?.["observed_ms"]===end-3600000&&
+   finite(known)&&Number.isSafeInteger(known)&&known>=end-3600000&&known<end&&receipt(old["artifact_id"]))
+   ids.push(old["evidence_id"]);
+ }
+ if(e.tool==="challenge"&&p["state"]==="OBSERVED")ids.push(pairReceipt(p));
  if(e.tool==="macro"){
   const facts=record(p["facts"]);
   for(const key of ["bls_cpi","ecb_fx","treasury_yields","sec_edgar"])ids.push(record(facts?.[key])?.["evidence_id"]);

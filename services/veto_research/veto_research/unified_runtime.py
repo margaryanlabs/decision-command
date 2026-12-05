@@ -1,5 +1,5 @@
 """Persistent native path, using the existing actor-scoped dialogue store."""
-from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn
+from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn, native_coverage
 from .unified_intelligence_policy import Coverage
 
 
@@ -31,11 +31,7 @@ def persistent_turn(question, intent, symbol, *, pilot_symbols, run_native, vali
         raise ValueError("INVALID_NATIVE_QUESTION")
     # run_native returns only after durable commit or exact replay.
     reply = validate_native(run_native(turn.symbol, current, turn.use_previous))
-    evidence = reply.get("evidence", [])
-    coverage = Coverage.UNAVAILABLE if evidence and all(
-        isinstance(item, dict) and isinstance(item.get("payload"), dict)
-        and item["payload"].get("state") == "UNAVAILABLE" for item in evidence
-    ) else Coverage.PARTIAL
+    coverage = native_coverage(reply)
     return {**response, "state": "NATIVE_RESPONSE", "reason": None, "answer": reply,
             "coverage": coverage.value, "context_used": turn.use_previous, "history_saved": True}
 

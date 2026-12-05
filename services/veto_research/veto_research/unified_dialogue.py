@@ -105,6 +105,15 @@ def plan_turn(question, intent, symbol, *, pilot_symbols, prior=None):
         return TurnPlan(Target.FINANCIAL_ENGINE_REQUIRED, Coverage.GAP, symbol)
     return TurnPlan(Target.NATIVE_PILOT, Coverage.PARTIAL, symbol)
 
+def native_coverage(reply):
+    """Classify a validated Native reply; history is usable but not live coverage."""
+    evidence = reply.get("evidence", [])
+    visible = any(isinstance(item, dict) and isinstance(item.get("payload"), dict)
+                  and item["payload"].get("state") in ("OBSERVED", "HISTORICAL_STALE")
+                  for item in evidence)
+    return Coverage.PARTIAL if visible else Coverage.UNAVAILABLE
+
+
 def dispatch_turn(question, intent, symbol, *, pilot_symbols, native, validate_native,
                   prior=None, combine=None):
     turn = plan_turn(question, intent, symbol, pilot_symbols=pilot_symbols, prior=prior)
@@ -123,10 +132,6 @@ def dispatch_turn(question, intent, symbol, *, pilot_symbols, native, validate_n
             raise ValueError("CONTEXT_COMBINER_REQUIRED")
         current = combine(current, prior.question)
     reply = validate_native(native(turn.symbol, current))
-    evidence = reply.get("evidence", [])
-    coverage = Coverage.UNAVAILABLE if evidence and all(
-        isinstance(item, dict) and isinstance(item.get("payload"), dict)
-        and item["payload"].get("state") == "UNAVAILABLE" for item in evidence
-    ) else Coverage.PARTIAL
+    coverage = native_coverage(reply)
     return {**result, "state": "NATIVE_RESPONSE", "reason": None, "answer": reply,
             "coverage": coverage.value}
