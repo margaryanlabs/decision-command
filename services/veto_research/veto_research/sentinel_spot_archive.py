@@ -51,12 +51,20 @@ def read_index(conn, symbol, period_end):
     """, (symbol, period_end)).fetchone()
 
 
-def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, max_age_ms, *, rebuild):
-    """Rebuild source evidence, then export inputs to existing JS positioningFeatures."""
+class ArchiveUnavailable(ValueError):
+    """Fixed internal reason; never contains provider or credential details."""
+
+
+def _validate_request(symbol, period_end, cutoff, now, max_age_ms):
     if (symbol not in SYMBOLS or not all(map(_stamp, (period_end, cutoff, now)))
             or period_end % STEP or not period_end <= cutoff <= now
             or type(max_age_ms) is not int or max_age_ms <= 0 or now-period_end > max_age_ms):
         raise ValueError("invalid or stale request")
+
+
+def _validate_index(row, symbol, period_end, cutoff):
+    if row is None:
+        raise ArchiveUnavailable("NO_COMPLETED_OBSERVATION")
     if (not isinstance(row, dict) or row.get("symbol") != symbol or row.get("state") != "complete"
             or row.get("observed_ms") != period_end or not _stamp(row.get("available_ms"))
             or not period_end <= row["available_ms"] <= cutoff
@@ -64,13 +72,23 @@ def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, m
             or not re.fullmatch(r"[a-f0-9]{40}", row["source_commit"])
             or not all(_hash(row.get(k)) for k in ("artifact_id", "evidence_id", "raw_sha256"))):
         raise ValueError("completed index not admitted")
+
+
+def _validate_grant(grant, symbol, period_end, now):
     if (not isinstance(grant, dict) or grant.get("sourceId") != SOURCE
             or grant.get("symbol") != symbol or grant.get("observationKind") != "AGGRESSOR_FLOW_WINDOW"
             or grant.get("research") is not True or not isinstance(grant.get("rightsReceiptId"), str)
             or not 0 < len(grant["rightsReceiptId"].strip()) <= 256
             or not _stamp(grant.get("validFrom")) or not _stamp(grant.get("validUntil"))
             or grant["validFrom"] > period_end-STEP or grant["validUntil"] <= now):
-        raise ValueError("source rights not admitted")
+        raise ArchiveUnavailable("RIGHTS_NOT_ADMITTED")
+
+
+def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, max_age_ms, *, rebuild):
+    """Rebuild source evidence, then export inputs to existing JS positioningFeatures."""
+    _validate_request(symbol, period_end, cutoff, now, max_age_ms)
+    _validate_grant(grant, symbol, period_end, now)
+    _validate_index(row, symbol, period_end, cutoff)
     artifact = json.loads(_read(objects, row["artifact_id"], MAX_ARTIFACT))
     raw = _read(objects, row["raw_sha256"], MAX_RAW)
     context = {"instrument": symbol, "venue": "binance_us", "market_type": "spot", "timeframe": "1h", "quote": "USDT"}
@@ -121,12 +139,16 @@ def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, m
 def load_indexed_flow(symbol, period_end, cutoff, now, max_age_ms, grant):
     """Existing server worker context only; no user-facing API or writes."""
     import os
-    from . import db, market_brief
-    from .objects import configured_objects
     if os.getenv("VETO_MARKET_BRIEF_SOURCE_APPROVED") != "true":
-        raise ValueError("existing source approval required")
+        raise ArchiveUnavailable("SOURCE_APPROVAL_REQUIRED")
+    _validate_request(symbol, period_end, cutoff, now, max_age_ms)
+    _validate_grant(grant, symbol, period_end, now)
+    from . import db
     with db.session() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         row = read_index(conn, symbol, period_end)
+    _validate_index(row, symbol, period_end, cutoff)
+    from . import market_brief
+    from .objects import configured_objects
     return project_indexed_flow(row, configured_objects(), grant, symbol, period_end, cutoff, now,
                                 max_age_ms, rebuild=market_brief.analyze)
