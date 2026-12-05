@@ -185,17 +185,28 @@ test("captured Hyperliquid bars reproduce a resistance break after the chart dro
     return { asOf, symbol, interval, result, structure, objects, replaying: false, selectedObjectId: null };
   };
   const anchor = snapshot(63);
-  const level = anchor.objects.find(object => object.kind === "resistance_zone" && object.price === 85277);
+  // Wilder ATR admits both confirmed pivots into this resistance cluster.
+  // Its frozen center is 85461, not the old single-pivot threshold 85277.
+  const level = anchor.objects.find(object => object.kind === "resistance_zone" && object.price === 85461);
   assert.ok(level);
+  assert.deepEqual(level.anchors.map(p=>p.price),[85277,85645]);
   const pinned = pinChartLevel({ ...anchor, selectedObjectId: level.id });
   assert.ok(pinned);
-  const current = snapshot(65);
+  assert.equal(pinned.watch.threshold,85461);
+  const first = snapshot(64);
+  assert.ok(!first.objects.some(object => object.id === level.id));
+  assert.equal(reviewPinnedChartLevel(first,pinned,first.asOf).state,"WAITING");
+  const second = snapshot(65);
+  assert.equal(reviewPinnedChartLevel(second,pinned,second.asOf).state,"ONE_CLOSE");
+  assert.match(askChartEvidence(selectedLevelQuestion(false),second,false,pinned).conclusion,/^One close/);
+  const current = snapshot(66);
   assert.ok(!current.objects.some(object => object.id === level.id));
   const answer = askChartEvidence(selectedLevelQuestion(false), current, false, pinned);
+  assert.equal(reviewPinnedChartLevel(current,pinned,current.asOf).state,"CONFIRMED");
   assert.equal(answer.conclusion, "Two consecutive closes beyond the pinned level.");
   assert.deepEqual(answer.evidence.slice(2), [
-    new Date(rows[64].closeTime + 1).toISOString() + " · 85409",
     new Date(rows[65].closeTime + 1).toISOString() + " · 86504",
+    new Date(rows[66].closeTime + 1).toISOString() + " · 86057",
   ]);
 });
 
