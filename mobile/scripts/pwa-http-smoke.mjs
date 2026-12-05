@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
@@ -18,6 +18,7 @@ try{
  const worker=await read('/sw.js');assert.match(worker.headers.get('cache-control'),/max-age=0/);const sw=await worker.text();assert.doesNotMatch(sw,/__CACHE__|__ASSETS__|__DIGESTS__/);assert.match(sw,/veto-mobile-shell-/);
  const digestMatch=sw.match(/const DIGESTS = (\{[^\n]+\});/);assert.ok(digestMatch,'shell digest manifest');const digests=JSON.parse(digestMatch[1]);assert.ok(Object.hasOwn(digests,'index.html'));for(const [path,digest] of Object.entries(digests)){assert.match(digest,/^[a-f0-9]{64}$/);const r=await read('/'+path);assert.equal(createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex'),digest,path)}
  const version=await(await read('/version.json')).json();assert.match(version.version,/^[a-f0-9]{24}$/);
+ const head=execFileSync('git',['rev-parse','HEAD'],{cwd:fileURLToPath(new URL('../',import.meta.url)),encoding:'utf8',timeout:10000}).trim();assert.match(head,/^[a-f0-9]{40}$/);assert.equal(version.commit,head,'served checkout provenance');
  for(const m of html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)){const res=await read('/'+m[1].slice(2));assert.match(res.headers.get('cache-control'),/immutable/)}
  assert.equal((await fetch(origin+'/api/private')).status,404);
  assert.equal((await fetch(origin+'/',{method:'POST'})).status,405);
