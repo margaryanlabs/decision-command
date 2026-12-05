@@ -47,7 +47,7 @@ export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
     </div>}
     {compare&&data?.a&&data.b&&<div aria-live="polite">
       <p>{ru?"Последний общий год":"Latest common year"} · {compare.latest.year}</p>
-      {(data.a.points.at(-1)?.year!==compare.latest.year||data.b.points.at(-1)?.year!==compare.latest.year)&&<p role="note" data-eye-annual-period-mismatch>{ru?"Более новые наблюдения одной из стран не входят в сравнение.":"Newer observations for either country are excluded from the comparison."} · {label(left)} {data.a.points.at(-1)?.year} / {label(right)} {data.b.points.at(-1)?.year}</p>
+      {(data.a.points.at(-1)?.year!==compare.latest.year||data.b.points.at(-1)?.year!==compare.latest.year)&&<p role="note" data-eye-annual-period-mismatch>{ru?"Более новые наблюдения одной из стран не входят в сравнение.":"Newer observations for either country are excluded from the comparison."} · {label(left)} {data.a.points.at(-1)?.year} / {label(right)} {data.b.points.at(-1)?.year}</p>}
       <div className="vel-world-brief-metrics vel-daily-result">
         <article><h3>{label(left)}</h3><strong>{fmt(compare.latest.left)}%</strong><a href={data.a.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a></article>
         <article><h3>{label(right)}</h3><strong>{fmt(compare.latest.right)}%</strong><a href={data.b.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a></article>
