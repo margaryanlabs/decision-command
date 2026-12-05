@@ -1,0 +1,78 @@
+{
+  "classification": "NATIVE_RISK_AND_REPLAY_SUBSET",
+  "parent": "26a3cb303f15788105e70ee2ce99be1fb56c2205",
+  "sourceCommit": "97589db8045338096b83b93ff8d80ea3a5147539",
+  "node": "v22.16.0",
+  "pins": {
+    "research/helix/q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "research/helix/q043b/cost-resilience.mjs": "04c4db17bf63fee245d528509e8f913417325a74",
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044a/crisis-context.test.mjs": "a00c50fb2b4c6fa5620fb137dc0a6a9724fb4b36",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044c/early-regime.test.mjs": "9241a3c77a7b9a2ca284b9446e8990012f8fc67a",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q044d/adaptive-selector.test.mjs": "d749a1fadeb631949e5e1f468a12542843ac3051",
+    "research/helix/q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "research/helix/q044e/dynamic-stop.test.mjs": "cf0c77c9466396c683b6b8c232af29e9c89ea3bc",
+    "research/helix/q044f/execution-cost.mjs": "c99caa54021cb5ea88dd54896a46c9fb3996f35f",
+    "research/helix/q044f/execution-cost.test.mjs": "f7a4bee5ad605a7c8e8a45ef451d7c662cf81e41",
+    "research/helix/q046a/replay.mjs": "47eb64e0cae7d6b50f58c58eea66bab19d8ba4bf",
+    "research/helix/q047a/isolated-replay.mjs": "0b25e4fac9d60abf81e7680a6715eea74418d0cb",
+    "research/helix/q047a/preflight.mjs": "6287c8e02f2150195668bd578a5d3ae4a2bc0ef7",
+    "research/helix/q047a/replay-qa.test.mjs": "41540a92531f3beb5f64a3eb2939173f38e13f09",
+    "research/helix/q047c/transaction-oracle.mjs": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "research/helix/q047c/transaction-oracle.test.mjs": "347b64040a6b3c6ad3dd566280b7b792f5cd9673",
+    "research/helix/q047d/journal.mjs": "4bb9a549610884d61e13f74197e4b9e778e54943",
+    "research/helix/q047d/journal.test.mjs": "a29c6fd88ded5ea68208d3dc4ec090877d915c5e",
+    "research/helix/q047e/release-gate.mjs": "bc4303b4637fd40446e47f2f688d43aa52044960",
+    "research/helix/q047e/release-gate.test.mjs": "98c2c634843fe52ef7f21d879ea0923295f171fa",
+    "research/helix/q048b/native-core.test.mjs": "f10e000857eaef98709ef61bd160d1abf37ce463",
+    "research/helix/q048c/verified-cost.mjs": "48ab8c5ca03167305ba31bf5ebdec1af56fb4a0b",
+    "research/helix/q048c/verified-cost.test.mjs": "d12d1668051ecc7d10a6acfae91c20031cc58980",
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1"
+  },
+  "command": "node --experimental-strip-types --test research/helix/q044{a,c,d,e,f}/*.test.mjs research/helix/q047{c,d,e}/*.test.mjs research/helix/q047a/replay-qa.test.mjs research/helix/q048b/native-core.test.mjs research/helix/q048c/verified-cost.test.mjs",
+  "results": {
+    "testFiles": 11,
+    "pass": 11,
+    "fail": 0,
+    "exitCode": 0,
+    "priorNativeAssertions": 281,
+    "previouslyIsolateNowNative": 88,
+    "newAssertions": 17,
+    "totalNativeAssertions": 386,
+    "historicalDistinctAssertions": 673,
+    "verifiedFiles": 28
+  },
+  "replay": {
+    "syntheticArms": 4,
+    "minutesPerArm": 3570,
+    "actualHistoricalReplayRerun": false
+  },
+  "finding": {
+    "id": "Q044F_INTERMEDIATE_HOLD_PATH_NOT_RECOMPUTED",
+    "reproducedNatively": true,
+    "oldModelAcceptedFalseHold": true,
+    "mitigation": "verifiedCostSummary recomputes entire Q044E comparison, exact deep comparison; reject mismatches and nondecimal funding; offline wrapper only",
+    "nativeRegressionPass": true
+  },
+  "historicalReconciliation": {
+    "method": "JS isolate readback of original functions and receipts, no new data; not native",
+    "matchedStopPaths": 4,
+    "totalStopPaths": 4,
+    "costReceiptExactMatch": true,
+    "comparablePairs": 1
+  },
+  "limitations": [
+    "Q045A/Q044B/Q046A historical receipt suite/Q047A paper-qa/Q047B native tests remain outstanding",
+    "No actual market-data acquisition or historical portfolio replay rerun",
+    "Original frozen receipts and production code unchanged",
+    "QA database inactive last checked; no SQL or actual CI repair; no candidate lock",
+    "No source authentication, independent profitability, paper/live authority"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
