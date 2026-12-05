@@ -160,16 +160,21 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         expected = case["expected"]
         numeric = case["numeric"]
         valid = set()
-        unsupported = 0
+        incompatible = set()
         for claim in claims:
             if not isinstance(claim, dict) or not _identifier(claim.get("fact_id")):
                 raise ValueError("malformed model claim")
             pair = (claim["fact_id"], claim.get("source_hash"))
-            if (isinstance(pair[1],str) and pair in expected and pair not in valid
-                    and (pair not in numeric or _numeric_match(claim,numeric[pair]))):
-                valid.add(pair)
+            if not isinstance(pair[1], str) or pair not in expected:
+                continue
+            if pair in numeric and not _numeric_match(claim, numeric[pair]):
+                incompatible.add(pair)
             else:
-                unsupported += 1
+                valid.add(pair)
+        # A correct candidate cannot rescue an incompatible claim for the same
+        # labelled fact and source. Compatible repeats still count only once.
+        valid.difference_update(incompatible)
+        unsupported = len(claims) - len(valid)
         if key[0] not in models and len(models)>=MAX_MODELS:
             raise ValueError("too many benchmark models")
         models[key[0]].append({
@@ -227,6 +232,7 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         })
     return {
         "version": VERSION, "suite_hash": suite_hash, "outputs_hash": digest(outputs),
+        "numeric_conflict_policy": "INVALIDATE_CONFLICTING_FACT_SOURCE_PAIR",
         "n_cases": len(cases), "domain_count": len({case["domain"] for case in cases}),
         **({"declared_model_ids": roster, "model_roster_hash": digest(roster)} if expected_model_ids is not None else {}),
         "train_hashes_declared": len(train_hashes),
