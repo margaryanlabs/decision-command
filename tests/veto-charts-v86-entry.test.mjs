@@ -147,3 +147,17 @@ test("Genesis III keeps the chart first at unfolded phone and tablet widths",()=
   assert.match(patch,/\.genesis-evidence \.genesis-shell\s*\{\s*width: calc\(100% - clamp\(1rem,4vw,2\.5rem\)\);/);
   assert.match(patch,/\.genesis-closes button:focus-visible\s*\{[\s\S]*?outline-offset: -3px;/);
 });
+
+test("Genesis III dialogue preserves the selected chart close and shows the evidence progression",()=>{
+  const scene=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  const begin=scene.slice(scene.indexOf("async function beginReplay()"),scene.indexOf("const questions"));
+  assert.match(begin,/setLoad\("ready"\)/);
+  assert.doesNotMatch(begin,/selectStep\(/);
+  assert.match(scene,/const distance = episode && bar \? bar\.close - episode\.support\.price : null/);
+  assert.match(scene,/aria-current=\{load === "ready" && index === step \? "step" : undefined\}/);
+  assert.match(scene,/className="genesis-replay-verdict"><strong>WAIT<\/strong>/);
+  assert.match(scene,/step > 0 && step < 2/);
+  assert.match(css,/\.genesis-helix \.hkg-scenarios button \{ min-height: 44px; \}/);
+  assert.match(css,/\.genesis-replay-distance \{ grid-column: 1 \/ -1; \}/);
+});
