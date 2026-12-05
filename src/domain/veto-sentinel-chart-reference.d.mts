@@ -1,0 +1,14 @@
+import type {CopilotProjection,CopilotReferenceScope} from "./veto-copilot-chart-context.mjs";
+export type SentinelId="LCI"|"LPM"|"LCX"|"LVI"|"PDI"|"MCI"|"TSI"|"CSI"|"SRI";
+export type SentinelMode="Clean"|"Smart"|"Pro";
+export type SentinelValue=Readonly<{name:string;unit:string;value:number}>;
+export type SentinelObserved=Readonly<{id:SentinelId;state:"OBSERVED_FEATURES";modelVersion:string;observedAt:number;availableAt:number;coverage:"PARTIAL"|"SOURCE_COMPLETE";evidenceIds:readonly string[];values:readonly SentinelValue[];score:null}>;
+export type SentinelUnavailable=Readonly<{id:SentinelId;state:"INSUFFICIENT_DATA";reason:string;score:null}>;
+export type SentinelIndicator=SentinelObserved|SentinelUnavailable;
+export type SentinelView=Readonly<{state:"RESEARCH_REFERENCE"|"INSUFFICIENT_DATA";reason:string;score:null;probability:null;tradeAuthorized:false;remoteAllowed:false;modelVersion:string;indicators:readonly SentinelIndicator[];contextKey?:string;chartCutoff?:number;asOf?:number;availableAt?:number;scope?:CopilotReferenceScope}>;
+export type SentinelAsk=Readonly<{kind:"SENTINEL_LOCAL_EVIDENCE";contextKey:string;indicatorId:SentinelId;scope:CopilotReferenceScope;chartCutoff:number;asOf:number;modelVersion:string;coverage:"PARTIAL"|"SOURCE_COMPLETE";evidenceIds:readonly string[];values:readonly SentinelValue[];questions:readonly string[];riskScore:null;marketPrediction:false;tradeAuthorized:false;remoteAllowed:false}>;
+export const catalog:readonly Readonly<{id:SentinelId;en:string;ru:string;surface:string;group:string}>[];
+export function contextKey(p:CopilotProjection):string|null;
+export function projectSentinelChart(p:CopilotProjection,report:unknown,policy:{maxAgeMs:number},now:number):SentinelView;
+export function selectSentinelPanels(view:SentinelView,requested:readonly SentinelId[],mode:SentinelMode):readonly SentinelIndicator[];
+export function sentinelAskReference(view:SentinelView,p:CopilotProjection,id:SentinelId):SentinelAsk|null;
