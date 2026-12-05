@@ -697,7 +697,7 @@
 /* Final rendering polish: market semantics only; no palette changes outside review. */
 /* Market direction only; retain the higher-contrast light-theme variants below. */
 [data-vcd-review="true"][data-theme="dark"] {--v19-ink-bull:#00B894;--v19-ink-bear:#F04456}
-[data-vcd-review="true"][data-theme="light"] {--v19-ink-bull:#087E63;--v19-ink-bear:#BC3447}
+[data-vcd-review="true"][data-theme="light"] {--v19-ink-bull:#08765C;--v19-ink-bear:#BC3447}
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]{display:inline-flex;flex:0 0 auto;align-items:center;gap:2px;margin-inline-start:auto;background:var(--v19-control);border:1px solid var(--v19-line);border-radius:5px;padding:2px}
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button{display:grid;place-items:center;min-width:30px;min-height:32px;padding:0;border:0;background:transparent;color:var(--v19-text);border-radius:3px}
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button:focus-visible{outline:2px solid currentColor}

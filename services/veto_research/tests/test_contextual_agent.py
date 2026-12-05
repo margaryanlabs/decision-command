@@ -836,7 +836,8 @@ class AgentTests(unittest.TestCase):
     def test_deep_research_discloses_macro_sources_separately_from_sections(self):
         evidence=[{"tool":name,"payload":{"state":"OBSERVED"}} for name in a.PUBLIC_TOOLS]
         macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
-        macro.update(facts={"bls_cpi":{}},missing={"ecb_fx":"STALE","treasury_yields":"UNAVAILABLE"})
+        from test_global_context import STAMP, cpi
+        macro.update(facts={"bls_cpi":a.gc.project("bls_cpi",cpi(),STAMP)},missing={"ecb_fx":"STALE","treasury_yields":"UNAVAILABLE"})
         for locale,expected in (("en","Core macro source coverage: 1/3."),
                                 ("ru","Покрытие основных макроисточников: 1/3.")):
             scope={**SCOPE,"locale":locale}
@@ -848,6 +849,10 @@ class AgentTests(unittest.TestCase):
             self.assertIn(a.MACRO_SOURCE_LABELS["ecb_fx"][locale=="en"],report)
             self.assertIn("макро: ограничено" if locale=="ru" else "macro: limited",report)
             self.assertIn("не независимые голоса" if locale=="ru" else "not independent model votes",report)
+        # Empty source objects cannot be represented as verified coverage.
+        macro["facts"]["bls_cpi"]={}
+        scope={**SCOPE,"locale":"en"}
+        self.assertIn("Core macro source coverage: 0/3.",a.deep_research_report(evidence,scope,NOW))
 
     def test_core05_isolates_read_failure_and_includes_coverage(self):
         def read(name):

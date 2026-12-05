@@ -148,7 +148,8 @@ if [[ "$mode" == node ]]; then
     step sentinel_native node --experimental-strip-types --test tests/veto-sentinel-*.test.mjs
   )
   git worktree remove --force "$native_checkout"
-  step strict_dependency_audit npm run audit:charts:gate
+  audit_status=0
+  step strict_dependency_audit npm run audit:charts:gate || audit_status=$?
   step charts_offline_build_gate npm run qa:charts-v134-candidate:offline
   printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=v132_live_auth_preflight reason=offline_qa\n' "$actual"
   (
@@ -162,6 +163,9 @@ if [[ "$mode" == node ]]; then
   )
   if (( copilot_status != 0 )); then
     exit "$copilot_status"
+  fi
+  if (( audit_status != 0 )); then
+    exit "$audit_status"
   fi
 else
   step python_dependencies python -m pip install -r services/veto_research/requirements.txt
