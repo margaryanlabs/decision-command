@@ -28,6 +28,10 @@ def canonical(value: object) -> bytes:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+def close_return_pct(start_close: float, end_close: float) -> float:
+    return 100 * (end_close / start_close - 1)
+
+
 def instrument(symbol: str, market: str, interval: str) -> None:
     if symbol not in SYMBOLS or market not in MARKETS or interval not in INTERVALS:
         raise ValueError("unsupported Binance instrument")
