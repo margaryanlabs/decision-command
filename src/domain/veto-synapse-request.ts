@@ -2,6 +2,7 @@
 import {validUnifiedNativeRequest} from "./veto-uhi-native-request.ts";
 const ACTIONS = {
   unified_turn: "/v1/unified-turn",
+  groq_dialogue: "/v1/groq-dialogue",
   ask: "/v1/copilot",
   queue: "/v1/research/jobs",
   council: "/v1/global-council",
@@ -40,6 +41,7 @@ export function publicDialogueAdmission(envelope:Envelope):"ALLOW"|"INVALID_REQU
  const {action,fields:f}=envelope;
  switch(action){
   case "unified_turn":return validUnifiedNativeRequest(f)?"ALLOW":"INVALID_REQUEST";
+  case "groq_dialogue":return exact(f,["question","locale","consent_to_external"])&&typeof f["question"]==="string"&&f["question"].trim().length>0&&Array.from(f["question"]).length<=1000&&(f["locale"]==="ru"||f["locale"]==="en")&&f["consent_to_external"]===true?"ALLOW":"INVALID_REQUEST";
   case "contextual_ask":return exact(f,["symbol","locale","question","external_planner"])&&question(f)&&f["external_planner"]===false?"ALLOW":"INVALID_REQUEST";
   case "dialogue_list":return Object.keys(f).length===0?"ALLOW":"INVALID_REQUEST";
   case "dialogue_read":

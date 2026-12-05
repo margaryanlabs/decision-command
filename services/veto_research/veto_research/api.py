@@ -640,6 +640,27 @@ async def document_intake(request: Request, actor: Actor):
     from .document_gateway import receive_document
     return await receive_document(request, actor, session=db.session, quota=db.quota, env=os.environ)
 
+# Separate owner-only general dialogue pilot. No storage, tools or financial context.
+class GroqDialogueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, Field(min_length=1,max_length=1000)]
+    locale: Literal["ru","en"]
+    consent_to_external: Annotated[bool, Field(strict=True)]
+
+@app.post("/v1/groq-dialogue")
+def groq_dialogue(request: GroqDialogueRequest, actor: Actor):
+    from . import groq_dialogue as pilot
+    allowed={v.strip().lower() for v in os.getenv("VETO_GROQ_PILOT_ACTOR_IDS","").split(",") if v.strip()}
+    if str(actor).lower() not in allowed:
+        raise HTTPException(403,"OPERATOR_REQUIRED")
+    def reserve():
+        with db.session(actor) as conn:
+            # Existing durable shared daily quota, conservatively capped at ten.
+            return db.quota(conn,actor,"copilot",10)
+    with httpx.Client(timeout=httpx.Timeout(10),follow_redirects=False,trust_env=False) as client:
+        return pilot.answer(request.question,request.locale,request.consent_to_external,
+                            env=os.environ,client=client,reserve=reserve)
+
 # UHI-002: opt-in private turn boundary; not a public dialogue or credit grant.
 class UnifiedTurnRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
