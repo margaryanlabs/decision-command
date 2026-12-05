@@ -1,0 +1,56 @@
+import {test} from "node:test";
+import {categories,components,sriStates,classifyTechnologyEvent,systemicReadiness} from "../src/domain/veto-sentinel-systemic.mjs";
+function checks(){
+ const cutoff=1000000;
+ const req={eventId:"event",claimId:"claim",subjectId:"protocol",category:"CRYPTOGRAPHIC_VULNERABILITY"};
+ const receipt=(id,at=900000)=>({evidenceId:id,sourceId:"source-"+id,revisionId:"r1",rightsReceiptId:"rights",rawDataHash:"a".repeat(64),publishedAt:at,observedAt:at+1,availableAt:at+2,rights:{research:true}});
+ const row=(id,assertion="CONFIRMATION",extra={})=>({...req,issuerId:id,lineageId:"lineage",revision:1,issuerType:"PROTOCOL_MAINTAINER",authorityScopeConfirmed:true,assertion,eventAt:800000,receipt:receipt(id),...extra});
+ const a=row("a"),run=(rows=[a],r=req,c=cutoff)=>classifyTechnologyEvent(r,rows,c);
+ const revision={...a,revision:2,assertion:"RETRACTION",receipt:{...a.receipt,evidenceId:"a2",revisionId:"r2",publishedAt:950000,observedAt:950001,availableAt:950002}};
+ const policy={scopeId:"asset:fixture",policyId:"fixture-policy",requiredComponents:[{component:"LCX",maxAgeMs:200000,featureVersion:"v1"},{component:"MCI",maxAgeMs:200000,featureVersion:"v1"}]};
+ const feature=(component,extra={})=>({component,scopeId:policy.scopeId,featureVersion:"v1",featureAt:850000,receipt:receipt(component),status:"OBSERVED_FEATURES",sourceCoverage:"PARTIAL",inputEvidenceIds:["input-"+component],values:[{name:"fixture",unit:"BPS",value:5}],...extra});
+ const f=feature("LCX"),g=feature("MCI"),s=(rows=[f,g],p=policy,c=cutoff)=>systemicReadiness(p,rows,c);
+ const t=[
+ ["nine technology categories",categories.length===9],
+ ["eight risk components",components.length===8],
+ ["six required risk states",sriStates.length===6],
+ ["primary report",run().classification==="VERIFIED_EVENT"],
+ ["no reaction claim",run().marketReaction===null&&run().causalClaim===false&&run().score===null],
+ ["secondary report",run([row("a","CONFIRMATION",{issuerType:"SECONDARY_REPORT"})]).classification==="UNCONFIRMED_CLAIM"],
+ ["scope not authenticated",run([row("a","CONFIRMATION",{authorityScopeConfirmed:false})]).classification==="UNCONFIRMED_CLAIM"],
+ ["official warning",run([row("a","WARNING")]).classification==="CREDIBLE_WARNING"],
+ ["reviewed research warning",run([row("a","WARNING",{issuerType:"RESEARCH_PUBLICATION",researchReviewConfirmed:true})]).classification==="CREDIBLE_WARNING"],
+ ["unreviewed research warning",run([row("a","WARNING",{issuerType:"RESEARCH_PUBLICATION"})]).classification==="UNCONFIRMED_CLAIM"],
+ ["hypothesis",run([row("a","HYPOTHESIS")]).classification==="RESEARCH_HYPOTHESIS"],
+ ["unknown event time",run([row("a","CONFIRMATION",{eventAt:null})]).classification==="UNCONFIRMED_CLAIM"],
+ ["future event clock",run([row("a","CONFIRMATION",{eventAt:910000})]).state==="INSUFFICIENT_DATA"],
+ ["retraction",run([a,revision]).reason==="RETRACTED_OR_DENIED"],
+ ["order independence",run([revision,a]).reason==="RETRACTED_OR_DENIED"],
+ ["historical cutoff",run([a,revision],req,930000).classification==="VERIFIED_EVENT"],
+ ["conflict",run([a,row("b","DENIAL")]).reason==="CONFLICTING_PRIMARY_EVIDENCE"],
+ ["duplicate receipt",run([a,a]).state==="INSUFFICIENT_DATA"],
+ ["wrong subject",run([row("a","CONFIRMATION",{subjectId:"other"})]).state==="INSUFFICIENT_DATA"],
+ ["missing rights",run([{...a,receipt:{...a.receipt,rights:{}}}]).state==="INSUFFICIENT_DATA"],
+ ["invalid hash",run([{...a,receipt:{...a.receipt,rawDataHash:"oops"}}]).state==="INSUFFICIENT_DATA"],
+ ["future only",run([revision],req,930000).reason==="NO_AVAILABLE_EVIDENCE"],
+ ["full evidence is not calibrated",s().reason==="CALIBRATED_MODEL_NOT_APPROVED"&&s().state==="INSUFFICIENT_DATA"],
+ ["score confidence null",s().score===null&&s().confidence===null&&s().probability===null&&s().riskSeverity===null],
+ ["coverage distinct",s().coverage.componentFraction===1&&s().coverage.marketCoverage===null],
+ ["missing component",s([f]).coverage.componentFraction===0.5],
+ ["no data",s([]).coverage.admittedComponents===0],
+ ["stale component",s([feature("LCX",{featureAt:700000}),g]).diagnostics[0].status==="STALE"],
+ ["source failure",s([feature("LCX",{status:"UNAVAILABLE"}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["invalid number",s([feature("LCX",{values:[{name:"x",unit:"BPS",value:Infinity}]}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["future receipt",s([feature("LCX",{receipt:receipt("LCX",cutoff+1)}),g]).diagnostics[0].status==="UNADMITTED"],
+ ["wrong feature version",s([feature("LCX",{featureVersion:"old"}),g]).diagnostics[0].status==="UNADMITTED"],
+ ["duplicate component",s([f,f]).reason==="UNEXPECTED_OR_DUPLICATE_COMPONENT"],
+ ["wrong scope",s([feature("LCX",{scopeId:"other"}),g]).reason==="UNEXPECTED_OR_DUPLICATE_COMPONENT"],
+ ["repeated input evidence",s([feature("LCX",{inputEvidenceIds:["a","a"]}),g]).diagnostics[0].status==="UNADMITTED"],
+ ["self receipt",s([feature("LCX",{inputEvidenceIds:["LCX"]}),g]).diagnostics[0].status==="UNADMITTED"],
+ ["empty policy",s([],{...policy,requiredComponents:[]}).reason==="INVALID_POLICY_OR_INPUT"],
+ ["not commercial",s().commercialReady===false&&s().tradeAuthorized===false]
+ ];
+ for(const [n,v] of t)if(!v)throw Error(n);
+ return t.length;
+}
+test("technology claim lifecycle and systemic readiness",()=>{checks();});
