@@ -79,11 +79,16 @@ export function mobileSafePriceRange(automatic:MobilePriceRange,manual:MobilePri
  for(const row of rows){if(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.low>0&&row.high>=row.low){observedLow=Math.min(observedLow,row.low);observedHigh=Math.max(observedHigh,row.high)}}
  if(!Number.isFinite(observedLow)||!Number.isFinite(observedHigh))return automatic;
  // AutoScale owns all observed closed rows, not merely one intersecting candle.
- const positive={low:Math.max(automatic.low,observedLow*.01),high:automatic.high};
+ const floor=Math.max(Number.MIN_VALUE,observedLow*.01);
+ const positive={low:Math.max(automatic.low,floor),high:automatic.high};
  if(Number.isFinite(positive.low)&&Number.isFinite(positive.high)&&positive.low<=observedLow&&positive.high>=observedHigh&&positive.high>positive.low)return positive;
  const spread=Math.max(observedHigh-observedLow,observedHigh*.003);
  const padding=spread*.10;
- return {low:Math.max(observedLow*.01,observedLow-padding),high:observedHigh+padding};
+ let low=Math.max(floor,observedLow-padding),high=Math.min(Number.MAX_VALUE,observedHigh+padding);
+ // At the representable extremes padding may round to zero or overflow.
+ // Keep the observed candles inside a positive, finite, nonzero range.
+ if(high<=low){low=Math.max(Number.MIN_VALUE,observedLow/2);high=Math.min(Number.MAX_VALUE,observedHigh*2)}
+ return {low,high};
 }
 
 // An inspector owns Escape before the chart workspace or application back handler.
