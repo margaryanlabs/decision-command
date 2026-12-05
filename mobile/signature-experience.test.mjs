@@ -47,7 +47,7 @@ test("evidence focus is cancellable and observer pulse requires foreground admis
  const dialogue=src("live-dialogue.jsx"),css=src("signature-theme.css"),activity=src("activity-workspace.jsx");
  assert.ok(dialogue.includes("cancelAnimationFrame(focusFrame.current)"));
  assert.ok(dialogue.includes("closeEvidence(true)"));
- assert.ok(dialogue.includes("targetIndex===i"));
+ assert.ok(dialogue.includes("data-highlighted={targetIndices.includes(i)}"));assert.ok(dialogue.includes("evidenceCitationGroup(rows,n)"));
  assert.ok(activity.includes("observerPulseActive(observer,active)"));
  assert.ok(css.includes('.observer-pulse[data-pulse-active=true]::after'));
 });

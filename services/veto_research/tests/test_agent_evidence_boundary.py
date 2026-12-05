@@ -12,7 +12,11 @@ def payload(name="market"):
     if name in ("market", "challenge"):
         p["decision"] = "WAIT"
     if name == "challenge":
-        p.update(risk_authority=False, reasoning={"as_of_ms":NOW})
+        context={"symbol":"BTCUSDT","interval":"1h"}
+        p.update(risk_authority=False, context=context, reasoning={
+            "version":"financial-reasoning-v1","scope":dict(context),
+            "evidence_id":p["evidence_id"],"observed_ms":END,"as_of_ms":NOW,
+            "decision":"WAIT","grants_execution_authority":False})
     if name == "memory":
         p["quality_claim"] = "NOT_ESTABLISHED"
     return p
@@ -52,6 +56,12 @@ class AgentEvidenceTests(unittest.TestCase):
             check_common("challenge", {**payload("challenge"), "risk_authority":True}, NOW)
         with self.assertRaises(ValueError):
             check_common("memory", {**payload("memory"), "quality_claim":"PROVEN"}, NOW)
+        for field,value in (("version","old"),("scope",{}),("evidence_id","c"*64),
+                            ("observed_ms",END-STEP),("decision","BUY"),
+                            ("grants_execution_authority",True)):
+            p=payload("challenge");p["reasoning"][field]=value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_common("challenge",p,NOW)
 
     def test_reasoning_cutoff_and_stale(self):
         p = payload("challenge")
