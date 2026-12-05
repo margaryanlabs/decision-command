@@ -6,7 +6,7 @@ execution authority. Operator must supply independently approved research rights
 import hashlib
 import json
 import re
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from math import isfinite
 
 STEP = 3_600_000
@@ -96,7 +96,9 @@ def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, m
     if (total <= 0 or buy > total or base <= 0 or buy_base > base
             or type(v[8]) is not int or v[8] <= 0):
         raise ValueError("invalid aggressor volume")
-    buy, sell = float(buy), float(total-buy)
+    with localcontext() as ctx:
+        ctx.prec = 48
+        buy, sell = float(buy), float(total-buy)
     if not all(map(isfinite, (buy, sell, buy+sell))) or buy+sell <= 0:
         raise ValueError("unrepresentable volume")
     identity = {"sourceId": SOURCE, "instrumentId": "BINANCE_US:SPOT:"+symbol,
@@ -112,6 +114,7 @@ def project_indexed_flow(row, objects, grant, symbol, period_end, cutoff, now, m
             "feature": {**identity, "unit": "QUOTE_NOTIONAL", "method": "OBSERVED_AGGRESSOR_SIDE",
                         "start": period_end-STEP, "end": period_end, "buy": buy, "sell": sell},
             "artifactId": row["artifact_id"], "sourcePublicationAt": None,
+            "rightsValidUntil": grant["validUntil"], "availabilityBasis": "INDEX_FINISHED_AT_NOT_COMMIT_VISIBILITY",
             "availabilityMode": "LOCAL_ADMISSION_ONLY", "commercialReady": False, "tradeAuthorized": False}
 
 
