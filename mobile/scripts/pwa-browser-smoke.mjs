@@ -38,6 +38,8 @@ try{
    const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
    await page.waitForFunction(({tile,ink})=>{const mark=document.querySelector('.app>header [data-veto-mark]');return mark&&getComputedStyle(mark.querySelector('[data-mark-part=tile]')).fill===tile&&getComputedStyle(mark.querySelector('[data-mark-part=left]')).fill===ink},{tile,ink});
    assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),mode==='light'?'#F5F5F6':'#0A0A0C');
+   const palette=await page.locator('.app').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color,brand:s.getPropertyValue('--burgundy').trim(),target:s.getPropertyValue('--touch-target').trim()}});
+   assert.equal(palette.bg,mode==='light'?'rgb(245, 245, 246)':'rgb(10, 10, 12)');assert.equal(palette.fg,ink);assert.equal(palette.brand.toUpperCase(),'#681A2B');assert.equal(palette.target,'44px');
    for(const language of ['en','ru']){
     const lang=page.locator('.app>header button').first();
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
@@ -45,11 +47,12 @@ try{
      await nav.getByRole('button').nth(i).click();
      await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
      const visible=page.locator('.pane-slot:not([hidden]) > .workspace');assert.equal(await visible.count(),1);
+     if([1,3,4].includes(i)){const heading=visible.locator('[data-mobile-product-heading=true]');await heading.waitFor({timeout:25000});assert.equal(await heading.count(),1,'one shared product heading');assert.equal(await heading.locator('h1').count(),1);assert.ok(await heading.locator('h1').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'heading fits pane '+width+' '+language);}
      if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
      if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
      assert.equal(await page.locator('.pane-slot:not([hidden])>.workspace').evaluate(e=>getComputedStyle(e).animationName),'none','reduced motion workspace');
-     if(i===3){assert.equal(await page.locator('.observer-pulse').evaluate(e=>getComputedStyle(e,'::after').animationName),'none');}
+     if(i===3){const pulse=page.locator('.observer-pulse');assert.equal(await pulse.evaluate(e=>getComputedStyle(e,'::after').animationName),'none');assert.equal(await pulse.getAttribute('data-pulse-active'),'false','single Activity pane cannot imply live chart monitoring');}
      assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
      checked++;
     }
@@ -65,17 +68,22 @@ try{
  assert.notEqual(await ai.getAttribute('data-ai-admission'),'authorized','guest must not receive live AI');
  assert.equal(await ai.locator('.live-composer').count(),0);
  assert.equal(await ai.locator('.signature-answer').count(),0);
+ assert.equal(await ai.locator('[data-signature-state=waiting],[data-signature-state=planning],[data-signature-state=completed]').count(),0,'guest never shows request motion or completion');
+ assert.ok(['restricted','offline'].includes(await ai.locator('[data-signature-state]').getAttribute('data-signature-state')));
  assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
- const draftDisclosure=draft.locator(':scope > summary');
- assert.equal(await draftDisclosure.count(),1,'one outer local draft disclosure');
- assert.equal(await draft.locator('.optional-draft-context > summary').count(),1,'one separate optional context disclosure');
- if(!await draft.evaluate(e=>e.open))await draftDisclosure.click();
+ assert.equal(await draft.count(),0,'local drafts not mounted in the primary AI view');
+ assert.equal(await ai.locator('.copilot-context').count(),0,'standalone AI has no implicit chart context');
+ await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
+ await draft.waitFor();
+ assert.equal(await draft.locator('.optional-draft-context > summary').count(),1,'optional context in separate draft view');
  const input=draft.locator('textarea');
  assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
  await input.fill('Local research draft only');
  await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
+ assert.equal(await draft.count(),0,'drafts remain outside primary workspace after navigation');
+ await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
  assert.equal(await input.inputValue(),'Local research draft only');
  await page.setViewportSize({width:320,height:460});
  await input.focus();
@@ -96,6 +104,17 @@ try{
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
+  assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
+  assert.equal(await terminal.locator('[data-native-chart-workspace=true]').count(),1,'native controller workspace frame');
+  assert.equal(await terminal.locator('[data-native-chart-work-area=true]').count(),1,'native work area frame');
+  assert.equal(await terminal.locator('[data-native-context-panel=true]').count(),4,'all four original contextual groups use native shell');
+  assert.equal(await terminal.locator('[data-native-chart-grid=true]').count(),1,'native grid owns chart layout');
+  assert.equal(await terminal.locator('[data-native-chart-primary=true]').count(),1,'native primary hosts original renderer');
+  assert.equal(await terminal.locator('[data-native-drawing-rail=true]').count(),1,'native drawing rail');
+  assert.equal(await terminal.locator('[data-native-drawing-rail=true] .vcd-rail-toggle').getAttribute('aria-expanded'),'false','initial drawing controls compact');
+  assert.equal(await terminal.locator('[data-native-chart-primary=true] .v17-price-canvas').getAttribute('data-vcd-rail-pinned'),'false','no initial reserved drawing column');
+  assert.equal(await terminal.locator('[data-vcd-layout-selector]').count(),0,'one chart count surface, no duplicate desktop selector');
+  assert.equal(await terminal.locator('[data-v27-source-receipt]').count(),1,'source receipt preserved');
   assert.equal(await terminal.locator('.vcd-legacy-tabs').count(),0,'legacy tabs not mounted in native chart');
   assert.equal(await page.locator('.app>nav').count(),1);
   await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
@@ -115,9 +134,39 @@ try{
    }
    await panel.getByRole('button',{name:'Return to chart',exact:true}).click();
    await panel.waitFor({state:'hidden'});
-   await tools.getByRole('button',{name:'Chart',exact:true}).waitFor({state:'visible'});
+   const chartCommand=tools.getByRole('button',{name:'Chart',exact:true});
+   await chartCommand.waitFor({state:'visible'});
+   if(name!=='Intelligence')await page.waitForFunction(()=>document.activeElement?.getAttribute('data-native-chart-command')==='chart');
   }
   console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
+ }
+ // Chart focus must stay inside Mobile even at desktop/Fold widths.
+ for(const width of [390,720,1280]){
+  await page.setViewportSize({width,height:844});
+  await nav.getByRole('button').nth(2).click();
+  const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+  const enter=terminal.getByRole('button',{name:'Chart fullscreen',exact:true});
+  await enter.waitFor({timeout:25000});
+  await enter.click();
+  const exit=terminal.getByRole('button',{name:'Exit chart focus',exact:true});
+  await exit.waitFor();
+  assert.equal(await terminal.locator('.v10-workspace.is-focused').count(),1);
+  assert.equal(await page.evaluate(()=>document.fullscreenElement===null),true,'Mobile focus must not request browser fullscreen');
+  assert.equal(await nav.isVisible(),true,'global navigation stays available');
+  await exit.focus();
+  await page.keyboard.press('Escape');
+  await enter.waitFor();
+  await enter.click();
+  await exit.waitFor();
+  await exit.click();
+  await enter.waitFor();
+  await enter.click();
+  await exit.waitFor();
+  await nav.getByRole('button').nth(3).click();
+  await nav.getByRole('button').nth(2).click();
+  await enter.waitFor();
+  assert.equal(await terminal.locator('.v10-workspace.is-focused').count(),0,'workspace exit clears focus');
+  console.log('MOBILE_CHART_FOCUS PASS '+width+' in-app, Escape, explicit exit, navigation recovery');
  }
  // CoPilot layout acceptance is independent of exchange availability; no market fixture.
  for(const width of [320,390,600]){
@@ -188,6 +237,7 @@ try{
    const measure=()=>plot.evaluate(el=>{const rect=el.getBoundingClientRect(),main=el.closest('.app>main').getBoundingClientRect(),nav=el.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {plotWidth:rect.width,plotHeight:rect.height,plotTop:rect.top,plotBottom:rect.bottom,mainTop:main.top,mainBottom:main.bottom,navTop:nav.top,visibleCandles:Number(el.dataset.vetoVisibleCandles),priceLow:Number(el.dataset.vcdPriceLow),priceHigh:Number(el.dataset.vcdPriceHigh),scale:el.dataset.vcdPriceScale}});
    const before=await measure();
    assert.ok(before.plotWidth>100&&before.plotHeight>100,'usable chart geometry '+width);
+   if(before.navTop-before.plotTop>=280){assert.ok(before.plotHeight>=Math.min(180,before.navTop-before.plotTop),'native plot minimum');assert.ok(before.navTop-before.plotBottom<=150,'unused vertical chart space '+JSON.stringify(before));}
    assert.ok(before.visibleCandles>0&&before.priceHigh>before.priceLow,'real visible closed candles '+width);
    await page.screenshot({path:join(out,'chart-'+width+'-before.png')});
    const rail=page.locator('.pane-slot:not([hidden]) .embedded-terminal .vcd-rail-toggle').first();
@@ -200,6 +250,24 @@ try{
    await page.screenshot({path:join(out,'chart-'+width+'-after-rail.png')});
    console.log('MOBILE_CHART_GEOMETRY '+JSON.stringify({width,height,before,after}));
    if(width===390){
+    // Selecting a drawing tool may compact the rail, but explicit hide cancels it.
+    const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+    const railToggle=terminal.locator('.vcd-rail-toggle').first();
+    const reopen=terminal.getByRole('button',{name:'Show drawing tools',exact:true});
+    if(await reopen.isVisible())await reopen.click();
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    const trend=terminal.locator('[data-mobile-drawing-tool="trendline"]');
+    await trend.click();
+    assert.equal(await trend.getAttribute('aria-pressed'),'true');
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    await terminal.getByRole('button',{name:'Hide drawing tools',exact:true}).click();
+    await reopen.waitFor();
+    assert.equal(await terminal.locator('[data-draft-anchor=true]').count(),0);
+    assert.equal(await terminal.locator('[data-draft-preview=true]').count(),0);
+    await reopen.click();
+    if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
+    assert.equal(await terminal.locator('[data-mobile-drawing-tool="cursor"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await trend.getAttribute('aria-pressed'),'false');
     // Use a real registry object through the original accessible SVG action.
     const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
     await object.waitFor({timeout:45000});
@@ -218,6 +286,7 @@ try{
     }
     const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
     await ai.waitFor();
+    await ai.getByRole('button',{name:'Local drafts',exact:true}).click();
     const draft=ai.locator('.local-draft-tools textarea');
     await draft.waitFor();
     const question=await draft.inputValue();
@@ -264,15 +333,34 @@ try{
  await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Expand chart 2',exact:true}).click();
  assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1);
  await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Restore chart grid',exact:true}).click();
+ await grid.locator('[data-vcd-pane-index="3"]').getByRole('button',{name:'Expand chart 4',exact:true}).click();
+ await grid.locator('[data-vcd-pane-index="3"][data-vcd-pane-active="true"]').waitFor();
  await counts.getByRole('button',{name:'2',exact:true}).click();
- await multi.locator('[data-vcd-workspace-grid="2"]').waitFor();
- assert.equal(await multi.locator('[data-vcd-workspace-grid="2"] [data-vcd-pane-index]').count(),2);
+ const two=multi.locator('[data-vcd-workspace-grid="2"]');
+ await two.waitFor();
+ await two.locator('[data-vcd-pane-index="0"][data-vcd-pane-active="true"]').waitFor();
+ assert.equal(await two.locator('[data-vcd-pane-index]').count(),2);
+ assert.equal(await two.locator('[data-vcd-pane-index]:visible').count(),2,'shrinking expanded chart resets grid');
+ assert.equal(await two.getAttribute('data-vcd-expanded-pane'),null,'removed pane must not remain expanded');
  await counts.getByRole('button',{name:'1',exact:true}).click();
  await multi.locator('[data-vcd-workspace-grid="2"]').waitFor({state:'detached'});
  await grid.waitFor({state:'detached'});
+ await multi.locator('[data-vcd-pane-index="0"][data-vcd-pane-active="true"]').waitFor();
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // Opt-in actual browser measurements. Never infer a device SLA from headless Chromium.
+ if(process.env.VETO_MOBILE_CHART_PERF_QA==='true'){
+  const {runChartPerformanceBenchmark}=await import('./chart-performance-benchmark.mjs');
+  await runChartPerformanceBenchmark({page,context,browserVersion:browser.version(),out:process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-performance'});
+  await counts.getByRole('button',{name:'1',exact:true}).click();
+ }
+
+ // Opt-in live interaction acceptance: no fake price data or synthetic DOM pointer events.
+ if(process.env.VETO_MOBILE_CHART_INTERACTION_QA==='true'){
+  const {runChartInteractionQA}=await import('./chart-interaction-qa.mjs');
+  await runChartInteractionQA({page,context,nav,browserVersion:browser.version(),out:process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-interaction'});
+ }
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();

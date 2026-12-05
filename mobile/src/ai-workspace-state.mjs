@@ -14,3 +14,8 @@ export function canSubmitResearch({admission,online,busy,question,consent,turnCo
 export function researchSuggestions(ru){
  return ru?['Что подтверждено по структуре рынка?','Какие факты опровергают текущую гипотезу?','Какие риски и ограничения у анализа?']:['What is confirmed about market structure?','What evidence challenges the current hypothesis?','What are the risks and limits of this analysis?'];
 }
+
+/** A hidden/previous chart is not an active AI conversation context. */
+export function showCopilotContext({paired,mode,pinned}){
+ return paired===true||(mode==='PIN'&&pinned!=null);
+}

@@ -11,15 +11,17 @@ export function appendDictation(draft,transcript){
 }
 export function createDeviceVoice(env,emit,accept){
  let current=null;
+ const clearDeadline=job=>{if(job?.timer!=null){env.clearTimeout(job.timer);job.timer=null}};
+ function deadline(job,ms){clearDeadline(job);if(typeof env.setTimeout==="function"&&typeof env.clearTimeout==="function")job.timer=env.setTimeout(()=>fail(job,"timeout"),ms)}
  const publish=(state,id=null)=>emit({state,id});
  function stop(notify=true){
-  const old=current;current=null;
+  const old=current;current=null;clearDeadline(old);
   if(old?.recognition){try{old.recognition.abort()}catch{}}
   if(old?.utterance){try{env.speechSynthesis.cancel()}catch{}}
   if(notify)publish("idle");
  }
  function fail(job,state="unavailable"){if(current!==job)return;stop(false);publish(state)}
- function finish(job){if(current!==job)return;current=null;publish("idle")}
+ function finish(job){if(current!==job)return;clearDeadline(job);current=null;publish("idle")}
  function listen(locale){
   stop(false);
   if(env.isSecureContext!==true){publish("unavailable");return}
@@ -32,28 +34,29 @@ export function createDeviceVoice(env,emit,accept){
    r.processLocally=true;
    if(r.processLocally!==true){fail(job);return}
    r.lang=locale==="ru"?"ru-RU":"en-US";r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
-   r.onstart=()=>{if(current===job)publish("listening")};
+   r.onstart=()=>{if(current===job){deadline(job,30000);publish("listening")}};
    r.onresult=e=>{
     if(current!==job)return;
+    if(!e?.results||!Number.isSafeInteger(e.results.length)||e.results.length<0||e.results.length>128){fail(job);return}
     const parts=[];
     for(let i=e.resultIndex??0;i<e.results.length;i++){const result=e.results[i];if(result.isFinal===true&&typeof result[0]?.transcript==="string")parts.push(result[0].transcript)}
     const transcript=parts.join(" ").trim();if(!transcript)return;
-    stop(false);publish(accept(transcript)===true?"idle":"draft-limit");
+    stop(false);let accepted=false;try{accepted=accept(transcript)===true}catch{}publish(accepted?"idle":"draft-limit");
    };
    r.onerror=e=>fail(job,["not-allowed","service-not-allowed"].includes(e.error)?"permission":"unavailable");
    r.onend=()=>finish(job);
-   publish("starting");r.start();
+   deadline(job,10000);publish("starting");r.start();
   }catch{fail(job)}
  }
  function speak(id,text,locale){
   stop(false);
   const synth=env.speechSynthesis,U=env.SpeechSynthesisUtterance;
-  if(!synth||typeof U!=="function"||typeof text!=="string"||!text.trim()||text.length>24000){publish("unavailable");return}
+  if(env.isSecureContext!==true||!synth||typeof U!=="function"||typeof text!=="string"||!text.trim()||text.length>24000){publish("unavailable");return}
   let voice;try{voice=localVoice(synth.getVoices(),locale)}catch{publish("unavailable");return}
   if(!voice){publish("unavailable");return}
   let u;try{u=new U(text)}catch{publish("unavailable");return}
   const job={utterance:u,id};current=job;
-  try{u.voice=voice;u.lang=voice.lang;u.onstart=()=>{if(current===job)publish("speaking",id)};u.onend=()=>finish(job);u.onerror=()=>fail(job);publish("speech-starting",id);synth.speak(u)}catch{fail(job)}
+  try{u.voice=voice;u.lang=voice.lang;u.onstart=()=>{if(current===job){clearDeadline(job);publish("speaking",id)}};u.onend=()=>finish(job);u.onerror=()=>fail(job);deadline(job,10000);publish("speech-starting",id);synth.speak(u)}catch{fail(job)}
  }
  return {listen,speak,stop};
 }

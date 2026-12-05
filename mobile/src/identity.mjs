@@ -51,15 +51,21 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
    if(result.state==='signed-out'){++revision;clear()}else if(result.state==='restricted')aiAccess='restricted';return result;
   }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}
  },
- async memoryRequest(){
+ async memoryRequest(signal){
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
+  if(signal?.aborted)return {state:'cancelled'};
   if(pending.size)return {state:'busy'};
   const id=revision,controller=new AbortController();pending.add(controller);
+  const stop=()=>controller.abort();
+  signal?.addEventListener('abort',stop,{once:true});
   const timer=setTimeout(()=>controller.abort(),15000);
-  try{const result=await readDecisionMemory(fetcher,session.access_token,controller.signal);if(id!==revision||controller.signal.aborted)return {state:'superseded'};
+  try{const result=await readDecisionMemory(fetcher,session.access_token,controller.signal);if(id!==revision)return {state:'superseded'};
    if(!session||session.expires_at*1000<=Date.now()){++revision;clear();return {state:'signed-out'}}
-   if(result.state==='signed-out'){++revision;clear()}return result;
-  }finally{clearTimeout(timer);pending.delete(controller)}
+   if(result.state==='signed-out'){++revision;clear();return result}
+   if(signal?.aborted)return {state:'cancelled'};
+   if(controller.signal.aborted)return {state:'unavailable'};
+   return result;
+  }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}
  },
  async activityRequest(unread=false,cursor=null){
   const args=activityArgs(unread,cursor);

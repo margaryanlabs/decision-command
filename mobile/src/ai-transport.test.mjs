@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mobileEnvelope,postMobileAi} from './ai-transport.mjs';
+const ask={symbol:'ETHUSDT',locale:'ru',question:'Исследуй ETH',external_planner:false};
+const id='12345678-1234-1234-1234-123456789abc';
+const saved={symbol:'ETHUSDT',locale:'ru',question:'Исследуй ETH',conversation_id:id,request_id:id,include_previous:false,consent_to_store:true};
+const response=(status,data={})=>({status,json:async()=>data});
+test('public dialogue uses exact scoped fields and consent',()=>{
+ assert.deepEqual(mobileEnvelope('contextual_ask',ask),{action:'contextual_ask',payload:ask});
+ assert.deepEqual(mobileEnvelope('dialogue_ask',saved),{action:'dialogue_ask',payload:saved});
+ for(const payload of [{...ask,actor:'foreign'},{...ask,external_planner:true},{...ask,symbol:'AAPL'},{...ask,question:''}])assert.equal(mobileEnvelope('contextual_ask',payload),null);
+ assert.equal(mobileEnvelope('dialogue_ask',{...saved,consent_to_store:false}),null);
+});
+test('planning is separate from operator-only research and execution',()=>{
+ assert.ok(mobileEnvelope('financial_plan',{task:'VALUATION',symbols:['AAPL']}));
+ for(const action of ['financial_answer','financial_research','financial_composition','chart_intelligence','pcc_decision_context','send_order'])assert.equal(mobileEnvelope(action,{}),null);
+});
+test('transport uses one canonical authenticated POST, no credentials or retry',async()=>{
+ let calls=0;
+ const result=await postMobileAi(async(url,opts)=>{calls++;assert.equal(url,'https://vetointelligence.com/api/veto-synapse');assert.equal(opts.method,'POST');assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');assert.equal(opts.headers.Authorization,'Bearer test-token');assert.deepEqual(JSON.parse(opts.body),{action:'contextual_ask',payload:ask});return response(200,{receipt:true})},'test-token','contextual_ask',ask);
+ assert.deepEqual(result,{state:'received',data:{receipt:true}});assert.equal(calls,1);
+});
+test('known gateway failures are classified without exposing response details',async()=>{
+ for(const [status,state] of [[400,'invalid-request'],[401,'signed-out'],[403,'restricted'],[409,'dialogue-conflict'],[429,'limited'],[503,'unavailable']]){
+  let calls=0;const result=await postMobileAi(async()=>{calls++;return {status,json:async()=>{throw Error('must not read failure body')}}},'token','dialogue_ask',saved);
+  assert.deepEqual(result,{state});assert.equal(calls,1);
+ }
+});
+test('pre-abort and abort during response decoding cannot deliver a receipt',async()=>{
+ const c=new AbortController();c.abort();let calls=0;
+ assert.deepEqual(await postMobileAi(async()=>{calls++;return response(200)},'token','contextual_ask',ask,c.signal),{state:'cancelled'});assert.equal(calls,0);
+ const d=new AbortController();
+ assert.deepEqual(await postMobileAi(async()=>({status:200,json:async()=>{d.abort();return {receipt:true}}}),'token','contextual_ask',ask,d.signal),{state:'cancelled'});
+});
+test('invalid or forbidden request never contacts CORE',async()=>{
+ let calls=0;assert.deepEqual(await postMobileAi(async()=>{calls++},'token','financial_answer',{}),{state:'rejected'});assert.equal(calls,0);
+});

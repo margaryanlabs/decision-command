@@ -10,3 +10,49 @@ export function visibleClosedCandles(rows:readonly {low:number;high:number}[],lo
 export function embeddedPlotAvailable(mainHeight:number,mainTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number {
  return Math.floor(mainHeight-(plotTop-mainTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
 }
+
+// Lock automatic-price intent once per pointer stream, not on every sample.
+// Existing manual scale remains freely pannable; axis drag and pinch are separate.
+export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:boolean):boolean|null {
+ if(previous!==null)return previous;
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+ if(manual)return true;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<10)return null;
+ return shouldPanPrice(dx,dy,false);
+}
+
+// Highlight only observed on-screen geometry, not the object's reference price.
+// Co-located zones share one visual priority slot; selected zone wins upstream.
+export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>,zones:ReadonlyMap<number,string>):boolean {
+ return visible.has(object.id)&&roles.has(object.id)&&roles.get(object.id)!=="hidden"&&(!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
+}
+
+// Measure actual CSS-pixel allocation; never use window width to infer grid rows.
+// For a two-row grid use a stable grid origin, not the moving second-row top.
+export function nativePlotHeight(available:number,rows:number,chrome:number=0,gap:number=0):number|null {
+ if(![available,rows,chrome,gap].every(Number.isFinite)||available<=0||!Number.isInteger(rows)||rows<1||rows>2||chrome<0||gap<0)return null;
+ return Math.max(180,Math.floor((available-gap*(rows-1))/rows-chrome));
+}
+
+// Match the original price-axis admission threshold (12 CSS px).
+// A close two-finger landing is provisional until an axis becomes usable.
+export function pinchBaselineReady(dx:number,dy:number):boolean {
+ return Number.isFinite(dx)&&Number.isFinite(dy)&&Math.max(Math.abs(dx),Math.abs(dy))>=12;
+}
+export function admitChartPointer(count:number,wasMultiTouch:boolean):boolean {
+ return Number.isInteger(count)&&count>=0&&count<2&&!(count===1&&wasMultiTouch);
+}
+
+// After a time pan crosses its admission threshold, continue accepting samples
+// back through zero so the chart returns to the original viewport.
+export function panSampleActive(started:boolean,delta:number):boolean {
+ return Number.isFinite(delta)&&(started||Math.abs(delta)>=3);
+}
+
+// A pointer stream owns the coordinate system in which it started.
+// A fold, rotation, pane resize or scroll must not apply stale pixel deltas.
+export type GestureGeometry={left:number;top:number;width:number;height:number;viewWidth:number;viewHeight:number};
+export function sameGestureGeometry(a:GestureGeometry,b:GestureGeometry):boolean {
+ const keys=['left','top','width','height','viewWidth','viewHeight'] as const;
+ return a.width>0&&a.height>0&&a.viewWidth>0&&a.viewHeight>0&&b.width>0&&b.height>0&&b.viewWidth>0&&b.viewHeight>0&&keys.every(key=>Number.isFinite(a[key])&&Number.isFinite(b[key])&&Math.abs(a[key]-b[key])<=2);
+}
