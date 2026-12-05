@@ -176,6 +176,14 @@ export function VetoChartsContextPanel({
   }, ru);
   // The object review clock affects labels only, never candle admission,
   // trading or Time Machine. It ticks only while inspecting Evidence.
+  const copilotModesDetails=useRef<HTMLDetailsElement|null>(null);
+  const copilotPointReady=copilotProjection?.status==="READY_LOCAL"&&copilotProjection.focus?.kind==="CANDLE";
+  // An explicit Point & Ask selection must reveal its evidence, not leave it
+  // inside a collapsed group. Ordinary Ask stays collapsible.
+  useEffect(()=>{
+    if(open&&space==="charts"&&tab==="ask"&&copilotPointNonce>0&&copilotPointReady&&copilotModesDetails.current)
+      copilotModesDetails.current.open=true;
+  },[open,space,tab,copilotPointNonce,copilotPointReady,copilotOwnerKey]);
   const [reviewClock, setReviewClock] = useState(0);
   useEffect(() => {
     if (!open || space !== "charts" || context.replaying) return;
@@ -1709,7 +1717,7 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            {open&&copilotProjection&&<details className="vsi-tool-group" data-vsi-tool-group="ai">
+            {open&&copilotProjection&&<details ref={copilotModesDetails} className="vsi-tool-group" data-vsi-tool-group="ai">
               <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
               <div className="vsi-tool-content">
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
