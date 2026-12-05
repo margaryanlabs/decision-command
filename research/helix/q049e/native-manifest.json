@@ -1,0 +1,67 @@
+{
+  "classification": "PINNED_OFFLINE_RESEARCH_INPUTS_NOT_CANDIDATE_LOCK",
+  "parent": "ee754720c895a41ef86dd6bf9883ebba36a33698",
+  "scope": "BINANCE_USDM:BTCUSDT",
+  "pins": {
+    "research/helix/q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044a/receipt.json": "c57c657a32eb220d14e3fe9617274b98d85004bd",
+    "research/helix/q044b/fusion.mjs": "5dffc76cca5f7a13a98bf80abe675df1811f48a7",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "research/helix/q046a/receipt.json": "16f5512a68f9db7f2fc6a216e337f6e7c3e630da",
+    "research/helix/q046a/replay.mjs": "47eb64e0cae7d6b50f58c58eea66bab19d8ba4bf",
+    "research/helix/q047a/preflight.mjs": "6287c8e02f2150195668bd578a5d3ae4a2bc0ef7",
+    "research/helix/q047c/transaction-oracle.mjs": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "research/helix/q047d/journal.mjs": "4bb9a549610884d61e13f74197e4b9e778e54943",
+    "research/helix/q049a/decision-engine.mjs": "6b5fe2345f0ec8b37a9e0ce1fa0a45670eddc817",
+    "research/helix/q049a/decision-engine.test.mjs": "fd9a30f43270323eaffc5a993a8a922bfce66c34",
+    "research/helix/q049b/marked-transition.mjs": "cd919e56daa3fc95c2e0b9b88f63e3ed8f54f696",
+    "research/helix/q049b/marked-transition.test.mjs": "ef2533b9349346d86c98147892dfdc99e3254c1a",
+    "research/helix/q049b/replay-marked.mjs": "f6be9a44c415de07fda05631790083127c8466d5",
+    "research/helix/q049c/unified-simulator.mjs": "43869fe4afe030fc62ad35f54f157e21955b04af",
+    "research/helix/q049c/unified-simulator.test.mjs": "9522b386a3301c60a11c2eeee41b796524c63b52",
+    "research/helix/q049d/lifecycle-journal.mjs": "0cb93572013fe44a66e9913f3db55bb4865821c0",
+    "research/helix/q049d/lifecycle-journal.test.mjs": "925f57563461efc4533321be675ea9bba206e178",
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1"
+  },
+  "external": {
+    "sentinel": {
+      "commit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359",
+      "path": "src/domain/veto-sentinel-release.mjs",
+      "sha": "b9c52369ff391c3d4a8af270bc3f32fc345e7ea3"
+    },
+    "core": {
+      "commit": "a640a6d10fc9099665e8e04a6d3caec1814ecbe0",
+      "status": "STRUCTURAL_FIXTURE_IN_Q049_SUITES; REAL PYTHON PACKAGE IN Q048E"
+    }
+  },
+  "tests": [
+    {
+      "path": "research/helix/q049a/decision-engine.test.mjs",
+      "assertions": 85
+    },
+    {
+      "path": "research/helix/q049b/marked-transition.test.mjs",
+      "assertions": 35
+    },
+    {
+      "path": "research/helix/q049c/unified-simulator.test.mjs",
+      "assertions": 166
+    },
+    {
+      "path": "research/helix/q049d/lifecycle-journal.test.mjs",
+      "assertions": 278
+    }
+  ],
+  "staticForkAssertion": 1,
+  "completeRuntimeClosure": false,
+  "candidateLocked": false,
+  "sourceAuthenticated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
