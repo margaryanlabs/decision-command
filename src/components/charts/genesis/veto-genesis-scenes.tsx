@@ -147,11 +147,12 @@ export function VetoGenesisHelix({ ru, onNavigate }: Props) {
 
 export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
   const { locale } = useI18n();
+  const method = ru ? ["Источник", "Проверка", "Расчёт", "Вывод"] : ["Source", "Validation", "Calculation", "Conclusion"];
   return <section id="veto-technology" className="genesis-band genesis-technology" aria-labelledby="genesis-technology-title">
     <div className="genesis-shell genesis-technology-grid">
-      <div className="genesis-instrument">
+      <figure className="genesis-instrument">
         <img src="/assets/genesis/instrument.webp" alt="" width={990} height={1238} loading="lazy" decoding="async"/>
-      </div>
+      </figure>
       <div className="genesis-technology-copy">
         <p className="genesis-kicker">VETO CORE <span aria-hidden="true">/</span> VETO LABS</p>
         <h2 id="genesis-technology-title">{ru ? "Метод открыт проверке." : "Inspect the method."}</h2>
@@ -161,6 +162,10 @@ export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
           <div><dt>VETO LABS</dt><dd>{ru ? "Количественные исследования, проверяемые гипотезы и документированные эксперименты."
             : "Quantitative research, testable hypotheses and documented experiments."}</dd></div>
         </dl>
+        <ol className="genesis-replay-rail genesis-method-rail" aria-label={ru ? "Этапы метода" : "Method stages"}>
+          {method.map((stage, index) => <li key={stage}><span aria-hidden="true">0{index + 1}</span><strong>{stage}</strong></li>)}
+        </ol>
+        <p className="genesis-research-note">{ru ? "Схема метода, а не статус работы закрытых исследовательских модулей." : "A method overview, not a runtime status of private research modules."}</p>
         <a className="genesis-link" href={localizedPublicHref("/academy/evidence", locale)}>
           {ru ? "Изучить методологию" : "Explore the methodology"}<ArrowUpRight size={15} aria-hidden="true"/>
         </a>
