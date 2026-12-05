@@ -11,7 +11,7 @@ export const SCENARIOS=Object.freeze([
  Object.freeze({name:"STRESS",feeBps:7,slippageBps:31,fundingStress:1})
 ]);
 export function fundingWindow(events,entryAt,exitMin,exitMax,side,entry){
- if(!Array.isArray(events)||events.length>10000||![entryAt,exitMin,exitMax].every(clock)||entryAt>exitMin||exitMin>exitMax||!["LONG","SHORT"].includes(side)||!positive(entry))return deny("INVALID_FUNDING_INPUT");
+ if(!Array.isArray(events)||!events.length||events.length>10000||![entryAt,exitMin,exitMax].every(clock)||entryAt>exitMin||exitMin>exitMax||!["LONG","SHORT"].includes(side)||!positive(entry))return deny("INVALID_FUNDING_INPUT");
  const slots=new Map();let last=0;
  for(const e of events){
   if(e?.symbol!=="BTCUSDT"||!clock(e.fundingTime)||e.fundingTime<=last||typeof e.fundingRate!=="string"||!e.fundingRate.trim()||typeof e.markPrice!=="string"||!e.markPrice.trim())return deny("INVALID_FUNDING_RECORD");
@@ -20,7 +20,7 @@ export function fundingWindow(events,entryAt,exitMin,exitMax,side,entry){
   slots.set(slot,{t,rate,mark});last=t;
  }
  let signed=0,n=0;
- for(let slot=Math.floor(entryAt/F)*F;slot<=Math.ceil(exitMax/F)*F;slot+=F){
+ for(let slot=Math.ceil((entryAt-60000)/F)*F;slot<=Math.floor((exitMax+60000)/F)*F;slot+=F){
   const e=slots.get(slot);if(!e)return deny("FUNDING_COVERAGE_MISSING");
   if(e.t===entryAt||(e.t>=exitMin&&e.t<=exitMax))return deny("FUNDING_TIMING_AMBIGUOUS");
   if(e.t>entryAt&&e.t<exitMin){signed+=(side==="LONG"?-1:1)*e.mark/entry*e.rate*10000;n++;}
