@@ -31,7 +31,7 @@ function unavailable(reason){return Object.freeze({state:"INSUFFICIENT_DATA",rea
 const metrics=Object.freeze({
  LCI:Object.freeze({observedQuote:"QUOTE_NOTIONAL",velocityQuotePerSecond:"QUOTE_PER_SECOND",accelerationQuotePerSecondSquared:"QUOTE_PER_SECOND_SQUARED"}),
  LCX:Object.freeze({spreadBps:"BPS",nearTouchBidQuote:"QUOTE_NOTIONAL",nearTouchAskQuote:"QUOTE_NOTIONAL",depthImbalance:"RATIO"}),
- LVI:Object.freeze({oiToTrailingVolume:"RATIO",fundingRate:"DECIMAL_RATE",fundingIntervalMs:"MILLISECONDS"}),
+ LVI:Object.freeze({oiToTrailingVolume:"RATIO",volumeWindowMs:"MILLISECONDS",fundingRate:"DECIMAL_RATE",fundingIntervalMs:"MILLISECONDS"}),
  PDI:Object.freeze({aggressorImbalance:"RATIO",windowMs:"MILLISECONDS"}),
  MCI:Object.freeze({correlation:"RATIO",correlationChange:"RATIO",jointDownFrequency:"RATIO"})
 });
@@ -40,7 +40,7 @@ function validValue(name,v){
  if(["depthImbalance","aggressorImbalance","correlation"].includes(name))return Math.abs(v)<=1;
  if(name==="correlationChange")return Math.abs(v)<=2;
  if(name==="jointDownFrequency")return v>=0&&v<=1;
- if(["spreadBps","fundingIntervalMs","windowMs"].includes(name))return v>0;
+ if(["spreadBps","fundingIntervalMs","windowMs","volumeWindowMs"].includes(name))return v>0;
  if(["observedQuote","velocityQuotePerSecond","nearTouchBidQuote","nearTouchAskQuote","oiToTrailingVolume"].includes(name))return v>=0;
  return true;
 }
@@ -50,6 +50,7 @@ function projectSentinelChart(projection,report,policy,now){
  const scope=projection.scope,anchor=scope.anchor_close_ms;
  if(anchor>now)return unavailable("FUTURE_CHART");
  if(scope.replay||projection.remote!=="REFERENCE_ONLY")return unavailable("REPLAY_NOT_ADMITTED");
+ if(projection.focus!==null)return unavailable("FOCUSED_REFERENCE_NOT_ADMITTED");
  if(!report||report.version!=="sentinel-public-reference-v1"||report.publicOnly!==true||report.tradeAuthorized!==false||report.score!==null||report.probability!==null||report.contextKey!==key||!same(report.scope,scope)||report.chartSource!==projection.source||!stamp(report.asOf)||report.asOf>anchor||!stamp(report.availableAt)||report.availableAt<report.asOf||report.availableAt>anchor||now-report.asOf>policy.maxAgeMs||!Array.isArray(report.indicators)||report.indicators.length>9)return unavailable("UNADMITTED_OR_STALE_REPORT");
  const seen=new Set(),admitted=new Map();
  for(const row of report.indicators){
