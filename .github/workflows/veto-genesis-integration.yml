@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: UHI local cluster identity unit tests
-        run: python -m unittest discover -s docs/veto-ai/qa -p test_run_isolated_sql.py -v
+        run: python -m unittest discover -s docs/veto-ai/qa -p 'test_*isolated_sql*.py' -v
       - name: UHI isolated PostgreSQL acceptance
         shell: bash
         run: |
