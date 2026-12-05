@@ -411,3 +411,97 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
 .veto-genesis .genesis-helix .hkg-theatre :is(.hkg-stage-eyebrow,.hkg-stage-copy h3,.hkg-stage-copy p,.hkg-caveat) {
   color: #eae7ed;
 }
+
+/* Genesis III — chart-first composition, including unfolded phone widths. */
+.veto-genesis .genesis-hero {
+  padding-block: clamp(3.5rem,10vh,8rem) clamp(3rem,7vh,6rem);
+}
+.veto-genesis .genesis-hero .genesis-shell {
+  position: relative;
+}
+.veto-genesis .genesis-hero h1 {
+  text-wrap: balance;
+}
+.veto-genesis .genesis-hero h1 span {
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.veto-genesis .genesis-hero-end {
+  border-block-end: 1px solid var(--genesis-edge);
+  padding-block: .85rem 1.15rem;
+}
+.veto-genesis .genesis-hero-end p {
+  max-width: 49ch;
+}
+.veto-genesis .genesis-signature-trace {
+  animation-duration: 1250ms;
+}
+.veto-genesis .genesis-evidence-grid {
+  grid-template-columns: minmax(0,2.15fr) minmax(18.5rem,1fr);
+}
+.veto-genesis .genesis-market .vc87-chart-stage {
+  min-width: 0;
+}
+.veto-genesis .genesis-analysis {
+  overflow-wrap: anywhere;
+}
+.veto-genesis .genesis-controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.veto-genesis .genesis-zoom > a {
+  flex: 0 0 auto;
+}
+.veto-genesis .genesis-proof dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.veto-genesis .genesis-closes button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: -3px;
+}
+@media (min-width: 921px) and (max-width: 1150px) {
+  .veto-genesis .genesis-evidence-grid {
+    grid-template-columns: minmax(0,1.85fr) minmax(17rem,1fr);
+  }
+}
+@media (max-width: 920px) {
+  /* At Fold/tablet widths, a narrow two-column terminal wastes chart area.
+     Preserve the full plot width and keep the matching evidence directly below. */
+  .veto-genesis .genesis-evidence-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .veto-genesis .genesis-analysis {
+    border-inline-start: 0;
+    border-top: 1px solid var(--genesis-edge);
+  }
+  .veto-genesis .genesis-evidence .genesis-shell {
+    width: calc(100% - clamp(1rem,4vw,2.5rem));
+  }
+  .veto-genesis .genesis-analysis-brand small {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 690px) {
+  .veto-genesis .genesis-hero {
+    padding-block: clamp(2.8rem,7vh,4.8rem) clamp(2.5rem,6vh,3.75rem);
+  }
+  .veto-genesis .genesis-hero-end {
+    padding-block: .65rem .9rem;
+  }
+  .veto-genesis .genesis-evidence-heading {
+    gap: .7rem;
+    padding-inline: .45rem;
+  }
+  .veto-genesis .genesis-market :is(.genesis-controls,.genesis-zoom) {
+    padding-inline: .45rem;
+  }
+  .veto-genesis .genesis-closes button {
+    min-height: 4.1rem;
+  }
+  .veto-genesis .genesis-zoom > a {
+    margin-inline-start: auto;
+  }
+}
