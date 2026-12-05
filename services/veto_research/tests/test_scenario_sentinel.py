@@ -49,7 +49,12 @@ class SentinelTests(unittest.TestCase):
 
     def test_missing_and_pre_creation_observations(self):
         self.assertEqual(s.evaluate(watch(),observation(2,190))["state"],"DATA_GAP")
-        self.assertEqual(s.evaluate(watch(created_ms=HOUR+STEP),observation(price=190))["state"],"DATA_GAP")
+        # A watch cannot have been created at or beyond its anchor's next close.
+        for created in (HOUR+STEP,HOUR+STEP+1):
+            with self.subTest(created=created), self.assertRaisesRegex(ValueError,"invalid active watch chronology"):
+                s.evaluate(watch(created_ms=created),observation(price=190))
+        # A legitimate watch created immediately before the close is prospective.
+        self.assertEqual(s.evaluate(watch(created_ms=HOUR+STEP-1),observation(price=190))["state"],"CONFIRMED")
 
     def test_expiry_and_evidence_scope(self):
         self.assertEqual(s.evaluate(watch(last_observed_ms=HOUR+2*STEP),observation(3))["state"],"EXPIRED")
