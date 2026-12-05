@@ -46,3 +46,41 @@ class GroqDialogueTests(unittest.TestCase):
         self.response.iter_bytes.return_value=[b"x"*32769]
         self.assertEqual(self.run_question()["state"],"UNAVAILABLE")
         self.client.stream.assert_called_once()
+
+    def enable_backup(self):
+        self.env.update(VETO_CLOUDFLARE_DIALOGUE_ENABLED="true",
+                        CLOUDFLARE_ACCOUNT_ID="a"*32,CLOUDFLARE_API_TOKEN="fixture-cf")
+    def test_capacity_fallback_is_bounded_and_preserves_personality(self):
+        self.enable_backup()
+        other=MagicMock()
+        other.__enter__.return_value.status_code=200
+        other.__enter__.return_value.iter_bytes.return_value=self.response.iter_bytes.return_value
+        first=MagicMock()
+        first.__enter__.return_value.status_code=429
+        self.client.stream.side_effect=[first,other]
+        result=self.run_question()
+        self.assertEqual((result["state"],result["provider"],result["external_calls"]),("DIALOGUE","cloudflare",2))
+        self.assertEqual(self.reserve.call_count,2)
+        one,two=self.client.stream.call_args_list
+        self.assertEqual(one.kwargs["json"]["messages"],two.kwargs["json"]["messages"])
+        self.assertEqual(two.args[1],"https://api.cloudflare.com/client/v4/accounts/"+"a"*32+"/ai/v1/chat/completions")
+        self.assertEqual(two.kwargs["headers"]["Authorization"],"Bearer fixture-cf")
+        self.assertFalse(result["grants_execution_authority"])
+    def test_no_fallback_after_ambiguous_failure(self):
+        self.enable_backup()
+        self.client.stream.side_effect=TimeoutError("unknown completion")
+        self.assertEqual(self.run_question()["state"],"UNAVAILABLE")
+        self.client.stream.assert_called_once()
+    def test_backup_reserves_independent_quota(self):
+        self.enable_backup()
+        self.response.status_code=429
+        self.reserve.side_effect=[True,False]
+        r=self.run_question()
+        self.assertEqual((r["state"],r["external_calls"]),("LIMITED",1))
+        self.client.stream.assert_called_once()
+    def test_invalid_account_never_creates_backup_route(self):
+        self.enable_backup()
+        self.env["CLOUDFLARE_ACCOUNT_ID"]="https://other.invalid"
+        self.response.status_code=429
+        self.assertEqual(self.run_question()["state"],"UNAVAILABLE")
+        self.client.stream.assert_called_once()

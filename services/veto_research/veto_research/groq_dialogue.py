@@ -32,39 +32,71 @@ def admit(question, locale, consent):
 def model_for(env):
     model=env.get("VETO_GROQ_MODEL",DEFAULT_MODEL)
     return model if model in MODELS else None
-def receipt(state, *, answer=None, model=None, calls=0):
+CF_MODEL = "@cf/zai-org/glm-4.7-flash"
+def cloudflare_config(env):
+    account=env.get("CLOUDFLARE_ACCOUNT_ID","")
+    token=env.get("CLOUDFLARE_API_TOKEN","")
+    if (env.get("VETO_CLOUDFLARE_DIALOGUE_ENABLED")!="true" or
+        not re.fullmatch(r"[a-fA-F0-9]{32}",account) or not token):
+        return None
+    return ("https://api.cloudflare.com/client/v4/accounts/"+account+"/ai/v1/chat/completions",token,CF_MODEL)
+
+def receipt(state, *, answer=None, model=None, calls=0, provider=None):
     return {"version":"veto-groq-dialogue-v1","state":state,"answer":answer,
-            "provider":"groq" if calls else None,"model":model if calls else None,
+            "provider":provider if calls else None,"model":model if calls else None,
             "external_calls":calls,"personality":PERSONALITY_VERSION,
             "verified_evidence":False,"grants_execution_authority":False,
             "history_saved":False}
-def answer(question,locale,consent,*,env,client,reserve):
-    state=admit(question,locale,consent)
-    if state!="ALLOW": return receipt(state)
-    key=env.get("GROQ_API_KEY","")
-    model=model_for(env)
-    if env.get("VETO_GROQ_DIALOGUE_ENABLED")!="true" or not key or not model:
-        return receipt("UNAVAILABLE")
-    if reserve() is not True: return receipt("LIMITED")
+
+def invoke(client, config, provider, question, locale):
+    url,key,model=config
+    body={"model":model,"messages":[{"role":"system","content":SYSTEM+" Language: "+locale},
+          {"role":"user","content":question.strip()}],"max_completion_tokens":512,
+          "temperature":0.3,"stream":False}
+    if provider=="groq":
+        body.update(reasoning_effort="low",include_reasoning=False)
     try:
-        with client.stream("POST",URL,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},
-            json={"model":model,"messages":[{"role":"system","content":SYSTEM+" Language: "+locale},
-                  {"role":"user","content":question.strip()}],"max_completion_tokens":512,
-                  "temperature":0.3,"stream":False,"reasoning_effort":"low","include_reasoning":False}) as response:
-            if response.status_code!=200: return receipt("UNAVAILABLE",model=model,calls=1)
+        with client.stream("POST",url,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},json=body) as response:
+            # Only explicit rate-limit/capacity refusals permit one alternate call.
+            # Never resend after ambiguous timeout, malformed response or auth error.
+            if response.status_code in (429,503): return "CAPACITY",None
+            if response.status_code!=200: return "UNAVAILABLE",None
             raw=bytearray()
             for chunk in response.iter_bytes():
-                if len(raw)+len(chunk)>MAX_BYTES: return receipt("UNAVAILABLE",model=model,calls=1)
+                if len(raw)+len(chunk)>MAX_BYTES: return "UNAVAILABLE",None
                 raw.extend(chunk)
-        data=json.loads(raw)
-        choices=data["choices"]
+        choices=json.loads(raw)["choices"]
         if len(choices)!=1 or choices[0]["finish_reason"]!="stop": raise ValueError("incomplete")
         message=choices[0]["message"]
         value=message["content"]
         if (message.get("tool_calls") or message.get("role")!="assistant" or not isinstance(value,str)
             or not value.strip() or len(value)>4000 or PRIVATE.search(value)):
             raise ValueError("invalid output")
-        # No financial authority or evidence receipts are derived from model text.
-        return receipt("DIALOGUE",answer=value.strip(),model=model,calls=1)
+        return "DIALOGUE",value.strip()
     except Exception:
-        return receipt("UNAVAILABLE",model=model,calls=1)
+        return "UNAVAILABLE",None
+
+def answer(question,locale,consent,*,env,client,reserve):
+    state=admit(question,locale,consent)
+    if state!="ALLOW": return receipt(state)
+    if env.get("VETO_GROQ_DIALOGUE_ENABLED")!="true": return receipt("UNAVAILABLE")
+    key=env.get("GROQ_API_KEY","")
+    model=model_for(env)
+    primary=(URL,key,model) if key and model else None
+    backup=cloudflare_config(env)
+    routes=[]
+    if primary: routes.append(("groq",primary))
+    if backup: routes.append(("cloudflare",backup))
+    if not routes: return receipt("UNAVAILABLE")
+    calls=0
+    last_provider=last_model=None
+    for provider,config in routes:
+        if reserve() is not True:
+            return receipt("LIMITED",model=last_model,calls=calls,provider=last_provider)
+        calls+=1
+        last_provider,last_model=provider,config[2]
+        state,value=invoke(client,config,provider,question,locale)
+        if state=="DIALOGUE":
+            return receipt(state,answer=value,model=last_model,calls=calls,provider=last_provider)
+        if state!="CAPACITY": break
+    return receipt("UNAVAILABLE",model=last_model,calls=calls,provider=last_provider)
