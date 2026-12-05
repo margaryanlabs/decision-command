@@ -3,7 +3,7 @@ import {evaluateWarnings} from "../src/domain/veto-sentinel-validation.mjs";
 function checks(){
  const h=2000,step=1000,start=20000,end=30000,cut=40000,hash="a".repeat(64);
  const p={scopeId:"fixture",labelDefinitionId:"crisis-v1",labelDefinitionDigest:hash,modelId:"model",modelDigest:hash,universeReceiptId:"universe",datasetId:"fixture",freezeReceiptId:"freeze",datasetKind:"SYNTHETIC",trainStart:1000,trainEnd:4000,validationStart:8000,validationEnd:12000,frozenAt:14000,holdoutStart:start,holdoutEnd:end,intervalMs:step,horizonMs:h};
- const rec=(id,at)=>({sourceId:"fixture",recordId:id,revision:"1",evidenceId:id,rightsReceiptId:"rights",contentSha256:hash,researchRights:true,observedAt:at,publishedAt:at+1,acquiredAt:at+2,admittedAt:at+3});
+ const rec=(id,at)=>({sourceId:"fixture",recordId:id,revision:"1",evidenceId:id,rightsReceiptId:"rights",contentSha256:Array.from(id).map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join("").padEnd(64,"0"),researchRights:true,observedAt:at,publishedAt:at+1,acquiredAt:at+2,admittedAt:at+3});
  const event=(id,onsetAt)=>({eventId:id,onsetAt,scopeId:p.scopeId,labelDefinitionId:p.labelDefinitionId,receipt:rec(id,onsetAt)});
  const events=[event("a",24000),event("b",28000),event("c",32000)];
  const arc={scopeId:p.scopeId,datasetId:p.datasetId,labelDefinitionId:p.labelDefinitionId,labelDefinitionDigest:hash,startAt:start,endAt:end+h,labelCoverage:"COMPLETE_FOR_DECLARED_DEFINITION",receipt:rec("labels",end+h),eventEvidenceIds:events.map(e=>e.receipt.evidenceId),events};
@@ -38,6 +38,13 @@ function checks(){
  ["right at cutoff accepted",v.state==="RESEARCH_EVALUATION"],
  ["zero event denominator",run(decisions,{...arc,events:[],eventEvidenceIds:[]}).eventMetrics.recallOnKnownEvents===null],
  ["no positive prediction",run(decisions.map(x=>({...x,state:"QUIET"}))).slotMetrics.precision===null],
+ ["observed alert runs",v.alertRunMetrics.runs===3&&v.alertRunMetrics.matchedRuns===2&&v.alertRunMetrics.falseRuns===1],
+ ["false run fraction",v.alertRunMetrics.falseRunFractionOnClassifiedRuns===1/3],
+ ["unknown boundary without match",run(patch(decisions,6,x=>({...x,state:"UNAVAILABLE",featureCutoff:null,featureReceipts:[]}))).alertRunMetrics.unknownBoundaryRuns===1],
+ ["outcome id excluded",run(patch(decisions,7,x=>({...x,featureReceipts:[{...rec("alias",x.at-3),evidenceId:events[0].receipt.evidenceId}]}))).reason==="OUTCOME_EVIDENCE_IN_FEATURES"],
+ ["outcome record excluded across revision",run(patch(decisions,7,x=>({...x,featureReceipts:[{...rec("alias",x.at-3),recordId:events[0].receipt.recordId,revision:"2"}]}))).reason==="OUTCOME_EVIDENCE_IN_FEATURES"],
+ ["outcome digest alias excluded",run(patch(decisions,7,x=>({...x,featureReceipts:[{...rec("alias",x.at-3),contentSha256:events[0].receipt.contentSha256}]}))).reason==="OUTCOME_EVIDENCE_IN_FEATURES"],
+ ["manifest excluded",run(patch(decisions,7,x=>({...x,featureReceipts:[{...rec("alias",x.at-3),recordId:arc.receipt.recordId}]}))).reason==="OUTCOME_EVIDENCE_IN_FEATURES"],
  ["no calibration",v.statisticalCalibration===null]
  ];
  for(const [n,ok] of t)if(!ok)throw Error(n);
