@@ -101,7 +101,10 @@ test("landing example reports the outcome of two actual subsequent Hyperliquid c
   assert.equal(now.latestClose, 81303);
   assert.equal(now.direction, "RANGE");
   assert.equal(now.nearest?.direction, "BELOW");
-  assert.equal(now.nearest?.trigger, 80981);
+  // Current Wilder ATR clusters are recomputed from the closed prefix;
+  // the separately published landing archive retains its frozen threshold.
+  assert.equal(now.nearest?.trigger, 80927.25);
+  assert.ok(historical.result.supports.some(level=>level.price===now.nearest?.trigger));
   assert.equal(now.nearest?.scenario.confirmation, "TWO_FUTURE_CONSECUTIVE_CLOSES");
   const following = candles.filter(bar => bar.closeTime >= cutoff && bar.closeTime < capture).slice(0, 2);
   assert.deepEqual(following.map(bar => bar.close), [80535, 81579]);
