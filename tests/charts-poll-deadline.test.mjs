@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { closedNativeFixedCandles } from "../src/domain/auto-chart-analysis.ts";
 import { reconcileClosedCandles } from "../src/data/market/chart-open-candle.ts";
+import { reuseWorkspaceCandles } from "../src/domain/chart-workspace.ts";
 
 // Behavioral regression against the *actual* polling effect source. It needs
 // no React mount or exchange network, so a transport that ignores abort can be
@@ -285,11 +286,11 @@ function mountComparison(fetchImpl){
   const listeners=new Map();
   const events={addEventListener(name,fn){listeners.set(name,fn);},removeEventListener(name){listeners.delete(name);}};
   const network={onLine:true};
-  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window","Date",comparisonHook+"\nreturn useComparisonCandles;")(
+  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window","Date","reuseWorkspaceCandles",comparisonHook+"\nreturn useComparisonCandles;")(
     initial=>[initial,update=>{snapshot=typeof update==="function"?update(snapshot):update;}],
     effect=>{cleanup=effect();},loading,(...args)=>{requests++;return fetchImpl(...args);},
     ()=>true,()=>true,()=>60_000,setTimer,clearTimer,AbortController,
-    {...events,hidden:false},network,events,{now:()=>now});
+    {...events,hidden:false},network,events,{now:()=>now},reuseWorkspaceCandles);
   hook("BTC","30m",true,240);
   return {get snapshot(){return snapshot;},get requests(){return requests;},get timers(){return timers.size;},
     fire(delay){const entry=[...timers].find(([,timer])=>timer.delay===delay);assert.ok(entry,"expected active timer "+delay);timers.delete(entry[0]);now+=delay;entry[1].fn();},
