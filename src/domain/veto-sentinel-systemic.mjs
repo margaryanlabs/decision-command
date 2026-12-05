@@ -15,7 +15,7 @@ function receipt(r,cutoff){
 function eventFail(reason){return {state:"INSUFFICIENT_DATA",reason,classification:null,marketReaction:null,riskSeverity:null,score:null,tradeAuthorized:false,modelVersion:"sentinel-event-research-v0.4"}}
 function classifyTechnologyEvent(request,records,cutoff){
  if(!request||!txt(request.eventId)||!txt(request.claimId)||!txt(request.subjectId)||!categories.includes(request.category)||!stamp(cutoff)||!Array.isArray(records)||records.length>256)return eventFail("INVALID_REQUEST");
- const active=new Map(),seen=new Set();
+ const lineages=new Map(),seen=new Set();
  for(const row of records){
   if(!row||!stamp(row.receipt?.availableAt))return eventFail("INVALID_RECORD");
   if(row.receipt.availableAt>cutoff)continue; // future records cannot affect historical classification
@@ -27,13 +27,22 @@ function classifyTechnologyEvent(request,records,cutoff){
   if(seen.has(row.receipt.evidenceId))return eventFail("DUPLICATE_EVIDENCE");
   seen.add(row.receipt.evidenceId);
   const key=JSON.stringify([row.issuerId,row.receipt.sourceId,row.lineageId]);
-  const prev=active.get(key);
-  if(prev&&(prev.revision===row.revision||prev.issuerType!==row.issuerType||
-    (prev.revision<row.revision&&prev.receipt.publishedAt>row.receipt.publishedAt)||
-    (prev.revision>row.revision&&prev.receipt.publishedAt<row.receipt.publishedAt)))return eventFail("AMBIGUOUS_REVISION");
-  if(!prev||row.revision>prev.revision)active.set(key,row);
+  const versions=lineages.get(key)??[];
+  versions.push(row);lineages.set(key,versions);
  }
- const rows=[...active.values()];
+ const rows=[];
+ // Validate the complete admitted lineage, not just comparisons with the
+ // current latest row. Input order must not conceal duplicate old revisions.
+ for(const versions of lineages.values()){
+  versions.sort((a,b)=>a.revision-b.revision);
+  const revisionIds=new Set();
+  for(let i=0;i<versions.length;i++){
+   const row=versions[i],prev=versions[i-1];
+   if(revisionIds.has(row.receipt.revisionId)||prev&&(prev.revision===row.revision||prev.issuerType!==row.issuerType||prev.receipt.publishedAt>row.receipt.publishedAt||prev.receipt.availableAt>row.receipt.availableAt))return eventFail("AMBIGUOUS_REVISION");
+   revisionIds.add(row.receipt.revisionId);
+  }
+  rows.push(versions.at(-1));
+ }
  if(!rows.length)return eventFail("NO_AVAILABLE_EVIDENCE");
  const primary=x=>["OFFICIAL_AUTHORITY","AFFECTED_ORGANIZATION","PROTOCOL_MAINTAINER"].includes(x.issuerType)&&x.authorityScopeConfirmed===true;
  const confirmations=rows.filter(x=>primary(x)&&x.assertion==="CONFIRMATION"&&x.eventAt!==null);
