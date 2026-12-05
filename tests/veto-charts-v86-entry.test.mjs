@@ -176,3 +176,21 @@ test("Genesis III research shows source-backed metrics and transparent hypotheti
   assert.match(scene,/not a runtime status of private research modules/);
   assert.match(css,/\.genesis-method-rail \{\s*grid-template-columns: repeat\(4,minmax\(0,1fr\)\)/);
 });
+
+test("Genesis III shares the evidence timeline and keeps membership claims bounded",()=>{
+  const allScenes=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const scene=allScenes.slice(allScenes.indexOf("export function VetoGenesisLiving"),allScenes.indexOf("export function VetoGenesisTechnology"));
+  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  const catalogue=read("src/domain/veto-charts-commerce.ts");
+  assert.match(scene,/LANDING_BTC_WAIT_CASE/);
+  assert.match(scene,/index <= step \? format\.format\(bar\.close\)/);
+  assert.match(scene,/selectStep\(index as GenesisClose\)/);
+  assert.match(scene,/not a saved account record or a live alert/);
+  assert.match(scene,/href="#capabilities"/);
+  assert.match(landing,/<VetoGenesisLiving ru=\{ru\} onNavigate=\{track\} step=\{close\} selectStep=\{selectClose\}\/>/);
+  assert.match(landing,/chartsPriceUsd\(plan\.id, "monthly"\)/);
+  assert.match(landing,/Check feature and payment availability before subscribing/);
+  assert.match(catalogue,/PRO: \{\s*monthlyUsd: 49/);
+  assert.match(css,/\.genesis-memory-timeline button\[aria-pressed="true"\]/);
+});
