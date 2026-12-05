@@ -14,12 +14,12 @@ export function budgetView(input:unknown){
  if(!input||typeof input!=="object"||Array.isArray(input))return null;
  const r=input as Record<string,unknown>;
  const keys=["enabled","funded","held","spent","protectedReserve","welcomeCap","welcomeCommitted","heldCheck","spentCheck","uncertain"];
- if(Object.keys(r).length!==keys.length||keys.some(k=>!Object.hasOwn(r,k))||typeof r.enabled!=="boolean")return null;
+ if(Object.keys(r).length!==keys.length||keys.some(k=>!Object.hasOwn(r,k))||typeof r["enabled"]!=="boolean")return null;
  const {funded,held,spent,protectedReserve,welcomeCap,welcomeCommitted,heldCheck,spentCheck,uncertain}=r;
  if(!whole(funded)||!whole(held)||!whole(spent)||!whole(protectedReserve)||!whole(welcomeCap)||!whole(welcomeCommitted)||!whole(heldCheck)||!whole(spentCheck)||!whole(uncertain))return null;
  if(protectedReserve>funded||welcomeCap>funded||welcomeCommitted>welcomeCap||held!==heldCheck||spent!==spentCheck)return null;
  const remaining=Math.max(0,funded-spent-held);
- return {enabled:r.enabled,funded,held,spent,remaining,overrun:Math.max(0,spent+held-funded),
+ return {enabled:r["enabled"],funded,held,spent,remaining,overrun:Math.max(0,spent+held-funded),
   unprotected:Math.max(0,remaining-protectedReserve),welcomeRemaining:welcomeCap-welcomeCommitted,uncertain,
   alert:remaining<=5000000?"CRITICAL":remaining<=15000000?"LOW":remaining<=25000000?"WATCH":"NORMAL"};
 }

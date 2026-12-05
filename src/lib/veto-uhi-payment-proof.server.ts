@@ -34,6 +34,7 @@ export async function readUhiPaymentProof(request:Request,verifiedActor:string):
   if(!o.data?.length)return {state:"NO_ELIGIBLE_PAYMENT"};
   if(o.data.length!==1)return {state:"UNAVAILABLE"};
   const order=o.data[0];
+  if(!order)return {state:"UNAVAILABLE"};
   if(!order.provider_payment_id)return {state:"NO_ELIGIBLE_PAYMENT"};
   // Actual billing events are unique by order + payload hash, not state.
   // Arbitrarily many valid finished replays must not hide a refund or deny
