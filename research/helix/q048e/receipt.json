@@ -1,0 +1,84 @@
+{
+  "classification": "ACCUMULATED_NATIVE_OFFLINE_ACCEPTANCE_Q048E",
+  "parent": "568a90b99e60a64cadcd4a08100dc2de245b6e71",
+  "runnerCommit": "856b6ee7a04685671d79b5314a69e986277ac216",
+  "runnerBlob": "b4d812a9d184de8c34880de47fc6623e797ad90e",
+  "crossLanguageTestBlob": "58876f5913c839dbb845cc8c33a0abf2200ea6b2",
+  "environment": {
+    "node": "v22.16.0",
+    "python": "3.13.5",
+    "execution": "local isolated Linux container; exact Git blob hashes; real Node ESM/TS type stripping and Python imports; no dependency stubs"
+  },
+  "results": {
+    "testFiles": 18,
+    "passed": 18,
+    "failed": 0,
+    "exitCode": 0,
+    "pinnedInputs": 50,
+    "priorNativeAssertionsRerun": 478,
+    "priorIsolatedNowNative": 195,
+    "newAssertions": 16,
+    "nativeAssertions": 689,
+    "accumulatedDistinctAssertions": 689,
+    "breakdown": [
+      {
+        "stage": "Q044B Python adapter with full original import closure",
+        "assertions": 15
+      },
+      {
+        "stage": "Q046A frozen receipt reconciliation",
+        "assertions": 107
+      },
+      {
+        "stage": "Q047A simulator lifecycle and static worker checks",
+        "assertions": 73
+      },
+      {
+        "stage": "Q048E cross-language synthetic Python -> JS fusion",
+        "assertions": 16
+      }
+    ]
+  },
+  "upstream": {
+    "coreCommit": "a640a6d10fc9099665e8e04a6d3caec1814ecbe0",
+    "coreBlobs": {
+      "init": "90debedadbb26cf267bce2f70e7029c7c2c90107",
+      "historical": "7eed0c47ca4b95268663ece5e74fa4837a9abcc8",
+      "canonical": "06004462aeb8261ba0e9c4ecbdb198385735283f"
+    },
+    "sentinelCommit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359",
+    "sentinelBlob": "b9c52369ff391c3d4a8af270bc3f32fc345e7ea3"
+  },
+  "negativeProbes": [
+    {
+      "case": "newline appended to separate local CORE canonical.py copy",
+      "reason": "PIN_MISMATCH",
+      "exitCode": 1
+    },
+    {
+      "case": "missing dependency arguments",
+      "reason": "PINNED_DEPENDENCIES_REQUIRED",
+      "exitCode": 1
+    }
+  ],
+  "parentCI": [
+    {
+      "id": 47542941572,
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47542935928,
+      "conclusion": "startup_failure"
+    }
+  ],
+  "limitations": [
+    "All accumulated assertions are local offline checks, not full repository coverage",
+    "Historical receipt audit is not a new market replay; simulated results unchanged",
+    "Worker read as source only; no actual Deno or PostgreSQL execution",
+    "Synthetic cross-language evidence is not authenticated custody",
+    "No candidate lock, no prospective observations, no independent validation, no production changes"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
