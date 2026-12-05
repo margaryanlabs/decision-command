@@ -144,14 +144,14 @@ export function VetoChartsGlobalNav() {
           ))}
         </nav>
         {genesisHome && <nav className="vi-nav-genesis-sections" aria-label={ru ? "Разделы главной страницы" : "Explore the landing"}>
-          {[
-            ["capabilities", ru ? "Charts / CoPilot" : "Charts / CoPilot"],
+          {([
+            ["capabilities", "Charts / CoPilot"],
             ["veto-research", ru ? "Мировые исследования" : "Global research"],
             ["veto-living", "Living Intelligence"],
             ["veto-mobile-showcase", ru ? "Мобильный доступ" : "Mobile access"],
             ["veto-technology", "CORE / LABS"],
             ["veto-pricing", ru ? "Подписки" : "Membership"],
-          ].map(([id, label]) => <a key={id} href={hrefFor("/") + "#" + id}
+          ] as const).map(([id, label]) => <a key={id} href={hrefFor("/") + "#" + id}
             onClick={event => {
               if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               event.preventDefault();
