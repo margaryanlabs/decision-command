@@ -86,8 +86,13 @@ class PublicationBoundaryTests(unittest.TestCase):
     def test_valid_gap_and_exact_boundary(self):
         b=brief(); b['facts']['close']=105.
         self.assertEqual(s.evaluate(watch(),b)['state'],'WATCHING')
-        w=watch();w['last_observed_ms']-=mb.STEP
+        # A valid gap starts from a watch created at its original earlier anchor.
+        w=watch();w['last_observed_ms']-=mb.STEP;w['created_ms']-=mb.STEP
         self.assertEqual(s.evaluate(w,b)['state'],'DATA_GAP')
+        # A corrupted anchor predating the creation window must remain rejected.
+        malformed=watch();malformed['last_observed_ms']-=mb.STEP
+        with self.assertRaisesRegex(ValueError,"invalid active watch chronology"):
+            s.evaluate(malformed,b)
         w=watch();w['expires_ms']=END
         self.assertEqual(s.evaluate(w,b)['state'],'EXPIRED')
 
