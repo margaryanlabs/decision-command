@@ -10,7 +10,8 @@ function checks(){
  const third={...revision,revision:3,receipt:{...revision.receipt,evidenceId:"a3",revisionId:"r3",publishedAt:970000,observedAt:970001,availableAt:970002}};
  const duplicateOld={...a,receipt:{...a.receipt,evidenceId:"a-duplicate",revisionId:"r1-other"}};
  const policy={scopeId:"asset:fixture",policyId:"fixture-policy",requiredComponents:[{component:"LCX",maxAgeMs:200000,featureVersion:"v1"},{component:"MCI",maxAgeMs:200000,featureVersion:"v1"}]};
- const feature=(component,extra={})=>({component,scopeId:policy.scopeId,featureVersion:"v1",featureAt:850000,receipt:receipt(component),status:"OBSERVED_FEATURES",sourceCoverage:"PARTIAL",inputEvidenceIds:["input-"+component],values:[{name:"fixture",unit:"BPS",value:5}],...extra});
+ const metrics={LCX:[{name:"spreadBps",unit:"BPS",value:5},{name:"nearTouchBidQuote",unit:"QUOTE_NOTIONAL",value:300},{name:"nearTouchAskQuote",unit:"QUOTE_NOTIONAL",value:100},{name:"depthImbalance",unit:"RATIO",value:.5},{name:"depthBandBps",unit:"BPS",value:50}],MCI:[{name:"correlation",unit:"RATIO",value:.5},{name:"correlationChange",unit:"RATIO",value:.1},{name:"jointDownFrequency",unit:"RATIO",value:.2}]};
+ const feature=(component,extra={})=>({component,scopeId:policy.scopeId,featureVersion:"v1",featureAt:850000,receipt:receipt(component),status:"OBSERVED_FEATURES",sourceCoverage:"PARTIAL",inputEvidenceIds:["input-"+component],values:metrics[component]??[{name:"fixture",unit:"BPS",value:5}],...extra});
  const f=feature("LCX"),g=feature("MCI"),s=(rows=[f,g],p=policy,c=cutoff)=>systemicReadiness(p,rows,c);
  const t=[
  ["nine technology categories",categories.length===9],
@@ -56,6 +57,16 @@ function checks(){
  ["repeated input evidence",s([feature("LCX",{inputEvidenceIds:["a","a"]}),g]).diagnostics[0].status==="UNADMITTED"],
  ["self receipt",s([feature("LCX",{inputEvidenceIds:["LCX"]}),g]).diagnostics[0].status==="UNADMITTED"],
  ["empty policy",s([],{...policy,requiredComponents:[]}).reason==="INVALID_POLICY_OR_INPUT"],
+ ["metric names enforced",s([feature("LCX",{values:[{name:"fixture",unit:"BPS",value:5}]}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["wrong unit",s([feature("LCX",{values:metrics.LCX.map((v,i)=>i===0?{...v,unit:"USD"}:v)}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["depth inconsistency",s([feature("LCX",{values:metrics.LCX.map((v,i)=>i===3?{...v,value:.9}:v)}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["depth band mismatch",s([feature("LCX",{values:metrics.LCX.map((v,i)=>i===4?{...v,value:100}:v)}),g]).diagnostics[0].status==="UNAVAILABLE"],
+ ["correlation out of range",s([f,feature("MCI",{values:metrics.MCI.map((v,i)=>i===0?{...v,value:2}:v)})]).diagnostics[1].status==="UNAVAILABLE"],
+ ["incomplete metrics",s([f,feature("MCI",{values:metrics.MCI.slice(1)})]).diagnostics[1].status==="UNAVAILABLE"],
+ ["duplicate component receipt",s([f,feature("MCI",{receipt:{...g.receipt,evidenceId:f.receipt.evidenceId}})]).reason==="DUPLICATE_COMPONENT_RECEIPT"],
+ ["CSI not systemic scalar",s([feature("CSI")],{...policy,requiredComponents:[{...policy.requiredComponents[0],component:"CSI"}]}).diagnostics[0].status==="MODEL_INPUT_NOT_DEFINED"],
+ ["LPM not systemic scalar",s([feature("LPM")],{...policy,requiredComponents:[{...policy.requiredComponents[0],component:"LPM"}]}).diagnostics[0].status==="MODEL_INPUT_NOT_DEFINED"],
+ ["TSI not systemic scalar",s([feature("TSI")],{...policy,requiredComponents:[{...policy.requiredComponents[0],component:"TSI"}]}).diagnostics[0].status==="MODEL_INPUT_NOT_DEFINED"],
  ["not commercial",s().commercialReady===false&&s().tradeAuthorized===false]
  ];
  for(const [n,v] of t)if(!v)throw Error(n);
