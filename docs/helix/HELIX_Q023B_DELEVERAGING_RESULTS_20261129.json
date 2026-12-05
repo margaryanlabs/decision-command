@@ -1,0 +1,6783 @@
+{
+  "classification": "Q023B_FIXED_SIZE_COUNTERFACTUAL_ONLY",
+  "protocolCommit": "ba0db8c690f9f51e51f6fd1e5f3e85c9e596faa3",
+  "sourceCommit": "c4fd19b36ef535e35e6a7e61e55da4d6f0d46ab3",
+  "receipts": [
+    {
+      "path": "docs/helix/HELIX_Q022B_SHARED_CAPITAL_RESULTS_20261129.json",
+      "blob": "57ca35f6d2ffc8702749bed5fe98d83565570301"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2024_2025_20261129.json",
+      "blob": "092714c49e3ac543c082b68ccccdd59a8aa4516d"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2026_20261129.json",
+      "blob": "97d59bbc310bf6a95d083fcb5416e14540ff44af"
+    },
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H1.json",
+      "blob": "7913606abbac0a67c0d1aa21aa68c90ca20c3cfc"
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H1.json",
+      "blob": "e4482ae5db24e98412946be2f8f0f6459b168757"
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H1.json",
+      "blob": "4adaa6810f95341a20e642dfc65991c87f31687c"
+    },
+    {
+      "path": "research/helix/q021a/data/BCHUSDT-2025-H2.json",
+      "blob": "68aa1ffa70456820eed74489c72ee16873a1b5d2"
+    },
+    {
+      "path": "research/helix/q021a/data/DOGEUSDT-2025-H2.json",
+      "blob": "bc59212b70183701617a97924472a5f66464b30a"
+    },
+    {
+      "path": "research/helix/q021a/data/NEARUSDT-2025-H2.json",
+      "blob": "92fc197329e6c4f01ce64b345f565225b8026191"
+    },
+    {
+      "path": "research/helix/q018b/data/BCHUSDT-2026-W1.json",
+      "blob": "0301c8289b6dd6cc51945285c601b0927c3c0665"
+    },
+    {
+      "path": "research/helix/q018b/data/DOGEUSDT-2026-W1.json",
+      "blob": "703332f2175a38041d1bd0c679e357bd2e431bf6"
+    },
+    {
+      "path": "research/helix/q018b/data/NEARUSDT-2026-W1.json",
+      "blob": "21481d44e60ea6cc62cafd1b2a3eb648db44a8d8"
+    }
+  ],
+  "results": [
+    {
+      "window": "2024-H1",
+      "base": {
+        "netPct": 5.836963928122474,
+        "closeDDPct": 3.344505810608067,
+        "maxGrossPct": 26.99947823306453,
+        "breaches": 2,
+        "openBreaches": 2,
+        "fees": 40.297414193719206,
+        "reductionCost": 0,
+        "reductionNotional": 0,
+        "actions": [],
+        "path": [
+          {
+            "t": 1704067200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704153600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704240000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704326400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704412800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704499200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704585600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704672000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704758400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704844800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704931200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705017600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705104000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705190400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705276800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705363200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705449600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705536000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705622400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705708800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705795200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705881600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705968000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706054400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706140800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706227200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706313600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706400000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706486400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706572800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706659200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706745600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706832000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706918400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707004800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707091200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707177600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707264000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707350400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707436800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707523200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707609600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707696000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707782400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707868800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707955200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708041600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708128000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708214400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708300800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708387200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708473600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708560000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708646400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708732800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708819200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708905600000,
+            "closeEquity": 10103.292962343086,
+            "grossPct": 10.952136431816832,
+            "positions": 1
+          },
+          {
+            "t": 1708992000000,
+            "closeEquity": 10059.494712820742,
+            "grossPct": 10.581597409403882,
+            "positions": 1
+          },
+          {
+            "t": 1709078400000,
+            "closeEquity": 10046.241452618837,
+            "grossPct": 10.477440759592405,
+            "positions": 1
+          },
+          {
+            "t": 1709164800000,
+            "closeEquity": 10051.596252387608,
+            "grossPct": 10.117444906450498,
+            "positions": 1
+          },
+          {
+            "t": 1709251200000,
+            "closeEquity": 10241.079167024986,
+            "grossPct": 11.79909489151932,
+            "positions": 1
+          },
+          {
+            "t": 1709337600000,
+            "closeEquity": 10261.330639535912,
+            "grossPct": 12.000302551470568,
+            "positions": 1
+          },
+          {
+            "t": 1709424000000,
+            "closeEquity": 10336.30768201236,
+            "grossPct": 10.72423578732274,
+            "positions": 1
+          },
+          {
+            "t": 1709510400000,
+            "closeEquity": 10522.2654572149,
+            "grossPct": 26.99947823306453,
+            "positions": 3
+          },
+          {
+            "t": 1709596800000,
+            "closeEquity": 10170.347677590742,
+            "grossPct": 24.536708441865276,
+            "positions": 3
+          },
+          {
+            "t": 1709683200000,
+            "closeEquity": 10507.4206329833,
+            "grossPct": 26.342435866779944,
+            "positions": 3
+          },
+          {
+            "t": 1709769600000,
+            "closeEquity": 10500.157759330119,
+            "grossPct": 10.137250975398308,
+            "positions": 1
+          },
+          {
+            "t": 1709856000000,
+            "closeEquity": 10582.117648913392,
+            "grossPct": 20.78613235139099,
+            "positions": 2
+          },
+          {
+            "t": 1709942400000,
+            "closeEquity": 10661.315857629383,
+            "grossPct": 11.011397151014092,
+            "positions": 1
+          },
+          {
+            "t": 1710028800000,
+            "closeEquity": 10612.35337884502,
+            "grossPct": 10.62670910217733,
+            "positions": 1
+          },
+          {
+            "t": 1710115200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710201600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710288000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710374400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710460800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710547200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710633600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710720000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710806400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710892800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710979200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711065600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711152000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711238400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711324800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711411200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711497600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711584000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711670400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711756800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711843200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711929600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712016000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712102400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712188800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712275200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712361600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712448000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712534400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712620800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712707200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712793600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712880000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712966400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713052800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713139200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713225600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713312000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713398400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713484800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713571200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713657600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713744000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713830400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713916800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714003200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714089600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714176000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714262400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714348800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714435200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714521600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714608000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714694400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714780800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714867200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714953600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715040000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715126400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715212800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715299200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715385600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715472000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715558400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715644800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715731200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715817600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715904000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715990400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716076800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716163200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716249600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716336000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716422400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716508800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716595200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716681600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716768000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716854400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716940800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717027200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717113600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717200000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717286400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717372800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717459200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717545600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717632000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717718400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717804800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717891200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717977600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718064000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718150400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718236800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718323200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718409600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718496000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718582400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718668800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718755200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718841600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718928000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719014400000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719100800000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719187200000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719273600000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719360000000,
+            "closeEquity": 10608.98159867506,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719446400000,
+            "closeEquity": 10562.816024698852,
+            "grossPct": 10.45559527539588,
+            "positions": 1
+          },
+          {
+            "t": 1719532800000,
+            "closeEquity": 10571.981287814984,
+            "grossPct": 10.362988750483728,
+            "positions": 1
+          },
+          {
+            "t": 1719619200000,
+            "closeEquity": 10586.442372394786,
+            "grossPct": 10.21041209960157,
+            "positions": 1
+          },
+          {
+            "t": 1719705600000,
+            "closeEquity": 10583.696392812248,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "dynamic": {
+        "netPct": 5.862255690323548,
+        "closeDDPct": 3.10735949368961,
+        "maxGrossPct": 26.99947823306453,
+        "breaches": 2,
+        "openBreaches": 1,
+        "fees": 40.83090118233962,
+        "reductionCost": 1.054308691892189,
+        "reductionNotional": 210.86173837843776,
+        "actions": [
+          {
+            "t": 1709596800000,
+            "before": 0.27001745406541644,
+            "after": 0.25,
+            "fraction": 0.07422670978358335,
+            "notional": 210.86173837843776,
+            "cost": 1.054308691892189
+          },
+          {
+            "t": 1709769600000,
+            "before": 0.10143207136457959,
+            "after": 0.10143207136457959,
+            "fraction": 0,
+            "notional": 0,
+            "cost": 0
+          }
+        ],
+        "path": [
+          {
+            "t": 1704067200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704153600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704240000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704326400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704412800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704499200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704585600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704672000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704758400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704844800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1704931200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705017600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705104000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705190400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705276800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705363200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705449600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705536000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705622400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705708800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705795200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705881600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1705968000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706054400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706140800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706227200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706313600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706400000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706486400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706572800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706659200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706745600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706832000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1706918400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707004800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707091200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707177600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707264000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707350400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707436800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707523200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707609600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707696000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707782400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707868800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1707955200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708041600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708128000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708214400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708300800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708387200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708473600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708560000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708646400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708732800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708819200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1708905600000,
+            "closeEquity": 10103.292962343086,
+            "grossPct": 10.952136431816832,
+            "positions": 1
+          },
+          {
+            "t": 1708992000000,
+            "closeEquity": 10059.494712820742,
+            "grossPct": 10.581597409403882,
+            "positions": 1
+          },
+          {
+            "t": 1709078400000,
+            "closeEquity": 10046.241452618837,
+            "grossPct": 10.477440759592405,
+            "positions": 1
+          },
+          {
+            "t": 1709164800000,
+            "closeEquity": 10051.596252387608,
+            "grossPct": 10.117444906450498,
+            "positions": 1
+          },
+          {
+            "t": 1709251200000,
+            "closeEquity": 10241.079167024986,
+            "grossPct": 11.79909489151932,
+            "positions": 1
+          },
+          {
+            "t": 1709337600000,
+            "closeEquity": 10261.330639535912,
+            "grossPct": 12.000302551470568,
+            "positions": 1
+          },
+          {
+            "t": 1709424000000,
+            "closeEquity": 10336.30768201236,
+            "grossPct": 10.72423578732274,
+            "positions": 1
+          },
+          {
+            "t": 1709510400000,
+            "closeEquity": 10522.2654572149,
+            "grossPct": 26.99947823306453,
+            "positions": 3
+          },
+          {
+            "t": 1709596800000,
+            "closeEquity": 10195.30084257891,
+            "grossPct": 22.659832921836898,
+            "positions": 3
+          },
+          {
+            "t": 1709683200000,
+            "closeEquity": 10509.569501715392,
+            "grossPct": 25.13468028914552,
+            "positions": 3
+          },
+          {
+            "t": 1709769600000,
+            "closeEquity": 10502.686935550226,
+            "grossPct": 10.134809800653066,
+            "positions": 1
+          },
+          {
+            "t": 1709856000000,
+            "closeEquity": 10584.646825133499,
+            "grossPct": 20.781165554433127,
+            "positions": 2
+          },
+          {
+            "t": 1709942400000,
+            "closeEquity": 10663.84503384949,
+            "grossPct": 11.00878554481238,
+            "positions": 1
+          },
+          {
+            "t": 1710028800000,
+            "closeEquity": 10614.882555065127,
+            "grossPct": 10.624177108081325,
+            "positions": 1
+          },
+          {
+            "t": 1710115200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710201600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710288000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710374400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710460800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710547200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710633600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710720000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710806400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710892800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1710979200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711065600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711152000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711238400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711324800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711411200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711497600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711584000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711670400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711756800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711843200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1711929600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712016000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712102400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712188800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712275200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712361600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712448000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712534400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712620800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712707200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712793600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712880000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1712966400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713052800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713139200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713225600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713312000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713398400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713484800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713571200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713657600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713744000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713830400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1713916800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714003200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714089600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714176000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714262400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714348800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714435200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714521600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714608000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714694400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714780800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714867200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1714953600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715040000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715126400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715212800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715299200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715385600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715472000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715558400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715644800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715731200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715817600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715904000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1715990400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716076800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716163200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716249600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716336000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716422400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716508800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716595200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716681600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716768000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716854400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1716940800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717027200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717113600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717200000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717286400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717372800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717459200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717545600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717632000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717718400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717804800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717891200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1717977600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718064000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718150400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718236800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718323200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718409600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718496000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718582400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718668800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718755200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718841600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1718928000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719014400000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719100800000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719187200000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719273600000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719360000000,
+            "closeEquity": 10611.510774895167,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1719446400000,
+            "closeEquity": 10565.345200918959,
+            "grossPct": 10.45309237156882,
+            "positions": 1
+          },
+          {
+            "t": 1719532800000,
+            "closeEquity": 10574.510464035091,
+            "grossPct": 10.360510165323108,
+            "positions": 1
+          },
+          {
+            "t": 1719619200000,
+            "closeEquity": 10588.971548614893,
+            "grossPct": 10.207973342318933,
+            "positions": 1
+          },
+          {
+            "t": 1719705600000,
+            "closeEquity": 10586.225569032355,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "deltaNetPct": 0.025291762201073986,
+      "deltaDDPct": -0.23714631691845733
+    },
+    {
+      "window": "2025-H2",
+      "base": {
+        "netPct": 3.3786523945499747,
+        "closeDDPct": 1.6780840341403591,
+        "maxGrossPct": 27.35402586989542,
+        "breaches": 4,
+        "openBreaches": 4,
+        "fees": 40.00253056348307,
+        "reductionCost": 0,
+        "reductionNotional": 0,
+        "actions": [],
+        "path": [
+          {
+            "t": 1751328000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751414400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751500800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751587200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751673600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751760000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751846400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751932800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752019200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752105600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752192000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752278400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752364800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752451200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752537600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752624000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752710400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752796800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752883200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752969600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753056000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753142400000,
+            "closeEquity": 9996.087656893884,
+            "grossPct": 9.99174994074991,
+            "positions": 1
+          },
+          {
+            "t": 1753228800000,
+            "closeEquity": 9883.972372273398,
+            "grossPct": 8.973684752774384,
+            "positions": 1
+          },
+          {
+            "t": 1753315200000,
+            "closeEquity": 9851.87452049742,
+            "grossPct": 8.67978565873294,
+            "positions": 1
+          },
+          {
+            "t": 1753401600000,
+            "closeEquity": 9913.383035380337,
+            "grossPct": 20.56696265664041,
+            "positions": 2
+          },
+          {
+            "t": 1753488000000,
+            "closeEquity": 9917.981158337197,
+            "grossPct": 20.60997688850625,
+            "positions": 2
+          },
+          {
+            "t": 1753574400000,
+            "closeEquity": 9994.45687512854,
+            "grossPct": 26.165257828359362,
+            "positions": 3
+          },
+          {
+            "t": 1753660800000,
+            "closeEquity": 9973.292546586707,
+            "grossPct": 5.053935404508695,
+            "positions": 1
+          },
+          {
+            "t": 1753747200000,
+            "closeEquity": 9965.754421831116,
+            "grossPct": 4.983628889412598,
+            "positions": 1
+          },
+          {
+            "t": 1753833600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753920000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754006400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754092800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754179200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754265600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754352000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754438400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754524800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754611200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754697600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754784000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754870400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754956800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755043200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755129600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755216000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755302400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755388800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755475200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755561600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755648000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755734400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755820800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755907200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755993600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756080000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756166400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756252800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756339200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756425600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756512000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756598400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756684800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756771200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756857600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756944000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757030400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757116800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757203200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757289600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757376000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757462400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757548800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757635200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757721600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757808000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757894400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757980800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758067200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758153600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758240000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758326400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758412800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758499200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758585600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758672000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758758400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758844800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758931200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759017600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759104000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759190400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759276800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759363200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759449600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759536000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759622400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759708800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759795200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759881600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759968000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760054400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760140800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760227200000,
+            "closeEquity": 10181.536102947499,
+            "grossPct": 26.650506747119035,
+            "positions": 3
+          },
+          {
+            "t": 1760313600000,
+            "closeEquity": 10280.64199399674,
+            "grossPct": 27.35402586989542,
+            "positions": 3
+          },
+          {
+            "t": 1760400000000,
+            "closeEquity": 10166.87028669517,
+            "grossPct": 26.5437199972649,
+            "positions": 3
+          },
+          {
+            "t": 1760486400000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760572800000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760659200000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760745600000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760832000000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760918400000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761004800000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761091200000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761177600000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761264000000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761350400000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761436800000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761523200000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761609600000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761696000000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761782400000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761868800000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761955200000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762041600000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762128000000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762214400000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762300800000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762387200000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762473600000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762560000000,
+            "closeEquity": 10159.80791097615,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762646400000,
+            "closeEquity": 10108.124182088352,
+            "grossPct": 10.534490175834515,
+            "positions": 1
+          },
+          {
+            "t": 1762732800000,
+            "closeEquity": 10207.897002517298,
+            "grossPct": 9.453887960144467,
+            "positions": 1
+          },
+          {
+            "t": 1762819200000,
+            "closeEquity": 10290.928348622621,
+            "grossPct": 8.572852980125806,
+            "positions": 1
+          },
+          {
+            "t": 1762905600000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762992000000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763078400000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763164800000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763251200000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763337600000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763424000000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763510400000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763596800000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763683200000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763769600000,
+            "closeEquity": 10288.463659614805,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763856000000,
+            "closeEquity": 10317.63820176896,
+            "grossPct": 9.666002038704164,
+            "positions": 1
+          },
+          {
+            "t": 1763942400000,
+            "closeEquity": 10299.275238377684,
+            "grossPct": 9.862145945316906,
+            "positions": 1
+          },
+          {
+            "t": 1764028800000,
+            "closeEquity": 10340.301978413796,
+            "grossPct": 9.426181029859181,
+            "positions": 1
+          },
+          {
+            "t": 1764115200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764201600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764288000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764374400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764460800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764547200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764633600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764720000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764806400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764892800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764979200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765065600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765152000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765238400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765324800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765411200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765497600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765584000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765670400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765756800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765843200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765929600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766016000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766102400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766188800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766275200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766361600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766448000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766534400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766620800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766707200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766793600000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766880000000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766966400000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767052800000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767139200000,
+            "closeEquity": 10337.865239454997,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "dynamic": {
+        "netPct": 3.4101587707948466,
+        "closeDDPct": 1.5804374165374835,
+        "maxGrossPct": 26.650506747119035,
+        "breaches": 3,
+        "openBreaches": 2,
+        "fees": 40.60698045235806,
+        "reductionCost": 1.1901183634841805,
+        "reductionNotional": 238.02367269683614,
+        "actions": [
+          {
+            "t": 1753660800000,
+            "before": 0.052004070607187335,
+            "after": 0.052004070607187335,
+            "fraction": 0,
+            "notional": 0,
+            "cost": 0
+          },
+          {
+            "t": 1760313600000,
+            "before": 0.26647903450579163,
+            "after": 0.24999999999999994,
+            "fraction": 0.06191728782806966,
+            "notional": 167.9859125039059,
+            "cost": 0.8399295625195293
+          },
+          {
+            "t": 1760400000000,
+            "before": 0.25680848518879373,
+            "after": 0.24999999999999994,
+            "fraction": 0.026545098156864816,
+            "notional": 70.03776019293025,
+            "cost": 0.3501888009646513
+          }
+        ],
+        "path": [
+          {
+            "t": 1751328000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751414400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751500800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751587200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751673600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751760000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751846400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1751932800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752019200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752105600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752192000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752278400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752364800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752451200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752537600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752624000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752710400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752796800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752883200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1752969600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753056000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753142400000,
+            "closeEquity": 9996.087656893884,
+            "grossPct": 9.99174994074991,
+            "positions": 1
+          },
+          {
+            "t": 1753228800000,
+            "closeEquity": 9883.972372273398,
+            "grossPct": 8.973684752774384,
+            "positions": 1
+          },
+          {
+            "t": 1753315200000,
+            "closeEquity": 9851.87452049742,
+            "grossPct": 8.67978565873294,
+            "positions": 1
+          },
+          {
+            "t": 1753401600000,
+            "closeEquity": 9913.383035380337,
+            "grossPct": 20.56696265664041,
+            "positions": 2
+          },
+          {
+            "t": 1753488000000,
+            "closeEquity": 9917.981158337197,
+            "grossPct": 20.60997688850625,
+            "positions": 2
+          },
+          {
+            "t": 1753574400000,
+            "closeEquity": 9994.45687512854,
+            "grossPct": 26.165257828359362,
+            "positions": 3
+          },
+          {
+            "t": 1753660800000,
+            "closeEquity": 9973.292546586707,
+            "grossPct": 5.053935404508695,
+            "positions": 1
+          },
+          {
+            "t": 1753747200000,
+            "closeEquity": 9965.754421831116,
+            "grossPct": 4.983628889412598,
+            "positions": 1
+          },
+          {
+            "t": 1753833600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1753920000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754006400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754092800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754179200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754265600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754352000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754438400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754524800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754611200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754697600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754784000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754870400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1754956800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755043200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755129600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755216000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755302400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755388800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755475200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755561600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755648000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755734400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755820800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755907200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1755993600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756080000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756166400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756252800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756339200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756425600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756512000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756598400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756684800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756771200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756857600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1756944000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757030400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757116800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757203200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757289600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757376000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757462400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757548800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757635200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757721600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757808000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757894400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1757980800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758067200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758153600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758240000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758326400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758412800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758499200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758585600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758672000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758758400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758844800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1758931200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759017600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759104000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759190400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759276800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759363200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759449600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759536000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759622400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759708800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759795200000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759881600000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1759968000000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760054400000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760140800000,
+            "closeEquity": 9964.503998122349,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760227200000,
+            "closeEquity": 10181.536102947499,
+            "grossPct": 26.650506747119035,
+            "positions": 3
+          },
+          {
+            "t": 1760313600000,
+            "closeEquity": 10273.643322828424,
+            "grossPct": 25.67781926235555,
+            "positions": 3
+          },
+          {
+            "t": 1760400000000,
+            "closeEquity": 10169.407777436974,
+            "grossPct": 24.233178244670995,
+            "positions": 3
+          },
+          {
+            "t": 1760486400000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760572800000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760659200000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760745600000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760832000000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1760918400000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761004800000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761091200000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761177600000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761264000000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761350400000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761436800000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761523200000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761609600000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761696000000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761782400000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761868800000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1761955200000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762041600000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762128000000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762214400000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762300800000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762387200000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762473600000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762560000000,
+            "closeEquity": 10162.958548600636,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762646400000,
+            "closeEquity": 10111.274819712839,
+            "grossPct": 10.531207665795517,
+            "positions": 1
+          },
+          {
+            "t": 1762732800000,
+            "closeEquity": 10211.047640141785,
+            "grossPct": 9.450970945538852,
+            "positions": 1
+          },
+          {
+            "t": 1762819200000,
+            "closeEquity": 10294.078986247108,
+            "grossPct": 8.570229146251549,
+            "positions": 1
+          },
+          {
+            "t": 1762905600000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1762992000000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763078400000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763164800000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763251200000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763337600000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763424000000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763510400000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763596800000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763683200000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763769600000,
+            "closeEquity": 10291.614297239292,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1763856000000,
+            "closeEquity": 10320.788839393446,
+            "grossPct": 9.663051288507118,
+            "positions": 1
+          },
+          {
+            "t": 1763942400000,
+            "closeEquity": 10302.425876002171,
+            "grossPct": 9.859129951953062,
+            "positions": 1
+          },
+          {
+            "t": 1764028800000,
+            "closeEquity": 10343.452616038283,
+            "grossPct": 9.423309795107079,
+            "positions": 1
+          },
+          {
+            "t": 1764115200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764201600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764288000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764374400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764460800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764547200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764633600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764720000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764806400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764892800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1764979200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765065600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765152000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765238400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765324800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765411200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765497600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765584000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765670400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765756800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765843200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1765929600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766016000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766102400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766188800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766275200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766361600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766448000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766534400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766620800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766707200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766793600000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766880000000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1766966400000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767052800000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767139200000,
+            "closeEquity": 10341.015877079484,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "deltaNetPct": 0.03150637624487196,
+      "deltaDDPct": -0.09764661760287563
+    },
+    {
+      "window": "2026-W1",
+      "base": {
+        "netPct": 1.5180856461605163,
+        "closeDDPct": 2.180023338518522,
+        "maxGrossPct": 25.151224958291746,
+        "breaches": 1,
+        "openBreaches": 1,
+        "fees": 45.2193773106828,
+        "reductionCost": 0,
+        "reductionNotional": 0,
+        "actions": [],
+        "path": [
+          {
+            "t": 1767225600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767312000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767398400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767484800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767571200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767657600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767744000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767830400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767916800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768003200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768089600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768176000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768262400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768348800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768435200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768521600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768608000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768694400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768780800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768867200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768953600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769040000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769126400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769212800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769299200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769385600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769472000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769558400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769644800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769731200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769817600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769904000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769990400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770076800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770163200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770249600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770336000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770422400000,
+            "closeEquity": 10003.824114549636,
+            "grossPct": 24.894704238117374,
+            "positions": 3
+          },
+          {
+            "t": 1770508800000,
+            "closeEquity": 10042.442351849731,
+            "grossPct": 24.414869725539553,
+            "positions": 3
+          },
+          {
+            "t": 1770595200000,
+            "closeEquity": 10043.479432003815,
+            "grossPct": 24.402969693586705,
+            "positions": 3
+          },
+          {
+            "t": 1770681600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770768000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770854400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770940800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771027200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771113600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771200000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771286400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771372800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771459200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771545600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771632000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771718400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771804800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771891200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771977600000,
+            "closeEquity": 10016.775687682355,
+            "grossPct": 10.189667541065557,
+            "positions": 1
+          },
+          {
+            "t": 1772064000000,
+            "closeEquity": 10046.406808614525,
+            "grossPct": 9.861893993172778,
+            "positions": 1
+          },
+          {
+            "t": 1772150400000,
+            "closeEquity": 10107.797073874304,
+            "grossPct": 19.095668508244472,
+            "positions": 2
+          },
+          {
+            "t": 1772236800000,
+            "closeEquity": 10037.030328552131,
+            "grossPct": 10.389957618310627,
+            "positions": 1
+          },
+          {
+            "t": 1772323200000,
+            "closeEquity": 10056.353105328417,
+            "grossPct": 10.175169017068844,
+            "positions": 1
+          },
+          {
+            "t": 1772409600000,
+            "closeEquity": 10052.902193808832,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772496000000,
+            "closeEquity": 10052.902193808832,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772582400000,
+            "closeEquity": 10084.351362313042,
+            "grossPct": 9.630638788094581,
+            "positions": 1
+          },
+          {
+            "t": 1772668800000,
+            "closeEquity": 10112.57510159743,
+            "grossPct": 9.325177756870671,
+            "positions": 1
+          },
+          {
+            "t": 1772755200000,
+            "closeEquity": 10147.532771487622,
+            "grossPct": 8.949677664998356,
+            "positions": 1
+          },
+          {
+            "t": 1772841600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772928000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773014400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773100800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773187200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773273600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773360000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773446400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773532800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773619200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773705600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773792000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773878400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773964800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774051200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774137600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774224000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774310400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774396800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774483200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774569600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774656000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774742400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774828800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774915200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775001600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775088000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775174400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775260800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775347200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775433600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775520000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775606400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775692800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775779200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775865600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775952000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776038400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776124800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776211200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776297600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776384000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776470400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776556800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776643200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776729600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776816000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776902400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776988800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777075200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777161600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777248000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777334400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777420800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777507200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777593600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777680000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777766400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777852800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777939200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778025600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778112000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778198400000,
+            "closeEquity": 10229.610316660146,
+            "grossPct": 10.774161131721675,
+            "positions": 1
+          },
+          {
+            "t": 1778284800000,
+            "closeEquity": 10208.872740205035,
+            "grossPct": 10.593113780538273,
+            "positions": 1
+          },
+          {
+            "t": 1778371200000,
+            "closeEquity": 10206.65736188519,
+            "grossPct": 10.575115313977017,
+            "positions": 1
+          },
+          {
+            "t": 1778457600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778544000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778630400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778716800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778803200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778889600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778976000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779062400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779148800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779235200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779321600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779408000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779494400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779580800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779667200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779753600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779840000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779926400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780012800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780099200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780185600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780272000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780358400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780444800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780531200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780617600000,
+            "closeEquity": 10349.1075450338,
+            "grossPct": 8.431015592484632,
+            "positions": 1
+          },
+          {
+            "t": 1780704000000,
+            "closeEquity": 10372.419197415682,
+            "grossPct": 17.99783519903812,
+            "positions": 2
+          },
+          {
+            "t": 1780790400000,
+            "closeEquity": 10186.094813091944,
+            "grossPct": 25.151224958291746,
+            "positions": 3
+          },
+          {
+            "t": 1780876800000,
+            "closeEquity": 10146.298038143044,
+            "grossPct": 16.180140430645277,
+            "positions": 2
+          },
+          {
+            "t": 1780963200000,
+            "closeEquity": 10153.129248530086,
+            "grossPct": 5.203061565375939,
+            "positions": 1
+          },
+          {
+            "t": 1781049600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781136000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781222400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781308800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781395200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781481600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781568000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781654400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781740800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781827200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781913600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782000000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782086400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782172800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782259200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782345600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782432000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782518400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782604800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782691200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782777600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "dynamic": {
+        "netPct": 1.5180856461605163,
+        "closeDDPct": 2.180023338518522,
+        "maxGrossPct": 25.151224958291746,
+        "breaches": 1,
+        "openBreaches": 1,
+        "fees": 45.2193773106828,
+        "reductionCost": 0,
+        "reductionNotional": 0,
+        "actions": [
+          {
+            "t": 1780876800000,
+            "before": 0.15749725360472513,
+            "after": 0.15749725360472513,
+            "fraction": 0,
+            "notional": 0,
+            "cost": 0
+          }
+        ],
+        "path": [
+          {
+            "t": 1767225600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767312000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767398400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767484800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767571200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767657600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767744000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767830400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1767916800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768003200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768089600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768176000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768262400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768348800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768435200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768521600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768608000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768694400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768780800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768867200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1768953600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769040000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769126400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769212800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769299200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769385600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769472000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769558400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769644800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769731200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769817600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769904000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1769990400000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770076800000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770163200000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770249600000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770336000000,
+            "closeEquity": 10000,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770422400000,
+            "closeEquity": 10003.824114549636,
+            "grossPct": 24.894704238117374,
+            "positions": 3
+          },
+          {
+            "t": 1770508800000,
+            "closeEquity": 10042.442351849731,
+            "grossPct": 24.414869725539553,
+            "positions": 3
+          },
+          {
+            "t": 1770595200000,
+            "closeEquity": 10043.479432003815,
+            "grossPct": 24.402969693586705,
+            "positions": 3
+          },
+          {
+            "t": 1770681600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770768000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770854400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1770940800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771027200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771113600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771200000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771286400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771372800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771459200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771545600000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771632000000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771718400000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771804800000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771891200000,
+            "closeEquity": 10036.586535672854,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1771977600000,
+            "closeEquity": 10016.775687682355,
+            "grossPct": 10.189667541065557,
+            "positions": 1
+          },
+          {
+            "t": 1772064000000,
+            "closeEquity": 10046.406808614525,
+            "grossPct": 9.861893993172778,
+            "positions": 1
+          },
+          {
+            "t": 1772150400000,
+            "closeEquity": 10107.797073874304,
+            "grossPct": 19.095668508244472,
+            "positions": 2
+          },
+          {
+            "t": 1772236800000,
+            "closeEquity": 10037.030328552131,
+            "grossPct": 10.389957618310627,
+            "positions": 1
+          },
+          {
+            "t": 1772323200000,
+            "closeEquity": 10056.353105328417,
+            "grossPct": 10.175169017068844,
+            "positions": 1
+          },
+          {
+            "t": 1772409600000,
+            "closeEquity": 10052.902193808832,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772496000000,
+            "closeEquity": 10052.902193808832,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772582400000,
+            "closeEquity": 10084.351362313042,
+            "grossPct": 9.630638788094581,
+            "positions": 1
+          },
+          {
+            "t": 1772668800000,
+            "closeEquity": 10112.57510159743,
+            "grossPct": 9.325177756870671,
+            "positions": 1
+          },
+          {
+            "t": 1772755200000,
+            "closeEquity": 10147.532771487622,
+            "grossPct": 8.949677664998356,
+            "positions": 1
+          },
+          {
+            "t": 1772841600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1772928000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773014400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773100800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773187200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773273600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773360000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773446400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773532800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773619200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773705600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773792000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773878400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1773964800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774051200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774137600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774224000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774310400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774396800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774483200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774569600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774656000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774742400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774828800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1774915200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775001600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775088000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775174400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775260800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775347200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775433600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775520000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775606400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775692800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775779200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775865600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1775952000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776038400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776124800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776211200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776297600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776384000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776470400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776556800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776643200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776729600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776816000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776902400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1776988800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777075200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777161600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777248000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777334400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777420800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777507200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777593600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777680000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777766400000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777852800000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1777939200000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778025600000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778112000000,
+            "closeEquity": 10144.519124922886,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778198400000,
+            "closeEquity": 10229.610316660146,
+            "grossPct": 10.774161131721675,
+            "positions": 1
+          },
+          {
+            "t": 1778284800000,
+            "closeEquity": 10208.872740205035,
+            "grossPct": 10.593113780538273,
+            "positions": 1
+          },
+          {
+            "t": 1778371200000,
+            "closeEquity": 10206.65736188519,
+            "grossPct": 10.575115313977017,
+            "positions": 1
+          },
+          {
+            "t": 1778457600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778544000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778630400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778716800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778803200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778889600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1778976000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779062400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779148800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779235200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779321600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779408000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779494400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779580800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779667200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779753600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779840000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1779926400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780012800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780099200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780185600000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780272000000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780358400000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780444800000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780531200000,
+            "closeEquity": 10203.981614227829,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1780617600000,
+            "closeEquity": 10349.1075450338,
+            "grossPct": 8.431015592484632,
+            "positions": 1
+          },
+          {
+            "t": 1780704000000,
+            "closeEquity": 10372.419197415682,
+            "grossPct": 17.99783519903812,
+            "positions": 2
+          },
+          {
+            "t": 1780790400000,
+            "closeEquity": 10186.094813091944,
+            "grossPct": 25.151224958291746,
+            "positions": 3
+          },
+          {
+            "t": 1780876800000,
+            "closeEquity": 10146.298038143044,
+            "grossPct": 16.180140430645277,
+            "positions": 2
+          },
+          {
+            "t": 1780963200000,
+            "closeEquity": 10153.129248530086,
+            "grossPct": 5.203061565375939,
+            "positions": 1
+          },
+          {
+            "t": 1781049600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781136000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781222400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781308800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781395200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781481600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781568000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781654400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781740800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781827200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1781913600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782000000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782086400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782172800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782259200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782345600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782432000000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782518400000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782604800000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782691200000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          },
+          {
+            "t": 1782777600000,
+            "closeEquity": 10151.808564616053,
+            "grossPct": 0,
+            "positions": 0
+          }
+        ]
+      },
+      "deltaNetPct": 0,
+      "deltaDDPct": 0
+    }
+  ],
+  "errors": [],
+  "unchangedWindowsByConstruction": [
+    "2023-H1",
+    "2023-H2",
+    "2024-H2",
+    "2025-H1",
+    "2026-W2"
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Fixed original entry notionals, not dynamic position sizing",
+    "Prior close triggers, next open theoretical execution, no actual fills or intraday enforcement",
+    "50bps reduction cost assumption, not verified fee or slippage",
+    "Previously studied outcomes, no independent inference or native Node acceptance",
+    "No additional market requests, no production changes"
+  ]
+}

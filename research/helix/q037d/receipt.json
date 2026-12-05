@@ -1,0 +1,36 @@
+{
+  "classification": "Q037D_NATIVE_OFFLINE_ARTIFACT_BINDING_PASS_EXTERNAL_CUSTODY_BLOCKED",
+  "protocolCommit": "18cefc11844f727319bba0683c5d25814f78fdc0",
+  "sourceCommit": "53ce481c40b142348ade1d099f0113ac47fed6b1",
+  "testCommit": "8d88b21babecbd38083a415ff64d3c9629d78464",
+  "native": {
+    "node": "v22.16.0",
+    "sourceBlob": "c8fcbbbf84f334c31bdf0cd56cbab9bac63f9726",
+    "testBlob": "b43d138c37c4360d3ade1dc3f20ff974c7b71965",
+    "localGitBlobsMatched": true,
+    "scenariosPassed": 17,
+    "scenariosTotal": 17,
+    "command": "node artifact-binding.test.mjs",
+    "stdoutSHA256": "19deb9b97a12abfb4aa4182f60265b0476780a48653aefaef70c6eba8e3d563f",
+    "fixtureOnly": true
+  },
+  "correction": "Initial 16 scenarios passed; discovered coverage end not constrained by capture timestamp. Corrected capture must follow full guard interval and added negative test; final 17 scenarios passed.",
+  "reused": [
+    "Q035I decision journal",
+    "Q035J outcome journal",
+    "Q035K reconciliation",
+    "Q035L signed checkpoints"
+  ],
+  "remaining": [
+    "Wire verifier into future journal/reconciliation in a separately reviewed version; existing frozen protocol unchanged.",
+    "Original source bytes and independently approved source identities, authenticated settlement schedule, real server append-only custody, trusted timestamp, SQL/RLS acceptance and native network capture remain unverified.",
+    "JSON envelope parsing relies on standard JSON.parse (duplicate keys are not explicitly rejected); text is hashed as UTF-8, not arbitrary binary evidence; canonical source adapter and strict duplicate-key parsing required before operational use.",
+    "Full repo CI not run. No historical or future market data queried."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false,
+  "resourcesCreated": false
+}

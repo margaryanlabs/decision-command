@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createObservation} from "../research/helix/q010f/observation.mjs";
+const symbol="BTCUSDT",s={"lastUpdateId":100,"E":10000,"T":9999,"bids":[["99.99","200"]],"asks":[["100.01","200"]]},d=(U,u,pu,E)=>({e:"depthUpdate",s:symbol,st:1,U,u,pu,E,T:E-1,b:[],a:[]}),tr=(a,T)=>({e:"aggTrade",s:symbol,st:1,a,T,E:T,p:"100.01",q:"60",m:false}),base=[["depth",{"e":"depthUpdate","s":"BTCUSDT","st":1,"U":99,"u":101,"pu":98,"E":10001,"T":10000,"b":[],"a":[]},10002],["snapshot",{"lastUpdateId":100,"E":10000,"T":9999,"bids":[["99.99","200"]],"asks":[["100.01","200"]]},10003],["aggTrade",{"e":"aggTrade","s":"BTCUSDT","st":1,"a":1,"T":10100,"E":10100,"p":"100.01","q":"60","m":false},10100],["depth",{"e":"depthUpdate","s":"BTCUSDT","st":1,"U":102,"u":102,"pu":101,"E":11100,"T":11099,"b":[],"a":[]},11100]],run=(input=base,cause="DURATION_LIMIT")=>{const c=createObservation(symbol,"A");for(const x of input)c.append(...x);return c.finish(cause);};
+test("valid session",()=>assert.ok((()=>run().eligible)()));
+test("markout",()=>assert.ok((()=>run().description.summary[0].count===1)()));
+test("disconnect quarantined",()=>assert.ok((()=>!run(base,"SOCKET_CLOSED").eligible)()));
+test("gap quarantined",()=>assert.ok((()=>!run([...base,["aggTrade",tr(3,11101),11101]]).eligible)()));
+test("wrong market rejected",()=>assert.ok((()=>run([["depth",{...d(99,101,98,10001),st:2},10002]]).reason==="STREAM_IDENTITY")()));
+test("time regression",()=>assert.ok((()=>run([...base,["aggTrade",tr(2,10001),10001]]).reason==="INVALID_RECORD")()));
+test("record cap",()=>assert.ok((()=>{const c=createObservation(symbol,"A",{maxRecords:1});c.append(...base[0]);return c.append(...base[1]).reason==="CAPTURE_LIMIT"})()));
+test("byte cap",()=>assert.ok((()=>createObservation(symbol,"A",{maxBytes:1}).append(...base[0]).reason==="CAPTURE_LIMIT")()));
+test("no snapshot",()=>assert.ok((()=>!run([base[0]]).eligible)()));
+test("finish immutable",()=>assert.ok((()=>{const c=createObservation(symbol,"A");c.finish("SIGINT");return !c.append(...base[0]).ok})()));
+test("no authority",()=>assert.ok((()=>!run().liveAuthorized&&!run().paperAuthorized)()));

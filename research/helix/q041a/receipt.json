@@ -1,0 +1,150 @@
+{
+  "protocolCommit": "017b44b1e3efb321442c878d5dad99951e394c97",
+  "rawCommit": "13ba33a45a9685f86445f0a9b14d505c6fefea71",
+  "rawBlob": "6894847012c3bb36cc483d5e08fb6f4a3b85427a",
+  "codeCommit": "ec799275345ff84e38db3c1d695ebac8330d5ede",
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "status": "DESCRIPTIVE_ONLY",
+      "firstT": 1796040000039,
+      "lastT": 1796040009993,
+      "spanMs": 9954,
+      "firstId": 3558258881,
+      "lastId": 3558259132,
+      "all": {
+        "count": 252,
+        "quote": 1345381.7368000003,
+        "hhi": 0.053623501057774976,
+        "effectiveCount": 18.64853991764881,
+        "largestShare": 0.11371636868201611,
+        "topFiveShare": 0.4383667658539601
+      },
+      "buy": {
+        "count": 79,
+        "quote": 481846.7237999999,
+        "hhi": 0.17670317318741882,
+        "effectiveCount": 5.659207935894608,
+        "largestShare": 0.317511602846349,
+        "topFiveShare": 0.7935668022902516
+      },
+      "sell": {
+        "count": 173,
+        "quote": 863535.0130000004,
+        "hhi": 0.0751449519043789,
+        "effectiveCount": 13.307613813799342,
+        "largestShare": 0.16552397696467222,
+        "topFiveShare": 0.534550591870442
+      },
+      "imbalance": -0.2837025944085198
+    },
+    {
+      "symbol": "ETHUSDT",
+      "status": "DESCRIPTIVE_ONLY",
+      "firstT": 1796040000047,
+      "lastT": 1796040009999,
+      "spanMs": 9952,
+      "firstId": 3181128383,
+      "lastId": 3181128635,
+      "all": {
+        "count": 253,
+        "quote": 730111.8417499999,
+        "hhi": 0.06561722175913937,
+        "effectiveCount": 15.239901556190421,
+        "largestShare": 0.18123271474797992,
+        "topFiveShare": 0.45820521643388346
+      },
+      "buy": {
+        "count": 71,
+        "quote": 196177.54499,
+        "hhi": 0.19534020724823462,
+        "effectiveCount": 5.119273774135086,
+        "largestShare": 0.3168872076728704,
+        "topFiveShare": 0.8579171531001633
+      },
+      "sell": {
+        "count": 182,
+        "quote": 533934.2967599996,
+        "hhi": 0.09632306794851059,
+        "effectiveCount": 10.381729125722503,
+        "largestShare": 0.24782103706943018,
+        "topFiveShare": 0.5536962370912976
+      },
+      "imbalance": -0.4626096064411623
+    },
+    {
+      "symbol": "SOLUSDT",
+      "status": "DESCRIPTIVE_ONLY",
+      "firstT": 1796040000162,
+      "lastT": 1796040009995,
+      "spanMs": 9833,
+      "firstId": 1117766206,
+      "lastId": 1117766267,
+      "all": {
+        "count": 62,
+        "quote": 250651.20709999994,
+        "hhi": 0.0898040605807822,
+        "effectiveCount": 11.135353942046546,
+        "largestShare": 0.19220804502560887,
+        "topFiveShare": 0.5734503183248386
+      },
+      "buy": {
+        "count": 17,
+        "quote": 44539.7153,
+        "hhi": 0.4774633045306941,
+        "effectiveCount": 2.094401790694502,
+        "largestShare": 0.6789674854522476,
+        "topFiveShare": 0.9046960881674068
+      },
+      "sell": {
+        "count": 45,
+        "quote": 206111.4918,
+        "hhi": 0.11051393787556656,
+        "effectiveCount": 9.048632409840943,
+        "largestShare": 0.2337432914548436,
+        "topFiveShare": 0.6287635311754122
+      },
+      "imbalance": -0.6446080127415433
+    }
+  ],
+  "tests": [
+    {
+      "name": "equal shares",
+      "pass": true
+    },
+    {
+      "name": "side imbalance",
+      "pass": true
+    },
+    {
+      "name": "saturation",
+      "pass": true
+    },
+    {
+      "name": "gap",
+      "pass": true
+    },
+    {
+      "name": "outside",
+      "pass": true
+    },
+    {
+      "name": "bad quantity",
+      "pass": true
+    },
+    {
+      "name": "empty",
+      "pass": true
+    },
+    {
+      "name": "single side",
+      "pass": true
+    }
+  ],
+  "scope": "one fixed 10-second interval; unsaturated contiguous returned IDs not full coverage proof; no returns or alpha admission",
+  "runtime": "JS isolate; native Node/full CI not run",
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

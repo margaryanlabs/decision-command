@@ -1,0 +1,103 @@
+{
+  "codeCommit": "dfde0494fbd2a56c7e089726bebf5e69c0339548",
+  "classification": "SYNTHETIC_RESEARCH_ONLY",
+  "executedJsChecks": [
+    {
+      "name": "long sizing",
+      "passed": true
+    },
+    {
+      "name": "short sizing",
+      "passed": true
+    },
+    {
+      "name": "higher cost cannot increase size",
+      "passed": true
+    },
+    {
+      "name": "shared budget shrinks size",
+      "passed": true
+    },
+    {
+      "name": "gross cap",
+      "passed": true
+    },
+    {
+      "name": "quantity step",
+      "passed": true
+    },
+    {
+      "name": "minimum size denied",
+      "passed": true
+    },
+    {
+      "name": "wrong stop denied",
+      "passed": true
+    },
+    {
+      "name": "missing costs denied",
+      "passed": true
+    },
+    {
+      "name": "oversize mandate denied",
+      "passed": true
+    },
+    {
+      "name": "long touch",
+      "passed": true
+    },
+    {
+      "name": "long gap worse",
+      "passed": true
+    },
+    {
+      "name": "short gap worse",
+      "passed": true
+    },
+    {
+      "name": "short touch",
+      "passed": true
+    },
+    {
+      "name": "no touch",
+      "passed": true
+    },
+    {
+      "name": "bad bar",
+      "passed": true
+    },
+    {
+      "name": "no authority",
+      "passed": true
+    }
+  ],
+  "nodeRunnerExecuted": false,
+  "fullBacktestExecuted": false,
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "example": {
+    "status": "RESEARCH_CANDIDATE",
+    "side": "LONG",
+    "quantity": 4.72,
+    "notional": 472,
+    "modeledRisk": 24.9924,
+    "riskBudget": 25,
+    "grossBudget": 2500,
+    "unitRisk": 5.295,
+    "liveAuthorized": false,
+    "paperAuthorized": false
+  },
+  "gapExample": {
+    "status": "EXIT_PROXY",
+    "reason": "AT_OR_BEYOND_STOP_OPEN",
+    "modeledPrice": 89.91,
+    "liveAuthorized": false,
+    "paperAuthorized": false
+  },
+  "limitations": [
+    "No atomic portfolio reservation; caller must provide verified budgets",
+    "OHLC proxy only, no order-book fills or margin/liquidation",
+    "No strategy stop selection, trailing exits or take profit",
+    "No execution authority"
+  ]
+}

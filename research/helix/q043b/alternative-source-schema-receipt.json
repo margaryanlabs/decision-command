@@ -1,0 +1,70 @@
+{
+  "classification": "Q043B_ALTERNATIVE_SOURCE_SCHEMA_ONLY",
+  "parent": "a123929d702a86a4be6a9dacc55c262eaa6d4aee",
+  "codeCommit": "0a435bcaa81d21b023fe5a76e605ea27d1b1d552",
+  "codeBlob": "bf8c7a1653d59b948061152c90edb9bca824712f",
+  "tests": [
+    "valid snapshot",
+    "no artificial sequence",
+    "crossed book",
+    "wrong instrument",
+    "invalid level",
+    "nonsequential IDs accepted",
+    "duplicate tuple rejected",
+    "same tid different time distinct",
+    "invalid tid",
+    "no assumed aggressor side",
+    "no authorization",
+    "unsupported channel"
+  ],
+  "sourceDocs": [
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/contract-specifications"
+  ],
+  "providerReview": [
+    {
+      "name": "OKX",
+      "status": "WRITTEN_COMMERCIAL_PERMISSION_REQUIRED",
+      "url": "https://www.okx.com/en-gb/help/okx-api-agreement"
+    },
+    {
+      "name": "Coinbase",
+      "status": "AI_AND_DERIVED_OUTPUT_RESTRICTIONS",
+      "url": "https://www.coinbase.com/legal/market_data"
+    },
+    {
+      "name": "Kraken",
+      "status": "RIGHTS_UNVERIFIED",
+      "url": "https://www.kraken.com/legal/global-terms"
+    },
+    {
+      "name": "Bitstamp",
+      "status": "COMMERCIAL_DATA_AGREEMENT_REQUIRED",
+      "url": "https://www.bitstamp.net/api/"
+    },
+    {
+      "name": "Hyperliquid",
+      "status": "CANDIDATE_RIGHTS_UNVERIFIED",
+      "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data"
+    }
+  ],
+  "differences": [
+    "l2Book is snapshot feed; not proof of full depth changes",
+    "Trade identity uses exchange time, coin, tid; tid is a hash, not monotonic",
+    "Hourly funding differs from Binance archived 8h assumption; settlement ordering and USDC denomination require separate model"
+  ],
+  "limitations": [
+    "Synthetic schema tests in JS isolate only. No market requests, capture, paid S3 transfers or commercial permission established.",
+    "Default branch search returned no hyperliquid results; not exhaustive. Prototype not integrated with production.",
+    "Source side preserved without assuming verified aggressor direction; no proof of inter-frame completeness or deduplication."
+  ],
+  "independentReplication": "NOT_PERFORMED",
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "productionChanged": false,
+  "newPaidResources": 0
+}

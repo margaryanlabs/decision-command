@@ -1,0 +1,129 @@
+{
+  "pinnedSource": "62ec3c384ead0651d177e580756703c65f143c7a",
+  "receiptSources": [
+    {
+      "id": "A",
+      "path": "docs/helix/HELIX_Q015A_NATIVE_RUNTIME_RESULTS_20261128.json",
+      "blobSha": "8ae8b5a7695cc7e82c5b5078e562936687f3acd4"
+    },
+    {
+      "id": "B",
+      "path": "docs/helix/HELIX_Q015B_FUNDING_INTEGRITY_RESULTS_20261128.json",
+      "blobSha": "ec036312bb321689c1826f55b8aa3accdeebade8"
+    },
+    {
+      "id": "C",
+      "path": "docs/helix/HELIX_Q015C_MARKET_OBSERVATION_RESULTS_20261128.json",
+      "blobSha": "300eda3a683fde6d7692faeb528e6d1311f9032b"
+    },
+    {
+      "id": "D",
+      "path": "docs/helix/HELIX_Q015D_INTEGRATED_RESEARCH_RESULTS_20261128.json",
+      "blobSha": "5b85bf414cb9439dd8e81d21dca3f76c8d227cc3"
+    },
+    {
+      "id": "E",
+      "path": "docs/helix/HELIX_Q015E_PROSPECTIVE_INFERENCE_RESULTS_20261128.json",
+      "blobSha": "8357e8b3f863853484a4c48e80cb5ac4cfc2b83d"
+    }
+  ],
+  "currentSourceBlobs": {
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-recovery.ts": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "tests/veto-helix-paper-boundary-q014e.test.mjs": "944f6dfadd997eba5e77bafeefb9e53d751494e0",
+    "tests/veto-helix-paper-input-q014e.test.mjs": "815ff977216e997be626a299911bb71618024fb3",
+    "tests/veto-helix-paper-recovery-q014f.test.mjs": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9",
+    "tests/veto-helix-paper-lifecycle-q015a.test.mjs": "294a266cfa84ad5e963c2ee91c49ca89290d74e1",
+    "tests/veto-helix-funding-integrity-q015b.test.mjs": "5097058d6ee18027138e1dff089b948f129ff2c2",
+    "research/helix/q010f/completion.mjs": "c8463996f625b8207549f98a4977580e5663e057",
+    "research/helix/q010f/completion.test.mjs": "5cc255a226f74e27f2be59cfc0f207b47db4f18c",
+    "research/helix/q014b/envelope.mjs": "85a56786131705321ae29f362a4ae13ac75b5fb0",
+    "research/helix/q014d/sensitivity.mjs": "5700d83cc2fcc1bfcf501d2b3b781af95b751169",
+    "research/helix/q012e/selector.mjs": "34c9425532680e866ce48c12d7464c46a5a189b7",
+    "research/helix/q015d/integrate.mjs": "ad057fa69ce4ca701e3f1658a619f06e07489d9d",
+    "research/helix/q015d/integrate.test.mjs": "2bcfb1399d0778374cad46271e82343c0ba1644e",
+    "research/helix/q012f/ledger.mjs": "46cbcc4d068ff4c7c0f0ce679ba3e519557a0c7c",
+    "research/helix/q015e/inference.mjs": "8928b776f7b91bbcc12b7a3f6dcd884174d7a04e",
+    "research/helix/q015e/inference.test.mjs": "89b28fea78e27096d95bd7b7aee4342dd59c505d"
+  },
+  "inventory": {
+    "classification": "OFFLINE_RELEASE_INVENTORY_ONLY",
+    "status": "WAIT",
+    "paperReady": false,
+    "paperAuthorized": false,
+    "liveAuthorized": false,
+    "independentValidation": false,
+    "receiptOriginVerified": false,
+    "recordedTests": 76,
+    "matchingReceiptTests": 51,
+    "rows": [
+      {
+        "id": "A",
+        "status": "SOURCE_DRIFT",
+        "recordedTests": 25,
+        "matchingTests": 0,
+        "drift": [
+          {
+            "path": "src/domain/veto-helix-paper-input.ts",
+            "expected": "f85fd02e97cdf32096ff2a182772dbf7f229a2b7",
+            "current": "212870287006ed69429cb549ea014971c855a735"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "status": "RECORDED_DIAGNOSTIC_MATCH",
+        "recordedTests": 12,
+        "matchingTests": 12,
+        "drift": []
+      },
+      {
+        "id": "C",
+        "status": "RECORDED_DIAGNOSTIC_MATCH",
+        "recordedTests": 9,
+        "matchingTests": 9,
+        "drift": []
+      },
+      {
+        "id": "D",
+        "status": "RECORDED_DIAGNOSTIC_MATCH",
+        "recordedTests": 17,
+        "matchingTests": 17,
+        "drift": []
+      },
+      {
+        "id": "E",
+        "status": "RECORDED_DIAGNOSTIC_MATCH",
+        "recordedTests": 13,
+        "matchingTests": 13,
+        "drift": []
+      }
+    ],
+    "blockers": [
+      "DIAGNOSTIC_RECEIPT_MISMATCH_OR_SOURCE_DRIFT",
+      "FULL_CURRENT_RUNTIME_AND_QA_PACKAGE_NOT_ACCEPTED",
+      "FUNDING_TIMELINE_AND_DATABASE_TRANSACTIONS_NOT_VERIFIED",
+      "REAL_SYNCHRONIZED_MARKET_CAPTURE_NOT_VERIFIED",
+      "STRATEGY_EXECUTION_AND_SCALE_TRANSFER_NOT_VALIDATED",
+      "INDEPENDENT_PROSPECTIVE_EVIDENCE_NOT_VERIFIED",
+      "OWNER_RELEASE_AUTHORIZATION_NOT_VERIFIED"
+    ]
+  },
+  "inventoryExecutedIn": "connector JavaScript isolate using fetched receipt data and prior same-turn GitHub blob IDs",
+  "nativeGateTests": {
+    "passed": 9,
+    "total": 9,
+    "failed": 0,
+    "skipped": 0,
+    "nodeVersion": "v22.16.0",
+    "tapSHA256": "fd801c2f616b50570b28c64afab28cf517d9ffc2977b6e7f031f90b33874e2ff",
+    "gateBlob": "41bd5c97c6f386b629dc86c86aaf90a39265bccb",
+    "testBlob": "b72372030354b1b0da57f96da1fdeccd4254c32a"
+  },
+  "nativeQ015ERecheck": 13,
+  "fullRuntimeAccepted": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {simulateAlpha} from "../research/helix/q008a/alpha.mjs";
+import {turnoverGuard,simulateCostAware} from "../research/helix/q008b/cost.mjs";
+const t=Date.UTC(2025,0,1),H4=14400000,bars=[.001,0,-.001].map(k=>Array.from({length:150},(_,i)=>({t:t+i*H4,open:100*Math.exp(k*i),close:100*Math.exp(k*(i+1))}))),events=[.001,0,-.001].map(rate=>Array.from({length:75},(_,i)=>({t:t+i*2*H4+1,rate,mark:100})));
+test("small same sign adjustment skipped",()=>assert.ok((()=>turnoverGuard([10,0,-10],[11,0,-11],[100,100,100],10000,10000).action==="SKIP")()));
+test("exit never skipped",()=>assert.ok((()=>turnoverGuard([1,0,-1],[0,0,0],[100,100,100],10000,10000).action==="EXECUTE")()));
+test("sign flip never skipped",()=>assert.ok((()=>turnoverGuard([1,0,-1],[-1,0,1],[100,100,100],10000,10000).action==="EXECUTE")()));
+test("gross breach",()=>assert.ok((()=>turnoverGuard([13,0,-13],[12,0,-12],[100,100,100],10000,10000).reason==="GROSS_REDUCTION")()));
+test("invalid price",()=>assert.ok((()=>turnoverGuard([1,0,0],[1,0,0],[0,100,100],10000,10000).action==="INVALID")()));
+test("invalid equity",()=>assert.ok((()=>turnoverGuard([1,0,0],[1,0,0],[100,100,100],0,10000).action==="INVALID")()));
+test("cash zero",()=>assert.ok((()=>simulateCostAware(bars,events,"cash",10).netReturnPct===0)()));
+test("baseline identical",()=>assert.ok((()=>{const a=simulateAlpha(bars,events,"crossMomentum",10),b=simulateCostAware(bars,events,"crossMomentum",10,false);return JSON.stringify(a.curve)===JSON.stringify(b.curve)})()));
+test("accounting",()=>assert.ok((()=>{const a=simulateCostAware(bars,events,"crossMomentum",10);return a.planned===a.executed+a.skipped&&a.skipped>0})()));
+test("no authority",()=>assert.ok((()=>simulateCostAware(bars,events,"crossMomentum",10).liveAuthorized===false)()));

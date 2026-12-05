@@ -1,0 +1,113 @@
+{
+  "classification": "POST_RESULT_FIXED_GATE_FUNNEL_NO_NEW_TRIAL",
+  "pinnedSource": "517afcbd52362b7a84d8015c655df1425f370317",
+  "protocolCommit": "1430ca3cdc4a327d73a4d4bcc89f85ee9dcba04a",
+  "resultsBlob": "707e6dcdfc7bf9b1e50b269bec7069a9eb8e5920",
+  "dataReceipts": [
+    {
+      "id": "Q1",
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q017c/data/BTCUSDT-2026-Q1.json",
+      "blobSha": "44ec41c3d37cc59f3b6958f9ec265e754cf8c3d4",
+      "klines": 668,
+      "funding": 270
+    },
+    {
+      "id": "Q1",
+      "symbol": "LINKUSDT",
+      "path": "research/helix/q017c/data/LINKUSDT-2026-Q1.json",
+      "blobSha": "15e56382f4d76fbef067f60c368a756ec7136288",
+      "klines": 668,
+      "funding": 270
+    },
+    {
+      "id": "Q1",
+      "symbol": "AVAXUSDT",
+      "path": "research/helix/q017c/data/AVAXUSDT-2026-Q1.json",
+      "blobSha": "cedd6b78e69ecd9e29c04215c0dbea7bb543e6fb",
+      "klines": 668,
+      "funding": 270
+    },
+    {
+      "id": "Q3",
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q017c/data/BTCUSDT-2026-Q3.json",
+      "blobSha": "96aaa82e49a74b918dd14310f5fdff9d26184727",
+      "klines": 680,
+      "funding": 276
+    },
+    {
+      "id": "Q3",
+      "symbol": "LINKUSDT",
+      "path": "research/helix/q017c/data/LINKUSDT-2026-Q3.json",
+      "blobSha": "d5f406374465ff7f8d50d0b26e53cdbea7c4c102",
+      "klines": 680,
+      "funding": 276
+    },
+    {
+      "id": "Q3",
+      "symbol": "AVAXUSDT",
+      "path": "research/helix/q017c/data/AVAXUSDT-2026-Q3.json",
+      "blobSha": "a240468c3e0f9a218a96838bd00c602b38cb1ae0",
+      "klines": 680,
+      "funding": 276
+    }
+  ],
+  "funnels": [
+    {
+      "id": "Q1",
+      "decisions": 539,
+      "validRegression": 539,
+      "correlationPass": 0,
+      "correlationAndDriverPass": 0,
+      "allPass": 0,
+      "maxAbsCorrelation": 0.20707297141720754,
+      "maxAbsForecastBps": 34.61253649373457,
+      "maxAbsForecastAfterCorrelationDriverBps": null,
+      "forecastAtLeast120BpsAny": 0
+    },
+    {
+      "id": "Q3",
+      "decisions": 551,
+      "validRegression": 551,
+      "correlationPass": 0,
+      "correlationAndDriverPass": 0,
+      "allPass": 0,
+      "maxAbsCorrelation": 0.15287439429063004,
+      "maxAbsForecastBps": 127.33609480105473,
+      "maxAbsForecastAfterCorrelationDriverBps": null,
+      "forecastAtLeast120BpsAny": 1
+    }
+  ],
+  "trackedRejected": 14,
+  "eligible": 0,
+  "champion": null,
+  "experiment": {
+    "id": "Q017C",
+    "status": "REJECTED_NO_ELIGIBLE_SIGNAL",
+    "completed": 0,
+    "netPct": 0,
+    "expectancy": null,
+    "screeningPassed": false,
+    "requests": 12,
+    "budgetCompliant": true
+  },
+  "researchQueue": {
+    "A": "REJECTED_Q017A",
+    "B": "BLOCKED_REAL_QUEUE_AND_BOOK_EVIDENCE",
+    "C": "REJECTED_Q017B",
+    "D": "REJECTED_Q017C",
+    "E": "BLOCKED_SYNCHRONIZED_WS",
+    "F": "NEXT_NEW_REGIME_CONDITIONAL_PROTOCOL"
+  },
+  "limitations": [
+    "Funnel computes only previously frozen filters, no alternative performance or retuning.",
+    "Public historical 4h prices and funding, new data resolution and symbols but calendar overlap; no independently authenticated untouched holdout.",
+    "Zero trades implies undefined per-event expectancy, not evidence of safety or profitability; momentum baseline evaluated on same empty opportunities.",
+    "Equal notional pair is not beta-neutral, open-to-open proxies not actual execution, intrabar risk not measured.",
+    "No native full repository replay, Deno, PostgreSQL or synchronized market feed acceptance performed."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "independentValidation": false
+}

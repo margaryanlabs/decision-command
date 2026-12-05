@@ -1,0 +1,54 @@
+{
+  "classification": "PAPER_RUNTIME_SOURCE_AUDIT_PARTIAL_HARDENING",
+  "pinnedSource": "14635912782338b0e5cd7f8201057c2f479d7b1d",
+  "sourceReceipts": [
+    {
+      "path": "src/domain/veto-helix-paper-simulator.ts",
+      "blobSha": "038f4e2714aba34806a0c5a176394592deb76eee"
+    },
+    {
+      "path": "src/domain/veto-helix-runtime-risk.ts",
+      "blobSha": "9343aa292236b98d259b9cd5396edc08a0640d81"
+    },
+    {
+      "path": "supabase/functions/veto-helix-paper-worker/index.ts",
+      "blobSha": "23ed295bea848a225cee95dc824c179eef987744"
+    }
+  ],
+  "fixed": [
+    "UNKNOWN_VERDICT_SIDE",
+    "NONPOSITIVE_EXCHANGE_TIMESTAMP",
+    "NONFINITE_FUNDING_BALANCE_OR_ACCUMULATOR"
+  ],
+  "nativeUnitTests": {
+    "passed": 7,
+    "total": 7,
+    "failed": 0,
+    "scope": "new pure input module only",
+    "nodeVersion": "v22.16.0",
+    "tapSHA256": "52beb14ffd472aaa07673e09f54aa4d75671605f9268c2cade571edb0522f96c"
+  },
+  "localBlobHashes": [
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "sha": "f85fd02e97cdf32096ff2a182772dbf7f229a2b7"
+    },
+    {
+      "path": "tests/veto-helix-paper-input-q014e.test.mjs",
+      "sha": "815ff977216e997be626a299911bb71618024fb3"
+    }
+  ],
+  "runtimeIntegrationTestsAdded": 4,
+  "runtimeIntegrationTestsExecuted": 0,
+  "remaining": [
+    "full native simulator suite",
+    "QA transaction/tenant recovery smoke",
+    "worker restored runId mismatch check not explicit; review separately",
+    "funding timeline coverage",
+    "real source and cost evidence",
+    "owner authorization"
+  ],
+  "paperReady": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

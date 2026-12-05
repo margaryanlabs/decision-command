@@ -1,0 +1,172 @@
+{
+  "protocol": "794dca1e0210dd6bf6bad5eb0e6af50a8d9583a7",
+  "codeRef": "413de66a8fd85eb63ba5ad92978cb2a7b79e36a7",
+  "classification": "SYNTHETIC_INTEGRATION_REPLAY_ONLY",
+  "syntheticChecksExecuted": 14,
+  "cases": [
+    {
+      "symbol": "BTCUSDT",
+      "sourcePath": "research/helix/q010a/recovery/BTCUSDT.json",
+      "sourceSha256": "5a24e4fa8ba8f0b4e93f4a0b7b1b20e678c37950bfbd1f06ec0cee33ab411eb2",
+      "classification": "REAL_REST_ANCHOR_SYNTHETIC_EVENTS",
+      "records": 7,
+      "featureCount": 2,
+      "summary": {
+        "status": "DESCRIPTIVE_ONLY",
+        "featureCount": 2,
+        "summary": [
+          {
+            "horizonMs": 1000,
+            "count": 2,
+            "missing": 0,
+            "missingFraction": 0,
+            "meanAggressorBps": -0.008396178730052384,
+            "meanPassiveBps": 0.008396178730052384
+          },
+          {
+            "horizonMs": 5000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          },
+          {
+            "horizonMs": 30000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          }
+        ],
+        "candidates": [
+          {
+            "featureId": 2,
+            "availableAt": 1795856259179,
+            "grossQuote": 12000,
+            "imbalance": 1,
+            "midMoveBps": 0,
+            "classification": "ABSORPTION_CANDIDATE_NOT_PROOF"
+          }
+        ],
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "disconnectRejected": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "sourcePath": "research/helix/q010a/recovery/ETHUSDT.json",
+      "sourceSha256": "2166f373000883d2276ce4d567f7be2ef3d64514439bff697fd2032e2ad95e25",
+      "classification": "REAL_REST_ANCHOR_SYNTHETIC_EVENTS",
+      "records": 7,
+      "featureCount": 2,
+      "summary": {
+        "status": "DESCRIPTIVE_ONLY",
+        "featureCount": 2,
+        "summary": [
+          {
+            "horizonMs": 1000,
+            "count": 2,
+            "missing": 0,
+            "missingFraction": 0,
+            "meanAggressorBps": -0.03027055825000069,
+            "meanPassiveBps": 0.03027055825000069
+          },
+          {
+            "horizonMs": 5000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          },
+          {
+            "horizonMs": 30000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          }
+        ],
+        "candidates": [
+          {
+            "featureId": 2,
+            "availableAt": 1795856264709,
+            "grossQuote": 12000,
+            "imbalance": 1,
+            "midMoveBps": 0,
+            "classification": "ABSORPTION_CANDIDATE_NOT_PROOF"
+          }
+        ],
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "disconnectRejected": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "sourcePath": "research/helix/q010a/recovery/SOLUSDT.json",
+      "sourceSha256": "3f0f0a8a5e314fc23847e1e7344fb4e39af44a224e6d852a41e5f03348515e90",
+      "classification": "REAL_REST_ANCHOR_SYNTHETIC_EVENTS",
+      "records": 7,
+      "featureCount": 2,
+      "summary": {
+        "status": "DESCRIPTIVE_ONLY",
+        "featureCount": 2,
+        "summary": [
+          {
+            "horizonMs": 1000,
+            "count": 2,
+            "missing": 0,
+            "missingFraction": 0,
+            "meanAggressorBps": -0.7044237813480514,
+            "meanPassiveBps": 0.7044237813480514
+          },
+          {
+            "horizonMs": 5000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          },
+          {
+            "horizonMs": 30000,
+            "count": 0,
+            "missing": 2,
+            "missingFraction": 1,
+            "meanAggressorBps": null,
+            "meanPassiveBps": null
+          }
+        ],
+        "candidates": [
+          {
+            "featureId": 2,
+            "availableAt": 1795856270654,
+            "grossQuote": 12000,
+            "imbalance": 1,
+            "midMoveBps": 0,
+            "classification": "ABSORPTION_CANDIDATE_NOT_PROOF"
+          }
+        ],
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "disconnectRejected": true
+    }
+  ],
+  "sourceHashesRecomputedThisRun": false,
+  "nativeNodeSuiteRun": false,
+  "liveSocketRun": false,
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "limitations": [
+    "Offline adapter; not yet wired into combined WebSocket capture",
+    "All trades and diff updates in replay are synthetic",
+    "Absorption heuristic is descriptive, not evidence of hidden liquidity",
+    "Markout summaries not estimates of predictive performance"
+  ]
+}

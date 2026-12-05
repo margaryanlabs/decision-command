@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,copyFileSync,readFileSync,writeFileSync,readdirSync,rmSync,symlinkSync,existsSync} from 'node:fs';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+const script='scripts/package-veto-helix-qa-edge.mjs',worker='supabase/functions/veto-helix-paper-worker/index.ts';
+const assets=['binance-feed','funding-feed','funding-staging','research','paper-simulator','paper-input','paper-recovery','risk-mandate','runtime-risk'].map(x=>'src/domain/veto-helix-'+x+'.ts');
+const sha=s=>createHash('sha256').update(s).digest('hex');
+function fixture(t){const base=mkdtempSync(join(tmpdir(),'helix-package-test-')),root=join(base,'source');t.after(()=>rmSync(base,{recursive:true,force:true}));for(const p of [script,worker,...assets]){const dest=join(root,p);mkdirSync(dirname(dest),{recursive:true});copyFileSync(p,dest);}return {base,root,run:out=>spawnSync(process.execPath,[join(root,script),...(out===undefined?[]:[out])],{cwd:root,encoding:'utf8'})};}
+test('actual package is deterministic, complete and disabled',t=>{const {base,run}=fixture(t),a=join(base,'a'),b=join(base,'b');for(const p of [a,b])assert.equal(run(p).status,0);const m=JSON.parse(readFileSync(join(a,'helix-qa-package-manifest.json'),'utf8'));assert.equal(m.generatedFiles.length,10);assert.equal(m.paperEnabledByPackage,false);assert.equal(m.hasScheduler,false);assert.equal(m.target,'veto-charts-release-qa');assert.equal(m.projectRef,'gwkuwnjwlquolcnwlxug');assert.deepEqual(readdirSync(a).sort(),readdirSync(b).sort());for(const name of readdirSync(a))assert.deepEqual(readFileSync(join(a,name)),readFileSync(join(b,name)));for(const {name,sha256} of m.generatedFiles){const content=readFileSync(join(a,name));assert.equal(sha(content),sha256);for(const match of content.toString().matchAll(/(?:from\s+|import\s*)["']([^"']+)["']/g))if(match[1].startsWith('.')){assert.ok(match[1].startsWith('./'));assert.ok(existsSync(join(a,match[1])));}}assert.match(readFileSync(join(a,'index.ts'),'utf8'),/const HELIX_FUNDING_LEDGER_VERIFIED=false as const/);});
+test('explicit destination required',t=>{const {run}=fixture(t);assert.notEqual(run().status,0);});
+test('existing output and contents never overwritten',t=>{const {base,run}=fixture(t),out=join(base,'existing');mkdirSync(out);writeFileSync(join(out,'index.ts'),'sentinel');assert.notEqual(run(out).status,0);assert.equal(readFileSync(join(out,'index.ts'),'utf8'),'sentinel');});
+test('project root and tracked source destinations rejected',t=>{const {root,run}=fixture(t);for(const p of [root,join(root,'src/domain/new'),join(root,'supabase/functions/new')])assert.notEqual(run(p).status,0);});
+test('symbolic link into tracked source rejected',t=>{const {root,base,run}=fixture(t),alias=join(base,'alias');symlinkSync(join(root,'src/domain'),alias,'dir');assert.notEqual(run(join(alias,'new')).status,0);assert.equal(existsSync(join(root,'src/domain/new')),false);});
+test('fresh dist child allowed with existing parent',t=>{const {root,run}=fixture(t);mkdirSync(join(root,'dist'));assert.equal(run(join(root,'dist/new')).status,0);});
+test('missing parent rejected without creating directories',t=>{const {base,run}=fixture(t);assert.notEqual(run(join(base,'missing','new')).status,0);assert.equal(existsSync(join(base,'missing')),false);});
+test('funding gate changed to true vetoes package before output',t=>{const {root,base,run}=fixture(t),p=join(root,worker),out=join(base,'new');writeFileSync(p,readFileSync(p,'utf8').replace('HELIX_FUNDING_LEDGER_VERIFIED=false','HELIX_FUNDING_LEDGER_VERIFIED=true'));assert.notEqual(run(out).status,0);assert.equal(existsSync(out),false);});
+test('wrong project vetoes package before output',t=>{const {root,base,run}=fixture(t),p=join(root,worker),out=join(base,'new');writeFileSync(p,readFileSync(p,'utf8').replace('gwkuwnjwlquolcnwlxug','other-project'));assert.notEqual(run(out).status,0);assert.equal(existsSync(out),false);});

@@ -1,0 +1,63 @@
+{
+  "protocol": "a0a3992eac79131f21cd9d2e1478960bdd8c11aa",
+  "codeRef": "c70dbd0fd61ad0bf90dd98c04b515d77abe25d7c",
+  "classification": "ACTUAL_REST_SNAPSHOT_SYNTHETIC_DIFF_REPLAY_ONLY",
+  "syntheticChecksExecuted": 18,
+  "actualSnapshotReplayCases": [
+    {
+      "symbol": "BTCUSDT",
+      "sourcePath": "research/helix/q010a/recovery/BTCUSDT.json",
+      "sourceSha256": "5a24e4fa8ba8f0b4e93f4a0b7b1b20e678c37950bfbd1f06ec0cee33ab411eb2",
+      "baseUpdateId": 12265536670852,
+      "anchorState": "ANCHORED",
+      "bridgeState": "SYNCED",
+      "bids": 100,
+      "asks": 100,
+      "gapState": "RESYNC_REQUIRED",
+      "gapReason": "SEQUENCE_GAP",
+      "bookHiddenAfterGap": true,
+      "syntheticUpdates": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "sourcePath": "research/helix/q010a/recovery/ETHUSDT.json",
+      "sourceSha256": "2166f373000883d2276ce4d567f7be2ef3d64514439bff697fd2032e2ad95e25",
+      "baseUpdateId": 12265537205460,
+      "anchorState": "ANCHORED",
+      "bridgeState": "SYNCED",
+      "bids": 100,
+      "asks": 100,
+      "gapState": "RESYNC_REQUIRED",
+      "gapReason": "SEQUENCE_GAP",
+      "bookHiddenAfterGap": true,
+      "syntheticUpdates": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "sourcePath": "research/helix/q010a/recovery/SOLUSDT.json",
+      "sourceSha256": "3f0f0a8a5e314fc23847e1e7344fb4e39af44a224e6d852a41e5f03348515e90",
+      "baseUpdateId": 12265537652904,
+      "anchorState": "ANCHORED",
+      "bridgeState": "SYNCED",
+      "bids": 100,
+      "asks": 100,
+      "gapState": "RESYNC_REQUIRED",
+      "gapReason": "SEQUENCE_GAP",
+      "bookHiddenAfterGap": true,
+      "syntheticUpdates": true
+    }
+  ],
+  "sourceHashRecomputedThisRun": false,
+  "collectorSyntaxParsed": true,
+  "nativeNodeSuiteRun": false,
+  "liveSocketRun": false,
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "limitations": [
+    "Partial snapshot depth, not full market book",
+    "Single public depth stream; aggregate trade streaming still pending",
+    "No exchange connection tested; no production deployment",
+    "JSONL local clock and transport latency not certified",
+    "Repeated update IDs are ignored; conflict fingerprinting still pending"
+  ]
+}

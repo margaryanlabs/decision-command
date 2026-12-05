@@ -1,0 +1,4280 @@
+{
+  "classification": "Q040E_CONDITIONAL_ROBUST_GATES_FAILED_NOT_ADMITTED",
+  "protocolCommit": "23528e833b7034fbcb2db43f568f1c83bb4e2a9b",
+  "codeCommit": "3b2acefffd30baa6f881a5c34d547a5491d78abd",
+  "codeBlob": "0bd13a31ed102fb78ac6cfe77fac4559d4e06a3e",
+  "qualificationBlob": "7add0ae53694f41e2acbea5bfdb315b854980561",
+  "sourceBlobs": [
+    "004b2fc74cc607c8f676b2e90c21f5f68c428c1b",
+    "7f11f331faeaa3cfd2b8407c0638cffc3336dd78",
+    "b39347a7069261c9ce902400b39ab8cdae43c346",
+    "280f15af01d1b41967b481c08be0798fc310e312",
+    "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71",
+    "93e22ee03a30125ce1c11632027d1acd3087c324",
+    "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4",
+    "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e"
+  ],
+  "result": {
+    "classification": "CONDITIONAL_FUNDING_INTERVAL_DIAGNOSTIC",
+    "summary": [
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "adaptive": {
+          "n": 9,
+          "opportunities": 15,
+          "netLowPct": 0.6059396355752514,
+          "netHighPct": 0.6098977278868545,
+          "meanLowBps": 204.4402436171396,
+          "meanHighBps": 205.76165384656412,
+          "leaveOneOutLowBps": -337.7188116115298,
+          "ddUpperPct": 2.2172024878234664,
+          "missingMarks": 84
+        },
+        "continuation": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": 1.7203301214008038,
+          "netHighPct": 1.7250440405677618,
+          "meanLowBps": 344.8340211241246,
+          "meanHighBps": 345.7687266171021,
+          "leaveOneOutLowBps": 45.0569736725267,
+          "ddUpperPct": 1.41792414302514,
+          "missingMarks": 137
+        },
+        "recovery": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": -1.9291232047140932,
+          "netHighPct": -1.9244975850855643,
+          "meanLowBps": -385.74572183323556,
+          "meanHighBps": -384.811016340258,
+          "leaveOneOutLowBps": -509.7569703056461,
+          "ddUpperPct": 6.287452567265506,
+          "missingMarks": 137
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": false,
+          "drawdown": true,
+          "minimum": false,
+          "leaveOneOut": false
+        },
+        "robustPass": false,
+        "optimisticFailure": true
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "adaptive": {
+          "n": 9,
+          "opportunities": 15,
+          "netLowPct": 0.5162224794619067,
+          "netHighPct": 0.5201786692948351,
+          "meanLowBps": 174.462192321362,
+          "meanHighBps": 175.7836025507865,
+          "leaveOneOutLowBps": -366.84265170794356,
+          "ddUpperPct": 2.317327608027009,
+          "missingMarks": 84
+        },
+        "continuation": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": 1.568223422501987,
+          "netHighPct": 1.572931588360782,
+          "meanLowBps": 314.8512747120246,
+          "meanHighBps": 315.78598020500215,
+          "leaveOneOutLowBps": 15.56201258032583,
+          "ddUpperPct": 1.476720686133992,
+          "missingMarks": 137
+        },
+        "recovery": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": -2.0764021878749115,
+          "netHighPct": -2.0717822268137636,
+          "meanLowBps": -415.7284682453357,
+          "meanHighBps": -414.7937627523581,
+          "leaveOneOutLowBps": -539.8845472634438,
+          "ddUpperPct": 6.316386015331677,
+          "missingMarks": 137
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": false,
+          "drawdown": true,
+          "minimum": false,
+          "leaveOneOut": false
+        },
+        "robustPass": false,
+        "optimisticFailure": true
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "adaptive": {
+          "n": 9,
+          "opportunities": 15,
+          "netLowPct": 0.6058301993632368,
+          "netHighPct": 0.6096994424109085,
+          "meanLowBps": 204.4103105873004,
+          "meanHighBps": 205.7025221745906,
+          "leaveOneOutLowBps": -337.7524862700989,
+          "ddUpperPct": 2.2160990774671707,
+          "missingMarks": 81
+        },
+        "continuation": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": 1.720360683620085,
+          "netHighPct": 1.7249632459622635,
+          "meanLowBps": 344.84105437427314,
+          "meanHighBps": 345.75418431540527,
+          "leaveOneOutLowBps": 45.06450929768588,
+          "ddUpperPct": 1.417878410079343,
+          "missingMarks": 135
+        },
+        "recovery": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": -1.9290586169583346,
+          "netHighPct": -1.9245372268509195,
+          "meanLowBps": -385.73117953153877,
+          "meanHighBps": -384.8180495904065,
+          "leaveOneOutLowBps": -509.74138926811383,
+          "ddUpperPct": 6.287340958057907,
+          "missingMarks": 135
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": false,
+          "drawdown": true,
+          "minimum": false,
+          "leaveOneOut": false
+        },
+        "robustPass": false,
+        "optimisticFailure": true
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "adaptive": {
+          "n": 9,
+          "opportunities": 15,
+          "netLowPct": 0.5161128881650509,
+          "netHighPct": 0.5199802924519122,
+          "meanLowBps": 174.4322592915229,
+          "meanHighBps": 175.72447087881287,
+          "leaveOneOutLowBps": -366.87632636651256,
+          "ddUpperPct": 2.3162250171778087,
+          "missingMarks": 81
+        },
+        "continuation": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": 1.568253866242527,
+          "netHighPct": 1.572850830797978,
+          "meanLowBps": 314.8583079621731,
+          "meanHighBps": 315.7714379033053,
+          "leaveOneOutLowBps": 15.569548205485003,
+          "ddUpperPct": 1.4766748367014526,
+          "missingMarks": 135
+        },
+        "recovery": {
+          "n": 15,
+          "opportunities": 15,
+          "netLowPct": -2.0763376282043353,
+          "netHighPct": -2.0718217484850996,
+          "meanLowBps": -415.71392594363897,
+          "meanHighBps": -414.8007960025067,
+          "leaveOneOutLowBps": -539.8689662259115,
+          "ddUpperPct": 6.316274407605304,
+          "missingMarks": 135
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": false,
+          "drawdown": true,
+          "minimum": false,
+          "leaveOneOut": false
+        },
+        "robustPass": false,
+        "optimisticFailure": true
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "adaptive": {
+          "n": 13,
+          "opportunities": 18,
+          "netLowPct": 1.0519089113850317,
+          "netHighPct": 1.053105763885287,
+          "meanLowBps": 242.07146210309202,
+          "meanHighBps": 242.3472408980433,
+          "leaveOneOutLowBps": 185.29300311614043,
+          "ddUpperPct": 1.1501939348379064,
+          "missingMarks": 51
+        },
+        "continuation": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": 0.3931106888146463,
+          "netHighPct": 0.3952135067375018,
+          "meanLowBps": 66.07261461878164,
+          "meanHighBps": 66.42214751847186,
+          "leaveOneOutLowBps": 29.218946296821247,
+          "ddUpperPct": 1.5633077023631148,
+          "missingMarks": 96
+        },
+        "recovery": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": -0.6420923297615899,
+          "netHighPct": -0.6400049962682693,
+          "meanLowBps": -106.6426433592965,
+          "meanHighBps": -106.29311045960627,
+          "leaveOneOutLowBps": -167.234150024344,
+          "ddUpperPct": 1.6570076994024685,
+          "missingMarks": 96
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": true,
+          "drawdown": true,
+          "minimum": true,
+          "leaveOneOut": true
+        },
+        "robustPass": true,
+        "optimisticFailure": false
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "adaptive": {
+          "n": 13,
+          "opportunities": 18,
+          "netLowPct": 0.9200614049968303,
+          "netHighPct": 0.9212571392590648,
+          "meanLowBps": 211.88272399984174,
+          "meanHighBps": 212.15850279479295,
+          "leaveOneOutLowBps": 154.96801581597185,
+          "ddUpperPct": 1.1793627815739893,
+          "missingMarks": 51
+        },
+        "continuation": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": 0.21165875816817983,
+          "netHighPct": 0.2137584197418644,
+          "meanLowBps": 35.90724273816319,
+          "meanHighBps": 36.25677563785341,
+          "leaveOneOutLowBps": -0.8920137367193038,
+          "ddUpperPct": 1.6245970379133334,
+          "missingMarks": 96
+        },
+        "recovery": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": -0.8219784496181696,
+          "netHighPct": -0.819894253878591,
+          "meanLowBps": -136.80801523991497,
+          "meanHighBps": -136.45848234022475,
+          "leaveOneOutLowBps": -197.4943233249853,
+          "ddUpperPct": 1.6861034949233633,
+          "missingMarks": 96
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": true,
+          "drawdown": true,
+          "minimum": true,
+          "leaveOneOut": true
+        },
+        "robustPass": true,
+        "optimisticFailure": false
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "adaptive": {
+          "n": 13,
+          "opportunities": 18,
+          "netLowPct": 1.0519089113850317,
+          "netHighPct": 1.053105763885287,
+          "meanLowBps": 242.07146210309202,
+          "meanHighBps": 242.3472408980433,
+          "leaveOneOutLowBps": 185.29300311614043,
+          "ddUpperPct": 1.1501939348379064,
+          "missingMarks": 51
+        },
+        "continuation": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": 0.3931106888146463,
+          "netHighPct": 0.3952135067375018,
+          "meanLowBps": 66.07261461878164,
+          "meanHighBps": 66.42214751847186,
+          "leaveOneOutLowBps": 29.218946296821247,
+          "ddUpperPct": 1.5633077023631148,
+          "missingMarks": 96
+        },
+        "recovery": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": -0.6420923297615899,
+          "netHighPct": -0.6400049962682693,
+          "meanLowBps": -106.6426433592965,
+          "meanHighBps": -106.29311045960627,
+          "leaveOneOutLowBps": -167.234150024344,
+          "ddUpperPct": 1.6570076994024685,
+          "missingMarks": 96
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": true,
+          "drawdown": true,
+          "minimum": true,
+          "leaveOneOut": true
+        },
+        "robustPass": true,
+        "optimisticFailure": false
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "adaptive": {
+          "n": 13,
+          "opportunities": 18,
+          "netLowPct": 0.9200614049968303,
+          "netHighPct": 0.9212571392590648,
+          "meanLowBps": 211.88272399984174,
+          "meanHighBps": 212.15850279479295,
+          "leaveOneOutLowBps": 154.96801581597185,
+          "ddUpperPct": 1.1793627815739893,
+          "missingMarks": 51
+        },
+        "continuation": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": 0.21165875816817983,
+          "netHighPct": 0.2137584197418644,
+          "meanLowBps": 35.90724273816319,
+          "meanHighBps": 36.25677563785341,
+          "leaveOneOutLowBps": -0.8920137367193038,
+          "ddUpperPct": 1.6245970379133334,
+          "missingMarks": 96
+        },
+        "recovery": {
+          "n": 18,
+          "opportunities": 18,
+          "netLowPct": -0.8219784496181696,
+          "netHighPct": -0.819894253878591,
+          "meanLowBps": -136.80801523991497,
+          "meanHighBps": -136.45848234022475,
+          "leaveOneOutLowBps": -197.4943233249853,
+          "ddUpperPct": 1.6861034949233633,
+          "missingMarks": 96
+        },
+        "gates": {
+          "positive": true,
+          "meanPositive": true,
+          "beatsBoth": true,
+          "drawdown": true,
+          "minimum": true,
+          "leaveOneOut": true
+        },
+        "robustPass": true,
+        "optimisticFailure": false
+      }
+    ],
+    "cases": [
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 5,
+        "selected": 2,
+        "netLowPct": 4.257578801529371,
+        "netHighPct": 4.264746331169089,
+        "ddUpperPct": 1.3098171161462613,
+        "events": [
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -271.7899646163697,
+            "netHighBps": -271.0462099276082,
+            "missingMarks": 10
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4541.712685446495,
+            "netHighBps": 4548.120048110066,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": 4.5136425050141815,
+        "netHighPct": 4.521806068768397,
+        "ddUpperPct": 1.3107409564095618,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "continuation",
+            "netLowBps": -69.6049590377397,
+            "netHighBps": -69.12354537384354,
+            "missingMarks": 8
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 231.5889463591974,
+            "netHighBps": 232.33270104795884,
+            "missingMarks": 10
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "continuation",
+            "netLowBps": -258.10942645404225,
+            "netHighBps": -257.9111516669743,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 69.92123441344016,
+            "netHighBps": 70.18073183008948,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4541.712685446495,
+            "netHighBps": 4548.120048110066,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": -4.725763233203195,
+        "netHighPct": -4.717759321196913,
+        "ddUpperPct": 6.287452567265506,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "recovery",
+            "netLowBps": 29.207052680732897,
+            "netHighBps": 29.688466344629052,
+            "missingMarks": 8
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -271.7899646163697,
+            "netHighBps": -271.0462099276082,
+            "missingMarks": 10
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "recovery",
+            "netLowBps": 218.3971006509778,
+            "netHighBps": 218.59537543804572,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -109.98797482074367,
+            "netHighBps": -109.72847740409435,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "recovery",
+            "netLowBps": -4597.202369297651,
+            "netHighBps": -4590.79500663408,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 5,
+        "selected": 2,
+        "netLowPct": 4.189941030600508,
+        "netHighPct": 4.197106390323713,
+        "ddUpperPct": 1.3305965170294143,
+        "events": [
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -301.3829122926777,
+            "netHighBps": -300.6391576039163,
+            "missingMarks": 10
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4504.900944555807,
+            "netHighBps": 4511.308307219378,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": 4.352537786440069,
+        "netHighPct": 4.360691541025585,
+        "ddUpperPct": 1.3315204376848633,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "continuation",
+            "netLowBps": -99.54232855757267,
+            "netHighBps": -99.06091489367651,
+            "missingMarks": 8
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 201.99599868288928,
+            "netHighBps": 202.73975337165078,
+            "missingMarks": 10
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "continuation",
+            "netLowBps": -287.7449647160397,
+            "netHighBps": -287.5466899289718,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 40.06580217044951,
+            "netHighBps": 40.325299587098826,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4504.900944555807,
+            "netHighBps": 4511.308307219378,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": -4.875865905796617,
+        "netHighPct": -4.867871660489054,
+        "ddUpperPct": 6.316386015331677,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "recovery",
+            "netLowBps": -0.7303168391000858,
+            "netHighBps": -0.24890317520393077,
+            "missingMarks": 8
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -301.3829122926777,
+            "netHighBps": -300.6391576039163,
+            "missingMarks": 10
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "recovery",
+            "netLowBps": 188.76156238898042,
+            "netHighBps": 188.95983717604827,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -139.84340706373436,
+            "netHighBps": -139.58390964708502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "recovery",
+            "netLowBps": -4634.014110188339,
+            "netHighBps": -4627.606747524768,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 5,
+        "selected": 2,
+        "netLowPct": 4.256146143993811,
+        "netHighPct": 4.263231049262606,
+        "ddUpperPct": 1.3097390014175092,
+        "events": [
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -273.16038174344146,
+            "netHighBps": -272.49557305897275,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4541.712685446495,
+            "netHighBps": 4548.120048110066,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": 4.512691849399975,
+        "netHighPct": 4.520730948837182,
+        "ddUpperPct": 1.3106235063796046,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "continuation",
+            "netLowBps": -70.61302768981935,
+            "netHighBps": -70.10145260517486,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 233.03830949056191,
+            "netHighBps": 233.70311817503065,
+            "missingMarks": 9
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "continuation",
+            "netLowBps": -259.4527727603901,
+            "netHighBps": -259.3247427206251,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 69.92123441344016,
+            "netHighBps": 70.18073183008948,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4541.712685446495,
+            "netHighBps": 4548.120048110066,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": -4.724797189337348,
+        "netHighPct": -4.716906675861409,
+        "ddUpperPct": 6.287340958057907,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "recovery",
+            "netLowBps": 30.184959912064198,
+            "netHighBps": 30.6965349967087,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -273.16038174344146,
+            "netHighBps": -272.49557305897275,
+            "missingMarks": 9
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "recovery",
+            "netLowBps": 219.81069170462862,
+            "netHighBps": 219.9387217443936,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -109.98797482074367,
+            "netHighBps": -109.72847740409435,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "recovery",
+            "netLowBps": -4597.202369297651,
+            "netHighBps": -4590.79500663408,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 5,
+        "selected": 2,
+        "netLowPct": 4.188508877539343,
+        "netHighPct": 4.195591641953023,
+        "ddUpperPct": 1.33051839556928,
+        "events": [
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -302.7533294197496,
+            "netHighBps": -302.08852073528084,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4504.900944555807,
+            "netHighBps": 4511.308307219378,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": 4.351588308693599,
+        "netHighPct": 4.35961775408773,
+        "ddUpperPct": 1.3314029777031333,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "continuation",
+            "netLowBps": -100.55039720965232,
+            "netHighBps": -100.03882212500781,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 203.44536181425383,
+            "netHighBps": 204.11017049872257,
+            "missingMarks": 9
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "continuation",
+            "netLowBps": -289.08831102238753,
+            "netHighBps": -288.9602809826226,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 40.06580217044951,
+            "netHighBps": 40.325299587098826,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "continuation",
+            "netLowBps": 4504.900944555807,
+            "netHighBps": 4511.308307219378,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 5,
+        "selected": 5,
+        "netLowPct": -4.874901096630724,
+        "netHighPct": -4.867020104634134,
+        "ddUpperPct": 6.316274407605304,
+        "events": [
+          {
+            "t": 1673654400000,
+            "exit": 1673913600000,
+            "choice": "recovery",
+            "netLowBps": 0.24759039223121562,
+            "netHighBps": 0.759165476875716,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -302.7533294197496,
+            "netHighBps": -302.08852073528084,
+            "missingMarks": 9
+          },
+          {
+            "t": 1683763200000,
+            "exit": 1684022400000,
+            "choice": "recovery",
+            "netLowBps": 190.17515344263117,
+            "netHighBps": 190.3031834823962,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -139.84340706373436,
+            "netHighBps": -139.58390964708502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1687478400000,
+            "exit": 1687737600000,
+            "choice": "recovery",
+            "netLowBps": -4634.014110188339,
+            "netHighBps": -4627.606747524768,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 4,
+        "selected": 3,
+        "netLowPct": -1.158375409947987,
+        "netHighPct": -1.1564114912684054,
+        "ddUpperPct": 1.4089832845091466,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 135.4339472129739,
+            "netHighBps": 136.3531490619433,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1388.2018467649355,
+            "netHighBps": -1387.6852484769597,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 97.4958154552185,
+            "netHighBps": 98.04143978228018,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": -0.9912608323542571,
+        "netHighPct": -0.9890110007628738,
+        "ddUpperPct": 1.4089832845091466,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 135.4339472129739,
+            "netHighBps": 136.3531490619433,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1388.2018467649355,
+            "netHighBps": -1387.6852484769597,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 97.4958154552185,
+            "netHighBps": 98.04143978228018,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 169.07307856061465,
+            "netHighBps": 169.35897717914403,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": 0.8207533449935411,
+        "netHighPct": 0.8230353590612749,
+        "ddUpperPct": 0.512717493135062,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "recovery",
+            "netLowBps": -176.69739045590845,
+            "netHighBps": -175.77818860693904,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "recovery",
+            "netLowBps": 1350.4117567805124,
+            "netHighBps": 1350.9283550684881,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -137.8192492111365,
+            "netHighBps": -137.27362488407482,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -208.98481091917984,
+            "netHighBps": -208.69891230065045,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 4,
+        "selected": 3,
+        "netLowPct": -1.2456962448344377,
+        "netHighPct": -1.243733479959086,
+        "ddUpperPct": 1.4667386734071641,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 105.17576616750003,
+            "netHighBps": 106.09496801646942,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1416.1569655372707,
+            "netHighBps": -1415.6403672492954,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 67.6624583835763,
+            "netHighBps": 68.20808271063798,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": -1.1080784654273312,
+        "netHighPct": -1.105830622564774,
+        "ddUpperPct": 1.4667386734071641,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 105.17576616750003,
+            "netHighBps": 106.09496801646942,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1416.1569655372707,
+            "netHighBps": -1415.6403672492954,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 67.6624583835763,
+            "netHighBps": 68.20808271063798,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 139.35370325558785,
+            "netHighBps": 139.6396018741172,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": 0.702290230524838,
+        "netHighPct": 0.7045702364210538,
+        "ddUpperPct": 0.5429240512940248,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "recovery",
+            "netLowBps": -206.9555715013823,
+            "netHighBps": -206.0363696524129,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "recovery",
+            "netLowBps": 1322.456638008177,
+            "netHighBps": 1322.9732362961524,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -167.6526062827787,
+            "netHighBps": -167.106981955717,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -238.70418622420664,
+            "netHighBps": -238.41828760567728,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 4,
+        "selected": 3,
+        "netLowPct": -1.1583850314552224,
+        "netHighPct": -1.156415379219855,
+        "ddUpperPct": 1.4099358260235673,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 135.42419976291012,
+            "netHighBps": 136.34921026041332,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1388.2018467649355,
+            "netHighBps": -1387.6852484769597,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 97.4958154552185,
+            "netHighBps": 98.04143978228018,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": -0.9912704701288577,
+        "netHighPct": -0.989014895298912,
+        "ddUpperPct": 1.4099358260235673,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 135.42419976291012,
+            "netHighBps": 136.34921026041332,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1388.2018467649355,
+            "netHighBps": -1387.6852484769597,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 97.4958154552185,
+            "netHighBps": 98.04143978228018,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 169.07307856061465,
+            "netHighBps": 169.35897717914403,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": 0.8207573231522103,
+        "netHighPct": 0.8230452040416392,
+        "ddUpperPct": 0.511701876345827,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "recovery",
+            "netLowBps": -176.69345165437846,
+            "netHighBps": -175.7684411568753,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "recovery",
+            "netLowBps": 1350.4117567805124,
+            "netHighBps": 1350.9283550684881,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -137.8192492111365,
+            "netHighBps": -137.27362488407482,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -208.98481091917984,
+            "netHighBps": -208.69891230065045,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 4,
+        "selected": 3,
+        "netLowPct": -1.2457058607472593,
+        "netHighPct": -1.2437373656498996,
+        "ddUpperPct": 1.4676908009861878,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 105.16601871743627,
+            "netHighBps": 106.09102921493945,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1416.1569655372707,
+            "netHighBps": -1415.6403672492954,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 67.6624583835763,
+            "netHighBps": 68.20808271063798,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": -1.1080880947402894,
+        "netHighPct": -1.1058345136815473,
+        "ddUpperPct": 1.4676908009861878,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "continuation",
+            "netLowBps": 105.16601871743627,
+            "netHighBps": 106.09102921493945,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "continuation",
+            "netLowBps": -1416.1569655372707,
+            "netHighBps": -1415.6403672492954,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 67.6624583835763,
+            "netHighBps": 68.20808271063798,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 139.35370325558785,
+            "netHighBps": 139.6396018741172,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 4,
+        "selected": 4,
+        "netLowPct": 0.7022942052140158,
+        "netHighPct": 0.7045800728152862,
+        "ddUpperPct": 0.5419085904425636,
+        "events": [
+          {
+            "t": 1675296000000,
+            "exit": 1675555200000,
+            "choice": "recovery",
+            "netLowBps": -206.95163269985233,
+            "netHighBps": -206.02662220234913,
+            "missingMarks": 9
+          },
+          {
+            "t": 1680652800000,
+            "exit": 1680912000000,
+            "choice": "recovery",
+            "netLowBps": 1322.456638008177,
+            "netHighBps": 1322.9732362961524,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -167.6526062827787,
+            "netHighBps": -167.106981955717,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -238.70418622420664,
+            "netHighBps": -238.41828760567728,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 4,
+        "netLowPct": -1.28138448485563,
+        "netHighPct": -1.2786416562401204,
+        "ddUpperPct": 2.2172024878234664,
+        "events": [
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1234.95882293748,
+            "netHighBps": -1233.5289118279081,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -296.73159976243966,
+            "netHighBps": -296.3041990046364,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -689.9397791038257,
+            "netHighBps": -689.4759651088701,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 946.9417576246191,
+            "netHighBps": 947.3807820107704,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.638608691542487,
+        "netHighPct": 1.6423370536977622,
+        "ddUpperPct": 1.41792414302514,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "continuation",
+            "netLowBps": 773.8647535700591,
+            "netHighBps": 774.2835250862461,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1234.95882293748,
+            "netHighBps": -1233.5289118279081,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "continuation",
+            "netLowBps": 256.84738689421795,
+            "netHighBps": 257.2747876520212,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 650.8047389242096,
+            "netHighBps": 651.268552919165,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 946.9417576246191,
+            "netHighBps": 947.3807820107704,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 249.70102759502086,
+            "netHighBps": 250.1850619225333,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.8823597259326252,
+        "netHighPct": -1.878768793121055,
+        "ddUpperPct": 2.396583922102913,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "recovery",
+            "netLowBps": -815.8845749550122,
+            "netHighBps": -815.4658034388252,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "recovery",
+            "netLowBps": 1195.9364017966998,
+            "netHighBps": 1197.3663129062718,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -296.73159976243966,
+            "netHighBps": -296.3041990046364,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -689.9397791038257,
+            "netHighBps": -689.4759651088701,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -985.4617219585508,
+            "netHighBps": -985.0226975723994,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -289.6387043066393,
+            "netHighBps": -289.1546699791268,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 4,
+        "netLowPct": -1.39557734738035,
+        "netHighPct": -1.3928369024801213,
+        "ddUpperPct": 2.317327608027009,
+        "events": [
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1263.1532054608863,
+            "netHighBps": -1261.7232943513143,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -326.32420884525357,
+            "netHighBps": -325.8968080874504,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -718.943198742321,
+            "netHighBps": -718.4793847473655,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 918.3810526637834,
+            "netHighBps": 918.8200770499349,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.4602109464932234,
+        "netHighPct": 1.4639338466215346,
+        "ddUpperPct": 1.476720686133992,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "continuation",
+            "netLowBps": 742.6639661684842,
+            "netHighBps": 743.0827376846712,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1263.1532054608863,
+            "netHighBps": -1261.7232943513143,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "continuation",
+            "netLowBps": 227.25477781140404,
+            "netHighBps": 227.68217856920725,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 621.8013192857143,
+            "netHighBps": 622.2651332806698,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 918.3810526637834,
+            "netHighBps": 918.8200770499349,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 220.11079580694144,
+            "netHighBps": 220.59483013445387,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -2.055630888352955,
+        "netHighPct": -2.0520452563732916,
+        "ddUpperPct": 2.49652397549166,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "recovery",
+            "netLowBps": -847.0853623565873,
+            "netHighBps": -846.6665908404003,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "recovery",
+            "netLowBps": 1167.7420192732936,
+            "netHighBps": 1169.1719303828656,
+            "missingMarks": 10
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -326.32420884525357,
+            "netHighBps": -325.8968080874504,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -718.943198742321,
+            "netHighBps": -718.4793847473655,
+            "missingMarks": 10
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -1014.0224269193865,
+            "netHighBps": -1013.583402533235,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -319.2289360947187,
+            "netHighBps": -318.7449017672062,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 4,
+        "netLowPct": -1.280270514448878,
+        "netHighPct": -1.2777173428100252,
+        "ddUpperPct": 2.2160990774671707,
+        "events": [
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1233.8717948010556,
+            "netHighBps": -1232.6060406732045,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -297.71751240268895,
+            "netHighBps": -297.2266769576462,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -688.9301272914174,
+            "netHighBps": -688.5552414254311,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 946.9417576246191,
+            "netHighBps": 947.3807820107704,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.6396606715891382,
+        "netHighPct": 1.64317368434852,
+        "ddUpperPct": 1.417878410079343,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "continuation",
+            "netLowBps": 773.7932691934186,
+            "netHighBps": 774.1912785376896,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1233.8717948010556,
+            "netHighBps": -1232.6060406732045,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "continuation",
+            "netLowBps": 257.7698648472278,
+            "netHighBps": 258.2607002922705,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 649.8840152407703,
+            "netHighBps": 650.2589011067566,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 946.9417576246191,
+            "netHighBps": 947.3807820107704,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 249.70102759502086,
+            "netHighBps": 250.1850619225333,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.8831359846898654,
+        "netHighPct": -1.8797502087329887,
+        "ddUpperPct": 2.3963965613461036,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "recovery",
+            "netLowBps": -815.7923284064558,
+            "netHighBps": -815.3943190621849,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "recovery",
+            "netLowBps": 1195.0135306419963,
+            "netHighBps": 1196.2792847698474,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -297.71751240268895,
+            "netHighBps": -297.2266769576462,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -688.9301272914174,
+            "netHighBps": -688.5552414254311,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -985.4617219585508,
+            "netHighBps": -985.0226975723994,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -289.6387043066393,
+            "netHighBps": -289.1546699791268,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 4,
+        "netLowPct": -1.3944643522969313,
+        "netHighPct": -1.3919133989473864,
+        "ddUpperPct": 2.3162250171778087,
+        "events": [
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1262.0661773244617,
+            "netHighBps": -1260.8004231966108,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -327.31012148550286,
+            "netHighBps": -326.81928604046016,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -717.9335469299126,
+            "netHighBps": -717.5586610639264,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 918.3810526637834,
+            "netHighBps": 918.8200770499349,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.4612613847742706,
+        "netHighPct": 1.464769251987752,
+        "ddUpperPct": 1.4766748367014526,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "continuation",
+            "netLowBps": 742.5924817918437,
+            "netHighBps": 742.9904911361148,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "continuation",
+            "netLowBps": -1262.0661773244617,
+            "netHighBps": -1260.8004231966108,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "continuation",
+            "netLowBps": 228.17725576441381,
+            "netHighBps": 228.6680912094566,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "continuation",
+            "netLowBps": 620.8805956022751,
+            "netHighBps": 621.2554814682613,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "continuation",
+            "netLowBps": 918.3810526637834,
+            "netHighBps": 918.8200770499349,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "continuation",
+            "netLowBps": 220.11079580694144,
+            "netHighBps": 220.59483013445387,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -2.0564059931962975,
+        "netHighPct": -2.05302521363645,
+        "ddUpperPct": 2.496336755530315,
+        "events": [
+          {
+            "t": 1672963200000,
+            "exit": 1673222400000,
+            "choice": "recovery",
+            "netLowBps": -846.9931158080309,
+            "netHighBps": -846.5951064637597,
+            "missingMarks": 9
+          },
+          {
+            "t": 1673827200000,
+            "exit": 1674086400000,
+            "choice": "recovery",
+            "netLowBps": 1166.8191481185902,
+            "netHighBps": 1168.0849022464413,
+            "missingMarks": 9
+          },
+          {
+            "t": 1676073600000,
+            "exit": 1676332800000,
+            "choice": "recovery",
+            "netLowBps": -327.31012148550286,
+            "netHighBps": -326.81928604046016,
+            "missingMarks": 9
+          },
+          {
+            "t": 1682035200000,
+            "exit": 1682294400000,
+            "choice": "recovery",
+            "netLowBps": -717.9335469299126,
+            "netHighBps": -717.5586610639264,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686096000000,
+            "exit": 1686355200000,
+            "choice": "recovery",
+            "netLowBps": -1014.0224269193865,
+            "netHighBps": -1013.583402533235,
+            "missingMarks": 9
+          },
+          {
+            "t": 1686528000000,
+            "exit": 1686787200000,
+            "choice": "recovery",
+            "netLowBps": -319.2289360947187,
+            "netHighBps": -318.7449017672062,
+            "missingMarks": 9
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 3,
+        "netLowPct": 0.8611128621760944,
+        "netHighPct": 0.8627102000235753,
+        "ddUpperPct": 0.42116831967938806,
+        "events": [
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 923.4129699465111,
+            "netHighBps": 924.8178713566675,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -138.4451317477367,
+            "netHighBps": -138.2537464139502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 76.82140307355698,
+            "netHighBps": 76.82140307355698,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.5393849238061188,
+        "netHighPct": -0.5360482027257918,
+        "ddUpperPct": 1.334493598713038,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "continuation",
+            "netLowBps": -402.6620483335578,
+            "netHighBps": -402.360800030146,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 48.1824319862884,
+            "netHighBps": 49.01699921135152,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "continuation",
+            "netLowBps": -962.8895350103086,
+            "netHighBps": -961.4846336001522,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "continuation",
+            "netLowBps": 98.49505169518679,
+            "netHighBps": 98.68643702897326,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "continuation",
+            "netLowBps": 608.6206486270321,
+            "netHighBps": 609.2327384900448,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 76.82140307355698,
+            "netHighBps": 76.82140307355698,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.2849465195741585,
+        "netHighPct": 0.2882913260799702,
+        "ddUpperPct": 0.9178489866332407,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "recovery",
+            "netLowBps": 363.14656228669395,
+            "netHighBps": 363.4478105901058,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -88.84396850374137,
+            "netHighBps": -88.00940127867825,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 923.4129699465111,
+            "netHighBps": 924.8178713566675,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -138.4451317477367,
+            "netHighBps": -138.2537464139502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "recovery",
+            "netLowBps": -650.4711367928822,
+            "netHighBps": -649.8590469298696,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "recovery",
+            "netLowBps": -117.03406735073739,
+            "netHighBps": -117.03406735073739,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 3,
+        "netLowPct": 0.7720895874952838,
+        "netHighPct": 0.7736859701669818,
+        "ddUpperPct": 0.47924681287535575,
+        "events": [
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 894.8592222062802,
+            "netHighBps": 896.2641236164366,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -168.26415278680923,
+            "netHighBps": -168.07276745302278,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 46.66190486567167,
+            "netHighBps": 46.66190486567167,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.7171720091065814,
+        "netHighPct": -0.7138402679115474,
+        "ddUpperPct": 1.4258296460844422,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "continuation",
+            "netLowBps": -432.0727266411467,
+            "netHighBps": -431.77147833773495,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 18.31220501699601,
+            "netHighBps": 19.146772242059125,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "continuation",
+            "netLowBps": -991.4432827505394,
+            "netHighBps": -990.038381340383,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "continuation",
+            "netLowBps": 68.67603065611424,
+            "netHighBps": 68.8674159899007,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "continuation",
+            "netLowBps": 577.691849899904,
+            "netHighBps": 578.3039397629167,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 46.66190486567167,
+            "netHighBps": 46.66190486567167,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.10589067100659211,
+        "netHighPct": 0.10923048737021546,
+        "ddUpperPct": 1.0214695956106024,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "recovery",
+            "netLowBps": 333.7358839791049,
+            "netHighBps": 334.03713228251684,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -118.71419547303375,
+            "netHighBps": -117.87962824797064,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 894.8592222062802,
+            "netHighBps": 896.2641236164366,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -168.26415278680923,
+            "netHighBps": -168.07276745302278,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "recovery",
+            "netLowBps": -681.3999355200103,
+            "netHighBps": -680.7878456569977,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "recovery",
+            "netLowBps": -147.19356555862268,
+            "netHighBps": -147.19356555862268,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 3,
+        "netLowPct": 0.8611128621760944,
+        "netHighPct": 0.8627102000235753,
+        "ddUpperPct": 0.42116831967938806,
+        "events": [
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 923.4129699465111,
+            "netHighBps": 924.8178713566675,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -138.4451317477367,
+            "netHighBps": -138.2537464139502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 76.82140307355698,
+            "netHighBps": 76.82140307355698,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.5393849238061188,
+        "netHighPct": -0.5360482027257918,
+        "ddUpperPct": 1.334493598713038,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "continuation",
+            "netLowBps": -402.6620483335578,
+            "netHighBps": -402.360800030146,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 48.1824319862884,
+            "netHighBps": 49.01699921135152,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "continuation",
+            "netLowBps": -962.8895350103086,
+            "netHighBps": -961.4846336001522,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "continuation",
+            "netLowBps": 98.49505169518679,
+            "netHighBps": 98.68643702897326,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "continuation",
+            "netLowBps": 608.6206486270321,
+            "netHighBps": 609.2327384900448,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 76.82140307355698,
+            "netHighBps": 76.82140307355698,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.2849465195741585,
+        "netHighPct": 0.2882913260799702,
+        "ddUpperPct": 0.9178489866332407,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "recovery",
+            "netLowBps": 363.14656228669395,
+            "netHighBps": 363.4478105901058,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -88.84396850374137,
+            "netHighBps": -88.00940127867825,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 923.4129699465111,
+            "netHighBps": 924.8178713566675,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -138.4451317477367,
+            "netHighBps": -138.2537464139502,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "recovery",
+            "netLowBps": -650.4711367928822,
+            "netHighBps": -649.8590469298696,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "recovery",
+            "netLowBps": -117.03406735073739,
+            "netHighBps": -117.03406735073739,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 3,
+        "netLowPct": 0.7720895874952838,
+        "netHighPct": 0.7736859701669818,
+        "ddUpperPct": 0.47924681287535575,
+        "events": [
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 894.8592222062802,
+            "netHighBps": 896.2641236164366,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -168.26415278680923,
+            "netHighBps": -168.07276745302278,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 46.66190486567167,
+            "netHighBps": 46.66190486567167,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.7171720091065814,
+        "netHighPct": -0.7138402679115474,
+        "ddUpperPct": 1.4258296460844422,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "continuation",
+            "netLowBps": -432.0727266411467,
+            "netHighBps": -431.77147833773495,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 18.31220501699601,
+            "netHighBps": 19.146772242059125,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "continuation",
+            "netLowBps": -991.4432827505394,
+            "netHighBps": -990.038381340383,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "continuation",
+            "netLowBps": 68.67603065611424,
+            "netHighBps": 68.8674159899007,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "continuation",
+            "netLowBps": 577.691849899904,
+            "netHighBps": 578.3039397629167,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "continuation",
+            "netLowBps": 46.66190486567167,
+            "netHighBps": 46.66190486567167,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.10589067100659211,
+        "netHighPct": 0.10923048737021546,
+        "ddUpperPct": 1.0214695956106024,
+        "events": [
+          {
+            "t": 1691539200000,
+            "exit": 1691798400000,
+            "choice": "recovery",
+            "netLowBps": 333.7358839791049,
+            "netHighBps": 334.03713228251684,
+            "missingMarks": 9
+          },
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -118.71419547303375,
+            "netHighBps": -117.87962824797064,
+            "missingMarks": 9
+          },
+          {
+            "t": 1693440000000,
+            "exit": 1693699200000,
+            "choice": "recovery",
+            "netLowBps": 894.8592222062802,
+            "netHighBps": 896.2641236164366,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696464000000,
+            "exit": 1696723200000,
+            "choice": "recovery",
+            "netLowBps": -168.26415278680923,
+            "netHighBps": -168.07276745302278,
+            "missingMarks": 9
+          },
+          {
+            "t": 1697587200000,
+            "exit": 1697846400000,
+            "choice": "recovery",
+            "netLowBps": -681.3999355200103,
+            "netHighBps": -680.7878456569977,
+            "missingMarks": 9
+          },
+          {
+            "t": 1701820800000,
+            "exit": 1702080000000,
+            "choice": "recovery",
+            "netLowBps": -147.19356555862268,
+            "netHighBps": -147.19356555862268,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 0.27355757378697554,
+        "netHighPct": 0.2755507934402601,
+        "ddUpperPct": 0.780381936205321,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 165.3984744960578,
+            "netHighBps": 165.97218430470517,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -140.6495927584729,
+            "netHighBps": -140.49045737553737,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 145.68273022068823,
+            "netHighBps": 146.42670785167456,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -143.51851950728621,
+            "netHighBps": -143.00650473943165,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 247.02032512086805,
+            "netHighBps": 247.02032512086805,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.0350543677824842,
+        "netHighPct": 1.0374080230839633,
+        "ddUpperPct": 0.7185426969661513,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 165.3984744960578,
+            "netHighBps": 165.97218430470517,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "continuation",
+            "netLowBps": 268.6901711636915,
+            "netHighBps": 269.0344965484007,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "continuation",
+            "netLowBps": 100.72746431645494,
+            "netHighBps": 100.88659969939044,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 145.68273022068823,
+            "netHighBps": 146.42670785167456,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "continuation",
+            "netLowBps": 103.22669885793086,
+            "netHighBps": 103.73871362578542,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 247.02032512086805,
+            "netHighBps": 247.02032512086805,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.2678942798271198,
+        "netHighPct": -1.2655861287082182,
+        "ddUpperPct": 1.4477208653868368,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "recovery",
+            "netLowBps": -206.36073236196492,
+            "netHighBps": -205.78702255331754,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "recovery",
+            "netLowBps": -309.6276407260871,
+            "netHighBps": -309.2833153413779,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -140.6495927584729,
+            "netHighBps": -140.49045737553737,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "recovery",
+            "netLowBps": -186.77800645548783,
+            "netHighBps": -186.0340288245015,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -143.51851950728621,
+            "netHighBps": -143.00650473943165,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "recovery",
+            "netLowBps": -287.58155656072637,
+            "netHighBps": -287.58155656072637,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 0.12268782777524745,
+        "netHighPct": 0.12467864789025285,
+        "ddUpperPct": 0.8401176765799767,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 135.10706345311303,
+            "netHighBps": 135.6807732617604,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -170.47183755278468,
+            "netHighBps": -170.31270216984925,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 115.41925626782833,
+            "netHighBps": 116.16323389881467,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -173.3533739184118,
+            "netHighBps": -172.84135915055725,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 216.59940154097433,
+            "netHighBps": 216.59940154097433,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.8525544375310501,
+        "netHighPct": 0.8549045494114837,
+        "ddUpperPct": 0.7486737827614776,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 135.10706345311303,
+            "netHighBps": 135.6807732617604,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "continuation",
+            "netLowBps": 238.24531303042656,
+            "netHighBps": 238.58963841513577,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "continuation",
+            "netLowBps": 70.90521952214311,
+            "netHighBps": 71.0643549050786,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 115.41925626782833,
+            "netHighBps": 116.16323389881467,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "continuation",
+            "netLowBps": 73.39184444680527,
+            "netHighBps": 73.90385921465983,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 216.59940154097433,
+            "netHighBps": 216.59940154097433,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.4469223124522035,
+        "netHighPct": -1.4446176498668528,
+        "ddUpperPct": 1.5520257956283423,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "recovery",
+            "netLowBps": -236.65214340490968,
+            "netHighBps": -236.07843359626236,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "recovery",
+            "netLowBps": -340.07249885935204,
+            "netHighBps": -339.7281734746428,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -170.47183755278468,
+            "netHighBps": -170.31270216984925,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "recovery",
+            "netLowBps": -217.04148040834775,
+            "netHighBps": -216.29750277736142,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -173.3533739184118,
+            "netHighBps": -172.84135915055725,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "recovery",
+            "netLowBps": -318.0024801406201,
+            "netHighBps": -318.0024801406201,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 0.27355757378697554,
+        "netHighPct": 0.2755507934402601,
+        "ddUpperPct": 0.780381936205321,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 165.3984744960578,
+            "netHighBps": 165.97218430470517,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -140.6495927584729,
+            "netHighBps": -140.49045737553737,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 145.68273022068823,
+            "netHighBps": 146.42670785167456,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -143.51851950728621,
+            "netHighBps": -143.00650473943165,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 247.02032512086805,
+            "netHighBps": 247.02032512086805,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 1.0350543677824842,
+        "netHighPct": 1.0374080230839633,
+        "ddUpperPct": 0.7185426969661513,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 165.3984744960578,
+            "netHighBps": 165.97218430470517,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "continuation",
+            "netLowBps": 268.6901711636915,
+            "netHighBps": 269.0344965484007,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "continuation",
+            "netLowBps": 100.72746431645494,
+            "netHighBps": 100.88659969939044,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 145.68273022068823,
+            "netHighBps": 146.42670785167456,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "continuation",
+            "netLowBps": 103.22669885793086,
+            "netHighBps": 103.73871362578542,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 247.02032512086805,
+            "netHighBps": 247.02032512086805,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.2678942798271198,
+        "netHighPct": -1.2655861287082182,
+        "ddUpperPct": 1.4477208653868368,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "recovery",
+            "netLowBps": -206.36073236196492,
+            "netHighBps": -205.78702255331754,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "recovery",
+            "netLowBps": -309.6276407260871,
+            "netHighBps": -309.2833153413779,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -140.6495927584729,
+            "netHighBps": -140.49045737553737,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "recovery",
+            "netLowBps": -186.77800645548783,
+            "netHighBps": -186.0340288245015,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -143.51851950728621,
+            "netHighBps": -143.00650473943165,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "recovery",
+            "netLowBps": -287.58155656072637,
+            "netHighBps": -287.58155656072637,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 0.12268782777524745,
+        "netHighPct": 0.12467864789025285,
+        "ddUpperPct": 0.8401176765799767,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 135.10706345311303,
+            "netHighBps": 135.6807732617604,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -170.47183755278468,
+            "netHighBps": -170.31270216984925,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 115.41925626782833,
+            "netHighBps": 116.16323389881467,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -173.3533739184118,
+            "netHighBps": -172.84135915055725,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 216.59940154097433,
+            "netHighBps": 216.59940154097433,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.8525544375310501,
+        "netHighPct": 0.8549045494114837,
+        "ddUpperPct": 0.7486737827614776,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "continuation",
+            "netLowBps": 135.10706345311303,
+            "netHighBps": 135.6807732617604,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "continuation",
+            "netLowBps": 238.24531303042656,
+            "netHighBps": 238.58963841513577,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "continuation",
+            "netLowBps": 70.90521952214311,
+            "netHighBps": 71.0643549050786,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "continuation",
+            "netLowBps": 115.41925626782833,
+            "netHighBps": 116.16323389881467,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "continuation",
+            "netLowBps": 73.39184444680527,
+            "netHighBps": 73.90385921465983,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "continuation",
+            "netLowBps": 216.59940154097433,
+            "netHighBps": 216.59940154097433,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.4469223124522035,
+        "netHighPct": -1.4446176498668528,
+        "ddUpperPct": 1.5520257956283423,
+        "events": [
+          {
+            "t": 1689379200000,
+            "exit": 1689638400000,
+            "choice": "recovery",
+            "netLowBps": -236.65214340490968,
+            "netHighBps": -236.07843359626236,
+            "missingMarks": 9
+          },
+          {
+            "t": 1690416000000,
+            "exit": 1690675200000,
+            "choice": "recovery",
+            "netLowBps": -340.07249885935204,
+            "netHighBps": -339.7281734746428,
+            "missingMarks": 9
+          },
+          {
+            "t": 1696982400000,
+            "exit": 1697241600000,
+            "choice": "recovery",
+            "netLowBps": -170.47183755278468,
+            "netHighBps": -170.31270216984925,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698192000000,
+            "exit": 1698451200000,
+            "choice": "recovery",
+            "netLowBps": -217.04148040834775,
+            "netHighBps": -216.29750277736142,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698537600000,
+            "exit": 1698796800000,
+            "choice": "recovery",
+            "netLowBps": -173.3533739184118,
+            "netHighBps": -172.84135915055725,
+            "missingMarks": 6
+          },
+          {
+            "t": 1699401600000,
+            "exit": 1699660800000,
+            "choice": "recovery",
+            "netLowBps": -318.0024801406201,
+            "netHighBps": -318.0024801406201,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 2.0210562981920255,
+        "netHighPct": 2.0210562981920255,
+        "ddUpperPct": 1.1501939348379064,
+        "events": [
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 692.5849760921085,
+            "netHighBps": 692.5849760921085,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 863.1045607363185,
+            "netHighBps": 863.1045607363185,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 294.0762067379383,
+            "netHighBps": 294.0762067379383,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -529.2603079422528,
+            "netHighBps": -529.2603079422528,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 690.7009128718976,
+            "netHighBps": 690.7009128718976,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.6836626224675735,
+        "netHighPct": 0.6842806998543338,
+        "ddUpperPct": 1.5633077023631148,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 58.084387374307695,
+            "netHighBps": 58.69862445816835,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 692.5849760921085,
+            "netHighBps": 692.5849760921085,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "continuation",
+            "netLowBps": -904.902925858934,
+            "netHighBps": -904.902925858934,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "continuation",
+            "netLowBps": -334.7231365624997,
+            "netHighBps": -334.7231365624997,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "continuation",
+            "netLowBps": 490.2490330073004,
+            "netHighBps": 490.2490330073004,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 690.7009128718976,
+            "netHighBps": 690.7009128718976,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.9433292290318085,
+        "netHighPct": -0.94272018617656,
+        "ddUpperPct": 1.6570076994024685,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -98.52333962030683,
+            "netHighBps": -97.90910253644616,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "recovery",
+            "netLowBps": -734.038807133366,
+            "netHighBps": -734.038807133366,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 863.1045607363185,
+            "netHighBps": 863.1045607363185,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 294.0762067379383,
+            "netHighBps": 294.0762067379383,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -529.2603079422528,
+            "netHighBps": -529.2603079422528,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "recovery",
+            "netLowBps": -732.1750727137502,
+            "netHighBps": -732.1750727137502,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 1.8654067997199597,
+        "netHighPct": 1.8654067997199597,
+        "ddUpperPct": 1.1793627815739893,
+        "events": [
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 661.4946028111656,
+            "netHighBps": 661.4946028111656,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 831.7557868943563,
+            "netHighBps": 831.7557868943563,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 263.5910093695172,
+            "netHighBps": 263.5910093695172,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -558.518764143467,
+            "netHighBps": -558.518764143467,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 659.5952929905081,
+            "netHighBps": 659.5952929905081,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.49959384608007085,
+        "netHighPct": 0.5002109777256569,
+        "ddUpperPct": 1.6245970379133334,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 28.215851002703843,
+            "netHighBps": 28.830088086564498,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 661.4946028111656,
+            "netHighBps": 661.4946028111656,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "continuation",
+            "netLowBps": -936.251699700896,
+            "netHighBps": -936.251699700896,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "continuation",
+            "netLowBps": -365.20833393092073,
+            "netHighBps": -365.20833393092073,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "continuation",
+            "netLowBps": 460.9905768060861,
+            "netHighBps": 460.9905768060861,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 659.5952929905081,
+            "netHighBps": 659.5952929905081,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "t",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.1249037074088974,
+        "netHighPct": -1.1242955991391357,
+        "ddUpperPct": 1.6861034949233633,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -128.39187599191067,
+            "netHighBps": -127.77763890805002,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "recovery",
+            "netLowBps": -765.129180414309,
+            "netHighBps": -765.129180414309,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 831.7557868943563,
+            "netHighBps": 831.7557868943563,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 263.5910093695172,
+            "netHighBps": 263.5910093695172,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -558.518764143467,
+            "netHighBps": -558.518764143467,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "recovery",
+            "netLowBps": -763.2806925951396,
+            "netHighBps": -763.2806925951396,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 2.0210562981920255,
+        "netHighPct": 2.0210562981920255,
+        "ddUpperPct": 1.1501939348379064,
+        "events": [
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 692.5849760921085,
+            "netHighBps": 692.5849760921085,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 863.1045607363185,
+            "netHighBps": 863.1045607363185,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 294.0762067379383,
+            "netHighBps": 294.0762067379383,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -529.2603079422528,
+            "netHighBps": -529.2603079422528,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 690.7009128718976,
+            "netHighBps": 690.7009128718976,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.6836626224675735,
+        "netHighPct": 0.6842806998543338,
+        "ddUpperPct": 1.5633077023631148,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 58.084387374307695,
+            "netHighBps": 58.69862445816835,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 692.5849760921085,
+            "netHighBps": 692.5849760921085,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "continuation",
+            "netLowBps": -904.902925858934,
+            "netHighBps": -904.902925858934,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "continuation",
+            "netLowBps": -334.7231365624997,
+            "netHighBps": -334.7231365624997,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "continuation",
+            "netLowBps": 490.2490330073004,
+            "netHighBps": 490.2490330073004,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 690.7009128718976,
+            "netHighBps": 690.7009128718976,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 10,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -0.9433292290318085,
+        "netHighPct": -0.94272018617656,
+        "ddUpperPct": 1.6570076994024685,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -98.52333962030683,
+            "netHighBps": -97.90910253644616,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "recovery",
+            "netLowBps": -734.038807133366,
+            "netHighBps": -734.038807133366,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 863.1045607363185,
+            "netHighBps": 863.1045607363185,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 294.0762067379383,
+            "netHighBps": 294.0762067379383,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -529.2603079422528,
+            "netHighBps": -529.2603079422528,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "recovery",
+            "netLowBps": -732.1750727137502,
+            "netHighBps": -732.1750727137502,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "adaptive",
+        "opportunities": 6,
+        "selected": 5,
+        "netLowPct": 1.8654067997199597,
+        "netHighPct": 1.8654067997199597,
+        "ddUpperPct": 1.1793627815739893,
+        "events": [
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 661.4946028111656,
+            "netHighBps": 661.4946028111656,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 831.7557868943563,
+            "netHighBps": 831.7557868943563,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 263.5910093695172,
+            "netHighBps": 263.5910093695172,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -558.518764143467,
+            "netHighBps": -558.518764143467,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 659.5952929905081,
+            "netHighBps": 659.5952929905081,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "continuation",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": 0.49959384608007085,
+        "netHighPct": 0.5002109777256569,
+        "ddUpperPct": 1.6245970379133334,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "continuation",
+            "netLowBps": 28.215851002703843,
+            "netHighBps": 28.830088086564498,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "continuation",
+            "netLowBps": 661.4946028111656,
+            "netHighBps": 661.4946028111656,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "continuation",
+            "netLowBps": -936.251699700896,
+            "netHighBps": -936.251699700896,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "continuation",
+            "netLowBps": -365.20833393092073,
+            "netHighBps": -365.20833393092073,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "continuation",
+            "netLowBps": 460.9905768060861,
+            "netHighBps": 460.9905768060861,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "continuation",
+            "netLowBps": 659.5952929905081,
+            "netHighBps": 659.5952929905081,
+            "missingMarks": 0
+          }
+        ]
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "clock": "n",
+        "bps": 25,
+        "method": "recovery",
+        "opportunities": 6,
+        "selected": 6,
+        "netLowPct": -1.1249037074088974,
+        "netHighPct": -1.1242955991391357,
+        "ddUpperPct": 1.6861034949233633,
+        "events": [
+          {
+            "t": 1692403200000,
+            "exit": 1692662400000,
+            "choice": "recovery",
+            "netLowBps": -128.39187599191067,
+            "netHighBps": -127.77763890805002,
+            "missingMarks": 9
+          },
+          {
+            "t": 1698969600000,
+            "exit": 1699228800000,
+            "choice": "recovery",
+            "netLowBps": -765.129180414309,
+            "netHighBps": -765.129180414309,
+            "missingMarks": 0
+          },
+          {
+            "t": 1699488000000,
+            "exit": 1699747200000,
+            "choice": "recovery",
+            "netLowBps": 831.7557868943563,
+            "netHighBps": 831.7557868943563,
+            "missingMarks": 0
+          },
+          {
+            "t": 1700697600000,
+            "exit": 1700956800000,
+            "choice": "recovery",
+            "netLowBps": 263.5910093695172,
+            "netHighBps": 263.5910093695172,
+            "missingMarks": 0
+          },
+          {
+            "t": 1702425600000,
+            "exit": 1702684800000,
+            "choice": "recovery",
+            "netLowBps": -558.518764143467,
+            "netHighBps": -558.518764143467,
+            "missingMarks": 0
+          },
+          {
+            "t": 1703203200000,
+            "exit": 1703462400000,
+            "choice": "recovery",
+            "netLowBps": -763.2806925951396,
+            "netHighBps": -763.2806925951396,
+            "missingMarks": 0
+          }
+        ]
+      }
+    ],
+    "pooledSelected": 22,
+    "robustPass": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "bounds ordered",
+      "passed": true
+    },
+    {
+      "name": "multiplicative sleeve reconciliation",
+      "passed": true
+    },
+    {
+      "name": "clock interval membership exact",
+      "passed": true
+    },
+    {
+      "name": "authority false",
+      "passed": true
+    },
+    {
+      "name": "hypothetical all low marks collapse and contained",
+      "passed": true
+    },
+    {
+      "name": "hypothetical all high marks collapse and contained",
+      "passed": true
+    },
+    {
+      "name": "invalid context",
+      "passed": true,
+      "error": "Error: BAR_COUNT"
+    }
+  ],
+  "limitations": [
+    "Conditional on missing settlement mark lying within same-day mark OHLC; observed containment does not prove it. No exact mark imputation in research run; low/high assignments only synthetic bounding tests.",
+    "Previously exposed 2023 development data, no independent replication. Conservative bounds allow independent extremes and may be loose. Equal-weight separate sleeves, no intraday drawdown or actual execution.",
+    "JS isolate exact fetched code; native CI not run. Original Q021C remains input-vetoed."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

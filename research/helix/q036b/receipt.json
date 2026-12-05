@@ -1,0 +1,1224 @@
+{
+  "classification": "Q036B_DEVELOPMENT_REPLAY_FAILED_SCREEN",
+  "parent": "338434fed7297f5f9066e8efe31af6b2d6fbb5a8",
+  "protocolCommit": "28a1f19302afdf2f38f549f072f1a579550cdad2",
+  "amendmentCommit": "dc38f755d5556c47aed4c086d759d6e6fcddbbb1",
+  "replayCommit": "3cbd1417adf6eb5b56fc4869098d48af8807a22d",
+  "replayBlob": "32b89a21e40769ca004ec1e1895c61d6c7d63e17",
+  "windows": [
+    {
+      "path": "2025-h1-receipt.json",
+      "blob": "e07a7fee13453f7529cd599430a238f72ef9f869",
+      "counts": [
+        {
+          "symbol": "BCHUSDT",
+          "days": 178,
+          "reserved": 4,
+          "noOpportunity": 172,
+          "opportunities": 2,
+          "neutral": 1
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "days": 178,
+          "reserved": 4,
+          "noOpportunity": 172,
+          "opportunities": 2,
+          "neutral": 0
+        },
+        {
+          "symbol": "NEARUSDT",
+          "days": 178,
+          "reserved": 6,
+          "noOpportunity": 169,
+          "opportunities": 3,
+          "neutral": 0
+        }
+      ],
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 7,
+            "clusters": 5,
+            "additions": 1,
+            "meanBps": {
+              "original": 336.30699079846556,
+              "candidate": 482.51773773857946,
+              "alwaysContinuation": 273.25625932969604,
+              "neutralContinuation": 482.51773773857946,
+              "cash": 0
+            },
+            "deltaOriginalBps": 146.21074694011386,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 1,
+            "clusters": 1,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": 1023.4752285807971,
+              "alwaysContinuation": 1023.4752285807971,
+              "neutralContinuation": 1023.4752285807971,
+              "cash": 0
+            },
+            "deltaOriginalBps": 1023.4752285807971,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 7,
+            "clusters": 5,
+            "additions": 1,
+            "meanBps": {
+              "original": 310.1679137433874,
+              "candidate": 452.3172765651539,
+              "alwaysContinuation": 243.05579815627055,
+              "neutralContinuation": 452.3172765651539,
+              "cash": 0
+            },
+            "deltaOriginalBps": 142.14936282176663,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 1,
+            "clusters": 1,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": 995.0455397523665,
+              "alwaysContinuation": 995.0455397523665,
+              "neutralContinuation": 995.0455397523665,
+              "cash": 0
+            },
+            "deltaOriginalBps": 995.0455397523665,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 7,
+            "clusters": 5,
+            "additions": 1,
+            "meanBps": {
+              "original": 336.38173526928193,
+              "candidate": 482.5924822093958,
+              "alwaysContinuation": 273.7529749520247,
+              "neutralContinuation": 482.5924822093958,
+              "cash": 0
+            },
+            "deltaOriginalBps": 146.21074694011386,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 1,
+            "clusters": 1,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": 1023.4752285807971,
+              "alwaysContinuation": 1023.4752285807971,
+              "neutralContinuation": 1023.4752285807971,
+              "cash": 0
+            },
+            "deltaOriginalBps": 1023.4752285807971,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 7,
+            "clusters": 5,
+            "additions": 1,
+            "meanBps": {
+              "original": 310.24265821420374,
+              "candidate": 452.39202103597034,
+              "alwaysContinuation": 243.5525137785992,
+              "neutralContinuation": 452.39202103597034,
+              "cash": 0
+            },
+            "deltaOriginalBps": 142.14936282176663,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 1,
+            "clusters": 1,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": 995.0455397523665,
+              "alwaysContinuation": 995.0455397523665,
+              "neutralContinuation": 995.0455397523665,
+              "cash": 0
+            },
+            "deltaOriginalBps": 995.0455397523665,
+            "deltaNeutralContinuationBps": 0,
+            "withoutBest3DeltaBps": null
+          }
+        }
+      ],
+      "repairs": [
+        {
+          "symbol": "BCHUSDT",
+          "t": 1732838400000
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "t": 1732838400000
+        },
+        {
+          "symbol": "NEARUSDT",
+          "t": 1732838400000
+        }
+      ]
+    },
+    {
+      "path": "2025-h2-receipt.json",
+      "blob": "ca50e863d147bce49b7224935be6a46ed88009a5",
+      "counts": [
+        {
+          "symbol": "BCHUSDT",
+          "days": 181,
+          "reserved": 6,
+          "noOpportunity": 172,
+          "opportunities": 3,
+          "neutral": 0
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "days": 181,
+          "reserved": 6,
+          "noOpportunity": 172,
+          "opportunities": 3,
+          "neutral": 0
+        },
+        {
+          "symbol": "NEARUSDT",
+          "days": 181,
+          "reserved": 10,
+          "noOpportunity": 166,
+          "opportunities": 5,
+          "neutral": 2
+        }
+      ],
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 11,
+            "clusters": 7,
+            "additions": 1,
+            "meanBps": {
+              "original": 367.6416598594206,
+              "candidate": 319.54713499751375,
+              "alwaysContinuation": -700.5526006971212,
+              "neutralContinuation": 318.9387895696149,
+              "cash": 0
+            },
+            "deltaOriginalBps": -48.094524861906805,
+            "deltaNeutralContinuationBps": 0.608345427898811,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 2,
+            "clusters": 2,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": -264.51988674048744,
+              "alwaysContinuation": -267.8657865939309,
+              "neutralContinuation": -267.8657865939309,
+              "cash": 0
+            },
+            "deltaOriginalBps": -264.51988674048744,
+            "deltaNeutralContinuationBps": 3.34589985344346,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 11,
+            "clusters": 7,
+            "additions": 1,
+            "meanBps": {
+              "original": 343.01925190097325,
+              "candidate": 292.2665323962613,
+              "alwaysContinuation": -730.5594932246637,
+              "neutralContinuation": 288.9318970420726,
+              "cash": 0
+            },
+            "deltaOriginalBps": -50.7527195047119,
+            "deltaNeutralContinuationBps": 3.334635354188738,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 2,
+            "clusters": 2,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": -279.13995727591544,
+              "alwaysContinuation": -297.4804517239535,
+              "neutralContinuation": -297.4804517239535,
+              "cash": 0
+            },
+            "deltaOriginalBps": -279.13995727591544,
+            "deltaNeutralContinuationBps": 18.340494448038058,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 11,
+            "clusters": 7,
+            "additions": 1,
+            "meanBps": {
+              "original": 367.2507068434924,
+              "candidate": 319.1561819815856,
+              "alwaysContinuation": -700.1327935604262,
+              "neutralContinuation": 318.57823435137703,
+              "cash": 0
+            },
+            "deltaOriginalBps": -48.094524861906805,
+            "deltaNeutralContinuationBps": 0.5779476302085897,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 2,
+            "clusters": 2,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": -264.51988674048744,
+              "alwaysContinuation": -267.6985987066347,
+              "neutralContinuation": -267.6985987066347,
+              "cash": 0
+            },
+            "deltaOriginalBps": -264.51988674048744,
+            "deltaNeutralContinuationBps": 3.178711966147244,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 11,
+            "clusters": 7,
+            "additions": 1,
+            "meanBps": {
+              "original": 342.628298885045,
+              "candidate": 291.87557938033314,
+              "alwaysContinuation": -730.1396860879686,
+              "neutralContinuation": 288.57134182383464,
+              "cash": 0
+            },
+            "deltaOriginalBps": -50.7527195047119,
+            "deltaNeutralContinuationBps": 3.3042375564985167,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 2,
+            "clusters": 2,
+            "additions": 1,
+            "meanBps": {
+              "original": 0,
+              "candidate": -279.13995727591544,
+              "alwaysContinuation": -297.31326383665726,
+              "neutralContinuation": -297.31326383665726,
+              "cash": 0
+            },
+            "deltaOriginalBps": -279.13995727591544,
+            "deltaNeutralContinuationBps": 18.173306560741842,
+            "withoutBest3DeltaBps": null
+          }
+        }
+      ],
+      "repairs": [
+        {
+          "symbol": "BCHUSDT",
+          "t": 1748476800000
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "t": 1748476800000
+        },
+        {
+          "symbol": "NEARUSDT",
+          "t": 1748476800000
+        }
+      ]
+    },
+    {
+      "path": "2026-w1-receipt.json",
+      "blob": "6216d143099c2223c63f90485ef5959b9e10187e",
+      "counts": [
+        {
+          "symbol": "BCHUSDT",
+          "days": 178,
+          "reserved": 10,
+          "noOpportunity": 163,
+          "opportunities": 5,
+          "neutral": 2
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "days": 178,
+          "reserved": 8,
+          "noOpportunity": 166,
+          "opportunities": 4,
+          "neutral": 2
+        },
+        {
+          "symbol": "NEARUSDT",
+          "days": 178,
+          "reserved": 14,
+          "noOpportunity": 157,
+          "opportunities": 7,
+          "neutral": 2
+        }
+      ],
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 16,
+            "clusters": 11,
+            "additions": 3,
+            "meanBps": {
+              "original": 105.28007991985807,
+              "candidate": 331.0912509423009,
+              "alwaysContinuation": 250.67672772705404,
+              "neutralContinuation": 344.64179244720196,
+              "cash": 0
+            },
+            "deltaOriginalBps": 225.81117102244284,
+            "deltaNeutralContinuationBps": -13.550541504901052,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 6,
+            "clusters": 6,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 602.1631227265142,
+              "alwaysContinuation": 638.2979000729171,
+              "neutralContinuation": 638.2979000729171,
+              "cash": 0
+            },
+            "deltaOriginalBps": 602.1631227265142,
+            "deltaNeutralContinuationBps": -36.13477734640281,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 16,
+            "clusters": 11,
+            "additions": 3,
+            "meanBps": {
+              "original": 86.58762421188054,
+              "candidate": 306.52752527113995,
+              "alwaysContinuation": 220.4689396517809,
+              "neutralContinuation": 314.43400437192884,
+              "cash": 0
+            },
+            "deltaOriginalBps": 219.93990105925943,
+            "deltaNeutralContinuationBps": -7.906479100788889,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 6,
+            "clusters": 6,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 586.5064028246918,
+              "alwaysContinuation": 607.5903470934621,
+              "neutralContinuation": 607.5903470934621,
+              "cash": 0
+            },
+            "deltaOriginalBps": 586.5064028246918,
+            "deltaNeutralContinuationBps": -21.08394426877037,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 16,
+            "clusters": 11,
+            "additions": 3,
+            "meanBps": {
+              "original": 105.72986128227384,
+              "candidate": 331.644102433271,
+              "alwaysContinuation": 250.47824466927156,
+              "neutralContinuation": 345.0915199197225,
+              "cash": 0
+            },
+            "deltaOriginalBps": 225.91424115099716,
+            "deltaNeutralContinuationBps": -13.447417486451545,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 6,
+            "clusters": 6,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 602.437976402659,
+              "alwaysContinuation": 638.2977563665298,
+              "neutralContinuation": 638.2977563665298,
+              "cash": 0
+            },
+            "deltaOriginalBps": 602.437976402659,
+            "deltaNeutralContinuationBps": -35.859779963870785,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 16,
+            "clusters": 11,
+            "additions": 3,
+            "meanBps": {
+              "original": 87.03740557429627,
+              "candidate": 307.08037676211,
+              "alwaysContinuation": 220.27045659399843,
+              "neutralContinuation": 314.8837318444494,
+              "cash": 0
+            },
+            "deltaOriginalBps": 220.04297118781375,
+            "deltaNeutralContinuationBps": -7.803355082339383,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 6,
+            "clusters": 6,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 586.7812565008367,
+              "alwaysContinuation": 607.590203387075,
+              "neutralContinuation": 607.590203387075,
+              "cash": 0
+            },
+            "deltaOriginalBps": 586.7812565008367,
+            "deltaNeutralContinuationBps": -20.808946886238356,
+            "withoutBest3DeltaBps": 0
+          }
+        }
+      ],
+      "repairs": [
+        {
+          "symbol": "BCHUSDT",
+          "t": 1764374400000
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "t": 1764374400000
+        },
+        {
+          "symbol": "NEARUSDT",
+          "t": 1764374400000
+        }
+      ]
+    },
+    {
+      "path": "2026-w2-receipt.json",
+      "blob": "9cbf9aff47c9c6fd64126b9b673e5e8035804eaf",
+      "counts": [
+        {
+          "symbol": "BCHUSDT",
+          "days": 120,
+          "reserved": 4,
+          "noOpportunity": 114,
+          "opportunities": 2,
+          "neutral": 1
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "days": 120,
+          "reserved": 4,
+          "noOpportunity": 114,
+          "opportunities": 2,
+          "neutral": 2
+        },
+        {
+          "symbol": "NEARUSDT",
+          "days": 120,
+          "reserved": 8,
+          "noOpportunity": 108,
+          "opportunities": 4,
+          "neutral": 1
+        }
+      ],
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 8,
+            "clusters": 5,
+            "additions": 0,
+            "meanBps": {
+              "original": 273.64711779284016,
+              "candidate": 273.64711779284016,
+              "alwaysContinuation": 800.4577931626505,
+              "neutralContinuation": 905.2763902479028,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -631.6292724550626,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 4,
+            "clusters": 2,
+            "additions": 0,
+            "meanBps": {
+              "original": 0,
+              "candidate": 0,
+              "alwaysContinuation": 1263.2585449101252,
+              "neutralContinuation": 1263.2585449101252,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -1263.2585449101252,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 8,
+            "clusters": 5,
+            "additions": 0,
+            "meanBps": {
+              "original": 258.21503695025024,
+              "candidate": 258.21503695025024,
+              "alwaysContinuation": 769.0548045996411,
+              "neutralContinuation": 873.8734016848935,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -615.6583647346432,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 4,
+            "clusters": 2,
+            "additions": 0,
+            "meanBps": {
+              "original": 0,
+              "candidate": 0,
+              "alwaysContinuation": 1231.3167294692864,
+              "neutralContinuation": 1231.3167294692864,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -1231.3167294692864,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 8,
+            "clusters": 5,
+            "additions": 0,
+            "meanBps": {
+              "original": 273.84216858233054,
+              "candidate": 273.84216858233054,
+              "alwaysContinuation": 800.4035327461769,
+              "neutralContinuation": 905.3628997011916,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -631.520731118861,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 4,
+            "clusters": 2,
+            "additions": 0,
+            "meanBps": {
+              "original": 0,
+              "candidate": 0,
+              "alwaysContinuation": 1263.041462237722,
+              "neutralContinuation": 1263.041462237722,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -1263.041462237722,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 8,
+            "clusters": 5,
+            "additions": 0,
+            "meanBps": {
+              "original": 258.4100877397406,
+              "candidate": 258.4100877397406,
+              "alwaysContinuation": 769.0005441831676,
+              "neutralContinuation": 873.9599111381823,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -615.5498233984416,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 4,
+            "clusters": 2,
+            "additions": 0,
+            "meanBps": {
+              "original": 0,
+              "candidate": 0,
+              "alwaysContinuation": 1231.0996467968832,
+              "neutralContinuation": 1231.0996467968832,
+              "cash": 0
+            },
+            "deltaOriginalBps": 0,
+            "deltaNeutralContinuationBps": -1231.0996467968832,
+            "withoutBest3DeltaBps": null
+          }
+        }
+      ],
+      "repairs": [
+        {
+          "symbol": "BCHUSDT",
+          "t": 1780012800000
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "t": 1780012800000
+        },
+        {
+          "symbol": "NEARUSDT",
+          "t": 1780012800000
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "days": 1971,
+    "reserved": 84,
+    "noOpportunity": 1845,
+    "opportunities": 42,
+    "neutral": 13
+  },
+  "summaries": [
+    {
+      "scope": "ALL",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 42,
+            "clusters": 28,
+            "additions": 5,
+            "meanBps": {
+              "original": 244.56822416912703,
+              "candidate": 342.3638001562438,
+              "alwaysContinuation": 110.02869515651446,
+              "neutralContinuation": 467.67692025176854,
+              "cash": 0
+            },
+            "deltaOriginalBps": 97.79557598711683,
+            "deltaNeutralContinuationBps": -125.31312009552455,
+            "withoutBest3DeltaBps": -7.707572951257439
+          },
+          "neutral": {
+            "n": 13,
+            "clusters": 11,
+            "additions": 5,
+            "meanBps": {
+              "original": 0,
+              "candidate": 315.9549378045313,
+              "alwaysContinuation": 720.8127104208415,
+              "neutralContinuation": 720.8127104208415,
+              "cash": 0
+            },
+            "deltaOriginalBps": 315.9549378045313,
+            "deltaNeutralContinuationBps": -404.85777261631006,
+            "withoutBest3DeltaBps": -30.05953450990401
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 42,
+            "clusters": 28,
+            "additions": 5,
+            "meanBps": {
+              "original": 223.70260595491686,
+              "candidate": 317.88841648226656,
+              "alwaysContinuation": 79.64708649638615,
+              "neutralContinuation": 437.29531159164026,
+              "cash": 0
+            },
+            "deltaOriginalBps": 94.18581052734967,
+            "deltaNeutralContinuationBps": -119.40689510937361,
+            "withoutBest3DeltaBps": -9.216580495637642
+          },
+          "neutral": {
+            "n": 13,
+            "clusters": 11,
+            "additions": 5,
+            "meanBps": {
+              "original": 0,
+              "candidate": 304.292618626822,
+              "alwaysContinuation": 690.0687412878752,
+              "neutralContinuation": 690.0687412878752,
+              "cash": 0
+            },
+            "deltaOriginalBps": 304.292618626822,
+            "deltaNeutralContinuationBps": -385.7761226610532,
+            "withoutBest3DeltaBps": -35.9446639329868
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 42,
+            "clusters": 28,
+            "additions": 5,
+            "meanBps": {
+              "original": 244.68678693662892,
+              "candidate": 342.5216277346236,
+              "alwaysContinuation": 110.13548267088674,
+              "neutralContinuation": 467.78274927752403,
+              "cash": 0
+            },
+            "deltaOriginalBps": 97.83484079799469,
+            "deltaNeutralContinuationBps": -125.26112154290043,
+            "withoutBest3DeltaBps": -7.6909362347781505
+          },
+          "neutral": {
+            "n": 13,
+            "clusters": 11,
+            "additions": 5,
+            "meanBps": {
+              "original": 0,
+              "candidate": 316.08179334736747,
+              "alwaysContinuation": 720.7715706398151,
+              "neutralContinuation": 720.7715706398151,
+              "cash": 0
+            },
+            "deltaOriginalBps": 316.08179334736747,
+            "deltaNeutralContinuationBps": -404.68977729244756,
+            "withoutBest3DeltaBps": -29.994651315634787
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 42,
+            "clusters": 28,
+            "additions": 5,
+            "meanBps": {
+              "original": 223.8211687224188,
+              "candidate": 318.0462440606463,
+              "alwaysContinuation": 79.75387401075845,
+              "neutralContinuation": 437.40114061739575,
+              "cash": 0
+            },
+            "deltaOriginalBps": 94.22507533822751,
+            "deltaNeutralContinuationBps": -119.3548965567495,
+            "withoutBest3DeltaBps": -9.199943779158351
+          },
+          "neutral": {
+            "n": 13,
+            "clusters": 11,
+            "additions": 5,
+            "meanBps": {
+              "original": 0,
+              "candidate": 304.4194741696581,
+              "alwaysContinuation": 690.0276015068489,
+              "neutralContinuation": 690.0276015068489,
+              "cash": 0
+            },
+            "deltaOriginalBps": 304.4194741696581,
+            "deltaNeutralContinuationBps": -385.6081273371907,
+            "withoutBest3DeltaBps": -35.87978073871757
+          }
+        }
+      ]
+    },
+    {
+      "scope": "2025",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 18,
+            "clusters": 12,
+            "additions": 2,
+            "meanBps": {
+              "original": 355.4559552246048,
+              "candidate": 382.9245916190393,
+              "alwaysContinuation": -321.84915513113674,
+              "neutralContinuation": 382.5528249686567,
+              "cash": 0
+            },
+            "deltaOriginalBps": 27.46863639443457,
+            "deltaNeutralContinuationBps": 0.3717666503826067,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 3,
+            "clusters": 3,
+            "additions": 2,
+            "meanBps": {
+              "original": 0,
+              "candidate": 164.8118183666074,
+              "alwaysContinuation": 162.58121846431177,
+              "neutralContinuation": 162.58121846431177,
+              "cash": 0
+            },
+            "deltaOriginalBps": 164.8118183666074,
+            "deltaNeutralContinuationBps": 2.23059990229564,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 18,
+            "clusters": 12,
+            "additions": 2,
+            "meanBps": {
+              "original": 330.2437315063565,
+              "candidate": 354.5084884619418,
+              "alwaysContinuation": -351.9313243543004,
+              "neutralContinuation": 352.4706557454931,
+              "cash": 0
+            },
+            "deltaOriginalBps": 24.264756955585312,
+            "deltaNeutralContinuationBps": 2.037832716448673,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 3,
+            "clusters": 3,
+            "additions": 2,
+            "meanBps": {
+              "original": 0,
+              "candidate": 145.58854173351187,
+              "alwaysContinuation": 133.36154543481985,
+              "neutralContinuation": 133.36154543481985,
+              "cash": 0
+            },
+            "deltaOriginalBps": 145.58854173351187,
+            "deltaNeutralContinuationBps": 12.226996298692038,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 18,
+            "clusters": 12,
+            "additions": 2,
+            "meanBps": {
+              "original": 355.2461067868551,
+              "candidate": 382.7147431812896,
+              "alwaysContinuation": -321.3994391389175,
+              "neutralContinuation": 382.3615529628288,
+              "cash": 0
+            },
+            "deltaOriginalBps": 27.46863639443457,
+            "deltaNeutralContinuationBps": 0.3531902184608049,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 3,
+            "clusters": 3,
+            "additions": 2,
+            "meanBps": {
+              "original": 0,
+              "candidate": 164.8118183666074,
+              "alwaysContinuation": 162.69267705584258,
+              "neutralContinuation": 162.69267705584258,
+              "cash": 0
+            },
+            "deltaOriginalBps": 164.8118183666074,
+            "deltaNeutralContinuationBps": 2.1191413107648294,
+            "withoutBest3DeltaBps": null
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 18,
+            "clusters": 12,
+            "additions": 2,
+            "meanBps": {
+              "original": 330.0338830686067,
+              "candidate": 354.2986400241921,
+              "alwaysContinuation": -351.4816083620811,
+              "neutralContinuation": 352.2793837396652,
+              "cash": 0
+            },
+            "deltaOriginalBps": 24.264756955585312,
+            "deltaNeutralContinuationBps": 2.0192562845268713,
+            "withoutBest3DeltaBps": null
+          },
+          "neutral": {
+            "n": 3,
+            "clusters": 3,
+            "additions": 2,
+            "meanBps": {
+              "original": 0,
+              "candidate": 145.58854173351187,
+              "alwaysContinuation": 133.47300402635065,
+              "neutralContinuation": 133.47300402635065,
+              "cash": 0
+            },
+            "deltaOriginalBps": 145.58854173351187,
+            "deltaNeutralContinuationBps": 12.115537707161229,
+            "withoutBest3DeltaBps": null
+          }
+        }
+      ]
+    },
+    {
+      "scope": "2026",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "all": {
+            "n": 24,
+            "clusters": 16,
+            "additions": 3,
+            "meanBps": {
+              "original": 161.40242587751877,
+              "candidate": 311.9432065591473,
+              "alwaysContinuation": 433.93708287225286,
+              "neutralContinuation": 531.5199917141022,
+              "cash": 0
+            },
+            "deltaOriginalBps": 150.54078068162855,
+            "deltaNeutralContinuationBps": -219.5767851549549,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 10,
+            "clusters": 8,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 361.29787363590856,
+              "alwaysContinuation": 888.2821580078004,
+              "neutralContinuation": 888.2821580078004,
+              "cash": 0
+            },
+            "deltaOriginalBps": 361.29787363590856,
+            "deltaNeutralContinuationBps": -526.9842843718918,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "all": {
+            "n": 24,
+            "clusters": 16,
+            "additions": 3,
+            "meanBps": {
+              "original": 143.7967617913371,
+              "candidate": 290.42336249751,
+              "alwaysContinuation": 403.330894634401,
+              "neutralContinuation": 500.91380347625045,
+              "cash": 0
+            },
+            "deltaOriginalBps": 146.62660070617295,
+            "deltaNeutralContinuationBps": -210.49044097874034,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 10,
+            "clusters": 8,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 351.90384169481507,
+              "alwaysContinuation": 857.0809000437919,
+              "neutralContinuation": 857.0809000437919,
+              "cash": 0
+            },
+            "deltaOriginalBps": 351.90384169481507,
+            "deltaNeutralContinuationBps": -505.1770583489768,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "all": {
+            "n": 24,
+            "clusters": 16,
+            "additions": 3,
+            "meanBps": {
+              "original": 161.76729704895942,
+              "candidate": 312.3767911496241,
+              "alwaysContinuation": 433.78667402824004,
+              "neutralContinuation": 531.8486465135455,
+              "cash": 0
+            },
+            "deltaOriginalBps": 150.60949410066476,
+            "deltaNeutralContinuationBps": -219.47185536392138,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 10,
+            "clusters": 8,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 361.46278584159546,
+              "alwaysContinuation": 888.195238715007,
+              "neutralContinuation": 888.195238715007,
+              "cash": 0
+            },
+            "deltaOriginalBps": 361.46278584159546,
+            "deltaNeutralContinuationBps": -526.7324528734114,
+            "withoutBest3DeltaBps": 0
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "all": {
+            "n": 24,
+            "clusters": 16,
+            "additions": 3,
+            "meanBps": {
+              "original": 144.1616329627777,
+              "candidate": 290.8569470879869,
+              "alwaysContinuation": 403.18048579038805,
+              "neutralContinuation": 501.2424582756937,
+              "cash": 0
+            },
+            "deltaOriginalBps": 146.69531412520917,
+            "deltaNeutralContinuationBps": -210.38551118770678,
+            "withoutBest3DeltaBps": 0
+          },
+          "neutral": {
+            "n": 10,
+            "clusters": 8,
+            "additions": 3,
+            "meanBps": {
+              "original": 0,
+              "candidate": 352.068753900502,
+              "alwaysContinuation": 856.9939807509984,
+              "neutralContinuation": 856.9939807509984,
+              "cash": 0
+            },
+            "deltaOriginalBps": 352.068753900502,
+            "deltaNeutralContinuationBps": -504.92522685049624,
+            "withoutBest3DeltaBps": 0
+          }
+        }
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "neutralCount": false,
+      "additions": false,
+      "clusters": false,
+      "positiveCandidate": true,
+      "beatsOriginal": true,
+      "beatsNeutralContinuation": false,
+      "withoutBest3": false
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "neutralCount": false,
+      "additions": false,
+      "clusters": false,
+      "positiveCandidate": true,
+      "beatsOriginal": true,
+      "beatsNeutralContinuation": false,
+      "withoutBest3": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "neutralCount": false,
+      "additions": false,
+      "clusters": false,
+      "positiveCandidate": true,
+      "beatsOriginal": true,
+      "beatsNeutralContinuation": false,
+      "withoutBest3": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "neutralCount": false,
+      "additions": false,
+      "clusters": false,
+      "positiveCandidate": true,
+      "beatsOriginal": true,
+      "beatsNeutralContinuation": false,
+      "withoutBest3": false
+    }
+  ],
+  "decision": "Candidate not admitted: fails neutral-continuation comparator and sample gates. No retuning or activation. Continue separate hypotheses, not loosen Q035C criteria.",
+  "limitations": [
+    "All data previously exposed, not independent holdout. Archived funding grid validated structurally, not independently authenticated. Twelve warmup bars recovered from preceding archives under explicit amendment before new outputs. Window reserve resets; archived window boundaries exclude final 3 days. No full portfolio, marked equity, actual fills or native Node run. Code executed in JS isolate after removing ESM export; per-window summary replay equality checked. No new market requests or production changes."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

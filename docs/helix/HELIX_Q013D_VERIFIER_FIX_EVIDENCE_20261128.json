@@ -1,0 +1,27 @@
+{
+  "classification": "NATIVE_VERIFIER_REGRESSION_TESTS",
+  "parent": "f803ac1749f3c509c21f27efa8426e8125f7ba71",
+  "nodeVersion": "v22.16.0",
+  "tests": {
+    "passed": 12,
+    "total": 12,
+    "failed": 0
+  },
+  "testScope": "mocked process execution, actual Node test runner; full archive replay not run",
+  "localBlobHashes": [
+    {
+      "path": "research/helix/q012a/verify.mjs",
+      "sha": "fbec8f636a8e32446045b1efc9a2229478e96da0"
+    },
+    {
+      "path": "research/helix/q012a/verify.test.mjs",
+      "sha": "97921bfe5d1fa3117105aee4fa251edea912d194"
+    }
+  ],
+  "tapSHA256": "1905f42711294075bd86adbc5b9e9d5ec3fbc99f19955b626bcb3d8958c71e28",
+  "fix": "Require Q012B manifest integrity preflight with 30 SHA256 and 12 chronology checks before all five replay commands; unit suites still execute if integrity fails",
+  "fullNativeReplay": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

@@ -16,6 +16,7 @@ import {stageHelixPaperFunding} from "../../../src/domain/veto-helix-funding-sta
 import {parseHelixBoundRisk} from "../../../src/domain/veto-helix-runtime-risk.ts";
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
+import {matchesPaperRecoveryIdentity} from "../../../src/domain/veto-helix-paper-recovery.ts";
 
 // Hard code-release gate. A config flag alone cannot declare unimplemented
 // settled-funding accounting reliable. Keep entries OFF until the atomic
@@ -64,13 +65,7 @@ async function readTrustedRun(
     throw new Error("HELIX_QA_RUN_RECOVERY_UNAVAILABLE");
   const row=result.data;
   const restored=parseRun(row.state_jsonb);
-  if(!restored||row.id!==expected.runId||
-    row.owner_user_id!==expected.ownerId||
-    row.symbol!==expected.symbol||
-    row.status!==restored.status||
-    row.sequence!==restored.sequence||
-    restored.ownerId!==expected.ownerId||
-    restored.symbol!==expected.symbol)
+  if(!restored||!matchesPaperRecoveryIdentity(row,expected,restored))
     throw new Error("HELIX_QA_RUN_RECOVERY_IDENTITY_CONFLICT");
   const lastCaptureAtMs=row.last_capture_at===null?null:
     Date.parse(String(row.last_capture_at));
@@ -191,18 +186,23 @@ Deno.serve(async(request:Request)=>{
       fundingUnreconciled.add(discoveredRun.runId);
       // Explicit protection and owner-visible operator event. Never
       // treat unknown settlement history as permission to open trades.
-      await db.rpc("vc_helix_paper_qa_operator_halt",{
-        p_run_id:discoveredRun.runId,
-        p_reason:isRestricted?"HELIX_QA_FUNDING_SOURCE_RESTRICTED_451":
-          timelineUnverified?"HELIX_QA_FUNDING_TIMELINE_UNVERIFIED":
-          "HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
-      });
       try{
-        // Continue protective CLOSE on a healthy market quote with a
-        // disclosed funding gap. This is PAPER; no exchange orders exist.
-        approved.push((await readTrustedRun(db,discoveredRun)).run);
+        const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
+          p_run_id:discoveredRun.runId,
+          p_reason:isRestricted?"HELIX_QA_FUNDING_SOURCE_RESTRICTED_451":
+            timelineUnverified?"HELIX_QA_FUNDING_TIMELINE_UNVERIFIED":
+            "HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
+        });
+        const state=(halt.data as {state?:unknown}|null)?.state;
+        if(halt.error||(state!=="RISK_HALTED"&&state!=="ALREADY_HALTED"))continue;
+        const restored=(await readTrustedRun(db,discoveredRun)).run;
+        if(restored.status!=="RISK_HALTED")continue;
+        // Continue protective CLOSE only after the halt is reflected in
+        // authoritative state. Funding remains explicitly unreconciled.
+        approved.push(restored);
       }catch{
-        // The run is not authoritative: never fabricate follow-up marks.
+        // Funding failure already makes the response DEGRADED (503).
+        // Without a confirmed halt, do not fabricate follow-up marks.
       }
     }
   }

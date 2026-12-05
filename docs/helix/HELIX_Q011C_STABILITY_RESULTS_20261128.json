@@ -1,0 +1,431 @@
+{
+  "classification": "RETROSPECTIVE_DIAGNOSTIC_NOT_VALIDATED",
+  "protocolCommit": "14b1e7d35ccb96d7e88464758f6775d07ecfa48c",
+  "sourceSHA256VerifiedInThisRun": false,
+  "sourceReceipts": [
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "ceceb788819dd94e3f96f4c15338c24c0c6db774",
+      "klineSha": "b1923ce69692b6361243304f84817af54040a7131be8c347bb90b3b2f0c6c3ea"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "a9e7e581c717f25f9ddfbfa2dc13f11bae80e42e",
+      "klineSha": "062796a9e09ffa7d5b929b44527e583429e0b96ecf83ae48c9f6fa543d13eebd"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "258a49af42037ff5c971c8d089fd4d0a6d7d6fa3",
+      "klineSha": "3700d47cf3be0f184ec53fe49db105f84735696cc9343e3c4961323ed4eb2bfc"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "85c2518e56771a819eb5523197c7c0907eb456d1",
+      "klineSha": "eab1ec7e139ba25660784189460d1818b74e815fc2b1d3f5ddf80e7979db133a"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "434d660f0e40c949ae31fb5d9af68a4893473584",
+      "klineSha": "eb4c600aa2fc8ee68382f0b6c12a9d808e75eefedd0c1d62d37776bc7c460c55"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "71a94c30a4fe51e00495da1b53ab4cdf79bc71da",
+      "klineSha": "4db020f3054bd563ccf65132f46e6056c49ca836db86fe40ab8d259cff5c1996"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "fc8c95f9bad0f4f850b8044aee05e9da41ce30ec",
+      "klineSha": "9ca3923fa4a876c7b4754ecdf000aacc7e80236854d7b10664aa0fd841080e87"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "de2b6d22510e8ce36018154e151d47c5f3a9a6b5",
+      "klineSha": "1c0bbd800e9bdf5dbf864ec80bd130cc2e707324f61f7dc0d499cc8b99a1fc43"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "862f53d5ddf47ff44e0b22e96fb1f966e91714ab",
+      "klineSha": "858e0014c244850e21885ababe5c27b915e9881b02e31511c3fd77f72e072968"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "58cf2deea34d7cdbb4cf676dc8632c6c43cffd9f",
+      "klineSha": "b094512df917857fe214d55fb78b875ad6229aede4b0e27820a0a993ecdade94"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "6dec1c3fc5bd768d28892919166b3c529c8d7a04",
+      "klineSha": "4957a14a5ae3170ba3b23915a696db2d04037a27f78b0d09209b6dab8c38974c"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "5f9de3c6131adb5e95b5e44da619ef3c4d46a808",
+      "klineSha": "4e1c9694c259b55f05d68fd3bac13e633dffb20328990bc6f5801af34125765a"
+    }
+  ],
+  "previousEventCountsMatch": true,
+  "checks": [
+    [
+      "stable",
+      true
+    ],
+    [
+      "beta break",
+      true
+    ],
+    [
+      "future invariant",
+      true
+    ],
+    [
+      "missing bar",
+      true
+    ],
+    [
+      "flat variance",
+      true
+    ],
+    [
+      "three confirmations",
+      true
+    ],
+    [
+      "immediate break",
+      true
+    ],
+    [
+      "immediate unknown",
+      true
+    ],
+    [
+      "gap resets",
+      true
+    ],
+    [
+      "time regression",
+      true
+    ],
+    [
+      "no authorization",
+      true
+    ],
+    [
+      "nonpositive relationship",
+      true
+    ],
+    [
+      "unaligned boundary",
+      true
+    ]
+  ],
+  "results": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "rawCounts": {
+            "STABLE": 840,
+            "BREAK": 125,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 797,
+            "BREAK": 125,
+            "UNKNOWN": 121,
+            "WARMUP": 43
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "WITHIN_THRESHOLDS": 840,
+            "BETA_SHIFT": 89,
+            "LOW_CORRELATION": 36
+          },
+          "transitions": {
+            "UNKNOWN->WARMUP": 1,
+            "WARMUP->STABLE": 17,
+            "STABLE->BREAK": 16,
+            "BREAK->WARMUP": 22,
+            "WARMUP->BREAK": 6
+          },
+          "originalEvents": 41,
+          "passedEvents": 33,
+          "vetoedEvents": 8,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "rawCounts": {
+            "STABLE": 250,
+            "BREAK": 181,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 224,
+            "BREAK": 181,
+            "UNKNOWN": 121,
+            "WARMUP": 26
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "LOW_CORRELATION": 151,
+            "WITHIN_THRESHOLDS": 250,
+            "BETA_SHIFT": 30
+          },
+          "transitions": {
+            "UNKNOWN->BREAK": 1,
+            "BREAK->WARMUP": 17,
+            "WARMUP->BREAK": 8,
+            "WARMUP->STABLE": 9,
+            "STABLE->BREAK": 8
+          },
+          "originalEvents": 14,
+          "passedEvents": 8,
+          "vetoedEvents": 6,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "rawCounts": {
+            "STABLE": 405,
+            "BREAK": 26,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 397,
+            "BREAK": 26,
+            "UNKNOWN": 121,
+            "WARMUP": 8
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "WITHIN_THRESHOLDS": 405,
+            "BETA_SHIFT": 26
+          },
+          "transitions": {
+            "UNKNOWN->WARMUP": 1,
+            "WARMUP->STABLE": 2,
+            "STABLE->BREAK": 1,
+            "BREAK->WARMUP": 4,
+            "WARMUP->BREAK": 3
+          },
+          "originalEvents": 15,
+          "passedEvents": 13,
+          "vetoedEvents": 2,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "rawCounts": {
+            "STABLE": 837,
+            "BREAK": 128,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 792,
+            "BREAK": 128,
+            "UNKNOWN": 121,
+            "WARMUP": 45
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "LOW_CORRELATION": 106,
+            "WITHIN_THRESHOLDS": 837,
+            "BETA_SHIFT": 22
+          },
+          "transitions": {
+            "UNKNOWN->BREAK": 1,
+            "BREAK->WARMUP": 26,
+            "WARMUP->STABLE": 15,
+            "STABLE->BREAK": 15,
+            "WARMUP->BREAK": 11
+          },
+          "originalEvents": 33,
+          "passedEvents": 26,
+          "vetoedEvents": 7,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "rawCounts": {
+            "STABLE": 209,
+            "BREAK": 222,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 187,
+            "BREAK": 222,
+            "UNKNOWN": 121,
+            "WARMUP": 22
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "LOW_CORRELATION": 210,
+            "WITHIN_THRESHOLDS": 209,
+            "BETA_SHIFT": 12
+          },
+          "transitions": {
+            "UNKNOWN->BREAK": 1,
+            "BREAK->WARMUP": 12,
+            "WARMUP->BREAK": 2,
+            "WARMUP->STABLE": 10,
+            "STABLE->BREAK": 9
+          },
+          "originalEvents": 17,
+          "passedEvents": 5,
+          "vetoedEvents": 12,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "rawCounts": {
+            "STABLE": 423,
+            "BREAK": 8,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 415,
+            "BREAK": 8,
+            "UNKNOWN": 121,
+            "WARMUP": 8
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "WITHIN_THRESHOLDS": 423,
+            "LOW_CORRELATION": 7,
+            "BETA_SHIFT": 1
+          },
+          "transitions": {
+            "UNKNOWN->WARMUP": 1,
+            "WARMUP->STABLE": 4,
+            "STABLE->BREAK": 3,
+            "BREAK->WARMUP": 3
+          },
+          "originalEvents": 13,
+          "passedEvents": 13,
+          "vetoedEvents": 0,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      ]
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "rawCounts": {
+            "STABLE": 753,
+            "BREAK": 212,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 723,
+            "BREAK": 212,
+            "UNKNOWN": 121,
+            "WARMUP": 30
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "LOW_CORRELATION": 146,
+            "WITHIN_THRESHOLDS": 753,
+            "BETA_SHIFT": 66
+          },
+          "transitions": {
+            "UNKNOWN->BREAK": 1,
+            "BREAK->WARMUP": 16,
+            "WARMUP->STABLE": 14,
+            "STABLE->BREAK": 14,
+            "WARMUP->BREAK": 2
+          },
+          "originalEvents": 36,
+          "passedEvents": 31,
+          "vetoedEvents": 5,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "rawCounts": {
+            "STABLE": 339,
+            "BREAK": 92,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 322,
+            "BREAK": 92,
+            "UNKNOWN": 121,
+            "WARMUP": 17
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "WITHIN_THRESHOLDS": 339,
+            "LOW_CORRELATION": 65,
+            "BETA_SHIFT": 27
+          },
+          "transitions": {
+            "UNKNOWN->WARMUP": 1,
+            "WARMUP->STABLE": 7,
+            "STABLE->BREAK": 6,
+            "BREAK->WARMUP": 9,
+            "WARMUP->BREAK": 3
+          },
+          "originalEvents": 20,
+          "passedEvents": 16,
+          "vetoedEvents": 4,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "rawCounts": {
+            "STABLE": 431,
+            "BREAK": 0,
+            "UNKNOWN": 121
+          },
+          "gatedCounts": {
+            "STABLE": 429,
+            "BREAK": 0,
+            "UNKNOWN": 121,
+            "WARMUP": 2
+          },
+          "reasonCounts": {
+            "INSUFFICIENT_HISTORY": 121,
+            "WITHIN_THRESHOLDS": 431
+          },
+          "transitions": {
+            "UNKNOWN->WARMUP": 1,
+            "WARMUP->STABLE": 1
+          },
+          "originalEvents": 14,
+          "passedEvents": 14,
+          "vetoedEvents": 0,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      ]
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}

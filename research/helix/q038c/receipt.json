@@ -1,0 +1,395 @@
+{
+  "classification": "Q038C_DESCRIPTIVE_TRANSITIONS_COMPLETE",
+  "protocolCommit": "197fcc530e5cdfcb51b0b4ba262f3451808f20a1",
+  "codeCommit": "60712c5cb1b932b6d05f32464f792279c7242f31",
+  "sourceBlob": "abb7fc5c603907804303baeb32d9e741933f431e",
+  "result": {
+    "classification": "DESCRIPTIVE_TRANSITIONS_ONLY",
+    "steps": [
+      {
+        "stepHours": 1,
+        "pooled": {
+          "n": 195,
+          "persistence": 109,
+          "persistenceFraction": 0.558974358974359,
+          "counts": {
+            "UP/EXPANDING -> DOWN/EXPANDING": 8,
+            "DOWN/EXPANDING -> UP/EXPANDING": 7,
+            "DOWN/EXPANDING -> DOWN/CONTRACTING": 10,
+            "DOWN/CONTRACTING -> UP/CONTRACTING": 15,
+            "UP/CONTRACTING -> DOWN/CONTRACTING": 11,
+            "DOWN/CONTRACTING -> DOWN/CONTRACTING": 40,
+            "DOWN/CONTRACTING -> DOWN/EXPANDING": 7,
+            "DOWN/EXPANDING -> DOWN/EXPANDING": 22,
+            "DOWN/CONTRACTING -> UP/EXPANDING": 2,
+            "UP/EXPANDING -> UP/EXPANDING": 19,
+            "UP/EXPANDING -> DOWN/CONTRACTING": 5,
+            "UP/CONTRACTING -> UP/CONTRACTING": 28,
+            "UP/CONTRACTING -> UP/EXPANDING": 9,
+            "UP/EXPANDING -> UP/CONTRACTING": 6,
+            "DOWN/EXPANDING -> UP/CONTRACTING": 2,
+            "UP/CONTRACTING -> DOWN/EXPANDING": 2,
+            "UP/CONTRACTING -> FLAT/EXPANDING": 1,
+            "FLAT/EXPANDING -> DOWN/CONTRACTING": 1
+          },
+          "oiChanges": [
+            {
+              "from": "EXPANDING",
+              "to": "CONTRACTING",
+              "n": 24,
+              "longSharePp": -0.02583333333333465,
+              "basisBps": 0.29166666666666685,
+              "fundingBps": -0.015170833333333337
+            },
+            {
+              "from": "CONTRACTING",
+              "to": "EXPANDING",
+              "n": 21,
+              "longSharePp": -0.19809523809523844,
+              "basisBps": -0.14285714285714285,
+              "fundingBps": -0.0939095238095238
+            }
+          ]
+        },
+        "assets": [
+          {
+            "symbol": "BTCUSDT",
+            "n": 65,
+            "persistence": 33,
+            "persistenceFraction": 0.5076923076923077,
+            "counts": {
+              "UP/EXPANDING -> DOWN/EXPANDING": 3,
+              "DOWN/EXPANDING -> UP/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/CONTRACTING": 2,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 6,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 8,
+              "DOWN/CONTRACTING -> DOWN/CONTRACTING": 16,
+              "DOWN/CONTRACTING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/EXPANDING": 5,
+              "DOWN/CONTRACTING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> UP/EXPANDING": 7,
+              "UP/EXPANDING -> DOWN/CONTRACTING": 1,
+              "UP/CONTRACTING -> UP/CONTRACTING": 5,
+              "UP/CONTRACTING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> UP/CONTRACTING": 3,
+              "DOWN/EXPANDING -> UP/CONTRACTING": 1
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 7,
+                "longSharePp": 0.20142857142856987,
+                "basisBps": -0.4285714285714284,
+                "fundingBps": 0
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 6,
+                "longSharePp": -0.5350000000000003,
+                "basisBps": 0.3333333333333333,
+                "fundingBps": -0.10773333333333333
+              }
+            ]
+          },
+          {
+            "symbol": "ETHUSDT",
+            "n": 65,
+            "persistence": 39,
+            "persistenceFraction": 0.6,
+            "counts": {
+              "DOWN/EXPANDING -> DOWN/EXPANDING": 7,
+              "DOWN/EXPANDING -> UP/EXPANDING": 3,
+              "UP/EXPANDING -> UP/EXPANDING": 11,
+              "UP/EXPANDING -> UP/CONTRACTING": 3,
+              "UP/CONTRACTING -> UP/CONTRACTING": 10,
+              "UP/CONTRACTING -> UP/EXPANDING": 5,
+              "UP/EXPANDING -> DOWN/CONTRACTING": 2,
+              "DOWN/CONTRACTING -> DOWN/CONTRACTING": 11,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 4,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 1,
+              "UP/EXPANDING -> DOWN/EXPANDING": 3,
+              "DOWN/EXPANDING -> DOWN/CONTRACTING": 3,
+              "UP/CONTRACTING -> DOWN/EXPANDING": 1,
+              "DOWN/CONTRACTING -> DOWN/EXPANDING": 1
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 8,
+                "longSharePp": -0.31999999999999945,
+                "basisBps": -0.12499999999999967,
+                "fundingBps": -0.04551250000000001
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 7,
+                "longSharePp": -0.0042857142857154,
+                "basisBps": 0.14285714285714274,
+                "fundingBps": 0
+              }
+            ]
+          },
+          {
+            "symbol": "SOLUSDT",
+            "n": 65,
+            "persistence": 37,
+            "persistenceFraction": 0.5692307692307692,
+            "counts": {
+              "DOWN/EXPANDING -> DOWN/EXPANDING": 10,
+              "DOWN/EXPANDING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> DOWN/CONTRACTING": 2,
+              "DOWN/CONTRACTING -> DOWN/EXPANDING": 4,
+              "UP/EXPANDING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/CONTRACTING": 5,
+              "DOWN/CONTRACTING -> DOWN/CONTRACTING": 13,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 5,
+              "UP/CONTRACTING -> UP/CONTRACTING": 13,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 2,
+              "UP/CONTRACTING -> DOWN/EXPANDING": 1,
+              "DOWN/EXPANDING -> UP/CONTRACTING": 1,
+              "UP/CONTRACTING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> UP/EXPANDING": 1,
+              "UP/CONTRACTING -> FLAT/EXPANDING": 1,
+              "FLAT/EXPANDING -> DOWN/CONTRACTING": 1
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 9,
+                "longSharePp": 0.058888888888886104,
+                "basisBps": 1.2222222222222223,
+                "fundingBps": 0
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 8,
+                "longSharePp": -0.11499999999999982,
+                "basisBps": -0.7499999999999999,
+                "fundingBps": -0.16571249999999998
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stepHours": 4,
+        "pooled": {
+          "n": 48,
+          "persistence": 14,
+          "persistenceFraction": 0.2916666666666667,
+          "counts": {
+            "UP/EXPANDING -> DOWN/CONTRACTING": 4,
+            "DOWN/CONTRACTING -> DOWN/CONTRACTING": 5,
+            "DOWN/CONTRACTING -> DOWN/EXPANDING": 4,
+            "DOWN/EXPANDING -> DOWN/CONTRACTING": 3,
+            "DOWN/CONTRACTING -> UP/EXPANDING": 1,
+            "DOWN/CONTRACTING -> UP/CONTRACTING": 5,
+            "UP/CONTRACTING -> UP/CONTRACTING": 4,
+            "UP/CONTRACTING -> DOWN/CONTRACTING": 5,
+            "DOWN/EXPANDING -> UP/EXPANDING": 3,
+            "UP/CONTRACTING -> UP/EXPANDING": 3,
+            "UP/EXPANDING -> UP/CONTRACTING": 2,
+            "UP/EXPANDING -> DOWN/EXPANDING": 2,
+            "DOWN/EXPANDING -> DOWN/EXPANDING": 3,
+            "UP/EXPANDING -> UP/EXPANDING": 2,
+            "DOWN/EXPANDING -> UP/CONTRACTING": 1,
+            "DOWN/CONTRACTING -> FLAT/EXPANDING": 1
+          },
+          "oiChanges": [
+            {
+              "from": "EXPANDING",
+              "to": "CONTRACTING",
+              "n": 10,
+              "longSharePp": -0.4779999999999996,
+              "basisBps": -0.49999999999999956,
+              "fundingBps": -0.09767
+            },
+            {
+              "from": "CONTRACTING",
+              "to": "EXPANDING",
+              "n": 9,
+              "longSharePp": 0.4077777777777772,
+              "basisBps": -0.1111111111111111,
+              "fundingBps": 0.35650000000000004
+            }
+          ]
+        },
+        "assets": [
+          {
+            "symbol": "BTCUSDT",
+            "n": 16,
+            "persistence": 6,
+            "persistenceFraction": 0.375,
+            "counts": {
+              "UP/EXPANDING -> DOWN/CONTRACTING": 3,
+              "DOWN/CONTRACTING -> DOWN/CONTRACTING": 3,
+              "DOWN/CONTRACTING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/CONTRACTING": 1,
+              "DOWN/CONTRACTING -> UP/EXPANDING": 1,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 1,
+              "UP/CONTRACTING -> UP/CONTRACTING": 3,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 1,
+              "DOWN/EXPANDING -> UP/EXPANDING": 1
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 4,
+                "longSharePp": -0.22999999999999687,
+                "basisBps": -0.7499999999999996,
+                "fundingBps": -0.169375
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 3,
+                "longSharePp": 1.433333333333331,
+                "basisBps": 0,
+                "fundingBps": 0
+              }
+            ]
+          },
+          {
+            "symbol": "ETHUSDT",
+            "n": 16,
+            "persistence": 5,
+            "persistenceFraction": 0.3125,
+            "counts": {
+              "DOWN/EXPANDING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> DOWN/CONTRACTING": 1,
+              "DOWN/CONTRACTING -> DOWN/CONTRACTING": 2,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 2,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 1,
+              "UP/CONTRACTING -> UP/EXPANDING": 2,
+              "UP/EXPANDING -> UP/CONTRACTING": 1,
+              "UP/EXPANDING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/EXPANDING": 1,
+              "UP/EXPANDING -> UP/EXPANDING": 2
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 2,
+                "longSharePp": -2.815000000000001,
+                "basisBps": 1.0000000000000004,
+                "fundingBps": 0.018949999999999967
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 2,
+                "longSharePp": 0.46499999999999875,
+                "basisBps": -1.5,
+                "fundingBps": 1.0876000000000001
+              }
+            ]
+          },
+          {
+            "symbol": "SOLUSDT",
+            "n": 16,
+            "persistence": 3,
+            "persistenceFraction": 0.1875,
+            "counts": {
+              "DOWN/EXPANDING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> DOWN/CONTRACTING": 2,
+              "DOWN/CONTRACTING -> DOWN/EXPANDING": 2,
+              "DOWN/EXPANDING -> UP/CONTRACTING": 1,
+              "UP/CONTRACTING -> DOWN/CONTRACTING": 3,
+              "DOWN/CONTRACTING -> UP/CONTRACTING": 2,
+              "UP/CONTRACTING -> UP/CONTRACTING": 1,
+              "UP/CONTRACTING -> UP/EXPANDING": 1,
+              "UP/EXPANDING -> UP/CONTRACTING": 1,
+              "DOWN/CONTRACTING -> FLAT/EXPANDING": 1
+            },
+            "oiChanges": [
+              {
+                "from": "EXPANDING",
+                "to": "CONTRACTING",
+                "n": 4,
+                "longSharePp": 0.44249999999999845,
+                "basisBps": -0.9999999999999996,
+                "fundingBps": -0.08427499999999999
+              },
+              {
+                "from": "CONTRACTING",
+                "to": "EXPANDING",
+                "n": 4,
+                "longSharePp": -0.3899999999999987,
+                "basisBps": 0.5,
+                "fundingBps": 0.25832499999999997
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "agreement": {
+      "n": 66,
+      "allSameState": 16,
+      "allSamePriceSign": 49,
+      "allSameOiSign": 19,
+      "allContracting": 15,
+      "allExpanding": 4
+    },
+    "publicationTimingVerified": false,
+    "independentValidation": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "missing snapshot",
+      "passed": true,
+      "error": "Error: COUNT"
+    },
+    {
+      "name": "duplicate timestamp",
+      "passed": true,
+      "error": "Error: TIME"
+    },
+    {
+      "name": "wrong cutoff",
+      "passed": true,
+      "error": "Error: TIME"
+    },
+    {
+      "name": "future funding",
+      "passed": true,
+      "error": "Error: TIME"
+    },
+    {
+      "name": "invalid state",
+      "passed": true,
+      "error": "Error: STATE"
+    },
+    {
+      "name": "unauthorized",
+      "passed": true,
+      "error": "Error: STATE"
+    },
+    {
+      "name": "bad feature",
+      "passed": true,
+      "error": "Error: FEATURE"
+    }
+  ],
+  "limitations": [
+    "Historical three-day window, overlapping 1h snapshots, 4h fixed phase not independent observations.",
+    "Empirical state transitions are not calibrated forward probabilities or evidence of alpha. No forward prices or PnL.",
+    "JS isolate exact function, no native CI. No new source queries, holdout, resources or production."
+  ],
+  "executionAuthorized": false,
+  "holdoutActivated": false
+}

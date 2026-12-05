@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {completionReason} from './completion.mjs';
+const started=100000,ended=160000,good={started,ended,durationMs:60000,depthOpened:true,tradeOpened:true,lastDepth:ended-100,lastTrade:ended-200};
+const check=x=>completionReason('DURATION_LIMIT',{...good,...x});
+test('healthy terminal transport permits replay only',()=>assert.equal(check({}),'DURATION_LIMIT'));
+test('original failure preserved',()=>assert.equal(completionReason('SOCKET_ERROR',good),'SOCKET_ERROR'));
+test('both streams must open',()=>{assert.equal(check({depthOpened:false}),'INCOMPLETE_TRANSPORT');assert.equal(check({tradeOpened:false}),'INCOMPLETE_TRANSPORT');});
+test('silent stream rejected even when opened',()=>assert.equal(check({lastTrade:0}),'TERMINAL_STREAM_STALE'));
+test('terminal stale depth or trade rejected',()=>{for(const key of ['lastDepth','lastTrade'])assert.equal(check({[key]:ended-10001}),'TERMINAL_STREAM_STALE');});
+test('exact terminal age limit accepted',()=>assert.equal(check({lastDepth:ended-10000,lastTrade:ended-10000}),'DURATION_LIMIT'));
+test('future or pre-start data rejected',()=>{assert.equal(check({lastTrade:ended+1}),'TERMINAL_STREAM_STALE');assert.equal(check({lastDepth:started-1}),'TERMINAL_STREAM_STALE');});
+test('early and late capture clocks rejected',()=>{assert.equal(check({ended:started+59999}),'CAPTURE_CLOCK_VETO');assert.equal(check({ended:started+61001}),'CAPTURE_CLOCK_VETO');});
+test('invalid duration and clock rejected',()=>{assert.equal(check({durationMs:NaN}),'CAPTURE_CLOCK_VETO');assert.equal(check({started:0}),'CAPTURE_CLOCK_VETO');});

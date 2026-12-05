@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDepthSync} from './depth-sync.mjs';
+const t=100000,s='BTCUSDT';
+const snapshot={lastUpdateId:100,E:t,T:t,bids:[['99','2'],['98','3']],asks:[['101','2'],['102','3']]};
+const event=(patch={})=>({e:'depthUpdate',s,U:99,u:101,pu:98,E:t+1,T:t+1,b:[['99','4']],a:[],...patch});
+const synced=()=>{const c=createDepthSync(s);c.push(event(),t+1);assert.equal(c.anchor(snapshot,t+2).state,'SYNCED');return c;};
+const veto=(c,reason,at=t+10)=>{assert.equal(c.status().reason,reason);const v=c.view(at);assert.equal(v.book,null);assert.equal(v.state,'RESYNC_REQUIRED');assert.equal(v.liveAuthorized,false);assert.equal(v.paperAuthorized,false);};
+test('snapshot alone never exposes a synchronized book',()=>{const c=createDepthSync(s);assert.equal(c.anchor(snapshot,t).state,'ANCHORED');assert.equal(c.view(t).book,null);});
+test('buffered bridge and next diff reconstruct quantities and zero deletions',()=>{const c=synced();const r=c.push(event({U:102,u:103,pu:101,E:t+3,T:t+3,b:[['99','0'],['100','1']],a:[['101','5']]}),t+3);assert.equal(r.state,'SYNCED');const v=c.view(t+4);assert.deepEqual(v.book.bids,[['100','1'],['98','3']]);assert.deepEqual(v.book.asks,[['101','5'],['102','3']]);assert.equal(v.coverage.classification,'PARTIAL_RECONSTRUCTED_DEPTH');assert.equal(v.liveAuthorized,false);});
+test('sequence gap quarantines existing book',()=>{const c=synced();c.push(event({U:105,u:106,pu:104}),t+3);veto(c,'SEQUENCE_GAP');});
+test('missing initial bridge quarantines snapshot',()=>{const c=createDepthSync(s);c.push(event({U:101,u:102,pu:100}),t+1);c.anchor(snapshot,t+2);veto(c,'BRIDGE_GAP');});
+test('stale view clears book and requires resync',()=>{const c=synced();c.view(t+5002);veto(c,'STALE_STREAM',t+5002);});
+test('crossed book after diff quarantined',()=>{const c=synced();c.push(event({U:102,u:102,pu:101,b:[['102','1']]}),t+3);veto(c,'CROSSED_BOOK');});
+test('buffer overflow fails closed',()=>{const c=createDepthSync(s,{maxBuffer:1});c.push(event(),t+1);c.push(event(),t+2);veto(c,'BUFFER_OVERFLOW');});
+test('disconnect requires explicit reset and new bridge',()=>{const c=synced();c.disconnect();veto(c,'DISCONNECTED');c.push(event(),t+3);veto(c,'DISCONNECTED');assert.equal(c.reset().state,'BUFFERING');assert.equal(c.anchor(snapshot,t+4).state,'ANCHORED');assert.equal(c.push(event(),t+5).state,'SYNCED');});

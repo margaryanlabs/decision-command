@@ -1,0 +1,53 @@
+{
+  "protocol": "0bb2bbb38a85cd287ed19f2249fb41aa38135c27",
+  "codeRef": "a963183f324ab8c621673979e01ac4093ecbacc3",
+  "classification": "SYNTHETIC_FUSION_TESTS_AND_REAL_REST_REJECTION",
+  "syntheticChecksExecuted": 16,
+  "restRejectionCases": [
+    {
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q010a/recovery/BTCUSDT.json",
+      "sourceSha256": "5a24e4fa8ba8f0b4e93f4a0b7b1b20e678c37950bfbd1f06ec0cee33ab411eb2",
+      "bookTime": 1795856258978,
+      "receivedAt": 1795856259226,
+      "sourceTiming": "RECENT_UNSYNCHRONIZED",
+      "rejection": "INVALID_QUOTE",
+      "features": 0,
+      "labels": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "path": "research/helix/q010a/recovery/ETHUSDT.json",
+      "sourceSha256": "2166f373000883d2276ce4d567f7be2ef3d64514439bff697fd2032e2ad95e25",
+      "bookTime": 1795856264508,
+      "receivedAt": 1795856264901,
+      "sourceTiming": "RECENT_UNSYNCHRONIZED",
+      "rejection": "INVALID_QUOTE",
+      "features": 0,
+      "labels": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "path": "research/helix/q010a/recovery/SOLUSDT.json",
+      "sourceSha256": "3f0f0a8a5e314fc23847e1e7344fb4e39af44a224e6d852a41e5f03348515e90",
+      "bookTime": 1795856270453,
+      "receivedAt": 1795856270676,
+      "sourceTiming": "RECENT_UNSYNCHRONIZED",
+      "rejection": "INVALID_QUOTE",
+      "features": 0,
+      "labels": 0
+    }
+  ],
+  "sourceHashesRecomputedThisRun": false,
+  "nativeNodeSuiteRun": false,
+  "continuousStreamRun": false,
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "limitations": [
+    "No real synchronized trade and depth stream yet",
+    "Quote synced flag is input contract; adapter to Q010C and streaming collector not yet integrated",
+    "Markouts require actual subsequent quotes; no real marks measured",
+    "No absorption or toxicity inference",
+    "Replay bounded to 20000 events and 2000 pending labels"
+  ]
+}

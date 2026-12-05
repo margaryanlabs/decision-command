@@ -1,0 +1,293 @@
+{
+  "classification": "DAILY_MARKED_ARCHIVE_DIAGNOSTIC_ONLY",
+  "protocolCommit": "42b6d6b4872b5dd6f8282ac5fdd2cf0762fd1363",
+  "baseline": "3a938bd0abea7d5f531629084379c0392058d4e3",
+  "receipts": [
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2023_2024_20261129.json",
+      "blob": "18d3813dd89c6d91c891c84ea0137a35f0d1c8af"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2024_2025_20261129.json",
+      "blob": "092714c49e3ac543c082b68ccccdd59a8aa4516d"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2026_20261129.json",
+      "blob": "97d59bbc310bf6a95d083fcb5416e14540ff44af"
+    }
+  ],
+  "initialErrors": [
+    {
+      "window": "2024-H1",
+      "error": "TypeError: Cannot read properties of undefined (reading '0')"
+    },
+    {
+      "window": "2024-H2",
+      "error": "TypeError: Cannot read properties of undefined (reading '0')"
+    }
+  ],
+  "resolution": "Legacy archive nested request/rows normalized in separate retrieval adapter; both 2024 windows replayed unchanged and reconciled. Initial failure retained.",
+  "totals": {
+    "windows": 8,
+    "events": 68,
+    "days": 1400,
+    "maxCloseDD": 3.8702338223361443,
+    "maxMarkedGross": 27.354025869895427,
+    "breachDays": 7,
+    "maxHypotheticalStress": 7.974341465952017,
+    "correlationMin": 0.24877489333753536,
+    "correlationMax": 0.8800293610796812
+  },
+  "rows": [
+    {
+      "window": "2023-H1",
+      "conditional": true,
+      "start": 1672531200000,
+      "end": 1688169600000,
+      "days": 181,
+      "events": 9,
+      "netPct": 1.449796442675999,
+      "dailyCloseDDPct": 3.8702338223361443,
+      "maxMarkedGrossPct": 19.520392308198844,
+      "maxAbsMarkedNetPct": 19.520392308198844,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 4.346091417966413,
+      "stressDate": 1682208000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.5295707931527031
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.5312984919246032
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.682590215491794
+        }
+      ],
+      "realizedDDPct": 3.8702338223361443
+    },
+    {
+      "window": "2023-H2",
+      "conditional": true,
+      "start": 1688169600000,
+      "end": 1704067200000,
+      "days": 184,
+      "events": 13,
+      "netPct": 2.773525288415546,
+      "dailyCloseDDPct": 1.1793627815739671,
+      "maxMarkedGrossPct": 20.711498681438275,
+      "maxAbsMarkedNetPct": 20.711498681438275,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 2.9698910491152586,
+      "stressDate": 1699488000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.4188166449745046
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.24877489333753536
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.5325144011110334
+        }
+      ],
+      "realizedDDPct": 0.5585187641434564
+    },
+    {
+      "window": "2024-H1",
+      "conditional": false,
+      "start": 1704067200000,
+      "end": 1719792000000,
+      "days": 182,
+      "events": 8,
+      "netPct": 5.8369639281225405,
+      "dailyCloseDDPct": 3.344505810608067,
+      "maxMarkedGrossPct": 26.99947823306453,
+      "maxAbsMarkedNetPct": 26.99947823306453,
+      "breachDays": 2,
+      "worstHypotheticalOHLCStressPct": 7.974341465952017,
+      "stressDate": 1709596800000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.5568502968349981
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.4374156636918415
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.48603445773619186
+        }
+      ],
+      "realizedDDPct": 0.2383377294760125
+    },
+    {
+      "window": "2024-H2",
+      "conditional": false,
+      "start": 1719792000000,
+      "end": 1735689600000,
+      "days": 184,
+      "events": 9,
+      "netPct": 6.854784257550484,
+      "dailyCloseDDPct": 1.3529295470528946,
+      "maxMarkedGrossPct": 24.214452698748445,
+      "maxAbsMarkedNetPct": 24.214452698748445,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 1.597633227460149,
+      "stressDate": 1731542400000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.6877244155572757
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.717427869984806
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.6489489592847612
+        }
+      ],
+      "realizedDDPct": 0.5652149508388882
+    },
+    {
+      "window": "2025-H1",
+      "conditional": false,
+      "start": 1735689600000,
+      "end": 1751328000000,
+      "days": 181,
+      "events": 6,
+      "netPct": 2.169211151750572,
+      "dailyCloseDDPct": 1.5824292657966699,
+      "maxMarkedGrossPct": 22.90492574786267,
+      "maxAbsMarkedNetPct": 22.90492574786267,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 2.5543647831844374,
+      "stressDate": 1747008000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.6949459689749656
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.6783628321015649
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.8800293610796812
+        }
+      ],
+      "realizedDDPct": 0.6334306752697416
+    },
+    {
+      "window": "2025-H2",
+      "conditional": false,
+      "start": 1751328000000,
+      "end": 1767225600000,
+      "days": 184,
+      "events": 9,
+      "netPct": 3.378652394549908,
+      "dailyCloseDDPct": 1.6780840341403813,
+      "maxMarkedGrossPct": 27.354025869895427,
+      "maxAbsMarkedNetPct": 27.354025869895427,
+      "breachDays": 4,
+      "worstHypotheticalOHLCStressPct": 2.5173535670223735,
+      "stressDate": 1760400000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.6451921841268069
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.5241513701410706
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.78606369010204
+        }
+      ],
+      "realizedDDPct": 1.5034878458732415
+    },
+    {
+      "window": "2026-W1",
+      "conditional": false,
+      "start": 1767225600000,
+      "end": 1782864000000,
+      "days": 181,
+      "events": 10,
+      "netPct": 1.5180856461604941,
+      "dailyCloseDDPct": 2.180023338518544,
+      "maxMarkedGrossPct": 25.151224958291753,
+      "maxAbsMarkedNetPct": 25.151224958291753,
+      "breachDays": 1,
+      "worstHypotheticalOHLCStressPct": 2.926965019372063,
+      "stressDate": 1780876800000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.5996849229884964
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.35391310820176786
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.5659833989651376
+        }
+      ],
+      "realizedDDPct": 1.066883109599881
+    },
+    {
+      "window": "2026-W2",
+      "conditional": false,
+      "start": 1782864000000,
+      "end": 1793491200000,
+      "days": 123,
+      "events": 4,
+      "netPct": 2.0767569517222473,
+      "dailyCloseDDPct": 1.643201004657957,
+      "maxMarkedGrossPct": 11.832983119921343,
+      "maxAbsMarkedNetPct": 11.832983119921343,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 1.7963071602935865,
+      "stressDate": 1791763200000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.651134619064625
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.47107949450251574
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.4831071627851774
+        }
+      ],
+      "realizedDDPct": 0.10572527986314473
+    }
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "No continuous intraday path: hypothetical OHLC stress uses simultaneous adverse extrema and accrued funding at close, not observed drawdown or established bound",
+    "Entry size fixed to Q022B, not marked-equity reallocation; limit breaches diagnostic only",
+    "2023 missing funding marks conditional adverse ranges, 2024–2026 previously viewed outcomes",
+    "No native Node, independent validation, actual fills or new market requests"
+  ],
+  "next": "Risk policy must distinguish entry cap from marked exposure and implement fail-closed risk observation; no production change before acceptance."
+}

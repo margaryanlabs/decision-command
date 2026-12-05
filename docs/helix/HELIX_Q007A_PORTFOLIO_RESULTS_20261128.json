@@ -1,0 +1,416 @@
+{
+  "protocol": "c6b94e35b4398469f0ea198f2d999425a56ffcf4",
+  "codeCommit": "64073cf1dfd4c07f9e76fa12a868d7c339691a2d",
+  "dataAndQ005Ref": "208b4a3ff5a2f7ffad2558d56f0ce018c231a197",
+  "syntheticChecksExecuted": 17,
+  "nativeNodeSuiteRun": false,
+  "classification": "ALLOCATION_REPLAY_NOT_ORDER_LEVEL_PORTFOLIO_BACKTEST",
+  "candidateEligibility": "NONE_Q006A_REJECTIONS_REMAIN",
+  "limitations": [
+    "Independent sleeve return aggregation; not joint orders, actual capital transfers or portfolio risk reservation integration",
+    "2025 reused diagnostic data",
+    "2023 incomplete mark prices; 2024 not yet integrated",
+    "No additional rebalancing friction or liquidity model"
+  ],
+  "results": [
+    {
+      "name": "research",
+      "start": 1735689600000,
+      "endExclusive": 1751328000000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 1086,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 1086,
+              "netReturnPct": -0.67344,
+              "maxCloseDrawdownPct": 1.223919,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 1086,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 1086,
+              "netReturnPct": -0.268378,
+              "maxCloseDrawdownPct": 0.555622,
+              "meanAllocatedPct": 36.292917,
+              "meanCashPct": 63.707083,
+              "meanSleevePct": [
+                16.442639,
+                10.461718,
+                9.38856
+              ],
+              "maxAllocatedPct": 65.351651,
+              "allocatedBars": 1025,
+              "meanMarketCorrelation": [
+                0.792847,
+                0.766835,
+                0.74041
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 1086,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 1086,
+              "netReturnPct": -1.449034,
+              "maxCloseDrawdownPct": 1.530815,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 1086,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 1086,
+              "netReturnPct": -0.622664,
+              "maxCloseDrawdownPct": 0.678069,
+              "meanAllocatedPct": 36.292917,
+              "meanCashPct": 63.707083,
+              "meanSleevePct": [
+                16.442639,
+                10.461718,
+                9.38856
+              ],
+              "maxAllocatedPct": 65.351651,
+              "allocatedBars": 1025,
+              "meanMarketCorrelation": [
+                0.792847,
+                0.766835,
+                0.74041
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "validation",
+      "start": 1751328000000,
+      "endExclusive": 1759276800000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 552,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 552,
+              "netReturnPct": 0.303015,
+              "maxCloseDrawdownPct": 0.857,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 552,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 552,
+              "netReturnPct": 0.319367,
+              "maxCloseDrawdownPct": 0.427599,
+              "meanAllocatedPct": 48.885353,
+              "meanCashPct": 51.114647,
+              "meanSleevePct": [
+                24.144703,
+                13.073927,
+                11.666723
+              ],
+              "maxAllocatedPct": 94.647603,
+              "allocatedBars": 491,
+              "meanMarketCorrelation": [
+                0.693757,
+                0.671909,
+                0.755276
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 552,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 552,
+              "netReturnPct": -0.167535,
+              "maxCloseDrawdownPct": 0.964759,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 552,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 552,
+              "netReturnPct": 0.013149,
+              "maxCloseDrawdownPct": 0.5203,
+              "meanAllocatedPct": 48.885353,
+              "meanCashPct": 51.114647,
+              "meanSleevePct": [
+                24.144703,
+                13.073927,
+                11.666723
+              ],
+              "maxAllocatedPct": 94.647603,
+              "allocatedBars": 491,
+              "meanMarketCorrelation": [
+                0.693757,
+                0.671909,
+                0.755276
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalDiagnostic",
+      "start": 1759276800000,
+      "endExclusive": 1767225600000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 552,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 552,
+              "netReturnPct": -0.962507,
+              "maxCloseDrawdownPct": 1.110694,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 552,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 552,
+              "netReturnPct": -0.406471,
+              "maxCloseDrawdownPct": 0.47259,
+              "meanAllocatedPct": 32.078069,
+              "meanCashPct": 67.921931,
+              "meanSleevePct": [
+                14.234729,
+                9.540529,
+                8.302811
+              ],
+              "maxAllocatedPct": 63.234609,
+              "allocatedBars": 491,
+              "meanMarketCorrelation": [
+                0.905206,
+                0.85887,
+                0.890768
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "modes": {
+            "cash": {
+              "mode": "cash",
+              "bars": 552,
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "meanAllocatedPct": 0,
+              "meanCashPct": 100,
+              "meanSleevePct": [
+                0,
+                0,
+                0
+              ],
+              "maxAllocatedPct": 0,
+              "allocatedBars": 0,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "static": {
+              "mode": "static",
+              "bars": 552,
+              "netReturnPct": -1.189796,
+              "maxCloseDrawdownPct": 1.270306,
+              "meanAllocatedPct": 100,
+              "meanCashPct": 0,
+              "meanSleevePct": [
+                33.333333,
+                33.333333,
+                33.333333
+              ],
+              "maxAllocatedPct": 100,
+              "allocatedBars": 552,
+              "meanMarketCorrelation": null,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "dynamic": {
+              "mode": "dynamic",
+              "bars": 552,
+              "netReturnPct": -0.48713,
+              "maxCloseDrawdownPct": 0.528979,
+              "meanAllocatedPct": 32.078069,
+              "meanCashPct": 67.921931,
+              "meanSleevePct": [
+                14.234729,
+                9.540529,
+                8.302811
+              ],
+              "maxAllocatedPct": 63.234609,
+              "allocatedBars": 491,
+              "meanMarketCorrelation": [
+                0.905206,
+                0.85887,
+                0.890768
+              ],
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

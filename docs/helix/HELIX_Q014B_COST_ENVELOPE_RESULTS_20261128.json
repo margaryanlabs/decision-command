@@ -1,0 +1,40 @@
+{
+  "classification": "NATIVE_SYNTHETIC_COST_ENVELOPE_TESTS",
+  "protocolCommit": "ee66c5d72a77ccfe828f1b3b35aae85fb76e5853",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --test research/helix/q014b/envelope.test.mjs",
+  "tests": {
+    "passed": 15,
+    "total": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "localBlobHashes": [
+    {
+      "path": "research/helix/q014b/envelope.mjs",
+      "sha": "85a56786131705321ae29f362a4ae13ac75b5fb0"
+    },
+    {
+      "path": "research/helix/q014b/envelope.test.mjs",
+      "sha": "e7a14b2666a325fdd89421937c01ef1da6b08a51"
+    }
+  ],
+  "tapSHA256": "58d6e7a6cf44850e1c7e511934fd1d0cabf28502fd77dcdec3e47972e6d054e0",
+  "example": {
+    "classification": "SYNTHETIC_FIXTURE_NOT_FORECAST",
+    "entryNotional": 1000,
+    "grossScenarioUsd": 5,
+    "baseCostsUsd": 1.37,
+    "stressCostsUsd": 1.9,
+    "bufferUsd": 0.5,
+    "requiredGrossUsd": 2.4,
+    "stressNetAfterBufferUsd": 2.6
+  },
+  "realFeeScheduleVerified": false,
+  "realFundingScheduleVerified": false,
+  "forecastVerified": false,
+  "integratedRuntime": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

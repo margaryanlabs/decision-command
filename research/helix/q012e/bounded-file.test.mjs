@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,truncateSync,rmSync,symlinkSync,constants} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {readBoundedFile as read} from './bounded-file.mjs';
+const dir=mkdtempSync(join(tmpdir(),'helix-bounded-'));
+const file=join(dir,'tape'),missing=join(dir,'missing');
+writeFileSync(file,'abc\n');
+test.after(()=>rmSync(dir,{recursive:true,force:true}));
+test('regular file exact bytes',()=>assert.deepEqual(read(file,4),Buffer.from('abc\n')));
+test('reject file larger than limit',()=>assert.equal(read(file,3),null));
+test('oversize sparse file rejected before allocating',()=>{const p=join(dir,'huge');writeFileSync(p,'x');truncateSync(p,65*1024*1024);assert.equal(read(p,64*1024*1024),null);});
+test('missing and directory rejected',()=>{assert.equal(read(missing,10),null);assert.equal(read(dir,10),null);});
+test('empty file rejected',()=>{const p=join(dir,'empty');writeFileSync(p,'');assert.equal(read(p,10),null);});
+test('invalid limit and path rejected',()=>{for(const n of [0,-1,1.5,Infinity,65*1024*1024])assert.equal(read(file,n),null);assert.equal(read(null,10),null);});
+test('symlink rejected where no-follow is supported',{skip:!constants.O_NOFOLLOW||process.platform==='win32'},()=>{const p=join(dir,'alias');symlinkSync(file,p);assert.equal(read(p,10),null);});
+test('binary bytes preserved for downstream validation',()=>{const p=join(dir,'binary');writeFileSync(p,Buffer.from([0,128,255]));assert.deepEqual(read(p,3),Buffer.from([0,128,255]));});

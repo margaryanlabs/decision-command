@@ -1,0 +1,127 @@
+{
+  "classification": "Q043A_SOURCE_RECOVERY_AUDIT_BLOCKED_REAL_CAPTURE",
+  "parent": "ecc4e1ec36858208e9943c1258cd7ede054c15a3",
+  "sources": [
+    {
+      "path": "research/helix/q042a/receipt.json",
+      "blob": "f174905d634320c645b267470790b7b29bbaa82c"
+    },
+    {
+      "path": "research/helix/q042b/receipt.json",
+      "blob": "2f701a69c527fb92b6853b2b6a51667dc7b5e161"
+    },
+    {
+      "path": "research/helix/q042c/receipt.json",
+      "blob": "294833dbdcc67df8f8d9a0bd17fb95a81d4de155"
+    },
+    {
+      "path": "docs/helix/HELIX_Q012D_ALPHA_DISCOVERY_STATUS_20261128.md",
+      "blob": "2c8703563842add19fc3fdc4124716fe31d92d5a"
+    },
+    {
+      "path": "docs/helix/HELIX_Q012E_ADAPTIVE_MICROSTRUCTURE_STATUS_20261128.md",
+      "blob": "5f51bb31cd28a078d83e80ab0fd72245ed99c77f"
+    },
+    {
+      "path": "docs/helix/HELIX_Q010F_FORWARD_CAPTURE_EVIDENCE_20261128.json",
+      "blob": "bd4bad18b1d3121b33ef8034d185e57980628dee"
+    }
+  ],
+  "registry": {
+    "selectedPriorEntries": 46,
+    "unresolvedRange": "Q025-Q033",
+    "snapshotTreeEntries": 4630,
+    "treeTruncated": false,
+    "matchingHelixPathNames": 0,
+    "prChangedPaths": 730,
+    "matchingPrPathNames": 0,
+    "note": "Name scan of pinned snapshot and PR; does not prove historical commits or unnamed evidence absent. No gap marked recovered."
+  },
+  "closedFeature": {
+    "originalFlags": 28,
+    "extendedFlags": 26,
+    "pooledFlags": 54,
+    "pooledGroups": 45,
+    "requiredFlags": 80,
+    "requiredGroups": 60,
+    "scheduled": 564,
+    "decision": "STOP_THIS_FIXED_FEATURE_SCREEN; preserve original and extension failures, no further threshold/date tuning or outcome replay under this protocol"
+  },
+  "capture": {
+    "controller": "a056044080addde84576910d5566907a855a700b",
+    "collector": "c18d2b53f0822c562554defaf1d19f4f29466b66",
+    "priorSyntheticChecks": 11,
+    "liveSocketRun": false,
+    "forwardDatasetCollected": false,
+    "limits": {
+      "seconds": 300,
+      "records": 20000,
+      "bytes": 67108864
+    },
+    "status": "BLOCKED_NO_ADMISSIBLE_REAL_CAPTURE"
+  },
+  "next": {
+    "id": "Q043B",
+    "purpose": "Recover existing native capture and replay infrastructure before any new alpha hypothesis; verify runtime, public stream identity and timestamp continuity, collect bounded immutable session using existing environment only; retain failure if any requirement fails.",
+    "acceptance": [
+      "Native Node suite and actual collector startup",
+      "Uninterrupted public market depth/trade capture with verified market identity",
+      "Immutable raw session and SHA256 manifest",
+      "Deterministic replay and integrity admission; no stitched reconnects",
+      "No strategy economics or holdout until source and registry prerequisites reviewed"
+    ],
+    "forbidden": [
+      "retune Q042B/C",
+      "new paid resources",
+      "production or trading activation"
+    ]
+  },
+  "tests": [
+    {
+      "name": "old registry no authorization",
+      "pass": true
+    },
+    {
+      "name": "original failure retained",
+      "pass": true
+    },
+    {
+      "name": "extension failure retained",
+      "pass": true
+    },
+    {
+      "name": "scheduled sum",
+      "pass": true
+    },
+    {
+      "name": "flag sum",
+      "pass": true
+    },
+    {
+      "name": "group sum across disjoint dates",
+      "pass": true
+    },
+    {
+      "name": "all extension gates failed",
+      "pass": true
+    },
+    {
+      "name": "capture not executed",
+      "pass": true
+    },
+    {
+      "name": "no authorization",
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "Receipt consistency checks executed in JS isolate, not native Node/full CI",
+    "Repository name scan does not establish semantic novelty",
+    "No live session or new market data collected; no alpha claim",
+    "Pinned head workflow startup_failure (run 46479286492); no successful CI proof"
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

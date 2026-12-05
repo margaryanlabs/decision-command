@@ -1,0 +1,6 @@
+# HELIX Q-011A — causal cross-market statistical intelligence
+Parent: a984c0406fb232eeeb75c040fc43d07822b7ff49. Research only. No orders, Paper or LIVE approval.
+
+Fixed 4h synchronized closed bars, 120 historical paired log returns for OLS fit plus one strictly later return for observation. Positive correlation >= 0.6, positive beta, absolute standardized residual >= 2 flag an unvalidated anomaly. The fit excludes the observation. Reject missing, duplicate or out-of-order bars within the window, invalid prices, unaligned decision time, or degenerate variance. Ignore unclosed/future bars. Residual z is descriptive, not a calibrated probability, stationary spread test, cointegration result, or evidence of profitable mean reversion. Rank descriptive candidates but always WAIT; do not select a strategy or accept caller-supplied authorization. No change to existing runtimes.
+
+Synthetic checks executed in JS isolate: 11/11. Node test file added but Node/full CI not executed. No market results assessed in this increment. Next: freeze hypotheses and cost/stress assumptions before replay of retained market history, assess stationarity and multiple comparisons, then independent forward observations and validation. Existing Q010F real transport and forward evidence remain open.

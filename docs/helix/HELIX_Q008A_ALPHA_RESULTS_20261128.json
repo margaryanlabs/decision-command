@@ -1,0 +1,608 @@
+{
+  "protocol": "25544ffdb7ebd35a0e04b65a7bd94e5a4faab38d",
+  "codeCommit": "b5d6baf04b2d6ecf93e28d4f79dc80eb7c8bb36a",
+  "dataRef": "208b4a3ff5a2f7ffad2558d56f0ce018c231a197",
+  "syntheticChecksExecuted": 12,
+  "nativeNodeSuiteRun": false,
+  "classification": "REUSED_HISTORICAL_DIAGNOSTIC_ONLY",
+  "windows": [
+    {
+      "name": "research",
+      "start": 1735689600000,
+      "endExclusive": 1751328000000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 168,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": 1.921633,
+              "maxCloseDrawdownPct": 5.2388,
+              "feesUsd": 192.973606,
+              "fundingNetUsd": -5.020464,
+              "turnoverUsd": 192973.60591,
+              "decisions": 168,
+              "nonzeroDecisions": 127,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": -5.776804,
+              "maxCloseDrawdownPct": 7.175815,
+              "feesUsd": 182.999823,
+              "fundingNetUsd": 4.731815,
+              "turnoverUsd": 182999.822945,
+              "decisions": 168,
+              "nonzeroDecisions": 127,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 168,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": 0.926932,
+              "maxCloseDrawdownPct": 2.957616,
+              "feesUsd": 148.955314,
+              "fundingNetUsd": -1.007311,
+              "turnoverUsd": 148955.314182,
+              "decisions": 168,
+              "nonzeroDecisions": 34,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -9.59436,
+              "maxCloseDrawdownPct": 13.123796,
+              "feesUsd": 156.834179,
+              "fundingNetUsd": -4.493941,
+              "turnoverUsd": 156834.178607,
+              "decisions": 168,
+              "nonzeroDecisions": 51,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 168,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": -0.944157,
+              "maxCloseDrawdownPct": 5.940452,
+              "feesUsd": 475.717808,
+              "fundingNetUsd": -4.951663,
+              "turnoverUsd": 190287.12325,
+              "decisions": 168,
+              "nonzeroDecisions": 127,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": -8.420821,
+              "maxCloseDrawdownPct": 9.306083,
+              "feesUsd": 451.210833,
+              "fundingNetUsd": 4.667374,
+              "turnoverUsd": 180484.333155,
+              "decisions": 168,
+              "nonzeroDecisions": 127,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 168,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": -1.296363,
+              "maxCloseDrawdownPct": 3.542349,
+              "feesUsd": 368.401604,
+              "fundingNetUsd": -0.9504,
+              "turnoverUsd": 147360.641632,
+              "decisions": 168,
+              "nonzeroDecisions": 34,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -11.80147,
+              "maxCloseDrawdownPct": 15.0789,
+              "feesUsd": 387.483829,
+              "fundingNetUsd": -4.417903,
+              "turnoverUsd": 154993.531581,
+              "decisions": 168,
+              "nonzeroDecisions": 51,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "validation",
+      "start": 1751328000000,
+      "endExclusive": 1759276800000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": 0.379181,
+              "maxCloseDrawdownPct": 3.174886,
+              "feesUsd": 103.352028,
+              "fundingNetUsd": -5.445489,
+              "turnoverUsd": 103352.02825,
+              "decisions": 79,
+              "nonzeroDecisions": 70,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": -2.481585,
+              "maxCloseDrawdownPct": 3.090672,
+              "feesUsd": 100.977706,
+              "fundingNetUsd": 5.300059,
+              "turnoverUsd": 100977.706234,
+              "decisions": 79,
+              "nonzeroDecisions": 70,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": 0.064045,
+              "maxCloseDrawdownPct": 2.635985,
+              "feesUsd": 52.278346,
+              "fundingNetUsd": -0.334944,
+              "turnoverUsd": 52278.345784,
+              "decisions": 79,
+              "nonzeroDecisions": 11,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -0.435849,
+              "maxCloseDrawdownPct": 7.32286,
+              "feesUsd": 110.237567,
+              "fundingNetUsd": -12.333526,
+              "turnoverUsd": 110237.566908,
+              "decisions": 79,
+              "nonzeroDecisions": 39,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": -1.155814,
+              "maxCloseDrawdownPct": 4.147639,
+              "feesUsd": 256.483602,
+              "fundingNetUsd": -5.405461,
+              "turnoverUsd": 102593.440897,
+              "decisions": 79,
+              "nonzeroDecisions": 70,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": -3.973701,
+              "maxCloseDrawdownPct": 4.476853,
+              "feesUsd": 250.597685,
+              "fundingNetUsd": 5.260962,
+              "turnoverUsd": 100239.073803,
+              "decisions": 79,
+              "nonzeroDecisions": 70,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": -0.721229,
+              "maxCloseDrawdownPct": 3.148136,
+              "feesUsd": 130.231116,
+              "fundingNetUsd": -0.331139,
+              "turnoverUsd": 52092.44657,
+              "decisions": 79,
+              "nonzeroDecisions": 11,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -2.041825,
+              "maxCloseDrawdownPct": 7.99748,
+              "feesUsd": 273.47781,
+              "fundingNetUsd": -12.289621,
+              "turnoverUsd": 109391.123998,
+              "decisions": 79,
+              "nonzeroDecisions": 39,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalDiagnostic",
+      "start": 1759276800000,
+      "endExclusive": 1767225600000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": -2.624092,
+              "maxCloseDrawdownPct": 3.361367,
+              "feesUsd": 85.724245,
+              "fundingNetUsd": -3.301504,
+              "turnoverUsd": 85724.244903,
+              "decisions": 79,
+              "nonzeroDecisions": 43,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": 0.896621,
+              "maxCloseDrawdownPct": 1.369971,
+              "feesUsd": 87.175775,
+              "fundingNetUsd": 3.334739,
+              "turnoverUsd": 87175.774986,
+              "decisions": 79,
+              "nonzeroDecisions": 43,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": -0.325265,
+              "maxCloseDrawdownPct": 0.504102,
+              "feesUsd": 7.410521,
+              "fundingNetUsd": 0.121697,
+              "turnoverUsd": 7410.52112,
+              "decisions": 79,
+              "nonzeroDecisions": 2,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": 0.376351,
+              "maxCloseDrawdownPct": 2.85843,
+              "feesUsd": 69.300508,
+              "fundingNetUsd": -2.759415,
+              "turnoverUsd": 69300.5077,
+              "decisions": 79,
+              "nonzeroDecisions": 18,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -1.296457,
+              "maxCloseDrawdownPct": 6.097523,
+              "feesUsd": 98.141025,
+              "fundingNetUsd": 1.963121,
+              "turnoverUsd": 98141.025431,
+              "decisions": 79,
+              "nonzeroDecisions": 26,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "methods": {
+            "cash": {
+              "method": "cash",
+              "netReturnPct": 0,
+              "maxCloseDrawdownPct": 0,
+              "feesUsd": 0,
+              "fundingNetUsd": 0,
+              "turnoverUsd": 0,
+              "decisions": 79,
+              "nonzeroDecisions": 0,
+              "maxTargetGrossPct": 0,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "crossMomentum": {
+              "method": "crossMomentum",
+              "netReturnPct": -3.886346,
+              "maxCloseDrawdownPct": 4.252057,
+              "feesUsd": 212.977456,
+              "fundingNetUsd": -3.284574,
+              "turnoverUsd": 85190.982217,
+              "decisions": 79,
+              "nonzeroDecisions": 43,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "relativeReversal": {
+              "method": "relativeReversal",
+              "netReturnPct": -0.407638,
+              "maxCloseDrawdownPct": 1.595012,
+              "feesUsd": 216.576943,
+              "fundingNetUsd": 3.317599,
+              "turnoverUsd": 86630.777071,
+              "decisions": 79,
+              "nonzeroDecisions": 43,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "fundingDispersion": {
+              "method": "fundingDispersion",
+              "netReturnPct": -0.436336,
+              "maxCloseDrawdownPct": 0.541602,
+              "feesUsd": 18.521705,
+              "fundingNetUsd": 0.121649,
+              "turnoverUsd": 7408.681921,
+              "decisions": 79,
+              "nonzeroDecisions": 2,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "compression": {
+              "method": "compression",
+              "netReturnPct": -0.656642,
+              "maxCloseDrawdownPct": 3.002146,
+              "feesUsd": 172.423205,
+              "fundingNetUsd": -2.749431,
+              "turnoverUsd": 68969.282073,
+              "decisions": 79,
+              "nonzeroDecisions": 18,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            },
+            "adaptiveTrend": {
+              "method": "adaptiveTrend",
+              "netReturnPct": -2.738803,
+              "maxCloseDrawdownPct": 6.561055,
+              "feesUsd": 243.643042,
+              "fundingNetUsd": 1.936744,
+              "turnoverUsd": 97457.216762,
+              "decisions": 79,
+              "nonzeroDecisions": 26,
+              "maxTargetGrossPct": 25,
+              "liveAuthorized": false,
+              "paperAuthorized": false
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "registry": [
+    {
+      "method": "crossMomentum",
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "research:25:NONPOSITIVE_NET",
+        "validation:25:NONPOSITIVE_NET",
+        "finalDiagnostic:10:NONPOSITIVE_NET",
+        "finalDiagnostic:25:NONPOSITIVE_NET"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "relativeReversal",
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "research:10:NONPOSITIVE_NET",
+        "research:25:NONPOSITIVE_NET",
+        "validation:10:NONPOSITIVE_NET",
+        "validation:25:NONPOSITIVE_NET",
+        "finalDiagnostic:25:NONPOSITIVE_NET"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "fundingDispersion",
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "research:10:NONPOSITIVE_NET",
+        "research:10:INSUFFICIENT_DECISIONS",
+        "research:25:NONPOSITIVE_NET",
+        "research:25:INSUFFICIENT_DECISIONS",
+        "validation:10:NONPOSITIVE_NET",
+        "validation:10:INSUFFICIENT_DECISIONS",
+        "validation:25:NONPOSITIVE_NET",
+        "validation:25:INSUFFICIENT_DECISIONS",
+        "finalDiagnostic:10:NONPOSITIVE_NET",
+        "finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "finalDiagnostic:25:NONPOSITIVE_NET",
+        "finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "compression",
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "research:25:NONPOSITIVE_NET",
+        "validation:10:INSUFFICIENT_DECISIONS",
+        "validation:25:NONPOSITIVE_NET",
+        "validation:25:INSUFFICIENT_DECISIONS",
+        "finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "finalDiagnostic:25:NONPOSITIVE_NET",
+        "finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "adaptiveTrend",
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "research:10:NONPOSITIVE_NET",
+        "research:25:NONPOSITIVE_NET",
+        "validation:10:NONPOSITIVE_NET",
+        "validation:25:NONPOSITIVE_NET",
+        "finalDiagnostic:10:NONPOSITIVE_NET",
+        "finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "finalDiagnostic:25:NONPOSITIVE_NET",
+        "finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    }
+  ],
+  "limitations": [
+    "Daily target portfolio, no stop/liquidation/fill simulation, no production risk gate integration",
+    "Previously inspected 2025 dataset; no prospective holdout",
+    "Gross target bounded at rebalance, not continuous exposure",
+    "Funding completeness not independently certified"
+  ]
+}

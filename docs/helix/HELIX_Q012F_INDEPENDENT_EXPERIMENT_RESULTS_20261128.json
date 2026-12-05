@@ -1,0 +1,78 @@
+{
+  "classification": "PROSPECTIVE_LEDGER_IMPLEMENTED_NOT_ACTIVATED",
+  "protocolCommit": "caa7a08297f1bcb3c6f7bbbba327d15964dfce93",
+  "source": {
+    "path": "docs/helix/HELIX_Q012E_ADAPTIVE_MICROSTRUCTURE_RESULTS_20261128.json",
+    "blobSha": "bc8d2f1919e74c4f001fef012726efae685a7943"
+  },
+  "checks": [
+    [
+      "valid template",
+      true
+    ],
+    [
+      "development required",
+      true
+    ],
+    [
+      "short duration rejected",
+      true
+    ],
+    [
+      "before lock rejected",
+      true
+    ],
+    [
+      "completed ledger",
+      true
+    ],
+    [
+      "no authority",
+      true
+    ],
+    [
+      "early read no estimates",
+      true
+    ],
+    [
+      "missing day rejected",
+      true
+    ],
+    [
+      "tamper rejected",
+      true
+    ],
+    [
+      "development reuse",
+      true
+    ],
+    [
+      "missed day retained",
+      true
+    ],
+    [
+      "zero signals retained",
+      true
+    ],
+    [
+      "missing outcome blocks",
+      true
+    ],
+    [
+      "REST veto",
+      true
+    ],
+    [
+      "schedule drift veto",
+      true
+    ]
+  ],
+  "acceptedDevelopmentSessions": 0,
+  "eligibleCandidates": 0,
+  "experimentActivated": false,
+  "holdoutConsumed": false,
+  "independentValidation": false,
+  "nativeNodeSuiteRun": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

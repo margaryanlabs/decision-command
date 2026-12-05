@@ -1,0 +1,172 @@
+{
+  "classification": "Q037B_OFFLINE_ORCHESTRATOR_REVIEW_ONLY",
+  "protocolCommit": "a1c4af7dd34f73f1c292b8b4d71b28c9223959c7",
+  "registryBlob": "d42b350282f16bdb63887295183b32639d260c84",
+  "codeCommit": "57c1283d34aff4a948ade0baa30e2c93908e3703",
+  "testCommit": "462b518b4a050ce6cf47958c2679256afe229fb6",
+  "checks": [
+    {
+      "name": "passing fixture only human review",
+      "passed": true,
+      "observed": "HUMAN_REVIEW_ONLY"
+    },
+    {
+      "name": "incomplete inventory",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "known family despite renamed ID",
+      "passed": true,
+      "observed": "REJECTED_DUPLICATE_FAMILY"
+    },
+    {
+      "name": "alias duplicate",
+      "passed": true,
+      "observed": "REJECTED_DUPLICATE_FAMILY"
+    },
+    {
+      "name": "blocked family",
+      "passed": true,
+      "observed": "BLOCKED_PRIOR_EVIDENCE"
+    },
+    {
+      "name": "unknown family evidence",
+      "passed": true,
+      "observed": "BLOCKED_PRIOR_EVIDENCE"
+    },
+    {
+      "name": "fingerprint duplicate despite renaming",
+      "passed": true,
+      "observed": "REJECTED"
+    },
+    {
+      "name": "sample insufficient",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "funding unverified",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "unverified causality",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "unverified source",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "missing controls",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "missing stressed costs",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "holdout included",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    },
+    {
+      "name": "execution requested",
+      "passed": true,
+      "observed": "REJECTED"
+    },
+    {
+      "name": "semantic novelty missing",
+      "passed": true,
+      "observed": "BLOCKED_PREREQUISITES"
+    }
+  ],
+  "queue": [
+    {
+      "id": "R01",
+      "action": "registry_recovery",
+      "target": "COVERAGE_GAPS",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_MISSING_RESEARCH_EVIDENCE"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R02",
+      "action": "registry_recovery",
+      "target": "Q036G",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R03",
+      "action": "source_recovery",
+      "target": "Q035H",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R04",
+      "action": "source_recovery",
+      "target": "Q035N",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R05",
+      "action": "source_recovery",
+      "target": "Q036K",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R06",
+      "action": "source_recovery",
+      "target": "Q021C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    }
+  ],
+  "limitations": [
+    "Known family and provided fingerprints only; no semantic equivalence proof or exhaustive novelty.",
+    "Context attestations are caller-provided and do not authenticate sources; no authorization granted.",
+    "Registry remains partial, Q036G unreadable.",
+    "JS isolate test run; native Node/CI not executed.",
+    "Queue is a review recommendation, not a scheduler or autonomous research run."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false
+}

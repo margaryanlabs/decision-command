@@ -1,0 +1,3183 @@
+{
+  "protocol": "2839c67f0aa727b80fd64df9c3eb3f158029d366",
+  "datasetRef": "97d4ff5adfd03d228587c5edb48693329b91b11b",
+  "codeCommit": "622dde6471efc7316784b4fadf8e6207701f6cff",
+  "syntheticChecksExecuted": 15,
+  "classification": "HISTORICAL_DIAGNOSTIC_ONLY",
+  "nativeNodeSuiteRun": false,
+  "sourceIntegrity": "Read from pinned Q-004B capture files; previous Q-004B manifest SHA verification passed; native Node verifyCapture not run in this execution",
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": 1735689600000,
+          "endExclusive": 1751328000000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -0.510824,
+                  "maxCloseDrawdownPct": 2.095102,
+                  "sharpeH4Proxy": -0.36511,
+                  "tradeCount": 55,
+                  "winRatePct": 32.727273,
+                  "profitFactor": 0.898359,
+                  "expectancyUsd": -0.928771,
+                  "frictionUsd": 74.096195,
+                  "fundingNetUsd": -1.099121,
+                  "exposureBars": 774,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 596,
+                    "NO_SIGNAL": 429
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 33,
+                    "STOP_TOUCH": 18,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -2.004222,
+                  "maxCloseDrawdownPct": 2.253137,
+                  "sharpeH4Proxy": -1.457404,
+                  "tradeCount": 67,
+                  "winRatePct": 35.820896,
+                  "profitFactor": 0.716537,
+                  "expectancyUsd": -2.991376,
+                  "frictionUsd": 86.129396,
+                  "fundingNetUsd": -0.638021,
+                  "exposureBars": 781,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 535,
+                    "NO_SIGNAL": 490
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 22,
+                    "STOP_TOUCH": 22,
+                    "TIME_EXIT": 23
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.54084,
+                  "maxCloseDrawdownPct": 1.68975,
+                  "sharpeH4Proxy": -1.160916,
+                  "tradeCount": 50,
+                  "winRatePct": 34,
+                  "profitFactor": 0.720203,
+                  "expectancyUsd": -3.08168,
+                  "frictionUsd": 69.708524,
+                  "fundingNetUsd": 1.838403,
+                  "exposureBars": 705,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 834,
+                    "FIXED_SIGNAL": 191
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 17,
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.893512,
+                  "maxCloseDrawdownPct": 2.377478,
+                  "sharpeH4Proxy": -0.686061,
+                  "tradeCount": 68,
+                  "winRatePct": 47.058824,
+                  "profitFactor": 0.865099,
+                  "expectancyUsd": -1.313989,
+                  "frictionUsd": 98.688857,
+                  "fundingNetUsd": -0.22772,
+                  "exposureBars": 805,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 722,
+                    "FIXED_SIGNAL": 303
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 15,
+                    "STOP_TOUCH": 27,
+                    "TIME_EXIT": 25,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 0.057908,
+                  "maxCloseDrawdownPct": 1.255136,
+                  "sharpeH4Proxy": 0.061367,
+                  "tradeCount": 37,
+                  "winRatePct": 35.135135,
+                  "profitFactor": 1.016512,
+                  "expectancyUsd": 0.156509,
+                  "frictionUsd": 47.235402,
+                  "fundingNetUsd": -0.523103,
+                  "exposureBars": 578,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 24,
+                    "STOP_TOUCH": 12,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -2.132034,
+                  "maxCloseDrawdownPct": 2.980956,
+                  "sharpeH4Proxy": -1.760427,
+                  "tradeCount": 57,
+                  "winRatePct": 36.842105,
+                  "profitFactor": 0.682976,
+                  "expectancyUsd": -3.74041,
+                  "frictionUsd": 80.257598,
+                  "fundingNetUsd": -1.548783,
+                  "exposureBars": 661,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 311,
+                    "NO_RANGE_SIGNAL": 418,
+                    "RANGE_REVERSION": 82,
+                    "TREND_CONFIRMED": 203,
+                    "NO_TREND_CONFIRMATION": 3,
+                    "HIGH_VOL_VETO": 8
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 13,
+                    "STOP_TOUCH": 24,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.649547,
+                  "maxCloseDrawdownPct": 2.269094,
+                  "sharpeH4Proxy": -1.343649,
+                  "tradeCount": 55,
+                  "winRatePct": 27.272727,
+                  "profitFactor": 0.686258,
+                  "expectancyUsd": -2.999177,
+                  "frictionUsd": 167.435751,
+                  "fundingNetUsd": -0.953313,
+                  "exposureBars": 774,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 596,
+                    "NO_SIGNAL": 429
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 33,
+                    "STOP_TOUCH": 18,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -2.864597,
+                  "maxCloseDrawdownPct": 3.068066,
+                  "sharpeH4Proxy": -2.269473,
+                  "tradeCount": 67,
+                  "winRatePct": 32.835821,
+                  "profitFactor": 0.599829,
+                  "expectancyUsd": -4.275519,
+                  "frictionUsd": 195.393281,
+                  "fundingNetUsd": -0.641164,
+                  "exposureBars": 781,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 535,
+                    "NO_SIGNAL": 490
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 22,
+                    "STOP_TOUCH": 22,
+                    "TIME_EXIT": 23
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -2.377509,
+                  "maxCloseDrawdownPct": 2.503353,
+                  "sharpeH4Proxy": -1.947414,
+                  "tradeCount": 50,
+                  "winRatePct": 34,
+                  "profitFactor": 0.58149,
+                  "expectancyUsd": -4.755019,
+                  "frictionUsd": 157.562299,
+                  "fundingNetUsd": 1.6256,
+                  "exposureBars": 705,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 834,
+                    "FIXED_SIGNAL": 191
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 17,
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -2.140821,
+                  "maxCloseDrawdownPct": 3.196753,
+                  "sharpeH4Proxy": -1.800488,
+                  "tradeCount": 68,
+                  "winRatePct": 45.588235,
+                  "profitFactor": 0.685367,
+                  "expectancyUsd": -3.148266,
+                  "frictionUsd": 222.977032,
+                  "fundingNetUsd": -0.317407,
+                  "exposureBars": 805,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 722,
+                    "FIXED_SIGNAL": 303
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 15,
+                    "STOP_TOUCH": 27,
+                    "TIME_EXIT": 25,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.618901,
+                  "maxCloseDrawdownPct": 1.355626,
+                  "sharpeH4Proxy": -0.57677,
+                  "tradeCount": 37,
+                  "winRatePct": 32.432432,
+                  "profitFactor": 0.826913,
+                  "expectancyUsd": -1.672705,
+                  "frictionUsd": 107.164736,
+                  "fundingNetUsd": -0.478516,
+                  "exposureBars": 578,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 24,
+                    "STOP_TOUCH": 12,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -3.191847,
+                  "maxCloseDrawdownPct": 3.668117,
+                  "sharpeH4Proxy": -2.897775,
+                  "tradeCount": 57,
+                  "winRatePct": 33.333333,
+                  "profitFactor": 0.536055,
+                  "expectancyUsd": -5.599732,
+                  "frictionUsd": 181.808888,
+                  "fundingNetUsd": -1.243465,
+                  "exposureBars": 661,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 311,
+                    "NO_RANGE_SIGNAL": 418,
+                    "RANGE_REVERSION": 82,
+                    "TREND_CONFIRMED": 203,
+                    "NO_TREND_CONFIRMATION": 3,
+                    "HIGH_VOL_VETO": 8
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 13,
+                    "STOP_TOUCH": 24,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": 1751328000000,
+          "endExclusive": 1759276800000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -0.719409,
+                  "maxCloseDrawdownPct": 1.83401,
+                  "sharpeH4Proxy": -1.169828,
+                  "tradeCount": 28,
+                  "winRatePct": 42.857143,
+                  "profitFactor": 0.732031,
+                  "expectancyUsd": -2.56932,
+                  "frictionUsd": 53.511335,
+                  "fundingNetUsd": -0.43682,
+                  "exposureBars": 374,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 283,
+                    "NO_SIGNAL": 208
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 17,
+                    "STOP_TOUCH": 9,
+                    "OPPOSITE_SIGNAL": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -0.732948,
+                  "maxCloseDrawdownPct": 1.485827,
+                  "sharpeH4Proxy": -1.265506,
+                  "tradeCount": 26,
+                  "winRatePct": 34.615385,
+                  "profitFactor": 0.731915,
+                  "expectancyUsd": -2.819031,
+                  "frictionUsd": 49.361196,
+                  "fundingNetUsd": -0.307582,
+                  "exposureBars": 348,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 224,
+                    "NO_SIGNAL": 267
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 9,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.746096,
+                  "maxCloseDrawdownPct": 2.621898,
+                  "sharpeH4Proxy": -3.062675,
+                  "tradeCount": 28,
+                  "winRatePct": 35.714286,
+                  "profitFactor": 0.487792,
+                  "expectancyUsd": -6.236059,
+                  "frictionUsd": 52.406697,
+                  "fundingNetUsd": -0.719098,
+                  "exposureBars": 364,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 94,
+                    "NO_SIGNAL": 397
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 13,
+                    "STOP_TOUCH": 14,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.193048,
+                  "maxCloseDrawdownPct": 1.195628,
+                  "sharpeH4Proxy": -0.306012,
+                  "tradeCount": 33,
+                  "winRatePct": 48.484848,
+                  "profitFactor": 0.938919,
+                  "expectancyUsd": -0.584995,
+                  "frictionUsd": 61.27078,
+                  "fundingNetUsd": 3.118848,
+                  "exposureBars": 439,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 152,
+                    "NO_SIGNAL": 339
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 12,
+                    "TIME_EXIT": 10,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 0.33366,
+                  "maxCloseDrawdownPct": 0.557245,
+                  "sharpeH4Proxy": 0.76448,
+                  "tradeCount": 13,
+                  "winRatePct": 46.153846,
+                  "profitFactor": 1.443179,
+                  "expectancyUsd": 2.566615,
+                  "frictionUsd": 21.683843,
+                  "fundingNetUsd": 0.210888,
+                  "exposureBars": 224,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.115401,
+                  "maxCloseDrawdownPct": 1.126458,
+                  "sharpeH4Proxy": -0.216875,
+                  "tradeCount": 24,
+                  "winRatePct": 54.166667,
+                  "profitFactor": 0.935251,
+                  "expectancyUsd": -0.480839,
+                  "frictionUsd": 43.077083,
+                  "fundingNetUsd": 1.707013,
+                  "exposureBars": 349,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 156,
+                    "TREND_CONFIRMED": 124,
+                    "NO_RANGE_SIGNAL": 164,
+                    "RANGE_REVERSION": 42,
+                    "NO_TREND_CONFIRMATION": 5
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 10,
+                    "OPPOSITE_SIGNAL": 8,
+                    "STOP_TOUCH": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.283142,
+                  "maxCloseDrawdownPct": 1.903863,
+                  "sharpeH4Proxy": -2.31904,
+                  "tradeCount": 28,
+                  "winRatePct": 39.285714,
+                  "profitFactor": 0.536132,
+                  "expectancyUsd": -4.582651,
+                  "frictionUsd": 117.650601,
+                  "fundingNetUsd": -0.449288,
+                  "exposureBars": 374,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 283,
+                    "NO_SIGNAL": 208
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 17,
+                    "STOP_TOUCH": 9,
+                    "OPPOSITE_SIGNAL": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.352608,
+                  "maxCloseDrawdownPct": 1.851899,
+                  "sharpeH4Proxy": -2.656798,
+                  "tradeCount": 26,
+                  "winRatePct": 34.615385,
+                  "profitFactor": 0.524374,
+                  "expectancyUsd": -5.202339,
+                  "frictionUsd": 108.459729,
+                  "fundingNetUsd": -0.422345,
+                  "exposureBars": 348,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 224,
+                    "NO_SIGNAL": 267
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 9,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -2.342632,
+                  "maxCloseDrawdownPct": 2.983117,
+                  "sharpeH4Proxy": -4.650924,
+                  "tradeCount": 28,
+                  "winRatePct": 35.714286,
+                  "profitFactor": 0.33248,
+                  "expectancyUsd": -8.366544,
+                  "frictionUsd": 116.036575,
+                  "fundingNetUsd": -0.660072,
+                  "exposureBars": 364,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 94,
+                    "NO_SIGNAL": 397
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 13,
+                    "STOP_TOUCH": 14,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.859428,
+                  "maxCloseDrawdownPct": 1.465038,
+                  "sharpeH4Proxy": -1.592643,
+                  "tradeCount": 33,
+                  "winRatePct": 48.484848,
+                  "profitFactor": 0.728106,
+                  "expectancyUsd": -2.604328,
+                  "frictionUsd": 135.242801,
+                  "fundingNetUsd": 2.595859,
+                  "exposureBars": 439,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 152,
+                    "NO_SIGNAL": 339
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 12,
+                    "TIME_EXIT": 10,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.013292,
+                  "maxCloseDrawdownPct": 0.534961,
+                  "sharpeH4Proxy": -0.024323,
+                  "tradeCount": 13,
+                  "winRatePct": 38.461538,
+                  "profitFactor": 0.984683,
+                  "expectancyUsd": -0.102249,
+                  "frictionUsd": 49.066108,
+                  "fundingNetUsd": 0.199022,
+                  "exposureBars": 224,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.646521,
+                  "maxCloseDrawdownPct": 1.335886,
+                  "sharpeH4Proxy": -1.411875,
+                  "tradeCount": 24,
+                  "winRatePct": 45.833333,
+                  "profitFactor": 0.65521,
+                  "expectancyUsd": -2.693839,
+                  "frictionUsd": 96.870173,
+                  "fundingNetUsd": 1.398819,
+                  "exposureBars": 349,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 156,
+                    "TREND_CONFIRMED": 124,
+                    "NO_RANGE_SIGNAL": 164,
+                    "RANGE_REVERSION": 42,
+                    "NO_TREND_CONFIRMATION": 5
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 10,
+                    "OPPOSITE_SIGNAL": 8,
+                    "STOP_TOUCH": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": 1759276800000,
+          "endExclusive": 1767225600000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.212817,
+                  "maxCloseDrawdownPct": 1.950289,
+                  "sharpeH4Proxy": -2.315433,
+                  "tradeCount": 28,
+                  "winRatePct": 32.142857,
+                  "profitFactor": 0.603106,
+                  "expectancyUsd": -4.331491,
+                  "frictionUsd": 35.104645,
+                  "fundingNetUsd": 1.511317,
+                  "exposureBars": 359,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 280,
+                    "NO_SIGNAL": 211
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 14,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.331761,
+                  "maxCloseDrawdownPct": 1.450127,
+                  "sharpeH4Proxy": -2.339814,
+                  "tradeCount": 31,
+                  "winRatePct": 32.258065,
+                  "profitFactor": 0.597083,
+                  "expectancyUsd": -4.296004,
+                  "frictionUsd": 39.224259,
+                  "fundingNetUsd": 1.028491,
+                  "exposureBars": 375,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 312,
+                    "NO_SIGNAL": 179
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "OPPOSITE_SIGNAL": 5,
+                    "STOP_TOUCH": 11
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.272433,
+                  "maxCloseDrawdownPct": 1.990243,
+                  "sharpeH4Proxy": -0.37899,
+                  "tradeCount": 23,
+                  "winRatePct": 39.130435,
+                  "profitFactor": 0.883588,
+                  "expectancyUsd": -1.184492,
+                  "frictionUsd": 31.914861,
+                  "fundingNetUsd": 1.291459,
+                  "exposureBars": 313,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 101,
+                    "NO_SIGNAL": 390
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 6,
+                    "OPPOSITE_SIGNAL": 5
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.943524,
+                  "maxCloseDrawdownPct": 2.25077,
+                  "sharpeH4Proxy": -1.490525,
+                  "tradeCount": 35,
+                  "winRatePct": 48.571429,
+                  "profitFactor": 0.739714,
+                  "expectancyUsd": -2.695782,
+                  "frictionUsd": 43.121683,
+                  "fundingNetUsd": -0.774557,
+                  "exposureBars": 411,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 144,
+                    "NO_SIGNAL": 347
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 10,
+                    "STOP_TOUCH": 14,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.341054,
+                  "maxCloseDrawdownPct": 1.163136,
+                  "sharpeH4Proxy": -0.716388,
+                  "tradeCount": 19,
+                  "winRatePct": 36.842105,
+                  "profitFactor": 0.832642,
+                  "expectancyUsd": -1.795021,
+                  "frictionUsd": 22.050532,
+                  "fundingNetUsd": 0.688584,
+                  "exposureBars": 286,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 7
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.853196,
+                  "maxCloseDrawdownPct": 1.156716,
+                  "sharpeH4Proxy": -1.618552,
+                  "tradeCount": 23,
+                  "winRatePct": 43.478261,
+                  "profitFactor": 0.60207,
+                  "expectancyUsd": -3.709547,
+                  "frictionUsd": 28.186099,
+                  "fundingNetUsd": 0.878862,
+                  "exposureBars": 305,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 175,
+                    "TREND_CONFIRMED": 135,
+                    "NO_RANGE_SIGNAL": 152,
+                    "RANGE_REVERSION": 29
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "OPPOSITE_SIGNAL": 4,
+                    "STOP_TOUCH": 7,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.649134,
+                  "maxCloseDrawdownPct": 2.104683,
+                  "sharpeH4Proxy": -3.375887,
+                  "tradeCount": 28,
+                  "winRatePct": 32.142857,
+                  "profitFactor": 0.480311,
+                  "expectancyUsd": -5.889763,
+                  "frictionUsd": 80.554226,
+                  "fundingNetUsd": 1.361477,
+                  "exposureBars": 359,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 280,
+                    "NO_SIGNAL": 211
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 14,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.655341,
+                  "maxCloseDrawdownPct": 1.700865,
+                  "sharpeH4Proxy": -3.090833,
+                  "tradeCount": 31,
+                  "winRatePct": 29.032258,
+                  "profitFactor": 0.509694,
+                  "expectancyUsd": -5.339811,
+                  "frictionUsd": 90.143445,
+                  "fundingNetUsd": 0.949591,
+                  "exposureBars": 375,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 312,
+                    "NO_SIGNAL": 179
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "OPPOSITE_SIGNAL": 5,
+                    "STOP_TOUCH": 11
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.623314,
+                  "maxCloseDrawdownPct": 1.883955,
+                  "sharpeH4Proxy": -1.011386,
+                  "tradeCount": 23,
+                  "winRatePct": 39.130435,
+                  "profitFactor": 0.729625,
+                  "expectancyUsd": -2.710059,
+                  "frictionUsd": 70.581907,
+                  "fundingNetUsd": 1.244994,
+                  "exposureBars": 313,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 101,
+                    "NO_SIGNAL": 390
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 6,
+                    "OPPOSITE_SIGNAL": 5
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -1.348052,
+                  "maxCloseDrawdownPct": 2.389902,
+                  "sharpeH4Proxy": -2.248391,
+                  "tradeCount": 35,
+                  "winRatePct": 45.714286,
+                  "profitFactor": 0.628854,
+                  "expectancyUsd": -3.851577,
+                  "frictionUsd": 99.535856,
+                  "fundingNetUsd": -0.8343,
+                  "exposureBars": 411,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 144,
+                    "NO_SIGNAL": 347
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 10,
+                    "STOP_TOUCH": 14,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.516352,
+                  "maxCloseDrawdownPct": 1.189244,
+                  "sharpeH4Proxy": -1.176698,
+                  "tradeCount": 19,
+                  "winRatePct": 36.842105,
+                  "profitFactor": 0.743638,
+                  "expectancyUsd": -2.717644,
+                  "frictionUsd": 50.281495,
+                  "fundingNetUsd": 0.764908,
+                  "exposureBars": 286,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 7
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -1.112548,
+                  "maxCloseDrawdownPct": 1.304554,
+                  "sharpeH4Proxy": -2.276978,
+                  "tradeCount": 23,
+                  "winRatePct": 43.478261,
+                  "profitFactor": 0.48431,
+                  "expectancyUsd": -4.837167,
+                  "frictionUsd": 64.232376,
+                  "fundingNetUsd": 0.863223,
+                  "exposureBars": 305,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 175,
+                    "TREND_CONFIRMED": 135,
+                    "NO_RANGE_SIGNAL": 152,
+                    "RANGE_REVERSION": 29
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "OPPOSITE_SIGNAL": 4,
+                    "STOP_TOUCH": 7,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": 1735689600000,
+          "endExclusive": 1751328000000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.482662,
+                  "maxCloseDrawdownPct": 2.341466,
+                  "sharpeH4Proxy": -1.09297,
+                  "tradeCount": 60,
+                  "winRatePct": 31.666667,
+                  "profitFactor": 0.789497,
+                  "expectancyUsd": -2.471103,
+                  "frictionUsd": 51.458182,
+                  "fundingNetUsd": -1.030307,
+                  "exposureBars": 800,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 569,
+                    "NO_SIGNAL": 456
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 32,
+                    "STOP_TOUCH": 23,
+                    "OPPOSITE_SIGNAL": 4,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.908664,
+                  "maxCloseDrawdownPct": 3.365629,
+                  "sharpeH4Proxy": -1.2552,
+                  "tradeCount": 73,
+                  "winRatePct": 26.027397,
+                  "profitFactor": 0.76882,
+                  "expectancyUsd": -2.614608,
+                  "frictionUsd": 60.959442,
+                  "fundingNetUsd": -2.432121,
+                  "exposureBars": 877,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 693,
+                    "NO_SIGNAL": 332
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 23,
+                    "STOP_TOUCH": 22,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.560559,
+                  "maxCloseDrawdownPct": 2.955812,
+                  "sharpeH4Proxy": -1.061715,
+                  "tradeCount": 53,
+                  "winRatePct": 24.528302,
+                  "profitFactor": 0.754815,
+                  "expectancyUsd": -2.944452,
+                  "frictionUsd": 48.367692,
+                  "fundingNetUsd": -2.082484,
+                  "exposureBars": 749,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 841,
+                    "FIXED_SIGNAL": 184
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 16,
+                    "TIME_EXIT": 30,
+                    "OPPOSITE_SIGNAL": 6,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 1.723681,
+                  "maxCloseDrawdownPct": 1.500715,
+                  "sharpeH4Proxy": 1.230766,
+                  "tradeCount": 76,
+                  "winRatePct": 55.263158,
+                  "profitFactor": 1.235712,
+                  "expectancyUsd": 2.268001,
+                  "frictionUsd": 69.341362,
+                  "fundingNetUsd": 1.259372,
+                  "exposureBars": 795,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 751,
+                    "FIXED_SIGNAL": 274
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 29,
+                    "OPPOSITE_SIGNAL": 25,
+                    "TIME_EXIT": 21,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -3.683337,
+                  "maxCloseDrawdownPct": 3.973389,
+                  "sharpeH4Proxy": -3.839929,
+                  "tradeCount": 44,
+                  "winRatePct": 34.090909,
+                  "profitFactor": 0.267687,
+                  "expectancyUsd": -8.37122,
+                  "frictionUsd": 33.257818,
+                  "fundingNetUsd": -0.313561,
+                  "exposureBars": 631,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 27,
+                    "STOP_TOUCH": 17
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": 0.048525,
+                  "maxCloseDrawdownPct": 1.554976,
+                  "sharpeH4Proxy": 0.054171,
+                  "tradeCount": 48,
+                  "winRatePct": 50,
+                  "profitFactor": 1.01042,
+                  "expectancyUsd": 0.101093,
+                  "frictionUsd": 42.183657,
+                  "fundingNetUsd": -0.828232,
+                  "exposureBars": 562,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 354,
+                    "NO_RANGE_SIGNAL": 328,
+                    "RANGE_REVERSION": 68,
+                    "TREND_CONFIRMED": 157,
+                    "HIGH_VOL_VETO": 118
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 16,
+                    "OPPOSITE_SIGNAL": 18,
+                    "TIME_EXIT": 14
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -2.155839,
+                  "maxCloseDrawdownPct": 2.870245,
+                  "sharpeH4Proxy": -1.680607,
+                  "tradeCount": 60,
+                  "winRatePct": 31.666667,
+                  "profitFactor": 0.699095,
+                  "expectancyUsd": -3.593065,
+                  "frictionUsd": 121.354652,
+                  "fundingNetUsd": -0.959028,
+                  "exposureBars": 800,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 569,
+                    "NO_SIGNAL": 456
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 32,
+                    "STOP_TOUCH": 23,
+                    "OPPOSITE_SIGNAL": 4,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -2.68328,
+                  "maxCloseDrawdownPct": 3.76434,
+                  "sharpeH4Proxy": -1.884443,
+                  "tradeCount": 73,
+                  "winRatePct": 24.657534,
+                  "profitFactor": 0.68227,
+                  "expectancyUsd": -3.675726,
+                  "frictionUsd": 143.558528,
+                  "fundingNetUsd": -2.262223,
+                  "exposureBars": 877,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 693,
+                    "NO_SIGNAL": 332
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 23,
+                    "STOP_TOUCH": 22,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -2.179546,
+                  "maxCloseDrawdownPct": 3.235199,
+                  "sharpeH4Proxy": -1.589977,
+                  "tradeCount": 53,
+                  "winRatePct": 22.641509,
+                  "profitFactor": 0.666678,
+                  "expectancyUsd": -4.11235,
+                  "frictionUsd": 113.708324,
+                  "fundingNetUsd": -1.93817,
+                  "exposureBars": 749,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 841,
+                    "FIXED_SIGNAL": 184
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 16,
+                    "TIME_EXIT": 30,
+                    "OPPOSITE_SIGNAL": 6,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 0.66896,
+                  "maxCloseDrawdownPct": 1.696128,
+                  "sharpeH4Proxy": 0.508884,
+                  "tradeCount": 76,
+                  "winRatePct": 53.947368,
+                  "profitFactor": 1.091212,
+                  "expectancyUsd": 0.88021,
+                  "frictionUsd": 162.754741,
+                  "fundingNetUsd": 1.150376,
+                  "exposureBars": 795,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 751,
+                    "FIXED_SIGNAL": 274
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 29,
+                    "OPPOSITE_SIGNAL": 25,
+                    "TIME_EXIT": 21,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -3.968357,
+                  "maxCloseDrawdownPct": 4.221225,
+                  "sharpeH4Proxy": -4.31196,
+                  "tradeCount": 44,
+                  "winRatePct": 29.545455,
+                  "profitFactor": 0.226045,
+                  "expectancyUsd": -9.018993,
+                  "frictionUsd": 78.984494,
+                  "fundingNetUsd": -0.30199,
+                  "exposureBars": 631,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 27,
+                    "STOP_TOUCH": 17
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.552951,
+                  "maxCloseDrawdownPct": 1.543394,
+                  "sharpeH4Proxy": -0.501679,
+                  "tradeCount": 48,
+                  "winRatePct": 50,
+                  "profitFactor": 0.88224,
+                  "expectancyUsd": -1.151981,
+                  "frictionUsd": 99.465243,
+                  "fundingNetUsd": -0.793674,
+                  "exposureBars": 562,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 354,
+                    "NO_RANGE_SIGNAL": 328,
+                    "RANGE_REVERSION": 68,
+                    "TREND_CONFIRMED": 157,
+                    "HIGH_VOL_VETO": 118
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 16,
+                    "OPPOSITE_SIGNAL": 18,
+                    "TIME_EXIT": 14
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": 1751328000000,
+          "endExclusive": 1759276800000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": 0.413969,
+                  "maxCloseDrawdownPct": 1.156051,
+                  "sharpeH4Proxy": 0.724985,
+                  "tradeCount": 26,
+                  "winRatePct": 46.153846,
+                  "profitFactor": 1.142124,
+                  "expectancyUsd": 1.592189,
+                  "frictionUsd": 25.75851,
+                  "fundingNetUsd": -2.96401,
+                  "exposureBars": 391,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 308,
+                    "NO_SIGNAL": 183
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": 1.207514,
+                  "maxCloseDrawdownPct": 1.303225,
+                  "sharpeH4Proxy": 1.877038,
+                  "tradeCount": 30,
+                  "winRatePct": 43.333333,
+                  "profitFactor": 1.458935,
+                  "expectancyUsd": 4.025046,
+                  "frictionUsd": 30.591743,
+                  "fundingNetUsd": -2.185912,
+                  "exposureBars": 436,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 369,
+                    "NO_SIGNAL": 122
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 18,
+                    "STOP_TOUCH": 6,
+                    "OPPOSITE_SIGNAL": 5,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": 2.177867,
+                  "maxCloseDrawdownPct": 0.761362,
+                  "sharpeH4Proxy": 3.739389,
+                  "tradeCount": 22,
+                  "winRatePct": 63.636364,
+                  "profitFactor": 2.969915,
+                  "expectancyUsd": 9.899396,
+                  "frictionUsd": 22.646576,
+                  "fundingNetUsd": -1.670284,
+                  "exposureBars": 365,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 110,
+                    "NO_SIGNAL": 381
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 18,
+                    "STOP_TOUCH": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -2.440473,
+                  "maxCloseDrawdownPct": 2.674695,
+                  "sharpeH4Proxy": -4.15288,
+                  "tradeCount": 34,
+                  "winRatePct": 38.235294,
+                  "profitFactor": 0.427457,
+                  "expectancyUsd": -7.177861,
+                  "frictionUsd": 34.472031,
+                  "fundingNetUsd": 1.919983,
+                  "exposureBars": 407,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 173,
+                    "NO_SIGNAL": 318
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 9,
+                    "STOP_TOUCH": 16,
+                    "OPPOSITE_SIGNAL": 8,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 0.24182,
+                  "maxCloseDrawdownPct": 0.823545,
+                  "sharpeH4Proxy": 0.513608,
+                  "tradeCount": 18,
+                  "winRatePct": 50,
+                  "profitFactor": 1.153275,
+                  "expectancyUsd": 1.343444,
+                  "frictionUsd": 16.600093,
+                  "fundingNetUsd": -1.475034,
+                  "exposureBars": 282,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": 1.614206,
+                  "maxCloseDrawdownPct": 0.864406,
+                  "sharpeH4Proxy": 2.706865,
+                  "tradeCount": 26,
+                  "winRatePct": 53.846154,
+                  "profitFactor": 1.715108,
+                  "expectancyUsd": 6.208486,
+                  "frictionUsd": 27.333728,
+                  "fundingNetUsd": -2.860765,
+                  "exposureBars": 348,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 173,
+                    "TREND_CONFIRMED": 163,
+                    "NO_RANGE_SIGNAL": 121,
+                    "RANGE_REVERSION": 34
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "OPPOSITE_SIGNAL": 7,
+                    "STOP_TOUCH": 7
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": 0.024851,
+                  "maxCloseDrawdownPct": 1.272131,
+                  "sharpeH4Proxy": 0.05619,
+                  "tradeCount": 26,
+                  "winRatePct": 46.153846,
+                  "profitFactor": 1.008461,
+                  "expectancyUsd": 0.095581,
+                  "frictionUsd": 60.460312,
+                  "fundingNetUsd": -2.810413,
+                  "exposureBars": 391,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 308,
+                    "NO_SIGNAL": 183
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": 0.685586,
+                  "maxCloseDrawdownPct": 1.369848,
+                  "sharpeH4Proxy": 1.135468,
+                  "tradeCount": 30,
+                  "winRatePct": 43.333333,
+                  "profitFactor": 1.252986,
+                  "expectancyUsd": 2.285285,
+                  "frictionUsd": 71.578328,
+                  "fundingNetUsd": -2.07448,
+                  "exposureBars": 436,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 369,
+                    "NO_SIGNAL": 122
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 18,
+                    "STOP_TOUCH": 6,
+                    "OPPOSITE_SIGNAL": 5,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": 1.723491,
+                  "maxCloseDrawdownPct": 0.769554,
+                  "sharpeH4Proxy": 3.149296,
+                  "tradeCount": 22,
+                  "winRatePct": 54.545455,
+                  "profitFactor": 2.478054,
+                  "expectancyUsd": 7.834052,
+                  "frictionUsd": 53.16675,
+                  "fundingNetUsd": -1.59017,
+                  "exposureBars": 365,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 110,
+                    "NO_SIGNAL": 381
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 18,
+                    "STOP_TOUCH": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -2.767458,
+                  "maxCloseDrawdownPct": 2.955812,
+                  "sharpeH4Proxy": -4.942794,
+                  "tradeCount": 34,
+                  "winRatePct": 35.294118,
+                  "profitFactor": 0.35869,
+                  "expectancyUsd": -8.139581,
+                  "frictionUsd": 80.815529,
+                  "fundingNetUsd": 1.792014,
+                  "exposureBars": 407,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 173,
+                    "NO_SIGNAL": 318
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 9,
+                    "STOP_TOUCH": 16,
+                    "OPPOSITE_SIGNAL": 8,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.03293,
+                  "maxCloseDrawdownPct": 0.953073,
+                  "sharpeH4Proxy": -0.063708,
+                  "tradeCount": 18,
+                  "winRatePct": 38.888889,
+                  "profitFactor": 0.979727,
+                  "expectancyUsd": -0.182945,
+                  "frictionUsd": 39.167797,
+                  "fundingNetUsd": -1.421069,
+                  "exposureBars": 282,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "STOP_TOUCH": 6
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": 1.104485,
+                  "maxCloseDrawdownPct": 0.880927,
+                  "sharpeH4Proxy": 1.986817,
+                  "tradeCount": 26,
+                  "winRatePct": 53.846154,
+                  "profitFactor": 1.480352,
+                  "expectancyUsd": 4.248019,
+                  "frictionUsd": 63.888627,
+                  "fundingNetUsd": -2.724485,
+                  "exposureBars": 348,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 173,
+                    "TREND_CONFIRMED": 163,
+                    "NO_RANGE_SIGNAL": 121,
+                    "RANGE_REVERSION": 34
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 12,
+                    "OPPOSITE_SIGNAL": 7,
+                    "STOP_TOUCH": 7
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": 1759276800000,
+          "endExclusive": 1767225600000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.650437,
+                  "maxCloseDrawdownPct": 2.018061,
+                  "sharpeH4Proxy": -2.586641,
+                  "tradeCount": 28,
+                  "winRatePct": 28.571429,
+                  "profitFactor": 0.521744,
+                  "expectancyUsd": -5.894419,
+                  "frictionUsd": 26.926622,
+                  "fundingNetUsd": 0.921256,
+                  "exposureBars": 330,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 242,
+                    "NO_SIGNAL": 249
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 13,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.020898,
+                  "maxCloseDrawdownPct": 1.252005,
+                  "sharpeH4Proxy": -1.458691,
+                  "tradeCount": 33,
+                  "winRatePct": 33.333333,
+                  "profitFactor": 0.660409,
+                  "expectancyUsd": -3.09363,
+                  "frictionUsd": 29.906398,
+                  "fundingNetUsd": 0.518414,
+                  "exposureBars": 400,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 347,
+                    "NO_SIGNAL": 144
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 7,
+                    "OPPOSITE_SIGNAL": 10,
+                    "TIME_EXIT": 16
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.284819,
+                  "maxCloseDrawdownPct": 1.607529,
+                  "sharpeH4Proxy": -1.964647,
+                  "tradeCount": 25,
+                  "winRatePct": 40,
+                  "profitFactor": 0.563034,
+                  "expectancyUsd": -5.139276,
+                  "frictionUsd": 25.151141,
+                  "fundingNetUsd": 0.020658,
+                  "exposureBars": 325,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 91,
+                    "NO_SIGNAL": 400
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 10,
+                    "TIME_EXIT": 15
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 0.494037,
+                  "maxCloseDrawdownPct": 1.686712,
+                  "sharpeH4Proxy": 0.781799,
+                  "tradeCount": 29,
+                  "winRatePct": 51.724138,
+                  "profitFactor": 1.17308,
+                  "expectancyUsd": 1.703576,
+                  "frictionUsd": 26.694325,
+                  "fundingNetUsd": -0.374888,
+                  "exposureBars": 411,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 142,
+                    "NO_SIGNAL": 349
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 7,
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.484944,
+                  "maxCloseDrawdownPct": 0.975866,
+                  "sharpeH4Proxy": -0.888495,
+                  "tradeCount": 20,
+                  "winRatePct": 35,
+                  "profitFactor": 0.748681,
+                  "expectancyUsd": -2.424722,
+                  "frictionUsd": 17.298406,
+                  "fundingNetUsd": 0.658383,
+                  "exposureBars": 297,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 5,
+                    "TIME_EXIT": 14,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -1.447447,
+                  "maxCloseDrawdownPct": 1.81563,
+                  "sharpeH4Proxy": -2.630505,
+                  "tradeCount": 23,
+                  "winRatePct": 39.130435,
+                  "profitFactor": 0.478415,
+                  "expectancyUsd": -6.293247,
+                  "frictionUsd": 19.371178,
+                  "fundingNetUsd": -0.059198,
+                  "exposureBars": 301,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 207,
+                    "TREND_CONFIRMED": 99,
+                    "NO_RANGE_SIGNAL": 152,
+                    "RANGE_REVERSION": 29,
+                    "HIGH_VOL_VETO": 4
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 8,
+                    "OPPOSITE_SIGNAL": 4
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.937191,
+                  "maxCloseDrawdownPct": 2.156553,
+                  "sharpeH4Proxy": -3.213777,
+                  "tradeCount": 28,
+                  "winRatePct": 28.571429,
+                  "profitFactor": 0.450015,
+                  "expectancyUsd": -6.918539,
+                  "frictionUsd": 63.125603,
+                  "fundingNetUsd": 0.882666,
+                  "exposureBars": 330,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 242,
+                    "NO_SIGNAL": 249
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 13,
+                    "OPPOSITE_SIGNAL": 3,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -1.375364,
+                  "maxCloseDrawdownPct": 1.391283,
+                  "sharpeH4Proxy": -2.070186,
+                  "tradeCount": 33,
+                  "winRatePct": 33.333333,
+                  "profitFactor": 0.559076,
+                  "expectancyUsd": -4.167769,
+                  "frictionUsd": 70.286747,
+                  "fundingNetUsd": 0.496004,
+                  "exposureBars": 400,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 347,
+                    "NO_SIGNAL": 144
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 7,
+                    "OPPOSITE_SIGNAL": 10,
+                    "TIME_EXIT": 16
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.540981,
+                  "maxCloseDrawdownPct": 1.650018,
+                  "sharpeH4Proxy": -2.48612,
+                  "tradeCount": 25,
+                  "winRatePct": 36,
+                  "profitFactor": 0.482839,
+                  "expectancyUsd": -6.163924,
+                  "frictionUsd": 58.76315,
+                  "fundingNetUsd": 0.02307,
+                  "exposureBars": 325,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 91,
+                    "NO_SIGNAL": 400
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 10,
+                    "TIME_EXIT": 15
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 0.066829,
+                  "maxCloseDrawdownPct": 1.739741,
+                  "sharpeH4Proxy": 0.122249,
+                  "tradeCount": 29,
+                  "winRatePct": 51.724138,
+                  "profitFactor": 1.023227,
+                  "expectancyUsd": 0.230444,
+                  "frictionUsd": 62.633113,
+                  "fundingNetUsd": -0.398535,
+                  "exposureBars": 411,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 142,
+                    "NO_SIGNAL": 349
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 7,
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.704112,
+                  "maxCloseDrawdownPct": 0.971272,
+                  "sharpeH4Proxy": -1.363872,
+                  "tradeCount": 20,
+                  "winRatePct": 35,
+                  "profitFactor": 0.645619,
+                  "expectancyUsd": -3.52056,
+                  "frictionUsd": 40.78665,
+                  "fundingNetUsd": 0.629537,
+                  "exposureBars": 297,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 5,
+                    "TIME_EXIT": 14,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -1.642102,
+                  "maxCloseDrawdownPct": 1.90749,
+                  "sharpeH4Proxy": -3.126801,
+                  "tradeCount": 23,
+                  "winRatePct": 39.130435,
+                  "profitFactor": 0.415489,
+                  "expectancyUsd": -7.139575,
+                  "frictionUsd": 45.846915,
+                  "fundingNetUsd": -0.046604,
+                  "exposureBars": 301,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 207,
+                    "TREND_CONFIRMED": 99,
+                    "NO_RANGE_SIGNAL": 152,
+                    "RANGE_REVERSION": 29,
+                    "HIGH_VOL_VETO": 4
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 8,
+                    "OPPOSITE_SIGNAL": 4
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": 1735689600000,
+          "endExclusive": 1751328000000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": 1.069863,
+                  "maxCloseDrawdownPct": 1.22279,
+                  "sharpeH4Proxy": 0.876064,
+                  "tradeCount": 51,
+                  "winRatePct": 45.098039,
+                  "profitFactor": 1.244763,
+                  "expectancyUsd": 2.09777,
+                  "frictionUsd": 38.235945,
+                  "fundingNetUsd": -2.645223,
+                  "exposureBars": 759,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 595,
+                    "NO_SIGNAL": 430
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 34,
+                    "STOP_TOUCH": 12,
+                    "OPPOSITE_SIGNAL": 4,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": 1.088853,
+                  "maxCloseDrawdownPct": 1.639184,
+                  "sharpeH4Proxy": 0.75599,
+                  "tradeCount": 72,
+                  "winRatePct": 30.555556,
+                  "profitFactor": 1.165781,
+                  "expectancyUsd": 1.512296,
+                  "frictionUsd": 52.527682,
+                  "fundingNetUsd": -2.194862,
+                  "exposureBars": 905,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 782,
+                    "NO_SIGNAL": 243
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 30,
+                    "OPPOSITE_SIGNAL": 30,
+                    "STOP_TOUCH": 11,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.289757,
+                  "maxCloseDrawdownPct": 2.04866,
+                  "sharpeH4Proxy": -0.196931,
+                  "tradeCount": 51,
+                  "winRatePct": 35.294118,
+                  "profitFactor": 0.951969,
+                  "expectancyUsd": -0.568152,
+                  "frictionUsd": 37.981942,
+                  "fundingNetUsd": -3.039136,
+                  "exposureBars": 768,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 789,
+                    "FIXED_SIGNAL": 236
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 13,
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.925437,
+                  "maxCloseDrawdownPct": 2.088428,
+                  "sharpeH4Proxy": -0.67841,
+                  "tradeCount": 78,
+                  "winRatePct": 51.282051,
+                  "profitFactor": 0.89105,
+                  "expectancyUsd": -1.186457,
+                  "frictionUsd": 58.530114,
+                  "fundingNetUsd": 2.172345,
+                  "exposureBars": 832,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 695,
+                    "FIXED_SIGNAL": 330
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 34,
+                    "OPPOSITE_SIGNAL": 24,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 1.594036,
+                  "maxCloseDrawdownPct": 1.197088,
+                  "sharpeH4Proxy": 1.303407,
+                  "tradeCount": 41,
+                  "winRatePct": 46.341463,
+                  "profitFactor": 1.528969,
+                  "expectancyUsd": 3.887893,
+                  "frictionUsd": 28.667244,
+                  "fundingNetUsd": -1.336055,
+                  "exposureBars": 655,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 32,
+                    "OPPOSITE_SIGNAL": 3,
+                    "STOP_TOUCH": 5,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": 0.057664,
+                  "maxCloseDrawdownPct": 1.499467,
+                  "sharpeH4Proxy": 0.058551,
+                  "tradeCount": 57,
+                  "winRatePct": 47.368421,
+                  "profitFactor": 1.01026,
+                  "expectancyUsd": 0.101165,
+                  "frictionUsd": 45.587669,
+                  "fundingNetUsd": -0.640997,
+                  "exposureBars": 643,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 283,
+                    "TREND_CONFIRMED": 227,
+                    "NO_RANGE_SIGNAL": 283,
+                    "RANGE_REVERSION": 87,
+                    "HIGH_VOL_VETO": 145
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 18,
+                    "STOP_TOUCH": 19,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 1086
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": 0.480214,
+                  "maxCloseDrawdownPct": 1.570031,
+                  "sharpeH4Proxy": 0.418408,
+                  "tradeCount": 51,
+                  "winRatePct": 45.098039,
+                  "profitFactor": 1.107587,
+                  "expectancyUsd": 0.941597,
+                  "frictionUsd": 90.936338,
+                  "fundingNetUsd": -2.520793,
+                  "exposureBars": 759,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 595,
+                    "NO_SIGNAL": 430
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 34,
+                    "STOP_TOUCH": 12,
+                    "OPPOSITE_SIGNAL": 4,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": 0.26507,
+                  "maxCloseDrawdownPct": 1.827427,
+                  "sharpeH4Proxy": 0.203592,
+                  "tradeCount": 72,
+                  "winRatePct": 29.166667,
+                  "profitFactor": 1.039164,
+                  "expectancyUsd": 0.368153,
+                  "frictionUsd": 124.827809,
+                  "fundingNetUsd": -2.072749,
+                  "exposureBars": 905,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 782,
+                    "NO_SIGNAL": 243
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 30,
+                    "OPPOSITE_SIGNAL": 30,
+                    "STOP_TOUCH": 11,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.855449,
+                  "maxCloseDrawdownPct": 2.341314,
+                  "sharpeH4Proxy": -0.640064,
+                  "tradeCount": 51,
+                  "winRatePct": 35.294118,
+                  "profitFactor": 0.859753,
+                  "expectancyUsd": -1.67735,
+                  "frictionUsd": 90.338751,
+                  "fundingNetUsd": -2.87186,
+                  "exposureBars": 768,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 789,
+                    "FIXED_SIGNAL": 236
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 13,
+                    "TIME_EXIT": 27,
+                    "OPPOSITE_SIGNAL": 10,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -1.678901,
+                  "maxCloseDrawdownPct": 2.281763,
+                  "sharpeH4Proxy": -1.295704,
+                  "tradeCount": 78,
+                  "winRatePct": 50,
+                  "profitFactor": 0.802597,
+                  "expectancyUsd": -2.152437,
+                  "frictionUsd": 139.124522,
+                  "fundingNetUsd": 2.059234,
+                  "exposureBars": 832,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "NO_SIGNAL": 695,
+                    "FIXED_SIGNAL": 330
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 34,
+                    "OPPOSITE_SIGNAL": 24,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 1.077105,
+                  "maxCloseDrawdownPct": 1.416986,
+                  "sharpeH4Proxy": 0.925977,
+                  "tradeCount": 41,
+                  "winRatePct": 41.463415,
+                  "profitFactor": 1.347249,
+                  "expectancyUsd": 2.627085,
+                  "frictionUsd": 68.305826,
+                  "fundingNetUsd": -1.279045,
+                  "exposureBars": 655,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 1025
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 32,
+                    "OPPOSITE_SIGNAL": 3,
+                    "STOP_TOUCH": 5,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.597982,
+                  "maxCloseDrawdownPct": 1.674148,
+                  "sharpeH4Proxy": -0.488081,
+                  "tradeCount": 57,
+                  "winRatePct": 47.368421,
+                  "profitFactor": 0.894698,
+                  "expectancyUsd": -1.049092,
+                  "frictionUsd": 108.144716,
+                  "fundingNetUsd": -0.627683,
+                  "exposureBars": 643,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 283,
+                    "TREND_CONFIRMED": 227,
+                    "NO_RANGE_SIGNAL": 283,
+                    "RANGE_REVERSION": 87,
+                    "HIGH_VOL_VETO": 145
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 18,
+                    "STOP_TOUCH": 19,
+                    "TIME_EXIT": 19,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": 1751328000000,
+          "endExclusive": 1759276800000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": 0.058698,
+                  "maxCloseDrawdownPct": 1.816222,
+                  "sharpeH4Proxy": 0.104756,
+                  "tradeCount": 28,
+                  "winRatePct": 46.428571,
+                  "profitFactor": 1.019727,
+                  "expectancyUsd": 0.209637,
+                  "frictionUsd": 25.601253,
+                  "fundingNetUsd": -3.228959,
+                  "exposureBars": 354,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 297,
+                    "NO_SIGNAL": 194
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 11,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -0.043507,
+                  "maxCloseDrawdownPct": 1.888347,
+                  "sharpeH4Proxy": -0.051349,
+                  "tradeCount": 34,
+                  "winRatePct": 32.352941,
+                  "profitFactor": 0.987851,
+                  "expectancyUsd": -0.127962,
+                  "frictionUsd": 28.97574,
+                  "fundingNetUsd": -2.568872,
+                  "exposureBars": 443,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 398,
+                    "NO_SIGNAL": 93
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 16,
+                    "OPPOSITE_SIGNAL": 10,
+                    "STOP_TOUCH": 7,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.138195,
+                  "maxCloseDrawdownPct": 1.978625,
+                  "sharpeH4Proxy": -0.207375,
+                  "tradeCount": 27,
+                  "winRatePct": 48.148148,
+                  "profitFactor": 0.950563,
+                  "expectancyUsd": -0.511832,
+                  "frictionUsd": 24.242089,
+                  "fundingNetUsd": -2.802744,
+                  "exposureBars": 390,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 128,
+                    "NO_SIGNAL": 363
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 17,
+                    "STOP_TOUCH": 8,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.456964,
+                  "maxCloseDrawdownPct": 1.194466,
+                  "sharpeH4Proxy": -0.70774,
+                  "tradeCount": 38,
+                  "winRatePct": 52.631579,
+                  "profitFactor": 0.88987,
+                  "expectancyUsd": -1.202538,
+                  "frictionUsd": 33.948561,
+                  "fundingNetUsd": 2.685245,
+                  "exposureBars": 436,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 199,
+                    "NO_SIGNAL": 292
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 9,
+                    "OPPOSITE_SIGNAL": 12,
+                    "STOP_TOUCH": 16,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": 0.122104,
+                  "maxCloseDrawdownPct": 1.17372,
+                  "sharpeH4Proxy": 0.253853,
+                  "tradeCount": 22,
+                  "winRatePct": 50,
+                  "profitFactor": 1.046918,
+                  "expectancyUsd": 0.555016,
+                  "frictionUsd": 17.843938,
+                  "fundingNetUsd": -2.026107,
+                  "exposureBars": 326,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.587431,
+                  "maxCloseDrawdownPct": 1.766333,
+                  "sharpeH4Proxy": -0.965271,
+                  "tradeCount": 32,
+                  "winRatePct": 40.625,
+                  "profitFactor": 0.826214,
+                  "expectancyUsd": -1.835723,
+                  "frictionUsd": 27.55391,
+                  "fundingNetUsd": -2.611524,
+                  "exposureBars": 393,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 174,
+                    "TREND_CONFIRMED": 153,
+                    "NO_RANGE_SIGNAL": 117,
+                    "RANGE_REVERSION": 47
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 8,
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 12,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -0.326547,
+                  "maxCloseDrawdownPct": 1.838469,
+                  "sharpeH4Proxy": -0.532731,
+                  "tradeCount": 28,
+                  "winRatePct": 46.428571,
+                  "profitFactor": 0.891479,
+                  "expectancyUsd": -1.166238,
+                  "frictionUsd": 60.473862,
+                  "fundingNetUsd": -3.066462,
+                  "exposureBars": 354,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 297,
+                    "NO_SIGNAL": 194
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 15,
+                    "STOP_TOUCH": 11,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -0.497463,
+                  "maxCloseDrawdownPct": 2.029383,
+                  "sharpeH4Proxy": -0.769668,
+                  "tradeCount": 34,
+                  "winRatePct": 32.352941,
+                  "profitFactor": 0.864515,
+                  "expectancyUsd": -1.463127,
+                  "frictionUsd": 68.591491,
+                  "fundingNetUsd": -2.42943,
+                  "exposureBars": 443,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 398,
+                    "NO_SIGNAL": 93
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 16,
+                    "OPPOSITE_SIGNAL": 10,
+                    "STOP_TOUCH": 7,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -0.50806,
+                  "maxCloseDrawdownPct": 2.080129,
+                  "sharpeH4Proxy": -0.848706,
+                  "tradeCount": 27,
+                  "winRatePct": 44.444444,
+                  "profitFactor": 0.820234,
+                  "expectancyUsd": -1.881705,
+                  "frictionUsd": 57.295701,
+                  "fundingNetUsd": -2.648531,
+                  "exposureBars": 390,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 128,
+                    "NO_SIGNAL": 363
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 17,
+                    "STOP_TOUCH": 8,
+                    "OPPOSITE_SIGNAL": 1,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": -0.883324,
+                  "maxCloseDrawdownPct": 1.306552,
+                  "sharpeH4Proxy": -1.451205,
+                  "tradeCount": 38,
+                  "winRatePct": 50,
+                  "profitFactor": 0.787992,
+                  "expectancyUsd": -2.324536,
+                  "frictionUsd": 80.117859,
+                  "fundingNetUsd": 2.532656,
+                  "exposureBars": 436,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 199,
+                    "NO_SIGNAL": 292
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 9,
+                    "OPPOSITE_SIGNAL": 12,
+                    "STOP_TOUCH": 16,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -0.133883,
+                  "maxCloseDrawdownPct": 1.238841,
+                  "sharpeH4Proxy": -0.26963,
+                  "tradeCount": 22,
+                  "winRatePct": 45.454545,
+                  "profitFactor": 0.948735,
+                  "expectancyUsd": -0.608557,
+                  "frictionUsd": 42.426334,
+                  "fundingNetUsd": -1.944638,
+                  "exposureBars": 326,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "STOP_TOUCH": 10,
+                    "OPPOSITE_SIGNAL": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.957702,
+                  "maxCloseDrawdownPct": 1.904912,
+                  "sharpeH4Proxy": -1.667995,
+                  "tradeCount": 32,
+                  "winRatePct": 37.5,
+                  "profitFactor": 0.722619,
+                  "expectancyUsd": -2.992819,
+                  "frictionUsd": 65.219015,
+                  "fundingNetUsd": -2.494985,
+                  "exposureBars": 393,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 174,
+                    "TREND_CONFIRMED": 153,
+                    "NO_RANGE_SIGNAL": 117,
+                    "RANGE_REVERSION": 47
+                  },
+                  "exitReasons": {
+                    "OPPOSITE_SIGNAL": 8,
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 12,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": 1759276800000,
+          "endExclusive": 1767225600000,
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -1.909328,
+                  "maxCloseDrawdownPct": 2.378683,
+                  "sharpeH4Proxy": -3.303087,
+                  "tradeCount": 29,
+                  "winRatePct": 34.482759,
+                  "profitFactor": 0.4738,
+                  "expectancyUsd": -6.583891,
+                  "frictionUsd": 23.403539,
+                  "fundingNetUsd": -1.20372,
+                  "exposureBars": 381,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 272,
+                    "NO_SIGNAL": 219
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 15,
+                    "OPPOSITE_SIGNAL": 2,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -2.721217,
+                  "maxCloseDrawdownPct": 2.787561,
+                  "sharpeH4Proxy": -3.960325,
+                  "tradeCount": 40,
+                  "winRatePct": 22.5,
+                  "profitFactor": 0.394117,
+                  "expectancyUsd": -6.803042,
+                  "frictionUsd": 30.479018,
+                  "fundingNetUsd": -2.095674,
+                  "exposureBars": 415,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 359,
+                    "NO_SIGNAL": 132
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "OPPOSITE_SIGNAL": 16,
+                    "TIME_EXIT": 12,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.398733,
+                  "maxCloseDrawdownPct": 1.742529,
+                  "sharpeH4Proxy": -2.111166,
+                  "tradeCount": 25,
+                  "winRatePct": 36,
+                  "profitFactor": 0.524549,
+                  "expectancyUsd": -5.594933,
+                  "frictionUsd": 19.898118,
+                  "fundingNetUsd": -2.206788,
+                  "exposureBars": 344,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 89,
+                    "NO_SIGNAL": 402
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 9,
+                    "TIME_EXIT": 14,
+                    "OPPOSITE_SIGNAL": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 1.193476,
+                  "maxCloseDrawdownPct": 1.080554,
+                  "sharpeH4Proxy": 1.784779,
+                  "tradeCount": 30,
+                  "winRatePct": 60,
+                  "profitFactor": 1.501095,
+                  "expectancyUsd": 3.978253,
+                  "frictionUsd": 24.693388,
+                  "fundingNetUsd": 1.528601,
+                  "exposureBars": 396,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 137,
+                    "NO_SIGNAL": 354
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "OPPOSITE_SIGNAL": 10,
+                    "STOP_TOUCH": 8,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -1.039028,
+                  "maxCloseDrawdownPct": 1.472324,
+                  "sharpeH4Proxy": -1.828162,
+                  "tradeCount": 24,
+                  "winRatePct": 41.666667,
+                  "profitFactor": 0.596972,
+                  "expectancyUsd": -4.329282,
+                  "frictionUsd": 19.14115,
+                  "fundingNetUsd": -0.206923,
+                  "exposureBars": 306,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 9,
+                    "TIME_EXIT": 12,
+                    "OPPOSITE_SIGNAL": 2,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.591652,
+                  "maxCloseDrawdownPct": 0.80333,
+                  "sharpeH4Proxy": -1.021107,
+                  "tradeCount": 24,
+                  "winRatePct": 45.833333,
+                  "profitFactor": 0.769972,
+                  "expectancyUsd": -2.465216,
+                  "frictionUsd": 18.121134,
+                  "fundingNetUsd": -0.949401,
+                  "exposureBars": 289,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 171,
+                    "HIGH_VOL_VETO": 31,
+                    "TREND_CONFIRMED": 76,
+                    "NO_RANGE_SIGNAL": 176,
+                    "RANGE_REVERSION": 37
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 8,
+                    "OPPOSITE_SIGNAL": 7,
+                    "TIME_EXIT": 9
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "sharpeH4Proxy": null,
+                  "tradeCount": 0,
+                  "winRatePct": null,
+                  "profitFactor": null,
+                  "expectancyUsd": null,
+                  "frictionUsd": 0,
+                  "fundingNetUsd": 0,
+                  "exposureBars": 0,
+                  "reasons": {
+                    "CASH_BASELINE": 552
+                  },
+                  "exitReasons": {},
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "trend": {
+                  "netReturnPct": -2.1303,
+                  "maxCloseDrawdownPct": 2.475171,
+                  "sharpeH4Proxy": -3.839444,
+                  "tradeCount": 29,
+                  "winRatePct": 31.034483,
+                  "profitFactor": 0.421177,
+                  "expectancyUsd": -7.345861,
+                  "frictionUsd": 55.451659,
+                  "fundingNetUsd": -1.183328,
+                  "exposureBars": 381,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 272,
+                    "NO_SIGNAL": 219
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "TIME_EXIT": 15,
+                    "OPPOSITE_SIGNAL": 2,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "momentum": {
+                  "netReturnPct": -3.042298,
+                  "maxCloseDrawdownPct": 3.101742,
+                  "sharpeH4Proxy": -4.649859,
+                  "tradeCount": 40,
+                  "winRatePct": 22.5,
+                  "profitFactor": 0.340997,
+                  "expectancyUsd": -7.605746,
+                  "frictionUsd": 72.4245,
+                  "fundingNetUsd": -2.025529,
+                  "exposureBars": 415,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 359,
+                    "NO_SIGNAL": 132
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 11,
+                    "OPPOSITE_SIGNAL": 16,
+                    "TIME_EXIT": 12,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "breakout": {
+                  "netReturnPct": -1.631993,
+                  "maxCloseDrawdownPct": 1.816006,
+                  "sharpeH4Proxy": -2.595212,
+                  "tradeCount": 25,
+                  "winRatePct": 36,
+                  "profitFactor": 0.453629,
+                  "expectancyUsd": -6.527973,
+                  "frictionUsd": 47.208857,
+                  "fundingNetUsd": -2.130522,
+                  "exposureBars": 344,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 89,
+                    "NO_SIGNAL": 402
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 9,
+                    "TIME_EXIT": 14,
+                    "OPPOSITE_SIGNAL": 2
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "reversion": {
+                  "netReturnPct": 0.804497,
+                  "maxCloseDrawdownPct": 1.116386,
+                  "sharpeH4Proxy": 1.271478,
+                  "tradeCount": 30,
+                  "winRatePct": 60,
+                  "profitFactor": 1.333481,
+                  "expectancyUsd": 2.681656,
+                  "frictionUsd": 58.445766,
+                  "fundingNetUsd": 1.478085,
+                  "exposureBars": 396,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "FIXED_SIGNAL": 137,
+                    "NO_SIGNAL": 354
+                  },
+                  "exitReasons": {
+                    "TIME_EXIT": 11,
+                    "OPPOSITE_SIGNAL": 10,
+                    "STOP_TOUCH": 8,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "ensemble": {
+                  "netReturnPct": -1.265047,
+                  "maxCloseDrawdownPct": 1.482656,
+                  "sharpeH4Proxy": -2.340869,
+                  "tradeCount": 24,
+                  "winRatePct": 37.5,
+                  "profitFactor": 0.517085,
+                  "expectancyUsd": -5.27103,
+                  "frictionUsd": 45.387303,
+                  "fundingNetUsd": -0.208227,
+                  "exposureBars": 306,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "ENSEMBLE_VOTE": 491
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 9,
+                    "TIME_EXIT": 12,
+                    "OPPOSITE_SIGNAL": 2,
+                    "WINDOW_END": 1
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                "orchestrator": {
+                  "netReturnPct": -0.819083,
+                  "maxCloseDrawdownPct": 0.90245,
+                  "sharpeH4Proxy": -1.487731,
+                  "tradeCount": 24,
+                  "winRatePct": 41.666667,
+                  "profitFactor": 0.685447,
+                  "expectancyUsd": -3.412848,
+                  "frictionUsd": 43.11967,
+                  "fundingNetUsd": -0.918494,
+                  "exposureBars": 289,
+                  "reasons": {
+                    "WARMUP_OR_UNKNOWN": 61,
+                    "UNSTABLE_REGIME": 171,
+                    "HIGH_VOL_VETO": 31,
+                    "TREND_CONFIRMED": 76,
+                    "NO_RANGE_SIGNAL": 176,
+                    "RANGE_REVERSION": 37
+                  },
+                  "exitReasons": {
+                    "STOP_TOUCH": 8,
+                    "OPPOSITE_SIGNAL": 7,
+                    "TIME_EXIT": 9
+                  },
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "decision": "ALL_RESEARCH_ONLY_NO_PROMOTION"
+}

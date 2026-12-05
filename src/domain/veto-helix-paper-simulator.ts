@@ -11,6 +11,7 @@
  */
 import type {HelixResearchVerdict,HelixSide} from "./veto-helix-research.ts";
 import {HELIX_PROTOCOL} from "./veto-helix-research.ts";
+import {validPaperSide,positivePaperClock,checkedFundingAmounts} from "./veto-helix-paper-input.ts";
 
 export type HelixPaperStatus="RUNNING"|"PAUSED"|"RISK_HALTED";
 export type HelixPaperPosition={
@@ -72,7 +73,7 @@ const utcDay=(at:number)=>Math.floor(at/86_400_000);
 const directional=(side:HelixSide)=>side==="LONG"?1:-1;
 function quoteOk(q:HelixPaperQuote,run:HelixPaperRun,
   limits:HelixPaperRiskBounds|null):string|null{
-  if(!q||!Number.isSafeInteger(q.at)||q.at<=0||!Number.isSafeInteger(q.sourceAt)||
+  if(!q||!Number.isSafeInteger(q.at)||q.at<=0||!positivePaperClock(q.sourceAt)||
     q.sourceAt>q.at||q.at-q.sourceAt>HELIX_PAPER_POLICY.maxTickAgeMs||
     ![q.bid,q.ask,q.bidDepthUsd,q.askDepthUsd].every(finite)||
     q.bid<=0||q.ask<=q.bid||q.bidDepthUsd<=0||q.askDepthUsd<=0)
@@ -243,7 +244,7 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     verdict.version!=="HELIX_RESEARCH_V1"||
     verdict.liveAuthorized!==false||verdict.paperAuthorized!==false||
     verdict.validatedProfitability!==false||
-    !verdict.side||!validId(decisionId)||!positive(verdict.entryReference)||
+    !validPaperSide(verdict.side)||!validId(decisionId)||!positive(verdict.entryReference)||
     !positive(verdict.invalidation)||!positive(verdict.maximumNotionalUsd)||
     !positive(verdict.riskBudgetUsd)||
      typeof verdict.evidenceTime!=="number"||!Number.isSafeInteger(verdict.evidenceTime)||
@@ -323,10 +324,11 @@ export function applyHelixPaperFunding(run:HelixPaperRun,input:{
     return returnResult(run,"BLOCKED","WAIT","UNVERIFIED_FUNDING_SETTLEMENT");
   // The modeled exchange settlement is a cashflow, not a change of entry.
   const cashflow=-directional(p.side)*markPrice*p.quantity*fundingRate;
-  if(!finite(cashflow)||run.balanceUsd+cashflow<0)
+  const amounts=checkedFundingAmounts(run.balanceUsd,p.fundingUsd,cashflow);
+  if(!amounts)
     return returnResult(run,"BLOCKED","WAIT","FUNDING_REQUIRES_RISK_REVIEW");
-  const next={...run,balanceUsd:run.balanceUsd+cashflow,
-    open:{...p,fundingUsd:p.fundingUsd+cashflow},lastFundingAt:settledAt};
+  const next={...run,balanceUsd:amounts.balanceUsd,
+    open:{...p,fundingUsd:amounts.fundingUsd},lastFundingAt:settledAt};
   return returnResult(run,"RECORDED","MARK","MODELED_FUNDING_SETTLED",next,
-    null,run.balanceUsd+cashflow);
+    null,amounts.balanceUsd);
 }

@@ -1,0 +1,3434 @@
+{
+  "protocolCommit": "42b6d6b4872b5dd6f8282ac5fdd2cf0762fd1363",
+  "sourceCommit": "a2e55c37be4186bc167fd4fcfe0be87a063bccd8",
+  "receipts": [
+    {
+      "path": "docs/helix/HELIX_Q022B_SHARED_CAPITAL_RESULTS_20261129.json",
+      "blob": "57ca35f6d2ffc8702749bed5fe98d83565570301"
+    },
+    {
+      "path": "research/helix/q021d/data/BCHUSDT-mark-2023.json",
+      "blob": "a8e17bf1fc2cf9e36e6637f5ec7ab76ac46f128b"
+    },
+    {
+      "path": "research/helix/q021d/data/DOGEUSDT-mark-2023.json",
+      "blob": "2e4b1ed634ba68b51bd1180de706339dba288b93"
+    },
+    {
+      "path": "research/helix/q021d/data/NEARUSDT-mark-2023.json",
+      "blob": "9815f45c7c5784fb74c919116b3d662045baeb5c"
+    },
+    {
+      "path": "research/helix/q021c/data/BCHUSDT-2023-H1.json",
+      "blob": "b39347a7069261c9ce902400b39ab8cdae43c346"
+    },
+    {
+      "path": "research/helix/q021c/data/DOGEUSDT-2023-H1.json",
+      "blob": "280f15af01d1b41967b481c08be0798fc310e312"
+    },
+    {
+      "path": "research/helix/q021c/data/NEARUSDT-2023-H1.json",
+      "blob": "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71"
+    },
+    {
+      "path": "research/helix/q021c/data/BCHUSDT-2023-H2.json",
+      "blob": "93e22ee03a30125ce1c11632027d1acd3087c324"
+    },
+    {
+      "path": "research/helix/q021c/data/DOGEUSDT-2023-H2.json",
+      "blob": "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4"
+    },
+    {
+      "path": "research/helix/q021c/data/NEARUSDT-2023-H2.json",
+      "blob": "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e"
+    },
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H1.json",
+      "blob": "7913606abbac0a67c0d1aa21aa68c90ca20c3cfc"
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H1.json",
+      "blob": "e4482ae5db24e98412946be2f8f0f6459b168757"
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H1.json",
+      "blob": "4adaa6810f95341a20e642dfc65991c87f31687c"
+    },
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H2.json",
+      "blob": "51db39caefbc42e0ac464ab1dce606ac15ad2ecb"
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H2.json",
+      "blob": "b43f9eddea823ea6c23581e16268966c0d00ffde"
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H2.json",
+      "blob": "cb5106c90a90fa6fe4e2ceb8c8fbbf4ab23a0f00"
+    }
+  ],
+  "results": [
+    {
+      "window": "2023-H1",
+      "conditional": true,
+      "start": 1672531200000,
+      "end": 1688169600000,
+      "days": 181,
+      "events": 9,
+      "netPct": 1.449796442675999,
+      "dailyCloseDDPct": 3.8702338223361443,
+      "maxMarkedGrossPct": 19.520392308198844,
+      "maxAbsMarkedNetPct": 19.520392308198844,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 4.346091417966413,
+      "stressDate": 1682208000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.5295707931527031
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.5312984919246032
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.682590215491794
+        }
+      ],
+      "path": [
+        {
+          "t": 1672531200000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1672617600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1672704000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1672790400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1672876800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1672963200000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673049600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673136000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673222400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673308800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673395200000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673481600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673568000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673654400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673740800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1673827200000,
+          "settledEquity": 10000,
+          "closeEquity": 9974.669253481725,
+          "stressEquity": 9918.940319018951,
+          "grossPct": 9.801913240116862,
+          "netPct": 9.801913240116862,
+          "positions": 1
+        },
+        {
+          "t": 1673913600000,
+          "settledEquity": 10000,
+          "closeEquity": 9958.302813908385,
+          "stressEquity": 9952.952836199958,
+          "grossPct": 9.656851283398412,
+          "netPct": 9.656851283398412,
+          "positions": 1
+        },
+        {
+          "t": 1674000000000,
+          "settledEquity": 10000,
+          "closeEquity": 9875.964161390953,
+          "stressEquity": 9861.697554168482,
+          "grossPct": 8.906730392959645,
+          "netPct": 8.906730392959645,
+          "positions": 1
+        },
+        {
+          "t": 1674086400000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674172800000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674259200000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674345600000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674432000000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674518400000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674604800000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674691200000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674777600000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674864000000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1674950400000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675036800000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675123200000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675209600000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9873.667610709588,
+          "stressEquity": 9873.667610709588,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675296000000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9837.825109811383,
+          "stressEquity": 9827.229695142007,
+          "grossPct": 9.705866598913174,
+          "netPct": 9.705866598913174,
+          "positions": 1
+        },
+        {
+          "t": 1675382400000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9858.227555012065,
+          "stressEquity": 9829.903179163239,
+          "grossPct": 9.897542839210967,
+          "netPct": 9.897542839210967,
+          "positions": 1
+        },
+        {
+          "t": 1675468800000,
+          "settledEquity": 9873.667610709588,
+          "closeEquity": 9886.50602807038,
+          "stressEquity": 9853.04130253047,
+          "grossPct": 10.158911386172326,
+          "netPct": 10.158911386172326,
+          "positions": 1
+        },
+        {
+          "t": 1675555200000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675641600000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675728000000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675814400000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675900800000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1675987200000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9883.995124603929,
+          "stressEquity": 9883.995124603929,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676073600000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9897.739565468657,
+          "stressEquity": 9861.213670751733,
+          "grossPct": 10.150622104979556,
+          "netPct": 10.150622104979556,
+          "positions": 1
+        },
+        {
+          "t": 1676160000000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9876.869388456962,
+          "stressEquity": 9854.86583742267,
+          "grossPct": 9.962658850217544,
+          "netPct": 9.962658850217544,
+          "positions": 1
+        },
+        {
+          "t": 1676246400000,
+          "settledEquity": 9883.995124603929,
+          "closeEquity": 9853.679630903986,
+          "stressEquity": 9810.552670876774,
+          "grossPct": 9.753870078782919,
+          "netPct": 9.753870078782919,
+          "positions": 1
+        },
+        {
+          "t": 1676332800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676419200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676505600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676592000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676678400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676764800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676851200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1676937600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677024000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677110400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677196800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677283200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677369600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677456000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677542400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677628800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677715200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677801600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677888000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1677974400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678060800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678147200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678233600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678320000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678406400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678492800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678579200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678665600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678752000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678838400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1678924800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679011200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679097600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679184000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679270400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679356800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679443200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679529600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679616000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679702400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679788800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679875200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1679961600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680048000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680134400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680220800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680307200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680393600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680480000000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680566400000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9851.715813974175,
+          "stressEquity": 9851.715813974175,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680652800000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9823.670951075977,
+          "stressEquity": 9798.819029745791,
+          "grossPct": 9.770297849818155,
+          "netPct": 9.770297849818155,
+          "positions": 1
+        },
+        {
+          "t": 1680739200000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9747.778189731916,
+          "stressEquity": 9733.384785294851,
+          "grossPct": 9.070894246700728,
+          "netPct": 9.070894246700728,
+          "positions": 1
+        },
+        {
+          "t": 1680825600000,
+          "settledEquity": 9851.715813974175,
+          "closeEquity": 9714.324458425064,
+          "stressEquity": 9702.209146776599,
+          "grossPct": 8.758896824825186,
+          "netPct": 8.758896824825186,
+          "positions": 1
+        },
+        {
+          "t": 1680912000000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1680998400000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681084800000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681171200000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681257600000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681344000000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681430400000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681516800000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681603200000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681689600000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681776000000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681862400000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1681948800000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9712.176899983291,
+          "stressEquity": 9712.176899983291,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682035200000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9623.137953797854,
+          "stressEquity": 9583.627094406693,
+          "grossPct": 19.309664090619975,
+          "netPct": 19.309664090619975,
+          "positions": 2
+        },
+        {
+          "t": 1682121600000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9649.107267417232,
+          "stressEquity": 9602.42166036789,
+          "grossPct": 19.520392308198844,
+          "netPct": 19.520392308198844,
+          "positions": 2
+        },
+        {
+          "t": 1682208000000,
+          "settledEquity": 9712.176899983291,
+          "closeEquity": 9616.993908798933,
+          "stressEquity": 9565.390858203358,
+          "grossPct": 19.247176779844523,
+          "netPct": 19.247176779844523,
+          "positions": 2
+        },
+        {
+          "t": 1682294400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682380800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682467200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682553600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682640000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682726400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682812800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682899200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1682985600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683072000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683158400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683244800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683331200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683417600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683504000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683590400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683676800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683763200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683849600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1683936000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684022400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684108800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684195200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684281600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684368000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684454400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684540800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684627200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684713600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684800000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684886400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1684972800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685059200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685145600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685232000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685318400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685404800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685491200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685577600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685664000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685750400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685836800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1685923200000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686009600000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9612.976617766386,
+          "stressEquity": 9612.976617766386,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686096000000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9723.757354794843,
+          "stressEquity": 9606.563137422747,
+          "grossPct": 18.584625870586045,
+          "netPct": -18.584625870586045,
+          "positions": 2
+        },
+        {
+          "t": 1686182400000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9714.249562684854,
+          "stressEquity": 9699.622807188412,
+          "grossPct": 18.70511747813852,
+          "netPct": -18.70511747813852,
+          "positions": 2
+        },
+        {
+          "t": 1686268800000,
+          "settledEquity": 9612.976617766386,
+          "closeEquity": 9711.490696060666,
+          "stressEquity": 9658.31246326527,
+          "grossPct": 18.743814915122403,
+          "netPct": -18.743814915122403,
+          "positions": 2
+        },
+        {
+          "t": 1686355200000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686441600000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686528000000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686614400000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686700800000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686787200000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686873600000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1686960000000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687046400000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687132800000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687219200000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687305600000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687392000000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 9707.7072160327,
+          "stressEquity": 9707.7072160327,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687478400000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 10059.31278072763,
+          "stressEquity": 9704.935614474345,
+          "grossPct": 13.169002920484854,
+          "netPct": 13.169002920484854,
+          "positions": 1
+        },
+        {
+          "t": 1687564800000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 10281.360279904446,
+          "stressEquity": 10037.75782037482,
+          "grossPct": 15.033084380578392,
+          "netPct": 15.033084380578392,
+          "positions": 1
+        },
+        {
+          "t": 1687651200000,
+          "settledEquity": 9707.7072160327,
+          "closeEquity": 10147.94873968886,
+          "stressEquity": 10085.283153296567,
+          "grossPct": 13.909614150962296,
+          "netPct": 13.909614150962296,
+          "positions": 1
+        },
+        {
+          "t": 1687737600000,
+          "settledEquity": 10144.9796442676,
+          "closeEquity": 10144.9796442676,
+          "stressEquity": 10144.9796442676,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687824000000,
+          "settledEquity": 10144.9796442676,
+          "closeEquity": 10144.9796442676,
+          "stressEquity": 10144.9796442676,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687910400000,
+          "settledEquity": 10144.9796442676,
+          "closeEquity": 10144.9796442676,
+          "stressEquity": 10144.9796442676,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1687996800000,
+          "settledEquity": 10144.9796442676,
+          "closeEquity": 10144.9796442676,
+          "stressEquity": 10144.9796442676,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688083200000,
+          "settledEquity": 10144.9796442676,
+          "closeEquity": 10144.9796442676,
+          "stressEquity": 10144.9796442676,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        }
+      ],
+      "realizedDDPct": 3.8702338223361443
+    },
+    {
+      "window": "2023-H2",
+      "conditional": true,
+      "start": 1688169600000,
+      "end": 1704067200000,
+      "days": 184,
+      "events": 13,
+      "netPct": 2.773525288415546,
+      "dailyCloseDDPct": 1.1793627815739671,
+      "maxMarkedGrossPct": 20.711498681438275,
+      "maxAbsMarkedNetPct": 20.711498681438275,
+      "breachDays": 0,
+      "worstHypotheticalOHLCStressPct": 2.9698910491152586,
+      "stressDate": 1699488000000,
+      "correlations": [
+        {
+          "pair": "BCHUSDT/DOGEUSDT",
+          "r": 0.4188166449745046
+        },
+        {
+          "pair": "BCHUSDT/NEARUSDT",
+          "r": 0.24877489333753536
+        },
+        {
+          "pair": "DOGEUSDT/NEARUSDT",
+          "r": 0.5325144011110334
+        }
+      ],
+      "path": [
+        {
+          "t": 1688169600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688256000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688342400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688428800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688515200000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688601600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688688000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688774400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688860800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1688947200000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689033600000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689120000000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689206400000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689292800000,
+          "settledEquity": 10000,
+          "closeEquity": 10000,
+          "stressEquity": 10000,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689379200000,
+          "settledEquity": 10000,
+          "closeEquity": 10047.958460057698,
+          "stressEquity": 9985.148059823985,
+          "grossPct": 10.456716520657181,
+          "netPct": 10.456716520657181,
+          "positions": 1
+        },
+        {
+          "t": 1689465600000,
+          "settledEquity": 10000,
+          "closeEquity": 10011.841193672217,
+          "stressEquity": 10001.178032702308,
+          "grossPct": 10.136988707528406,
+          "netPct": 10.136988707528406,
+          "positions": 1
+        },
+        {
+          "t": 1689552000000,
+          "settledEquity": 10000,
+          "closeEquity": 10016.281753490652,
+          "stressEquity": 9978.15730125577,
+          "grossPct": 10.179161276148054,
+          "netPct": 10.179161276148054,
+          "positions": 1
+        },
+        {
+          "t": 1689638400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689724800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689811200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689897600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1689984000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690070400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690156800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690243200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690329600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690416000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690502400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690588800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690675200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690761600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690848000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1690934400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691020800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691107200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691193600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691280000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691366400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691452800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691539200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691625600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691712000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691798400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691884800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1691971200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692057600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692144000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692230400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692316800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692403200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692489600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692576000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692662400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692748800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692835200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1692921600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693008000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693094400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693180800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693267200000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693353600000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10013.47932824233,
+          "stressEquity": 10013.47932824233,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693440000000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10048.979813498734,
+          "stressEquity": 9977.730146003012,
+          "grossPct": 9.580367742869567,
+          "netPct": -9.580367742869567,
+          "positions": 1
+        },
+        {
+          "t": 1693526400000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10084.935392656393,
+          "stressEquity": 10032.066746872923,
+          "grossPct": 9.181686754182598,
+          "netPct": -9.181686754182598,
+          "positions": 1
+        },
+        {
+          "t": 1693612800000,
+          "settledEquity": 10013.47932824233,
+          "closeEquity": 10105.525262638546,
+          "stressEquity": 10073.497724806593,
+          "grossPct": 8.953529169419694,
+          "netPct": -8.953529169419694,
+          "positions": 1
+        },
+        {
+          "t": 1693699200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693785600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693872000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1693958400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694044800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694131200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694217600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694304000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694390400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694476800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694563200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694649600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694736000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694822400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694908800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1694995200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695081600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695168000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695254400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695340800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695427200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695513600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695600000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695686400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695772800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695859200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1695945600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696032000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696118400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696204800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696291200000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696377600000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10103.004728981827,
+          "stressEquity": 10103.004728981827,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696464000000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10091.776477684885,
+          "stressEquity": 10067.52753116921,
+          "grossPct": 9.922147903746332,
+          "netPct": 9.922147903746332,
+          "positions": 1
+        },
+        {
+          "t": 1696550400000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10091.015007618313,
+          "stressEquity": 10070.019497576119,
+          "grossPct": 9.915588688306578,
+          "netPct": 9.915588688306578,
+          "positions": 1
+        },
+        {
+          "t": 1696636800000,
+          "settledEquity": 10103.004728981827,
+          "closeEquity": 10088.503954265168,
+          "stressEquity": 10080.435431810938,
+          "grossPct": 9.893547501549016,
+          "netPct": 9.893547501549016,
+          "positions": 1
+        },
+        {
+          "t": 1696723200000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10085.980291878488,
+          "stressEquity": 10085.980291878488,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696809600000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10085.980291878488,
+          "stressEquity": 10085.980291878488,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696896000000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10085.980291878488,
+          "stressEquity": 10085.980291878488,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1696982400000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10073.12707482871,
+          "stressEquity": 10056.393943482779,
+          "grossPct": 9.91105589632799,
+          "netPct": 9.91105589632799,
+          "positions": 1
+        },
+        {
+          "t": 1697068800000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10062.65192363954,
+          "stressEquity": 10044.382076149595,
+          "grossPct": 9.816169689861285,
+          "netPct": 9.816169689861285,
+          "positions": 1
+        },
+        {
+          "t": 1697155200000,
+          "settledEquity": 10085.980291878488,
+          "closeEquity": 10071.183247233494,
+          "stressEquity": 10060.767726701843,
+          "grossPct": 9.8943194837378,
+          "netPct": 9.8943194837378,
+          "positions": 1
+        },
+        {
+          "t": 1697241600000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697328000000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697414400000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697500800000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697587200000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697673600000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697760000000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697846400000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1697932800000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698019200000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698105600000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10068.757068675719,
+          "stressEquity": 10068.757068675719,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698192000000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10092.472524658644,
+          "stressEquity": 10035.485264263947,
+          "grossPct": 10.238607800760672,
+          "netPct": 10.238607800760672,
+          "positions": 1
+        },
+        {
+          "t": 1698278400000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10145.481949089477,
+          "stressEquity": 10083.959893437908,
+          "grossPct": 10.711054524975552,
+          "netPct": 10.711054524975552,
+          "positions": 1
+        },
+        {
+          "t": 1698364800000,
+          "settledEquity": 10068.757068675719,
+          "closeEquity": 10083.165368014126,
+          "stressEquity": 10071.67722003005,
+          "grossPct": 10.162607978858198,
+          "netPct": 10.162607978858198,
+          "positions": 1
+        },
+        {
+          "t": 1698451200000,
+          "settledEquity": 10080.343352832988,
+          "closeEquity": 10080.343352832988,
+          "stressEquity": 10080.343352832988,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698537600000,
+          "settledEquity": 10080.343352832988,
+          "closeEquity": 10082.751791391694,
+          "stressEquity": 10050.62553414668,
+          "grossPct": 10.049750109501183,
+          "netPct": 10.049750109501183,
+          "positions": 1
+        },
+        {
+          "t": 1698624000000,
+          "settledEquity": 10080.343352832988,
+          "closeEquity": 10085.929426179822,
+          "stressEquity": 10055.117424913014,
+          "grossPct": 10.08133210971506,
+          "netPct": 10.08133210971506,
+          "positions": 1
+        },
+        {
+          "t": 1698710400000,
+          "settledEquity": 10080.343352832988,
+          "closeEquity": 10065.273087497375,
+          "stressEquity": 10024.823209057062,
+          "grossPct": 9.903259818014394,
+          "netPct": 9.903259818014394,
+          "positions": 1
+        },
+        {
+          "t": 1698796800000,
+          "settledEquity": 10062.827037743406,
+          "closeEquity": 10062.827037743406,
+          "stressEquity": 10062.827037743406,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698883200000,
+          "settledEquity": 10062.827037743406,
+          "closeEquity": 10062.827037743406,
+          "stressEquity": 10062.827037743406,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1698969600000,
+          "settledEquity": 10062.827037743406,
+          "closeEquity": 10025.845456436778,
+          "stressEquity": 10009.370625006288,
+          "grossPct": 9.695093133266576,
+          "netPct": 9.695093133266576,
+          "positions": 1
+        },
+        {
+          "t": 1699056000000,
+          "settledEquity": 10062.827037743406,
+          "closeEquity": 10051.252762861937,
+          "stressEquity": 10013.0311539432,
+          "grossPct": 9.926282971580568,
+          "netPct": 9.926282971580568,
+          "positions": 1
+        },
+        {
+          "t": 1699142400000,
+          "settledEquity": 10062.827037743406,
+          "closeEquity": 10132.344868072285,
+          "stressEquity": 10039.42681880432,
+          "grossPct": 10.653318352073446,
+          "netPct": 10.653318352073446,
+          "positions": 1
+        },
+        {
+          "t": 1699228800000,
+          "settledEquity": 10129.392095488301,
+          "closeEquity": 10129.392095488301,
+          "stressEquity": 10129.392095488301,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1699315200000,
+          "settledEquity": 10129.392095488301,
+          "closeEquity": 10129.392095488301,
+          "stressEquity": 10129.392095488301,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1699401600000,
+          "settledEquity": 10129.392095488301,
+          "closeEquity": 10154.11461771499,
+          "stressEquity": 10118.238824977938,
+          "grossPct": 10.246072932438697,
+          "netPct": 10.246072932438697,
+          "positions": 1
+        },
+        {
+          "t": 1699488000000,
+          "settledEquity": 10129.392095488301,
+          "closeEquity": 10103.55749093236,
+          "stressEquity": 9852.548476566568,
+          "grossPct": 19.855815410275888,
+          "netPct": 19.855815410275888,
+          "positions": 2
+        },
+        {
+          "t": 1699574400000,
+          "settledEquity": 10129.392095488301,
+          "closeEquity": 10211.83580052777,
+          "stressEquity": 10061.832726992703,
+          "grossPct": 20.711498681438275,
+          "netPct": 20.711498681438275,
+          "positions": 2
+        },
+        {
+          "t": 1699660800000,
+          "settledEquity": 10151.332298146868,
+          "closeEquity": 10238.756871567224,
+          "stressEquity": 10147.675144278093,
+          "grossPct": 10.782763480826478,
+          "netPct": 10.782763480826478,
+          "positions": 1
+        },
+        {
+          "t": 1699747200000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1699833600000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1699920000000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700006400000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700092800000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700179200000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700265600000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700352000000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700438400000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700524800000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700611200000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10235.584103078312,
+          "stressEquity": 10235.584103078312,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1700697600000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10223.8446404118,
+          "stressEquity": 10199.714699817921,
+          "grossPct": 9.923662413168337,
+          "netPct": 9.923662413168337,
+          "positions": 1
+        },
+        {
+          "t": 1700784000000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10237.003597492594,
+          "stressEquity": 10205.017397170473,
+          "grossPct": 10.042466936642638,
+          "netPct": 10.042466936642638,
+          "positions": 1
+        },
+        {
+          "t": 1700870400000,
+          "settledEquity": 10235.584103078312,
+          "closeEquity": 10265.872745836274,
+          "stressEquity": 10228.274931422555,
+          "grossPct": 10.298472628995242,
+          "netPct": 10.298472628995242,
+          "positions": 1
+        },
+        {
+          "t": 1700956800000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701043200000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701129600000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701216000000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701302400000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701388800000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701475200000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701561600000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701648000000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701734400000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10262.564182530483,
+          "stressEquity": 10262.564182530483,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1701820800000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10233.270903868664,
+          "stressEquity": 10226.036838315864,
+          "grossPct": 9.769422901216968,
+          "netPct": 9.769422901216968,
+          "positions": 1
+        },
+        {
+          "t": 1701907200000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10242.819271446586,
+          "stressEquity": 10210.286411672414,
+          "grossPct": 9.856478546993449,
+          "netPct": 9.856478546993449,
+          "positions": 1
+        },
+        {
+          "t": 1701993600000,
+          "settledEquity": 10262.564182530483,
+          "closeEquity": 10270.049511940919,
+          "stressEquity": 10236.49489149545,
+          "grossPct": 10.09896613464829,
+          "netPct": 10.09896613464829,
+          "positions": 1
+        },
+        {
+          "t": 1702080000000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10267.352890466114,
+          "stressEquity": 10267.352890466114,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702166400000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10267.352890466114,
+          "stressEquity": 10267.352890466114,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702252800000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10267.352890466114,
+          "stressEquity": 10267.352890466114,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702339200000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10267.352890466114,
+          "stressEquity": 10267.352890466114,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702425600000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10276.167196518303,
+          "stressEquity": 10173.315569558301,
+          "grossPct": 10.10407521391472,
+          "netPct": 10.10407521391472,
+          "positions": 1
+        },
+        {
+          "t": 1702512000000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10273.117135347322,
+          "stressEquity": 10199.651687518748,
+          "grossPct": 10.081070605632666,
+          "netPct": 10.081070605632666,
+          "positions": 1
+        },
+        {
+          "t": 1702598400000,
+          "settledEquity": 10267.352890466114,
+          "closeEquity": 10212.622656009682,
+          "stressEquity": 10208.17020462613,
+          "grossPct": 9.556578913642937,
+          "netPct": 9.556578913642937,
+          "positions": 1
+        },
+        {
+          "t": 1702684800000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702771200000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702857600000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1702944000000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703030400000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703116800000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10210.007797992035,
+          "stressEquity": 10210.007797992035,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703203200000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10154.973905230254,
+          "stressEquity": 10129.311925732334,
+          "grossPct": 9.545947562265997,
+          "netPct": 9.545947562265997,
+          "positions": 1
+        },
+        {
+          "t": 1703289600000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10311.948074273756,
+          "stressEquity": 10109.535606773321,
+          "grossPct": 10.930124277703475,
+          "netPct": 10.930124277703475,
+          "positions": 1
+        },
+        {
+          "t": 1703376000000,
+          "settledEquity": 10210.007797992035,
+          "closeEquity": 10280.529313775814,
+          "stressEquity": 10224.88030205561,
+          "grossPct": 10.666231286186234,
+          "netPct": 10.666231286186234,
+          "positions": 1
+        },
+        {
+          "t": 1703462400000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703548800000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703635200000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703721600000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703808000000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703894400000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        },
+        {
+          "t": 1703980800000,
+          "settledEquity": 10277.352528841555,
+          "closeEquity": 10277.352528841555,
+          "stressEquity": 10277.352528841555,
+          "grossPct": 0,
+          "netPct": 0,
+          "positions": 0
+        }
+      ],
+      "realizedDDPct": 0.5585187641434564
+    }
+  ],
+  "errors": [
+    {
+      "window": "2024-H1",
+      "error": "TypeError: Cannot read properties of undefined (reading '0')"
+    },
+    {
+      "window": "2024-H2",
+      "error": "TypeError: Cannot read properties of undefined (reading '0')"
+    }
+  ],
+  "eligible": 0,
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}

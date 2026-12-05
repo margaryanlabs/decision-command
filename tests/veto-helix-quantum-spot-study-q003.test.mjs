@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runSpotStudy} from "../scripts/veto-helix-quantum-spot-study-q003.mjs";
+const day=86400000,start=Date.parse("2024-01-01");
+const raw=Array.from({length:731},(_,i)=>{const p=String(100+i);return [start+i*day,p,p,p,p,"1",start+(i+1)*day-1]});
+const result=runSpotStudy("BTCUSDT",raw);
+test("Q003 validates full date range",()=>assert.equal(result.rows,731));
+test("cash baseline has no return or fills",()=>assert.ok(result.windows.every(w=>w.costScenarios.every(c=>c.rules.cash.netReturnPct===0&&c.rules.cash.roundTrips===0))));
+test("higher costs reduce monotonic buy-hold return",()=>assert.ok(result.windows.every(w=>w.costScenarios[0].rules.buyHold.netReturnPct>w.costScenarios[1].rules.buyHold.netReturnPct)));
+test("closed signal warmup and next open",()=>assert.equal(result.windows[0].costScenarios[0].rules.trend50.trades[0].at,start+50*day));
+test("missing candles reject",()=>assert.throws(()=>runSpotStudy("BTCUSDT",raw.slice(1)),/missing candles/));
+test("duplicates reject",()=>{const r=raw.slice();r[2]=r[1];assert.throws(()=>runSpotStudy("BTCUSDT",r),/chronology/)});
+test("all windows flatten at boundary",()=>assert.ok(result.windows.every(w=>w.costScenarios.every(c=>Object.values(c.rules).every(r=>r.trades.filter(t=>t.kind==="BUY").length===r.roundTrips)))));

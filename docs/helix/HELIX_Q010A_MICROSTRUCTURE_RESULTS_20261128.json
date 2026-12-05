@@ -1,0 +1,41 @@
+{
+  "protocol": "fde529e5f71e538d086ef62bace34382373ae6de",
+  "codeRef": "dffed18f560bfe0e8d14533c0c23e5fb1df25e2b",
+  "classification": "UNSYNCHRONIZED_PUBLIC_SNAPSHOT_RESEARCH",
+  "syntheticChecksExecuted": 13,
+  "nativeNodeSuiteRun": false,
+  "summaries": [
+    {
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q010a/snapshots/BTCUSDT.json",
+      "commit": "152b1226b6bce2b4786e85246ab56b4ca010f0bc",
+      "match": true,
+      "error": "Error: INVALID_BOOK_METADATA",
+      "bookShape": null,
+      "tradeCount": 200,
+      "metrics": null
+    },
+    {
+      "symbol": "ETHUSDT",
+      "path": "research/helix/q010a/snapshots/ETHUSDT.json",
+      "commit": "bc138d4644dca0114353c3fc0b9e94fa2235a67d",
+      "match": true,
+      "error": "Error: INVALID_BOOK_METADATA",
+      "bookShape": null,
+      "tradeCount": 200,
+      "metrics": null
+    },
+    {
+      "symbol": "SOLUSDT",
+      "path": "research/helix/q010a/snapshots/SOLUSDT.json",
+      "commit": "ad405df72123e1ab837e524e3a436de46ee2b27d",
+      "match": true,
+      "error": "Error: INVALID_BOOK_METADATA",
+      "bookShape": null,
+      "tradeCount": 200,
+      "metrics": null
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}

@@ -1,0 +1,42 @@
+{
+  "classification": "NATIVE_NODE_ISOLATED_REGRESSION_ONLY",
+  "baseline": "b57c1b6e11e4ff066bd9ab8897028df53d8ed87d",
+  "testsCommit": "0d2aa80d471a9b8f8929b5cffd58ad783ba2cfd0",
+  "node": "v22.16.0",
+  "suites": [
+    {
+      "name": "Q023A risk observer",
+      "sourceBlob": "e215b092db1300c6a5d3b7dee6b2fd97073efed1",
+      "testBlob": "de4e9cad871919cb2e2793f5502949af2a12a252",
+      "pass": 14,
+      "fail": 0,
+      "exitCode": 0,
+      "tapSHA256": "eb1f0261fddb6f3f4a8a9abb604cf3792af9934dcf2cd874fa5e87fb1f45046e"
+    },
+    {
+      "name": "Q023B delayed reduction",
+      "sourceBlob": "d7982743a76149e4bd3d4a508e200fa5d13e0341",
+      "testBlob": "3113220eb525019fb1d9343bd79e7aa82f9fb894",
+      "pass": 6,
+      "fail": 0,
+      "exitCode": 0,
+      "tapSHA256": "a2485607bad829636b9034027fd82306000c9d97affcc88b3f2548f6c9af306f"
+    }
+  ],
+  "runtime": {
+    "node": true,
+    "denoOnPath": false,
+    "psqlOnPath": false,
+    "fullRepositoryCheckout": false,
+    "websocketCapture": false
+  },
+  "limitations": [
+    "Source and test files reconstructed locally and Git blob IDs matched; not full repository checkout.",
+    "14 existing cases now native; six newly written synthetic cases, not live execution.",
+    "No repeat of previously failed network probes in restricted environment; authorized network-capable runtime still needed.",
+    "No PostgreSQL, RLS, funding reconciliation, package or Deno acceptance in this turn."
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

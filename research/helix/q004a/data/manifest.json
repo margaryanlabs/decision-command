@@ -1,0 +1,95 @@
+{
+  "schema": "helix.capture-manifest.v1",
+  "preregistration": "80489c589fc817840d8b966e8d7554b785858bf2",
+  "sha256Selftests": 2,
+  "complete": true,
+  "receipts": [
+    {
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q004a/data/BTCUSDT-spot-1d-2022-2025.json",
+      "rows": 1461,
+      "sha256": "ffaf9cd7604bdc61e71a7b3b279df378b3780088483d3723d74683c1b3960e0e",
+      "commit": "70f7b16561dba5f16e16910458c69c699d025a62",
+      "pages": [
+        {
+          "year": 2022,
+          "rowCount": 365,
+          "sha256": "ac4511cc73d2f44800ab59e56b17b1f6cb2432687fc0af0797c77cb7b585a8d1"
+        },
+        {
+          "year": 2023,
+          "rowCount": 365,
+          "sha256": "7618f1584d928d4419d8d4b7651624a5dc7e11ecc42b3fdc1cca89aa267c1724"
+        },
+        {
+          "year": 2024,
+          "rowCount": 366,
+          "sha256": "2b836efabbcb74726babea7f74c027601a3c33f8b957693322ba79c0451a7f7f"
+        },
+        {
+          "year": 2025,
+          "rowCount": 365,
+          "sha256": "3bc3222ceea83a7d4cbd7ddc22f20c412089beac10ddb17f3dea5e3d92c76ab7"
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "path": "research/helix/q004a/data/ETHUSDT-spot-1d-2022-2025.json",
+      "rows": 1461,
+      "sha256": "616552613b42c1100a9abfc1d1b6f8d047c9b496f313dae17e47dde36ef58b67",
+      "commit": "1055d22d6e24c710262c89030ac5b9277e35c574",
+      "pages": [
+        {
+          "year": 2022,
+          "rowCount": 365,
+          "sha256": "ac7579837284ba88039684183782a558805b4ff07509d0ceddd3614135cce1f1"
+        },
+        {
+          "year": 2023,
+          "rowCount": 365,
+          "sha256": "27bd0905f0673d6705db80b150404ece2cad3c5646ee345b6fdce42abbe90334"
+        },
+        {
+          "year": 2024,
+          "rowCount": 366,
+          "sha256": "9c02180e531fe6631cdc23798dbd0d2b50ef94acf8d910d49a77a1dc5ad398c8"
+        },
+        {
+          "year": 2025,
+          "rowCount": 365,
+          "sha256": "bde55cdfd3e747d3246bab1a23c1117ae7ea1c336342367b015de982636378dd"
+        }
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "path": "research/helix/q004a/data/SOLUSDT-spot-1d-2022-2025.json",
+      "rows": 1461,
+      "sha256": "65f39fdc0cea59a3fdaffc572e50be1af7efaeb8f15fbffdc324429bcf658f9e",
+      "commit": "102516dadf4bf290a2fdc5ca6d8b28c0990b75a5",
+      "pages": [
+        {
+          "year": 2022,
+          "rowCount": 365,
+          "sha256": "1bbf3b9949cfb90640326289603363ca122eae1e6c091f332386c71ede667d13"
+        },
+        {
+          "year": 2023,
+          "rowCount": 365,
+          "sha256": "0dcb2361a2eb3e6d37c07d06c51d5569f2a7f71eb52cba72ba3b45c7dc6f0d98"
+        },
+        {
+          "year": 2024,
+          "rowCount": 366,
+          "sha256": "92c69208b5b3e45483296e90592970187fd6ac7739b28d05004b3da326148c48"
+        },
+        {
+          "year": 2025,
+          "rowCount": 365,
+          "sha256": "51e27e96587eb220071ae497c98fc0aa4bd1c90382b0bf88f5c0c3c837f226e1"
+        }
+      ]
+    }
+  ]
+}

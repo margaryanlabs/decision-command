@@ -1,0 +1,136 @@
+{
+  "classification": "INPUT_VETO_DIAGNOSTIC_ONLY",
+  "baseline": "f5565ba15d33e573ed3649a8987c14c72ccbd099",
+  "diagnostics": [
+    {
+      "id": "H1",
+      "symbol": "BCHUSDT",
+      "rows": 543,
+      "counts": {
+        "MARK_PRICE": 543
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "BCHUSDT",
+            "fundingTime": 1672531200000,
+            "fundingRate": "0.00002013",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "b39347a7069261c9ce902400b39ab8cdae43c346"
+    },
+    {
+      "id": "H1",
+      "symbol": "DOGEUSDT",
+      "rows": 543,
+      "counts": {
+        "MARK_PRICE": 543
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "DOGEUSDT",
+            "fundingTime": 1672531200000,
+            "fundingRate": "0.00010000",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "280f15af01d1b41967b481c08be0798fc310e312"
+    },
+    {
+      "id": "H1",
+      "symbol": "NEARUSDT",
+      "rows": 543,
+      "counts": {
+        "MARK_PRICE": 543
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "NEARUSDT",
+            "fundingTime": 1672531200000,
+            "fundingRate": "0.00003809",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71"
+    },
+    {
+      "id": "H2",
+      "symbol": "BCHUSDT",
+      "rows": 552,
+      "counts": {
+        "MARK_PRICE": 367
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "BCHUSDT",
+            "fundingTime": 1688169600000,
+            "fundingRate": "-0.00135529",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "93e22ee03a30125ce1c11632027d1acd3087c324"
+    },
+    {
+      "id": "H2",
+      "symbol": "DOGEUSDT",
+      "rows": 552,
+      "counts": {
+        "MARK_PRICE": 367
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "DOGEUSDT",
+            "fundingTime": 1688169600000,
+            "fundingRate": "0.00009190",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4"
+    },
+    {
+      "id": "H2",
+      "symbol": "NEARUSDT",
+      "rows": 552,
+      "counts": {
+        "MARK_PRICE": 367
+      },
+      "samples": {
+        "MARK_PRICE": {
+          "i": 0,
+          "record": {
+            "symbol": "NEARUSDT",
+            "fundingTime": 1688169600000,
+            "fundingRate": "0.00000632",
+            "markPrice": "",
+            "rateType": "Regular"
+          }
+        }
+      },
+      "blob": "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e"
+    }
+  ],
+  "policy": "No repair, no parameter changes, no substituted funding, no strategy outcomes. Protocol remains rejected for input admission.",
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

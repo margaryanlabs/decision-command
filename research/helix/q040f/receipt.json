@@ -1,0 +1,1970 @@
+{
+  "classification": "Q040F_PAIRED_FAILURE_ATTRIBUTION_COMPLETE_REJECTION_UNCHANGED",
+  "protocolCommit": "ce6c2abaa6890a909b25836d3f2d8ca27557f3ac",
+  "codeCommit": "2a7908cad9a021efc78e6da122fb562ce26ba81a",
+  "sourceBlob": "6eaaebe8d7cf757d2ba3bf79c1618e3b61884903",
+  "result": {
+    "classification": "PAIRED_RETROSPECTIVE_ATTRIBUTION_ONLY",
+    "summaries": [
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "total": {
+          "n": 15,
+          "low": -3336.3109840789753,
+          "high": -3330.9131548660926
+        },
+        "meanLow": -222.42073227193168,
+        "meanHigh": -222.06087699107283,
+        "categories": {
+          "WAIT": {
+            "n": 6,
+            "low": -936.973598977195,
+            "high": -934.8457086473527
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 3,
+            "low": -2399.3373851017805,
+            "high": -2396.06744621874
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 5,
+            "low": -247.2687004536001,
+            "high": -244.84200520846377
+          },
+          "DOGEUSDT": {
+            "n": 4,
+            "low": -169.35897717914403,
+            "high": -169.07307856061465
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": -2919.683306446231,
+            "high": -2916.9980710970144
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H1",
+          "clock": "t",
+          "bps": 10,
+          "symbol": "NEARUSDT",
+          "t": 1682035200000,
+          "exit": 1682294400000,
+          "category": "recovery",
+          "low": -1341.2083320229908,
+          "high": -1340.2807040330797
+        }
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "total": {
+          "n": 15,
+          "low": -3156.372249559473,
+          "high": -3150.9744203465907
+        },
+        "meanLow": -210.4248166372982,
+        "meanHigh": -210.06496135643937,
+        "categories": {
+          "WAIT": {
+            "n": 6,
+            "low": -757.0348644576928,
+            "high": -754.9069741278506
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 3,
+            "low": -2399.33738510178,
+            "high": -2396.06744621874
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 5,
+            "low": -157.84036042877898,
+            "high": -155.4136651836427
+          },
+          "DOGEUSDT": {
+            "n": 4,
+            "low": -139.6396018741172,
+            "high": -139.35370325558785
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": -2858.8922872565768,
+            "high": -2856.20705190736
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H1",
+          "clock": "t",
+          "bps": 25,
+          "symbol": "NEARUSDT",
+          "t": 1682035200000,
+          "exit": 1682294400000,
+          "category": "recovery",
+          "low": -1341.2083320229908,
+          "high": -1340.28070403308
+        }
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "total": {
+          "n": 15,
+          "low": -3336.5205951552625,
+          "high": -3331.392490332895
+        },
+        "meanLow": -222.43470634368416,
+        "meanHigh": -222.09283268885966,
+        "categories": {
+          "WAIT": {
+            "n": 6,
+            "low": -934.4898541436564,
+            "high": -932.4228093122849
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 3,
+            "low": -2402.0307410116056,
+            "high": -2398.9696810206096
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 5,
+            "low": -247.61803642276163,
+            "high": -245.3893165127654
+          },
+          "DOGEUSDT": {
+            "n": 4,
+            "low": -169.35897717914403,
+            "high": -169.07307856061465
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": -2919.5435815533565,
+            "high": -2916.930095259515
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H1",
+          "clock": "n",
+          "bps": 10,
+          "symbol": "NEARUSDT",
+          "t": 1682035200000,
+          "exit": 1682294400000,
+          "category": "recovery",
+          "low": -1339.189028398174,
+          "high": -1338.4392566662013
+        }
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "total": {
+          "n": 15,
+          "low": -3156.5818606357593,
+          "high": -3151.4537558133925
+        },
+        "meanLow": -210.4387907090506,
+        "meanHigh": -210.09691705422617,
+        "categories": {
+          "WAIT": {
+            "n": 6,
+            "low": -754.5511196241542,
+            "high": -752.4840747927826
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 3,
+            "low": -2402.0307410116056,
+            "high": -2398.9696810206096
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 5,
+            "low": -158.18969639794057,
+            "high": -155.96097648794432
+          },
+          "DOGEUSDT": {
+            "n": 4,
+            "low": -139.6396018741172,
+            "high": -139.35370325558785
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": -2858.7525623637016,
+            "high": -2856.1390760698605
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H1",
+          "clock": "n",
+          "bps": 25,
+          "symbol": "NEARUSDT",
+          "t": 1682035200000,
+          "exit": 1682294400000,
+          "category": "recovery",
+          "low": -1339.1890283981738,
+          "high": -1338.4392566662013
+        }
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "total": {
+          "n": 18,
+          "low": 1952.6480394473358,
+          "high": 1959.8893810968596
+        },
+        "meanLow": 108.4804466359631,
+        "meanHigh": 108.88274339426998,
+        "categories": {
+          "WAIT": {
+            "n": 5,
+            "low": -583.6220586778193,
+            "high": -580.9155908177619
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 7,
+            "low": 2536.2700981251555,
+            "high": 2540.804971914621
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 6,
+            "low": 1391.8770970987027,
+            "high": 1396.8175759780763
+          },
+          "DOGEUSDT": {
+            "n": 6,
+            "low": -757.8279221393357,
+            "high": -756.1412964530464
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": 1318.5988644879687,
+            "high": 1319.2131015718294
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H2",
+          "clock": "t",
+          "bps": 10,
+          "symbol": "BCHUSDT",
+          "t": 1693440000000,
+          "exit": 1693699200000,
+          "category": "recovery",
+          "low": 1884.8976035466633,
+          "high": 1887.707406366976
+        }
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "total": {
+          "n": 18,
+          "low": 2103.1711379562144,
+          "high": 2110.412479605738
+        },
+        "meanLow": 116.84284099756746,
+        "meanHigh": 117.24513775587434,
+        "categories": {
+          "WAIT": {
+            "n": 5,
+            "low": -433.0989601689411,
+            "high": -430.3924923088838
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 7,
+            "low": 2536.270098125156,
+            "high": 2540.8049719146215
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 6,
+            "low": 1482.086801102712,
+            "high": 1487.027279982086
+          },
+          "DOGEUSDT": {
+            "n": 6,
+            "low": -727.3830640060706,
+            "high": -725.6964383197815
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": 1348.467400859573,
+            "high": 1349.0816379434336
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H2",
+          "clock": "t",
+          "bps": 25,
+          "symbol": "BCHUSDT",
+          "t": 1693440000000,
+          "exit": 1693699200000,
+          "category": "recovery",
+          "low": 1884.897603546663,
+          "high": 1887.707406366976
+        }
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "total": {
+          "n": 18,
+          "low": 1952.6480394473358,
+          "high": 1959.8893810968596
+        },
+        "meanLow": 108.4804466359631,
+        "meanHigh": 108.88274339426998,
+        "categories": {
+          "WAIT": {
+            "n": 5,
+            "low": -583.6220586778193,
+            "high": -580.9155908177619
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 7,
+            "low": 2536.2700981251555,
+            "high": 2540.804971914621
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 6,
+            "low": 1391.8770970987027,
+            "high": 1396.8175759780763
+          },
+          "DOGEUSDT": {
+            "n": 6,
+            "low": -757.8279221393357,
+            "high": -756.1412964530464
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": 1318.5988644879687,
+            "high": 1319.2131015718294
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H2",
+          "clock": "n",
+          "bps": 10,
+          "symbol": "BCHUSDT",
+          "t": 1693440000000,
+          "exit": 1693699200000,
+          "category": "recovery",
+          "low": 1884.8976035466633,
+          "high": 1887.707406366976
+        }
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "total": {
+          "n": 18,
+          "low": 2103.1711379562144,
+          "high": 2110.412479605738
+        },
+        "meanLow": 116.84284099756746,
+        "meanHigh": 117.24513775587434,
+        "categories": {
+          "WAIT": {
+            "n": 5,
+            "low": -433.0989601689411,
+            "high": -430.3924923088838
+          },
+          "continuation": {
+            "n": 6,
+            "low": 0,
+            "high": 0
+          },
+          "recovery": {
+            "n": 7,
+            "low": 2536.270098125156,
+            "high": 2540.8049719146215
+          }
+        },
+        "assets": {
+          "BCHUSDT": {
+            "n": 6,
+            "low": 1482.086801102712,
+            "high": 1487.027279982086
+          },
+          "DOGEUSDT": {
+            "n": 6,
+            "low": -727.3830640060706,
+            "high": -725.6964383197815
+          },
+          "NEARUSDT": {
+            "n": 6,
+            "low": 1348.467400859573,
+            "high": 1349.0816379434336
+          }
+        },
+        "largestAbsoluteContribution": {
+          "id": "H2",
+          "clock": "n",
+          "bps": 25,
+          "symbol": "BCHUSDT",
+          "t": 1693440000000,
+          "exit": 1693699200000,
+          "category": "recovery",
+          "low": 1884.897603546663,
+          "high": 1887.707406366976
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "exit": 1673913600000,
+        "category": "WAIT",
+        "low": 69.12354537384354,
+        "high": 69.6049590377397
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -504.1226656643285,
+        "high": -502.63515628680557
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "exit": 1684022400000,
+        "category": "WAIT",
+        "low": 257.9111516669743,
+        "high": 258.10942645404225
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -70.18073183008948,
+        "high": -69.92123441344016
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "exit": 1687737600000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "exit": 1675555200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "exit": 1680912000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -169.35897717914403,
+        "high": -169.07307856061465
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "exit": 1673222400000,
+        "category": "WAIT",
+        "low": -774.2835250862461,
+        "high": -773.8647535700591
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "exit": 1674086400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "exit": 1676332800000,
+        "category": "recovery",
+        "low": -554.0063874144608,
+        "high": -553.1515858988544
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -1341.2083320229908,
+        "high": -1340.2807040330797
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -250.1850619225333,
+        "high": -249.70102759502086
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "exit": 1673913600000,
+        "category": "WAIT",
+        "low": 99.06091489367651,
+        "high": 99.54232855757267
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -504.12266566432845,
+        "high": -502.63515628680557
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "exit": 1684022400000,
+        "category": "WAIT",
+        "low": 287.5466899289718,
+        "high": 287.7449647160397
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -40.325299587098826,
+        "high": -40.06580217044951
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "exit": 1687737600000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "exit": 1675555200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "exit": 1680912000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -139.6396018741172,
+        "high": -139.35370325558785
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "exit": 1673222400000,
+        "category": "WAIT",
+        "low": -743.0827376846712,
+        "high": -742.6639661684842
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "exit": 1674086400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "exit": 1676332800000,
+        "category": "recovery",
+        "low": -554.0063874144608,
+        "high": -553.1515858988544
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -1341.2083320229908,
+        "high": -1340.28070403308
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -220.59483013445387,
+        "high": -220.11079580694144
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "exit": 1673913600000,
+        "category": "WAIT",
+        "low": 70.10145260517486,
+        "high": 70.61302768981935
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -506.86349991847214,
+        "high": -505.53388254953467
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "exit": 1684022400000,
+        "category": "WAIT",
+        "low": 259.3247427206251,
+        "high": 259.4527727603901
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -70.18073183008948,
+        "high": -69.92123441344016
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "exit": 1687737600000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "exit": 1675555200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "exit": 1680912000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -169.35897717914403,
+        "high": -169.07307856061465
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "exit": 1673222400000,
+        "category": "WAIT",
+        "low": -774.1912785376896,
+        "high": -773.7932691934186
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "exit": 1674086400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "exit": 1676332800000,
+        "category": "recovery",
+        "low": -555.9782126949594,
+        "high": -554.9965418048739
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -1339.189028398174,
+        "high": -1338.4392566662013
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -250.1850619225333,
+        "high": -249.70102759502086
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "exit": 1673913600000,
+        "category": "WAIT",
+        "low": 100.03882212500781,
+        "high": 100.55039720965232
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -506.86349991847214,
+        "high": -505.53388254953467
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "exit": 1684022400000,
+        "category": "WAIT",
+        "low": 288.9602809826226,
+        "high": 289.08831102238753
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -40.325299587098826,
+        "high": -40.06580217044951
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "exit": 1687737600000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "exit": 1675555200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "exit": 1680912000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -139.6396018741172,
+        "high": -139.35370325558785
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "exit": 1673222400000,
+        "category": "WAIT",
+        "low": -742.9904911361148,
+        "high": -742.5924817918437
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "exit": 1674086400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "exit": 1676332800000,
+        "category": "recovery",
+        "low": -555.9782126949594,
+        "high": -554.9965418048739
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "category": "recovery",
+        "low": -1339.1890283981738,
+        "high": -1338.4392566662013
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H1",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "category": "WAIT",
+        "low": -220.59483013445387,
+        "high": -220.11079580694144
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "exit": 1691798400000,
+        "category": "WAIT",
+        "low": 402.360800030146,
+        "high": 402.6620483335578
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -49.01699921135152,
+        "high": -48.1824319862884
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "exit": 1693699200000,
+        "category": "recovery",
+        "low": 1884.8976035466633,
+        "high": 1887.707406366976
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "exit": 1696723200000,
+        "category": "recovery",
+        "low": -237.13156877670997,
+        "high": -236.748798109137
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "exit": 1697846400000,
+        "category": "WAIT",
+        "low": -609.2327384900448,
+        "high": -608.6206486270321
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "exit": 1702080000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "exit": 1689638400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "exit": 1690675200000,
+        "category": "WAIT",
+        "low": -269.0344965484007,
+        "high": -268.6901711636915
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "exit": 1697241600000,
+        "category": "recovery",
+        "low": -241.53619245786334,
+        "high": -241.21792169199233
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "exit": 1698451200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "exit": 1698796800000,
+        "category": "recovery",
+        "low": -247.25723313307162,
+        "high": -246.2332035973625
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "exit": 1699660800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -58.69862445816835,
+        "high": -58.084387374307695
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "exit": 1699228800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "exit": 1699747200000,
+        "category": "recovery",
+        "low": 1768.0074865952524,
+        "high": 1768.0074865952524
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "exit": 1700956800000,
+        "category": "recovery",
+        "low": 628.7993433004381,
+        "high": 628.7993433004381
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "exit": 1702684800000,
+        "category": "recovery",
+        "low": -1019.5093409495532,
+        "high": -1019.5093409495532
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "exit": 1703462400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "exit": 1691798400000,
+        "category": "WAIT",
+        "low": 431.77147833773495,
+        "high": 432.0727266411467
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -19.146772242059125,
+        "high": -18.31220501699601
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "exit": 1693699200000,
+        "category": "recovery",
+        "low": 1884.897603546663,
+        "high": 1887.707406366976
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "exit": 1696723200000,
+        "category": "recovery",
+        "low": -237.13156877670994,
+        "high": -236.748798109137
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "exit": 1697846400000,
+        "category": "WAIT",
+        "low": -578.3039397629167,
+        "high": -577.691849899904
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "exit": 1702080000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "exit": 1689638400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "exit": 1690675200000,
+        "category": "WAIT",
+        "low": -238.58963841513577,
+        "high": -238.24531303042656
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "exit": 1697241600000,
+        "category": "recovery",
+        "low": -241.53619245786328,
+        "high": -241.21792169199236
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "exit": 1698451200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "exit": 1698796800000,
+        "category": "recovery",
+        "low": -247.25723313307162,
+        "high": -246.23320359736252
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "exit": 1699660800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -28.830088086564498,
+        "high": -28.215851002703843
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "exit": 1699228800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "exit": 1699747200000,
+        "category": "recovery",
+        "low": 1768.0074865952524,
+        "high": 1768.0074865952524
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "exit": 1700956800000,
+        "category": "recovery",
+        "low": 628.799343300438,
+        "high": 628.799343300438
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "exit": 1702684800000,
+        "category": "recovery",
+        "low": -1019.5093409495531,
+        "high": -1019.5093409495531
+      },
+      {
+        "id": "H2",
+        "clock": "t",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "exit": 1703462400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "exit": 1691798400000,
+        "category": "WAIT",
+        "low": 402.360800030146,
+        "high": 402.6620483335578
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -49.01699921135152,
+        "high": -48.1824319862884
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "exit": 1693699200000,
+        "category": "recovery",
+        "low": 1884.8976035466633,
+        "high": 1887.707406366976
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "exit": 1696723200000,
+        "category": "recovery",
+        "low": -237.13156877670997,
+        "high": -236.748798109137
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "exit": 1697846400000,
+        "category": "WAIT",
+        "low": -609.2327384900448,
+        "high": -608.6206486270321
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "exit": 1702080000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "exit": 1689638400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "exit": 1690675200000,
+        "category": "WAIT",
+        "low": -269.0344965484007,
+        "high": -268.6901711636915
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "exit": 1697241600000,
+        "category": "recovery",
+        "low": -241.53619245786334,
+        "high": -241.21792169199233
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "exit": 1698451200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "exit": 1698796800000,
+        "category": "recovery",
+        "low": -247.25723313307162,
+        "high": -246.2332035973625
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "exit": 1699660800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -58.69862445816835,
+        "high": -58.084387374307695
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "exit": 1699228800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "exit": 1699747200000,
+        "category": "recovery",
+        "low": 1768.0074865952524,
+        "high": 1768.0074865952524
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "exit": 1700956800000,
+        "category": "recovery",
+        "low": 628.7993433004381,
+        "high": 628.7993433004381
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "exit": 1702684800000,
+        "category": "recovery",
+        "low": -1019.5093409495532,
+        "high": -1019.5093409495532
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 10,
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "exit": 1703462400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "exit": 1691798400000,
+        "category": "WAIT",
+        "low": 431.77147833773495,
+        "high": 432.0727266411467
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -19.146772242059125,
+        "high": -18.31220501699601
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "exit": 1693699200000,
+        "category": "recovery",
+        "low": 1884.897603546663,
+        "high": 1887.707406366976
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "exit": 1696723200000,
+        "category": "recovery",
+        "low": -237.13156877670994,
+        "high": -236.748798109137
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "exit": 1697846400000,
+        "category": "WAIT",
+        "low": -578.3039397629167,
+        "high": -577.691849899904
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "exit": 1702080000000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "exit": 1689638400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "exit": 1690675200000,
+        "category": "WAIT",
+        "low": -238.58963841513577,
+        "high": -238.24531303042656
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "exit": 1697241600000,
+        "category": "recovery",
+        "low": -241.53619245786328,
+        "high": -241.21792169199236
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "exit": 1698451200000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "exit": 1698796800000,
+        "category": "recovery",
+        "low": -247.25723313307162,
+        "high": -246.23320359736252
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "exit": 1699660800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "category": "WAIT",
+        "low": -28.830088086564498,
+        "high": -28.215851002703843
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "exit": 1699228800000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "exit": 1699747200000,
+        "category": "recovery",
+        "low": 1768.0074865952524,
+        "high": 1768.0074865952524
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "exit": 1700956800000,
+        "category": "recovery",
+        "low": 628.799343300438,
+        "high": 628.799343300438
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "exit": 1702684800000,
+        "category": "recovery",
+        "low": -1019.5093409495531,
+        "high": -1019.5093409495531
+      },
+      {
+        "id": "H2",
+        "clock": "n",
+        "bps": 25,
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "exit": 1703462400000,
+        "category": "continuation",
+        "low": 0,
+        "high": 0
+      }
+    ],
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "ordered bounds",
+      "passed": true
+    },
+    {
+      "name": "identical direction zero",
+      "passed": true
+    },
+    {
+      "name": "authority denied",
+      "passed": true
+    },
+    {
+      "name": "bad control join",
+      "passed": true,
+      "error": "Error: CONTROL_JOIN"
+    },
+    {
+      "name": "adaptive mismatch",
+      "passed": true,
+      "error": "Error: CONTROL_MISMATCH"
+    },
+    {
+      "name": "duplicate event",
+      "passed": true,
+      "error": "Error: EVENT"
+    },
+    {
+      "name": "authority injected",
+      "passed": true,
+      "error": "Error: RECEIPT"
+    }
+  ],
+  "limitations": [
+    "Conditional funding bounds from Q040E, not authenticated missing marks.",
+    "Additive normalized per-opportunity attribution, not compounded portfolio PnL; correlated episodes and exposed history, no inferential claim.",
+    "JS isolate tests, not native CI. No new data, rule change, independent holdout or trade authorization."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

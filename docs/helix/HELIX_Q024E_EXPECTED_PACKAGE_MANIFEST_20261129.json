@@ -1,0 +1,218 @@
+{
+  "classification": "Q024E_EXPECTED_PACKAGE_MANIFEST_ONLY",
+  "baseline": "5fbe01cfafd0fc62e8579a898746760d7933381c",
+  "receipts": [
+    {
+      "path": "scripts/package-veto-helix-qa-edge.mjs",
+      "blob": "35f9bb4686254f0fd8f7316de273db89dddf3bf5",
+      "computedBlob": "35f9bb4686254f0fd8f7316de273db89dddf3bf5",
+      "bytes": 4337
+    },
+    {
+      "path": "supabase/functions/veto-helix-paper-worker/index.ts",
+      "blob": "6c6ff90b9567a445abde6f63092285942f40ffc7",
+      "computedBlob": "6c6ff90b9567a445abde6f63092285942f40ffc7",
+      "bytes": 19040
+    },
+    {
+      "path": "src/domain/veto-helix-binance-feed.ts",
+      "blob": "6a3b331df589b9abac62224b649afeeeaa638484",
+      "computedBlob": "6a3b331df589b9abac62224b649afeeeaa638484",
+      "bytes": 7395
+    },
+    {
+      "path": "src/domain/veto-helix-funding-feed.ts",
+      "blob": "48f8d40d7cb523c28c97f25683d2babee0afc7ea",
+      "computedBlob": "48f8d40d7cb523c28c97f25683d2babee0afc7ea",
+      "bytes": 5457
+    },
+    {
+      "path": "src/domain/veto-helix-funding-staging.ts",
+      "blob": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+      "computedBlob": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+      "bytes": 5747
+    },
+    {
+      "path": "src/domain/veto-helix-research.ts",
+      "blob": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "computedBlob": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "bytes": 9228
+    },
+    {
+      "path": "src/domain/veto-helix-paper-simulator.ts",
+      "blob": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "computedBlob": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "bytes": 18131
+    },
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "blob": "212870287006ed69429cb549ea014971c855a735",
+      "computedBlob": "212870287006ed69429cb549ea014971c855a735",
+      "bytes": 1518
+    },
+    {
+      "path": "src/domain/veto-helix-paper-recovery.ts",
+      "blob": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+      "computedBlob": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+      "bytes": 1100
+    },
+    {
+      "path": "src/domain/veto-helix-risk-mandate.ts",
+      "blob": "c27c11bad8549f2a7f967a3a1b186fe9f8b21086",
+      "computedBlob": "c27c11bad8549f2a7f967a3a1b186fe9f8b21086",
+      "bytes": 6990
+    },
+    {
+      "path": "src/domain/veto-helix-runtime-risk.ts",
+      "blob": "9343aa292236b98d259b9cd5396edc08a0640d81",
+      "computedBlob": "9343aa292236b98d259b9cd5396edc08a0640d81",
+      "bytes": 2880
+    }
+  ],
+  "hashKnownAnswerTestsPassed": true,
+  "expectedManifest": {
+    "target": "veto-charts-release-qa",
+    "projectRef": "gwkuwnjwlquolcnwlxug",
+    "paperEnabledByPackage": false,
+    "hasScheduler": false,
+    "requiresPrivateSettings": [
+      "HELIX_PAPER_ENABLED",
+      "HELIX_PAPER_MODE",
+      "HELIX_PAPER_SCHEDULER_SECRET"
+    ],
+    "generatedFiles": [
+      {
+        "name": "index.ts",
+        "sha256": "0606606b2894aeaff047b084324db136060c7e44cc408d5d11a13a63da8e1f7a"
+      },
+      {
+        "name": "veto-helix-binance-feed.ts",
+        "sha256": "1fd830e5014d6ec4a575b7ea4759db59a7e6c3d972573627981f1b6a95dceacf"
+      },
+      {
+        "name": "veto-helix-funding-feed.ts",
+        "sha256": "ae3d1eb05f151d94bc5dab823a3b06674788a94906502aff74fdb7b6e11c0eeb"
+      },
+      {
+        "name": "veto-helix-funding-staging.ts",
+        "sha256": "6485451285ec7f277064bae8a329a43537cc130c4fe04bc4bbb60dac7fdccb6e"
+      },
+      {
+        "name": "veto-helix-research.ts",
+        "sha256": "7c3759009fee431ead512887468b96505a824bae437cb29195a68be56f3e8bf9"
+      },
+      {
+        "name": "veto-helix-paper-simulator.ts",
+        "sha256": "f01f35d54de0f608d3dc83ec017daf6c0c232c5c99a8edbd5631491ee606020f"
+      },
+      {
+        "name": "veto-helix-paper-input.ts",
+        "sha256": "8502a05e0bccd7e48da782a69450338b8376f962984b02f08b8dbc7b329d2a6c"
+      },
+      {
+        "name": "veto-helix-paper-recovery.ts",
+        "sha256": "cb80ea50c84c0b3fdb2db082f777b179cb9e77716da8a08279e7307379bdfe0c"
+      },
+      {
+        "name": "veto-helix-risk-mandate.ts",
+        "sha256": "360a7aed56c0b2c6fbbd9db8e8e0b2f9c754774e0e883ab76db11bc3e458b3aa"
+      },
+      {
+        "name": "veto-helix-runtime-risk.ts",
+        "sha256": "4388e578e58bbf3ad404a12b2f3c16c41c966e97a6d27c441ebb9ba91051df08"
+      }
+    ]
+  },
+  "expectedManifestSHA256": "1d5fca94077ca6faf58810fafa144a415378698b9aafa58dc3b29c5fc873ce70",
+  "relativeImportChecks": [
+    {
+      "file": "index.ts",
+      "target": "npm:@supabase/supabase-js@2.111.0"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-binance-feed.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-funding-feed.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-funding-staging.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-runtime-risk.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-research.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-paper-simulator.ts"
+    },
+    {
+      "file": "index.ts",
+      "target": "./veto-helix-paper-recovery.ts"
+    },
+    {
+      "file": "veto-helix-binance-feed.ts",
+      "target": "./veto-helix-research.ts"
+    },
+    {
+      "file": "veto-helix-binance-feed.ts",
+      "target": "./veto-helix-paper-simulator.ts"
+    },
+    {
+      "file": "veto-helix-funding-staging.ts",
+      "target": "./veto-helix-paper-simulator.ts"
+    },
+    {
+      "file": "veto-helix-funding-staging.ts",
+      "target": "./veto-helix-paper-simulator.ts"
+    },
+    {
+      "file": "veto-helix-funding-staging.ts",
+      "target": "./veto-helix-paper-input.ts"
+    },
+    {
+      "file": "veto-helix-funding-staging.ts",
+      "target": "./veto-helix-funding-feed.ts"
+    },
+    {
+      "file": "veto-helix-paper-simulator.ts",
+      "target": "./veto-helix-research.ts"
+    },
+    {
+      "file": "veto-helix-paper-simulator.ts",
+      "target": "./veto-helix-research.ts"
+    },
+    {
+      "file": "veto-helix-paper-simulator.ts",
+      "target": "./veto-helix-paper-input.ts"
+    },
+    {
+      "file": "veto-helix-runtime-risk.ts",
+      "target": "./veto-helix-risk-mandate.ts"
+    },
+    {
+      "file": "veto-helix-runtime-risk.ts",
+      "target": "./veto-helix-paper-simulator.ts"
+    }
+  ],
+  "sourceSafetyPinsPassed": true,
+  "nativePackageExecuted": false,
+  "doubleNativePackageExecuted": false,
+  "denoChecked": false,
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Independent in-memory reproduction of the pinned packager transformation in connector JS isolate; not execution of native packager or filesystem output.",
+    "Git SHA1 computed over UTF8 bytes, all 11 exact source blobs verified; SHA256 expected digests are comparison targets only.",
+    "Static import references checked, not Deno resolution or typecheck.",
+    "No deployment, full checkout, actual source capture, trading or infrastructure changes."
+  ]
+}

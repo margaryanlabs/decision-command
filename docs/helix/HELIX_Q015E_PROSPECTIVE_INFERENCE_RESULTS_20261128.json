@@ -1,0 +1,35 @@
+{
+  "classification": "NATIVE_SYNTHETIC_PROSPECTIVE_INFERENCE_PREPARATION",
+  "protocolCommit": "e82ee1af93ecf54b44e41bb15e89ad9674b453a6",
+  "nodeVersion": "v22.16.0",
+  "nativeTests": {
+    "passed": 13,
+    "total": 13,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --test research/helix/q015e/inference.test.mjs"
+  },
+  "localBlobHashes": {
+    "research/helix/q012f/ledger.mjs": "46cbcc4d068ff4c7c0f0ce679ba3e519557a0c7c",
+    "research/helix/q015e/inference.mjs": "8928b776f7b91bbcc12b7a3f6dcd884174d7a04e",
+    "research/helix/q015e/inference.test.mjs": "89b28fea78e27096d95bd7b7aee4342dd59c505d"
+  },
+  "tapSHA256": "7c7648e5943fb7b5093ba0c04f0d96d45fdae7710692b3df4c6195e8771fc07a",
+  "actualLedgerImported": true,
+  "fixture": {
+    "days": 90,
+    "completedEvents": 160,
+    "zeroEventDays": 10,
+    "synthetic": true
+  },
+  "actualProspectiveDays": 0,
+  "actualProspectiveEvents": 0,
+  "experimentActivated": false,
+  "rawOriginVerified": false,
+  "actualCostsVerified": false,
+  "drawdownVerified": false,
+  "independentReviewerVerified": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

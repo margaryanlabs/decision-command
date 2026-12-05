@@ -1,0 +1,93 @@
+{
+  "classification": "NATIVE_QA_PACKAGE_ACCEPTANCE_NO_DEPLOYMENT",
+  "pinnedSource": "b8581cfaaec885df86110258fbc060c1f13569bd",
+  "nodeVersion": "v22.16.0",
+  "typescriptVersion": "5.8.3",
+  "sourceBlobs": [
+    {
+      "path": "supabase/functions/veto-helix-paper-worker/index.ts",
+      "sha": "0b5f03dc470b77bd6b4fd150536b9ac86625e97b",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-binance-feed.ts",
+      "sha": "6a3b331df589b9abac62224b649afeeeaa638484",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-funding-feed.ts",
+      "sha": "48f8d40d7cb523c28c97f25683d2babee0afc7ea",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-funding-staging.ts",
+      "sha": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "sha": "212870287006ed69429cb549ea014971c855a735",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-recovery.ts",
+      "sha": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-simulator.ts",
+      "sha": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-research.ts",
+      "sha": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-risk-mandate.ts",
+      "sha": "c27c11bad8549f2a7f967a3a1b186fe9f8b21086",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-runtime-risk.ts",
+      "sha": "9343aa292236b98d259b9cd5396edc08a0640d81",
+      "match": true
+    }
+  ],
+  "originalPackagerBlob": "7af15f147123026afc94539490ac6a88c32fa33a",
+  "modifiedPackagerLocalBlob": "35f9bb4686254f0fd8f7316de273db89dddf3bf5",
+  "testLocalBlob": "955ed991c42ae185308075bf552a385ea0309235",
+  "originalBuilds": 2,
+  "patchedBuilds": 1,
+  "outputByteIdentical": true,
+  "generatedFileCount": 10,
+  "verifiedFileHashes": 10,
+  "manifestSHA256": "f3e4dfe57bbda7c682ee0baaacfa0985488a5a723c81fbb7e91184317dd0140c",
+  "workerSHA256": "241fee09b76ece1ab550d76549b0996c4dd5ad35f3d898695af1076587496cdb",
+  "typecheck": {
+    "command": "tsc --noEmit --strict --allowImportingTsExtensions --module nodenext --moduleResolution nodenext --target es2022 --lib es2022,dom veto-helix-*.ts",
+    "domainModules": 9,
+    "exitCode": 0,
+    "workerIncluded": false
+  },
+  "nativeTests": {
+    "passed": 9,
+    "total": 9,
+    "failed": 0,
+    "skipped": 0,
+    "tapSHA256": "fbc7d4b161196ea2e317bbc553b3d0b8d57de8bf509ecb4a2bb423ba8f394e22"
+  },
+  "defectReproduced": "original package overwrote index.ts in existing temporary output directory; exit 0",
+  "fixed": [
+    "exclusive fresh output directory and files",
+    "canonical parent containment",
+    "explicit funding hard gate check"
+  ],
+  "denoAvailable": false,
+  "fullWorkerRuntime": false,
+  "databaseAcceptance": false,
+  "fullRepositoryCI": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

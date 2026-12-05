@@ -1,0 +1,138 @@
+{
+  "pinnedSource": "83fd5c12d42698addfbff1871f401c523febd576",
+  "receipts": [
+    {
+      "key": "historical",
+      "path": "docs/helix/HELIX_Q013D_HISTORICAL_RECOMPUTATION_20261128.json",
+      "blobSha": "054ab86336dd1513b3650b252fdc9a3e191c497b"
+    },
+    {
+      "key": "integration",
+      "path": "docs/helix/HELIX_Q013C_INTEGRATION_EVIDENCE_20261128.json",
+      "blobSha": "e515e0914cc2d740d4c8f1d69512955919e8a5ce"
+    },
+    {
+      "key": "network",
+      "path": "docs/helix/HELIX_Q013A_NATIVE_NETWORK_EVIDENCE_20261128.json",
+      "blobSha": "70703f6f552620a27ac3591e8dab19f49858df1f"
+    },
+    {
+      "key": "economics",
+      "path": "docs/helix/HELIX_Q013E_ECONOMIC_ATTRIBUTION_RESULTS_20261128.json",
+      "blobSha": "10775ee309aff5c86345722cba58e841f4d20b3a"
+    },
+    {
+      "key": "prospective",
+      "path": "docs/helix/HELIX_Q012F_INDEPENDENT_EXPERIMENT_RESULTS_20261128.json",
+      "blobSha": "e0a5d769cc1ad60bb03eae5427eadf495f1d1a67"
+    }
+  ],
+  "checks": [
+    [
+      "diagnostics present",
+      true
+    ],
+    [
+      "six blocking gates",
+      true
+    ],
+    [
+      "no paper authority",
+      true
+    ],
+    [
+      "missing evidence fails closed",
+      true
+    ],
+    [
+      "inconsistent history rejected",
+      true
+    ],
+    [
+      "caller cannot authorize",
+      true
+    ],
+    [
+      "no calibrated decision",
+      true
+    ],
+    [
+      "synthetic integration not real capture",
+      true
+    ],
+    [
+      "economic failure retained",
+      true
+    ],
+    [
+      "runtime unverified",
+      true
+    ]
+  ],
+  "nativeNodeSuiteRun": false,
+  "classification": "RESEARCH_PAPER_READINESS_AUDIT_ONLY",
+  "status": "WAIT",
+  "gates": [
+    {
+      "id": "HISTORICAL_CROSSCHECK",
+      "status": "PASS",
+      "kind": "DIAGNOSTIC",
+      "reason": "18 historical window records match; not native full replay"
+    },
+    {
+      "id": "SYNTHETIC_INTEGRATION",
+      "status": "PASS",
+      "kind": "DIAGNOSTIC",
+      "reason": "6 recorded native integration tests passed on fixtures"
+    },
+    {
+      "id": "ECONOMIC_RECONCILIATION",
+      "status": "PASS",
+      "kind": "DIAGNOSTIC",
+      "reason": "Recorded attribution: no positive pooled base/stress result"
+    },
+    {
+      "id": "FULL_NATIVE_REPLAY",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "Full native historical archive replay is not established by this audit"
+    },
+    {
+      "id": "REAL_SYNCHRONIZED_CAPTURE",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "Recorded WebSocket probe did not open both sockets"
+    },
+    {
+      "id": "ECONOMIC_ELIGIBILITY",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "0/6 pooled historical hypotheses positive at modeled base/stress cost"
+    },
+    {
+      "id": "PROSPECTIVE_EVIDENCE",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "0 accepted development sessions; experiment not activated"
+    },
+    {
+      "id": "PAPER_RUNTIME_ACCEPTANCE",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "Runtime isolation, dispatch, ledger reconciliation, restart and kill switch not audited end to end"
+    },
+    {
+      "id": "OWNER_RELEASE_AUTHORIZATION",
+      "status": "BLOCKED",
+      "kind": "BLOCKING",
+      "reason": "Research audit is not owner authorization for paper or live execution"
+    }
+  ],
+  "diagnosticPasses": 3,
+  "blockingGates": 6,
+  "selectedStrategy": null,
+  "paperReady": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "independentValidation": false
+}

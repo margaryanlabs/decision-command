@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {matchesPaperRecoveryIdentity as match} from '../src/domain/veto-helix-paper-recovery.ts';
+const e={runId:'run_helix_001',ownerId:'owner_helix_001',symbol:'BTC',status:'RUNNING',sequence:7};
+const r={...e,status:'RISK_HALTED',sequence:8};
+const row={id:e.runId,owner_user_id:e.ownerId,symbol:e.symbol,status:r.status,sequence:r.sequence};
+test('authoritative progress and halt accepted',()=>assert.equal(match(row,e,r),true));
+test('restored JSON foreign run rejected even with matching SQL row',()=>assert.equal(match(row,e,{...r,runId:'other_run'}),false));
+test('foreign row ID rejected',()=>assert.equal(match({...row,id:'other_run'},e,r),false));
+test('both owner identities enforced',()=>{assert.equal(match({...row,owner_user_id:'other_owner'},e,r),false);assert.equal(match(row,e,{...r,ownerId:'other_owner'}),false);});
+test('symbol mismatch rejected',()=>{assert.equal(match({...row,symbol:'SOL'},e,r),false);assert.equal(match(row,e,{...r,symbol:'ETH'}),false);});
+test('sequence disagreement or rollback rejected',()=>{assert.equal(match({...row,sequence:9},e,r),false);assert.equal(match({...row,sequence:6},e,{...r,sequence:6}),false);});
+test('status disagreement and invalid status rejected',()=>{assert.equal(match({...row,status:'PAUSED'},e,r),false);assert.equal(match({...row,status:'OTHER'},e,{...r,status:'OTHER'}),false);});
+test('missing malformed recovery rejected',()=>{for(const x of [null,[],{},'row'])assert.equal(match(x,e,r),false);assert.equal(match(row,e,null),false);});

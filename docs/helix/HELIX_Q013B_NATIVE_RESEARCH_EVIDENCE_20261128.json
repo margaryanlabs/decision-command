@@ -1,0 +1,145 @@
+{
+  "classification": "NATIVE_Q011_UNIT_SUITE_COMPLETE_HISTORICAL_REPLAY_PENDING",
+  "pinnedSource": "5fd4258dcc8e17085d1965256dfd4d3e2cff6241",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --test tests/veto-helix-q011a-statistical.test.mjs tests/veto-helix-q011b-replay.test.mjs tests/veto-helix-q011c-stability.test.mjs tests/veto-helix-q011d-probability.test.mjs tests/veto-helix-q011e-selector.test.mjs tests/veto-helix-q011f-validation.test.mjs research/helix/q012c/observation.test.mjs",
+  "nativeTests": {
+    "total": 94,
+    "passed": 94,
+    "failed": 0,
+    "skipped": 0,
+    "newlyVerifiedSinceQ013A": 71,
+    "q011Passed": 82
+  },
+  "exactSourceFiles": 14,
+  "localTAPSHA256": "cc2addfd20bf32102f22e3cd289946c17b50f824b4e872208dd9b1b6380953d0",
+  "localTAPCommitted": false,
+  "rows": [
+    {
+      "stage": "q011a",
+      "passed": 11,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011a/statistical.mjs",
+          "githubBlobSha": "e522e19f5eb9ebcec214ad8b1da0194905130a4f",
+          "localGitHashObject": "e522e19f5eb9ebcec214ad8b1da0194905130a4f"
+        },
+        {
+          "path": "tests/veto-helix-q011a-statistical.test.mjs",
+          "githubBlobSha": "f4ab50c04a4abf9a55e7d08e4fd63f0dde128623",
+          "localGitHashObject": "f4ab50c04a4abf9a55e7d08e4fd63f0dde128623"
+        }
+      ]
+    },
+    {
+      "stage": "q011b",
+      "passed": 10,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011b/replay.mjs",
+          "githubBlobSha": "0f4117d1af520dc2c207c96c341db649865173a8",
+          "localGitHashObject": "0f4117d1af520dc2c207c96c341db649865173a8"
+        },
+        {
+          "path": "tests/veto-helix-q011b-replay.test.mjs",
+          "githubBlobSha": "926630fe5e7af1704ba3b79ec2e094d4104d3b61",
+          "localGitHashObject": "926630fe5e7af1704ba3b79ec2e094d4104d3b61"
+        }
+      ]
+    },
+    {
+      "stage": "q011c",
+      "passed": 13,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011c/stability.mjs",
+          "githubBlobSha": "75e99051342b655e0ce1358ab06f1763daabb7f4",
+          "localGitHashObject": "75e99051342b655e0ce1358ab06f1763daabb7f4"
+        },
+        {
+          "path": "tests/veto-helix-q011c-stability.test.mjs",
+          "githubBlobSha": "993a988e3e9cf944d1bbb1e78853157185130d45",
+          "localGitHashObject": "993a988e3e9cf944d1bbb1e78853157185130d45"
+        }
+      ]
+    },
+    {
+      "stage": "q011d",
+      "passed": 13,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011d/probability.mjs",
+          "githubBlobSha": "6ab4b4f017a83e7e0b4d26466a1c94c53249a62b",
+          "localGitHashObject": "6ab4b4f017a83e7e0b4d26466a1c94c53249a62b"
+        },
+        {
+          "path": "tests/veto-helix-q011d-probability.test.mjs",
+          "githubBlobSha": "14f9e5245fd4f99e48d54f8c9fdc1f39a1802216",
+          "localGitHashObject": "14f9e5245fd4f99e48d54f8c9fdc1f39a1802216"
+        }
+      ]
+    },
+    {
+      "stage": "q011e",
+      "passed": 16,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011e/selector.mjs",
+          "githubBlobSha": "000905603d8fda1d89dfa6536d3ff2b10e179999",
+          "localGitHashObject": "000905603d8fda1d89dfa6536d3ff2b10e179999"
+        },
+        {
+          "path": "tests/veto-helix-q011e-selector.test.mjs",
+          "githubBlobSha": "062ab0b4da0fc0c6bd33320886d92133c44e1e5a",
+          "localGitHashObject": "062ab0b4da0fc0c6bd33320886d92133c44e1e5a"
+        }
+      ]
+    },
+    {
+      "stage": "q011f",
+      "passed": 19,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q011f/validation.mjs",
+          "githubBlobSha": "8e2ddc789b4cb3ebb10750d50e40ee84616f6c3f",
+          "localGitHashObject": "8e2ddc789b4cb3ebb10750d50e40ee84616f6c3f"
+        },
+        {
+          "path": "tests/veto-helix-q011f-validation.test.mjs",
+          "githubBlobSha": "82e4e0812e54be646cf2cbec18134e3f8be63c04",
+          "localGitHashObject": "82e4e0812e54be646cf2cbec18134e3f8be63c04"
+        }
+      ]
+    },
+    {
+      "stage": "q012c",
+      "passed": 12,
+      "failed": 0,
+      "files": [
+        {
+          "path": "research/helix/q012c/observation.mjs",
+          "githubBlobSha": "cb0a4f838b144098d0f5548ca3f1e8d6d5b7649f",
+          "localGitHashObject": "cb0a4f838b144098d0f5548ca3f1e8d6d5b7649f"
+        },
+        {
+          "path": "research/helix/q012c/observation.test.mjs",
+          "githubBlobSha": "a265a03b29e74c2b4c35c758898de1bca2b4f964",
+          "localGitHashObject": "a265a03b29e74c2b4c35c758898de1bca2b4f964"
+        }
+      ]
+    }
+  ],
+  "fullHistoricalReplay": false,
+  "fullRepositoryCI": false,
+  "networkCheckout": "Could not resolve host: github.com",
+  "realSynchronizedSessions": 0,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

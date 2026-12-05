@@ -1,0 +1,116 @@
+{
+  "classification": "RESEARCH_STATUS_RECEIPT_NO_RUNTIME_AUTHORITY",
+  "pinnedSource": "28d235d766cec5fa4386fd56070a5bfeb1d90121",
+  "protocolCommit": "29e7a0af7fd4c9ed307ae4612ef28f0e32f2192c",
+  "resultsBlob": "c9e63de14a573068e7f3503a719e19b068c01daa",
+  "dataReceipts": [
+    {
+      "path": "research/helix/q017d/data/DOTUSDT-2026-W1.json",
+      "blobSha": "ab3df38632c3e8d55d01e807a369705675a192a1",
+      "klines": 215,
+      "funding": 453
+    },
+    {
+      "path": "research/helix/q017d/data/LTCUSDT-2026-W1.json",
+      "blobSha": "0e609398e88c22e70cbf939a4685abd1b9340a3f",
+      "klines": 215,
+      "funding": 453
+    },
+    {
+      "path": "research/helix/q017d/data/ATOMUSDT-2026-W1.json",
+      "blobSha": "1ff9ea89fbb4039a923462781bd55adca5520793",
+      "klines": 215,
+      "funding": 453
+    },
+    {
+      "path": "research/helix/q017d/data/DOTUSDT-2026-W2.json",
+      "blobSha": "aa95a625299c3bb7258120872d1154d17435b64f",
+      "klines": 217,
+      "funding": 459
+    },
+    {
+      "path": "research/helix/q017d/data/LTCUSDT-2026-W2.json",
+      "blobSha": "7e4604af15cace908f3fab2278ea6ac23a4edab9",
+      "klines": 217,
+      "funding": 459
+    },
+    {
+      "path": "research/helix/q017d/data/ATOMUSDT-2026-W2.json",
+      "blobSha": "d3625c2b41fd1b9133f619a231fb5572e94ba7c6",
+      "klines": 217,
+      "funding": 459
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "W1",
+      "bps": 10,
+      "netImprovementPp": 0.6069270359387233,
+      "turnoverReductionPct": 50.3236192199372,
+      "opportunityImprovementBps": 12.589021462103261,
+      "conditionalNetPositive": false,
+      "drawdownWithinLimit": false,
+      "episodes": 30
+    },
+    {
+      "id": "W1",
+      "bps": 25,
+      "netImprovementPp": 1.19062933213175,
+      "turnoverReductionPct": 50.17426322032832,
+      "opportunityImprovementBps": 27.764406832030915,
+      "conditionalNetPositive": false,
+      "drawdownWithinLimit": false,
+      "episodes": 30
+    },
+    {
+      "id": "W2",
+      "bps": 10,
+      "netImprovementPp": 0.5747959215249695,
+      "turnoverReductionPct": 74.55116501906826,
+      "opportunityImprovementBps": 6.733801910535199,
+      "conditionalNetPositive": true,
+      "drawdownWithinLimit": true,
+      "episodes": 16
+    },
+    {
+      "id": "W2",
+      "bps": 25,
+      "netImprovementPp": 1.5174736580426933,
+      "turnoverReductionPct": 74.4353062219184,
+      "opportunityImprovementBps": 29.211618352067845,
+      "conditionalNetPositive": true,
+      "drawdownWithinLimit": true,
+      "episodes": 16
+    }
+  ],
+  "experiment": {
+    "id": "Q017D",
+    "status": "REJECTED_NONPOSITIVE_WINDOW_AND_DRAWDOWN",
+    "opportunities": 124,
+    "completed": 46,
+    "screeningPassed": false,
+    "requests": 12,
+    "budgetCompliant": true
+  },
+  "trackedRejected": 15,
+  "eligible": 0,
+  "champion": null,
+  "researchQueue": {
+    "A": "REJECTED_Q017A",
+    "B": "BLOCKED_REAL_QUEUE_AND_BOOK_EVIDENCE",
+    "C": "REJECTED_Q017B",
+    "D": "REJECTED_Q017C",
+    "E": "BLOCKED_SYNCHRONIZED_WS",
+    "F": "REJECTED_Q017D"
+  },
+  "limitations": [
+    "Historical new instruments but overlapping calendar periods, not certified untouched independent holdout.",
+    "Execution costs and open prices are modeled; no actual fill data.",
+    "Realized exit-equity drawdown excludes intraperiod risk.",
+    "Comparison is conditional versus fixed, not causal proof or independent statistical inference.",
+    "No native replay or runtime acceptance in this turn."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "independentValidation": false
+}

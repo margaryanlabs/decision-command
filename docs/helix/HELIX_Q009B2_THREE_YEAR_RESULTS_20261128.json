@@ -1,0 +1,4360 @@
+{
+  "protocol": "3aa9449763cb6538002701fe28b7600b3238890c",
+  "sourceRef": "c2dd6e5cd2e38e6179158ff6cc8a92e690e330fa",
+  "codeRef": "cd8e6a5db13d8bb67eab44135899c76add30053b",
+  "receipts": [
+    {
+      "symbol": "BTCUSDT",
+      "k": [
+        true,
+        true
+      ],
+      "f": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "k": [
+        true,
+        true
+      ],
+      "f": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "k": [
+        true,
+        true
+      ],
+      "f": true
+    }
+  ],
+  "classification": "PROXY_SENSITIVITY_ONLY",
+  "baselineMatches": 36,
+  "scenarioRuns": 144,
+  "windows": [
+    {
+      "name": "research",
+      "start": 1672531200000,
+      "endExclusive": 1688169600000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 168,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 168,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 168
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 168,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 168
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 168,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 168
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": 1.693173,
+                "maxCloseDrawdownPct": 4.129295,
+                "feesUsd": 161.426164,
+                "fundingNetUsd": -18.606062,
+                "turnoverUsd": 161426.164166,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 20.488836,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": 1.424876,
+                "maxCloseDrawdownPct": 3.981145,
+                "feesUsd": 156.572621,
+                "fundingNetUsd": -18.133635,
+                "turnoverUsd": 156572.620671,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 109,
+                "skipped": 59,
+                "guardReasons": {
+                  "SIGN_CHANGE": 40,
+                  "GROSS_REDUCTION": 38,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 59,
+                  "FLAT": 28,
+                  "MATERIAL_ADJUSTMENT": 3
+                },
+                "breakEvenBps": 19.100414,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 1.425324,
+                  "maxCloseDrawdownPct": 3.981064,
+                  "feesUsd": 156.572966,
+                  "fundingNetUsd": -18.088338,
+                  "turnoverUsd": 156572.96593,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 109,
+                  "skipped": 59,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 40,
+                    "GROSS_REDUCTION": 38,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 59,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 3
+                  },
+                  "breakEvenBps": 19.103258,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 1.424427,
+                  "maxCloseDrawdownPct": 3.981227,
+                  "feesUsd": 156.572275,
+                  "fundingNetUsd": -18.178933,
+                  "turnoverUsd": 156572.275412,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 109,
+                  "skipped": 59,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 40,
+                    "GROSS_REDUCTION": 38,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 59,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 3
+                  },
+                  "breakEvenBps": 19.09757,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.0004489999999999217
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": -4.982878,
+                "maxCloseDrawdownPct": 6.258496,
+                "feesUsd": 150.893219,
+                "fundingNetUsd": 17.251733,
+                "turnoverUsd": 150893.218856,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": -23.022548,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": -4.697307,
+                "maxCloseDrawdownPct": 5.901373,
+                "feesUsd": 146.818023,
+                "fundingNetUsd": 16.906125,
+                "turnoverUsd": 146818.023362,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 105,
+                "skipped": 63,
+                "guardReasons": {
+                  "SIGN_CHANGE": 42,
+                  "GROSS_REDUCTION": 33,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                  "FLAT": 28,
+                  "MATERIAL_ADJUSTMENT": 2
+                },
+                "breakEvenBps": -21.994075,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -4.697727,
+                  "maxCloseDrawdownPct": 5.901785,
+                  "feesUsd": 146.817709,
+                  "fundingNetUsd": 16.863826,
+                  "turnoverUsd": 146817.708538,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 105,
+                  "skipped": 63,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 42,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -21.997004,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -4.696887,
+                  "maxCloseDrawdownPct": 5.900961,
+                  "feesUsd": 146.818338,
+                  "fundingNetUsd": 16.948424,
+                  "turnoverUsd": 146818.338187,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 105,
+                  "skipped": 63,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 42,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -21.991146,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00042000000000008697
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": 2.139438,
+                "maxCloseDrawdownPct": 1.312928,
+                "feesUsd": 16.017072,
+                "fundingNetUsd": 2.613866,
+                "turnoverUsd": 16017.072267,
+                "decisions": 168,
+                "nonzeroDecisions": 6,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 143.572344,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": 2.119059,
+                "maxCloseDrawdownPct": 1.312928,
+                "feesUsd": 15.937748,
+                "fundingNetUsd": 2.599317,
+                "turnoverUsd": 15937.747855,
+                "decisions": 168,
+                "nonzeroDecisions": 6,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 167,
+                "skipped": 1,
+                "guardReasons": {
+                  "SIGN_CHANGE": 5,
+                  "GROSS_REDUCTION": 3,
+                  "FLAT": 159,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                },
+                "breakEvenBps": 142.95849,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 2.118994,
+                  "maxCloseDrawdownPct": 1.312942,
+                  "feesUsd": 15.937744,
+                  "fundingNetUsd": 2.592818,
+                  "turnoverUsd": 15937.743955,
+                  "decisions": 168,
+                  "nonzeroDecisions": 6,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 167,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 5,
+                    "GROSS_REDUCTION": 3,
+                    "FLAT": 159,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 142.954464,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 2.119124,
+                  "maxCloseDrawdownPct": 1.312915,
+                  "feesUsd": 15.937752,
+                  "fundingNetUsd": 2.605815,
+                  "turnoverUsd": 15937.751755,
+                  "decisions": 168,
+                  "nonzeroDecisions": 6,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 167,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 5,
+                    "GROSS_REDUCTION": 3,
+                    "FLAT": 159,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 142.962516,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006500000000020378
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": 4.356947,
+                "maxCloseDrawdownPct": 4.408668,
+                "feesUsd": 131.459401,
+                "fundingNetUsd": -2.932367,
+                "turnoverUsd": 131459.400546,
+                "decisions": 168,
+                "nonzeroDecisions": 29,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 43.14291,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": 4.356947,
+                "maxCloseDrawdownPct": 4.408668,
+                "feesUsd": 131.459401,
+                "fundingNetUsd": -2.932367,
+                "turnoverUsd": 131459.400546,
+                "decisions": 168,
+                "nonzeroDecisions": 29,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 118,
+                  "SIGN_CHANGE": 36,
+                  "GROSS_REDUCTION": 14
+                },
+                "breakEvenBps": 43.14291,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": 4.35702,
+                  "maxCloseDrawdownPct": 4.408726,
+                  "feesUsd": 131.459365,
+                  "fundingNetUsd": -2.925035,
+                  "turnoverUsd": 131459.365325,
+                  "decisions": 168,
+                  "nonzeroDecisions": 29,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 118,
+                    "SIGN_CHANGE": 36,
+                    "GROSS_REDUCTION": 14
+                  },
+                  "breakEvenBps": 43.143477,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": 4.356874,
+                  "maxCloseDrawdownPct": 4.408609,
+                  "feesUsd": 131.459436,
+                  "fundingNetUsd": -2.939698,
+                  "turnoverUsd": 131459.435767,
+                  "decisions": 168,
+                  "nonzeroDecisions": 29,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 118,
+                    "SIGN_CHANGE": 36,
+                    "GROSS_REDUCTION": 14
+                  },
+                  "breakEvenBps": 43.142343,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00007300000000043383
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 0.635348,
+                "maxCloseDrawdownPct": 8.008741,
+                "feesUsd": 187.570848,
+                "fundingNetUsd": -28.575973,
+                "turnoverUsd": 187570.848303,
+                "decisions": 168,
+                "nonzeroDecisions": 66,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 13.387241,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 0.665776,
+                "maxCloseDrawdownPct": 7.968037,
+                "feesUsd": 187.199453,
+                "fundingNetUsd": -28.548078,
+                "turnoverUsd": 187199.453039,
+                "decisions": 168,
+                "nonzeroDecisions": 66,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 161,
+                "skipped": 7,
+                "guardReasons": {
+                  "SIGN_CHANGE": 52,
+                  "GROSS_REDUCTION": 33,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                  "FLAT": 75,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": 13.556507,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 0.666487,
+                  "maxCloseDrawdownPct": 7.967661,
+                  "feesUsd": 187.200217,
+                  "fundingNetUsd": -28.476802,
+                  "turnoverUsd": 187200.217394,
+                  "decisions": 168,
+                  "nonzeroDecisions": 66,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 161,
+                  "skipped": 7,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 52,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                    "FLAT": 75,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 13.560288,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 0.665066,
+                  "maxCloseDrawdownPct": 7.968414,
+                  "feesUsd": 187.198689,
+                  "fundingNetUsd": -28.619354,
+                  "turnoverUsd": 187198.688687,
+                  "decisions": 168,
+                  "nonzeroDecisions": 66,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 161,
+                  "skipped": 7,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 52,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                    "FLAT": 75,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 13.552726,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.0007110000000000172
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 168,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 168,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 168
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 168,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 168
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 168,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 168
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": -0.683158,
+                "maxCloseDrawdownPct": 5.173973,
+                "feesUsd": 398.941305,
+                "fundingNetUsd": -18.392372,
+                "turnoverUsd": 159576.52194,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 20.718933,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": -0.882178,
+                "maxCloseDrawdownPct": 4.998151,
+                "feesUsd": 387.22617,
+                "fundingNetUsd": -17.906902,
+                "turnoverUsd": 154890.46783,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 110,
+                "skipped": 58,
+                "guardReasons": {
+                  "SIGN_CHANGE": 40,
+                  "GROSS_REDUCTION": 39,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 58,
+                  "FLAT": 28,
+                  "MATERIAL_ADJUSTMENT": 3
+                },
+                "breakEvenBps": 19.304502,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -0.881741,
+                  "maxCloseDrawdownPct": 4.99807,
+                  "feesUsd": 387.227019,
+                  "fundingNetUsd": -17.862171,
+                  "turnoverUsd": 154890.807631,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 110,
+                  "skipped": 58,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 40,
+                    "GROSS_REDUCTION": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 58,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 3
+                  },
+                  "breakEvenBps": 19.307341,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -0.882616,
+                  "maxCloseDrawdownPct": 4.998231,
+                  "feesUsd": 387.22532,
+                  "fundingNetUsd": -17.951633,
+                  "turnoverUsd": 154890.128031,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 110,
+                  "skipped": 58,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 40,
+                    "GROSS_REDUCTION": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 58,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 3
+                  },
+                  "breakEvenBps": 19.301663,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00043799999999993844
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": -7.200075,
+                "maxCloseDrawdownPct": 8.338278,
+                "feesUsd": 372.928048,
+                "fundingNetUsd": 17.052835,
+                "turnoverUsd": 149171.21907,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": -23.267188,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": -6.855811,
+                "maxCloseDrawdownPct": 7.926522,
+                "feesUsd": 363.037535,
+                "fundingNetUsd": 16.718017,
+                "turnoverUsd": 145215.013915,
+                "decisions": 168,
+                "nonzeroDecisions": 126,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 105,
+                "skipped": 63,
+                "guardReasons": {
+                  "SIGN_CHANGE": 42,
+                  "GROSS_REDUCTION": 33,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                  "FLAT": 28,
+                  "MATERIAL_ADJUSTMENT": 2
+                },
+                "breakEvenBps": -22.21145,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -6.856222,
+                  "maxCloseDrawdownPct": 7.926925,
+                  "feesUsd": 363.036759,
+                  "fundingNetUsd": 16.676189,
+                  "turnoverUsd": 145214.703736,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 105,
+                  "skipped": 63,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 42,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -22.214379,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -6.855401,
+                  "maxCloseDrawdownPct": 7.926119,
+                  "feesUsd": 363.03831,
+                  "fundingNetUsd": 16.759845,
+                  "turnoverUsd": 145215.324095,
+                  "decisions": 168,
+                  "nonzeroDecisions": 126,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 105,
+                  "skipped": 63,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 42,
+                    "GROSS_REDUCTION": 33,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 63,
+                    "FLAT": 28,
+                    "MATERIAL_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -22.208521,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00041099999999971715
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": 1.899917,
+                "maxCloseDrawdownPct": 1.392416,
+                "feesUsd": 40.008792,
+                "fundingNetUsd": 2.611822,
+                "turnoverUsd": 16003.516682,
+                "decisions": 168,
+                "nonzeroDecisions": 6,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 143.718728,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": 1.880877,
+                "maxCloseDrawdownPct": 1.392416,
+                "feesUsd": 39.813291,
+                "fundingNetUsd": 2.597628,
+                "turnoverUsd": 15925.316375,
+                "decisions": 168,
+                "nonzeroDecisions": 6,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 167,
+                "skipped": 1,
+                "guardReasons": {
+                  "SIGN_CHANGE": 5,
+                  "GROSS_REDUCTION": 3,
+                  "FLAT": 159,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                },
+                "breakEvenBps": 143.106074,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 1.880812,
+                  "maxCloseDrawdownPct": 1.392429,
+                  "feesUsd": 39.813281,
+                  "fundingNetUsd": 2.591134,
+                  "turnoverUsd": 15925.312478,
+                  "decisions": 168,
+                  "nonzeroDecisions": 6,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 167,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 5,
+                    "GROSS_REDUCTION": 3,
+                    "FLAT": 159,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 143.102048,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 1.880941,
+                  "maxCloseDrawdownPct": 1.392402,
+                  "feesUsd": 39.813301,
+                  "fundingNetUsd": 2.604123,
+                  "turnoverUsd": 15925.320273,
+                  "decisions": 168,
+                  "nonzeroDecisions": 6,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 167,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 5,
+                    "GROSS_REDUCTION": 3,
+                    "FLAT": 159,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 143.110101,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006499999999998174
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": 2.341279,
+                "maxCloseDrawdownPct": 5.020685,
+                "feesUsd": 325.583011,
+                "fundingNetUsd": -2.856442,
+                "turnoverUsd": 130233.20454,
+                "decisions": 168,
+                "nonzeroDecisions": 29,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 42.97759,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": 2.341279,
+                "maxCloseDrawdownPct": 5.020685,
+                "feesUsd": 325.583011,
+                "fundingNetUsd": -2.856442,
+                "turnoverUsd": 130233.20454,
+                "decisions": 168,
+                "nonzeroDecisions": 29,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 118,
+                  "SIGN_CHANGE": 36,
+                  "GROSS_REDUCTION": 14
+                },
+                "breakEvenBps": 42.97759,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": 2.341351,
+                  "maxCloseDrawdownPct": 5.020743,
+                  "feesUsd": 325.582923,
+                  "fundingNetUsd": -2.849301,
+                  "turnoverUsd": 130233.16939,
+                  "decisions": 168,
+                  "nonzeroDecisions": 29,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 118,
+                    "SIGN_CHANGE": 36,
+                    "GROSS_REDUCTION": 14
+                  },
+                  "breakEvenBps": 42.978148,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": 2.341207,
+                  "maxCloseDrawdownPct": 5.020627,
+                  "feesUsd": 325.583099,
+                  "fundingNetUsd": -2.863583,
+                  "turnoverUsd": 130233.23969,
+                  "decisions": 168,
+                  "nonzeroDecisions": 29,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 168,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 118,
+                    "SIGN_CHANGE": 36,
+                    "GROSS_REDUCTION": 14
+                  },
+                  "breakEvenBps": 42.977033,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00007200000000029405
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -2.149868,
+                "maxCloseDrawdownPct": 10.138947,
+                "feesUsd": 462.608311,
+                "fundingNetUsd": -28.259583,
+                "turnoverUsd": 185043.324304,
+                "decisions": 168,
+                "nonzeroDecisions": 66,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 168,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 168
+                },
+                "breakEvenBps": 13.381811,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -2.115204,
+                "maxCloseDrawdownPct": 10.096271,
+                "feesUsd": 461.731716,
+                "fundingNetUsd": -28.232375,
+                "turnoverUsd": 184692.686442,
+                "decisions": 168,
+                "nonzeroDecisions": 66,
+                "maxTargetGrossPct": 25,
+                "planned": 168,
+                "executed": 161,
+                "skipped": 7,
+                "guardReasons": {
+                  "SIGN_CHANGE": 51,
+                  "GROSS_REDUCTION": 34,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                  "FLAT": 75,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": 13.547441,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -2.114513,
+                  "maxCloseDrawdownPct": 10.0959,
+                  "feesUsd": 461.733596,
+                  "fundingNetUsd": -28.161887,
+                  "turnoverUsd": 184693.438474,
+                  "decisions": 168,
+                  "nonzeroDecisions": 66,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 161,
+                  "skipped": 7,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 51,
+                    "GROSS_REDUCTION": 34,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                    "FLAT": 75,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 13.55123,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -2.115895,
+                  "maxCloseDrawdownPct": 10.096643,
+                  "feesUsd": 461.729836,
+                  "fundingNetUsd": -28.302863,
+                  "turnoverUsd": 184691.934413,
+                  "decisions": 168,
+                  "nonzeroDecisions": 66,
+                  "maxTargetGrossPct": 25,
+                  "planned": 168,
+                  "executed": 161,
+                  "skipped": 7,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 51,
+                    "GROSS_REDUCTION": 34,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 7,
+                    "FLAT": 75,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": 13.543653,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.0006910000000002192
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "validation",
+      "start": 1688169600000,
+      "endExclusive": 1696118400000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": -1.911236,
+                "maxCloseDrawdownPct": 3.838498,
+                "feesUsd": 77.58428,
+                "fundingNetUsd": -7.811204,
+                "turnoverUsd": 77584.279657,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -14.634321,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": -1.94115,
+                "maxCloseDrawdownPct": 3.881928,
+                "feesUsd": 76.689158,
+                "fundingNetUsd": -7.90014,
+                "turnoverUsd": 76689.157998,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 60,
+                "skipped": 19,
+                "guardReasons": {
+                  "SIGN_CHANGE": 26,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                  "FLAT": 22,
+                  "GROSS_REDUCTION": 12
+                },
+                "breakEvenBps": -15.311923,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -1.940954,
+                  "maxCloseDrawdownPct": 3.881762,
+                  "feesUsd": 76.689231,
+                  "fundingNetUsd": -7.880396,
+                  "turnoverUsd": 76689.230641,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "FLAT": 22,
+                    "GROSS_REDUCTION": 12
+                  },
+                  "breakEvenBps": -15.309344,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -1.941346,
+                  "maxCloseDrawdownPct": 3.882093,
+                  "feesUsd": 76.689085,
+                  "fundingNetUsd": -7.919883,
+                  "turnoverUsd": 76689.085355,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "FLAT": 22,
+                    "GROSS_REDUCTION": 12
+                  },
+                  "breakEvenBps": -15.314503,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.000196000000000085
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": 0.326451,
+                "maxCloseDrawdownPct": 1.83805,
+                "feesUsd": 78.622943,
+                "fundingNetUsd": 7.910682,
+                "turnoverUsd": 78622.943226,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 14.152105,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": 0.318522,
+                "maxCloseDrawdownPct": 1.83805,
+                "feesUsd": 77.85914,
+                "fundingNetUsd": 7.847648,
+                "turnoverUsd": 77859.140292,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 63,
+                "skipped": 16,
+                "guardReasons": {
+                  "SIGN_CHANGE": 27,
+                  "GROSS_REDUCTION": 14,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                  "FLAT": 22
+                },
+                "breakEvenBps": 14.091006,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": 0.318326,
+                  "maxCloseDrawdownPct": 1.838068,
+                  "feesUsd": 77.859068,
+                  "fundingNetUsd": 7.828022,
+                  "turnoverUsd": 77859.068239,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 63,
+                  "skipped": 16,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 27,
+                    "GROSS_REDUCTION": 14,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                    "FLAT": 22
+                  },
+                  "breakEvenBps": 14.088489,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": 0.318719,
+                  "maxCloseDrawdownPct": 1.838032,
+                  "feesUsd": 77.859212,
+                  "fundingNetUsd": 7.867274,
+                  "turnoverUsd": 77859.212345,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 63,
+                  "skipped": 16,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 27,
+                    "GROSS_REDUCTION": 14,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                    "FLAT": 22
+                  },
+                  "breakEvenBps": 14.093523,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00019699999999994722
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0.049671,
+                "maxCloseDrawdownPct": 0.35679,
+                "feesUsd": 7.689688,
+                "fundingNetUsd": 1.321205,
+                "turnoverUsd": 7689.688432,
+                "decisions": 79,
+                "nonzeroDecisions": 3,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 16.459398,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0.061044,
+                "maxCloseDrawdownPct": 0.348062,
+                "feesUsd": 7.55315,
+                "fundingNetUsd": 1.310996,
+                "turnoverUsd": 7553.149527,
+                "decisions": 79,
+                "nonzeroDecisions": 3,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 78,
+                "skipped": 1,
+                "guardReasons": {
+                  "FLAT": 75,
+                  "SIGN_CHANGE": 2,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                  "GROSS_REDUCTION": 1
+                },
+                "breakEvenBps": 18.081988,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0.061012,
+                  "maxCloseDrawdownPct": 0.348071,
+                  "feesUsd": 7.553149,
+                  "fundingNetUsd": 1.307719,
+                  "turnoverUsd": 7553.148848,
+                  "decisions": 79,
+                  "nonzeroDecisions": 3,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 78,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "FLAT": 75,
+                    "SIGN_CHANGE": 2,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                    "GROSS_REDUCTION": 1
+                  },
+                  "breakEvenBps": 18.077648,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0.061077,
+                  "maxCloseDrawdownPct": 0.348053,
+                  "feesUsd": 7.55315,
+                  "fundingNetUsd": 1.314274,
+                  "turnoverUsd": 7553.150207,
+                  "decisions": 79,
+                  "nonzeroDecisions": 3,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 78,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "FLAT": 75,
+                    "SIGN_CHANGE": 2,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                    "GROSS_REDUCTION": 1
+                  },
+                  "breakEvenBps": 18.086329,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003299999999999831
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": -2.079505,
+                "maxCloseDrawdownPct": 2.967779,
+                "feesUsd": 71.585099,
+                "fundingNetUsd": -0.956464,
+                "turnoverUsd": 71585.098989,
+                "decisions": 79,
+                "nonzeroDecisions": 15,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -19.049414,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": -2.079505,
+                "maxCloseDrawdownPct": 2.967779,
+                "feesUsd": 71.585099,
+                "fundingNetUsd": -0.956464,
+                "turnoverUsd": 71585.098989,
+                "decisions": 79,
+                "nonzeroDecisions": 15,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 52,
+                  "SIGN_CHANGE": 20,
+                  "GROSS_REDUCTION": 7
+                },
+                "breakEvenBps": -19.049414,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": -2.079481,
+                  "maxCloseDrawdownPct": 2.967826,
+                  "feesUsd": 71.585085,
+                  "fundingNetUsd": -0.954071,
+                  "turnoverUsd": 71585.084928,
+                  "decisions": 79,
+                  "nonzeroDecisions": 15,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 52,
+                    "SIGN_CHANGE": 20,
+                    "GROSS_REDUCTION": 7
+                  },
+                  "breakEvenBps": -19.049084,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": -2.079529,
+                  "maxCloseDrawdownPct": 2.967731,
+                  "feesUsd": 71.585113,
+                  "fundingNetUsd": -0.958856,
+                  "turnoverUsd": 71585.11305,
+                  "decisions": 79,
+                  "nonzeroDecisions": 15,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 52,
+                    "SIGN_CHANGE": 20,
+                    "GROSS_REDUCTION": 7
+                  },
+                  "breakEvenBps": -19.049744,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.000024000000000246047
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -1.155798,
+                "maxCloseDrawdownPct": 3.766976,
+                "feesUsd": 92.361132,
+                "fundingNetUsd": -3.579453,
+                "turnoverUsd": 92361.131676,
+                "decisions": 79,
+                "nonzeroDecisions": 26,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -2.513896,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -1.162859,
+                "maxCloseDrawdownPct": 3.766976,
+                "feesUsd": 92.214063,
+                "fundingNetUsd": -3.542675,
+                "turnoverUsd": 92214.06333,
+                "decisions": 79,
+                "nonzeroDecisions": 26,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 77,
+                "skipped": 2,
+                "guardReasons": {
+                  "SIGN_CHANGE": 25,
+                  "GROSS_REDUCTION": 13,
+                  "FLAT": 39,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                },
+                "breakEvenBps": -2.610425,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -1.162771,
+                  "maxCloseDrawdownPct": 3.767015,
+                  "feesUsd": 92.214098,
+                  "fundingNetUsd": -3.533819,
+                  "turnoverUsd": 92214.098493,
+                  "decisions": 79,
+                  "nonzeroDecisions": 26,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 77,
+                  "skipped": 2,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 25,
+                    "GROSS_REDUCTION": 13,
+                    "FLAT": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -2.609467,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -1.162947,
+                  "maxCloseDrawdownPct": 3.766937,
+                  "feesUsd": 92.214028,
+                  "fundingNetUsd": -3.551531,
+                  "turnoverUsd": 92214.028168,
+                  "decisions": 79,
+                  "nonzeroDecisions": 26,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 77,
+                  "skipped": 2,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 25,
+                    "GROSS_REDUCTION": 13,
+                    "FLAT": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -2.611384,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00008800000000008801
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": -3.059648,
+                "maxCloseDrawdownPct": 4.745765,
+                "feesUsd": 192.882252,
+                "fundingNetUsd": -7.766623,
+                "turnoverUsd": 77152.900779,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -14.656947,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": -3.077002,
+                "maxCloseDrawdownPct": 4.781637,
+                "feesUsd": 190.68496,
+                "fundingNetUsd": -7.857211,
+                "turnoverUsd": 76273.984001,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 60,
+                "skipped": 19,
+                "guardReasons": {
+                  "SIGN_CHANGE": 26,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                  "FLAT": 22,
+                  "GROSS_REDUCTION": 12
+                },
+                "breakEvenBps": -15.34143,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -3.076808,
+                  "maxCloseDrawdownPct": 4.781472,
+                  "feesUsd": 190.68514,
+                  "fundingNetUsd": -7.837575,
+                  "turnoverUsd": 76274.056167,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "FLAT": 22,
+                    "GROSS_REDUCTION": 12
+                  },
+                  "breakEvenBps": -15.338851,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": -3.077195,
+                  "maxCloseDrawdownPct": 4.781801,
+                  "feesUsd": 190.68478,
+                  "fundingNetUsd": -7.876848,
+                  "turnoverUsd": 76273.911836,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "FLAT": 22,
+                    "GROSS_REDUCTION": 12
+                  },
+                  "breakEvenBps": -15.344009,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.0001939999999995834
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": -0.846503,
+                "maxCloseDrawdownPct": 1.876308,
+                "feesUsd": 195.464848,
+                "fundingNetUsd": 7.865215,
+                "turnoverUsd": 78185.939265,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 14.173211,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": -0.842904,
+                "maxCloseDrawdownPct": 1.876308,
+                "feesUsd": 193.586947,
+                "fundingNetUsd": 7.803613,
+                "turnoverUsd": 77434.778978,
+                "decisions": 79,
+                "nonzeroDecisions": 44,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 63,
+                "skipped": 16,
+                "guardReasons": {
+                  "SIGN_CHANGE": 26,
+                  "GROSS_REDUCTION": 15,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                  "FLAT": 22
+                },
+                "breakEvenBps": 14.114662,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -0.843098,
+                  "maxCloseDrawdownPct": 1.876326,
+                  "feesUsd": 193.586769,
+                  "fundingNetUsd": 7.784098,
+                  "turnoverUsd": 77434.707413,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 63,
+                  "skipped": 16,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "GROSS_REDUCTION": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                    "FLAT": 22
+                  },
+                  "breakEvenBps": 14.112146,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -0.84271,
+                  "maxCloseDrawdownPct": 1.876291,
+                  "feesUsd": 193.587126,
+                  "fundingNetUsd": 7.823129,
+                  "turnoverUsd": 77434.850543,
+                  "decisions": 79,
+                  "nonzeroDecisions": 44,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 63,
+                  "skipped": 16,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 26,
+                    "GROSS_REDUCTION": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 16,
+                    "FLAT": 22
+                  },
+                  "breakEvenBps": 14.117179,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00019400000000002748
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": -0.06559,
+                "maxCloseDrawdownPct": 0.394969,
+                "feesUsd": 19.217018,
+                "fundingNetUsd": 1.320857,
+                "turnoverUsd": 7686.807346,
+                "decisions": 79,
+                "nonzeroDecisions": 3,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 16.467138,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": -0.052265,
+                "maxCloseDrawdownPct": 0.385607,
+                "feesUsd": 18.878137,
+                "fundingNetUsd": 1.310789,
+                "turnoverUsd": 7551.254805,
+                "decisions": 79,
+                "nonzeroDecisions": 3,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 78,
+                "skipped": 1,
+                "guardReasons": {
+                  "FLAT": 75,
+                  "SIGN_CHANGE": 2,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                  "GROSS_REDUCTION": 1
+                },
+                "breakEvenBps": 18.078598,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": -0.052298,
+                  "maxCloseDrawdownPct": 0.385615,
+                  "feesUsd": 18.878135,
+                  "fundingNetUsd": 1.307512,
+                  "turnoverUsd": 7551.254125,
+                  "decisions": 79,
+                  "nonzeroDecisions": 3,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 78,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "FLAT": 75,
+                    "SIGN_CHANGE": 2,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                    "GROSS_REDUCTION": 1
+                  },
+                  "breakEvenBps": 18.074257,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": -0.052232,
+                  "maxCloseDrawdownPct": 0.385598,
+                  "feesUsd": 18.878139,
+                  "fundingNetUsd": 1.314066,
+                  "turnoverUsd": 7551.255484,
+                  "decisions": 79,
+                  "nonzeroDecisions": 3,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 78,
+                  "skipped": 1,
+                  "guardReasons": {
+                    "FLAT": 75,
+                    "SIGN_CHANGE": 2,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 1,
+                    "GROSS_REDUCTION": 1
+                  },
+                  "breakEvenBps": 18.082939,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003299999999999831
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": -3.138953,
+                "maxCloseDrawdownPct": 3.80619,
+                "feesUsd": 178.069206,
+                "fundingNetUsd": -0.937766,
+                "turnoverUsd": 71227.682208,
+                "decisions": 79,
+                "nonzeroDecisions": 15,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -19.069281,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": -3.138953,
+                "maxCloseDrawdownPct": 3.80619,
+                "feesUsd": 178.069206,
+                "fundingNetUsd": -0.937766,
+                "turnoverUsd": 71227.682208,
+                "decisions": 79,
+                "nonzeroDecisions": 15,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 52,
+                  "SIGN_CHANGE": 19,
+                  "GROSS_REDUCTION": 8
+                },
+                "breakEvenBps": -19.069281,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": -3.138929,
+                  "maxCloseDrawdownPct": 3.806177,
+                  "feesUsd": 178.06917,
+                  "fundingNetUsd": -0.935421,
+                  "turnoverUsd": 71227.66818,
+                  "decisions": 79,
+                  "nonzeroDecisions": 15,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 52,
+                    "SIGN_CHANGE": 19,
+                    "GROSS_REDUCTION": 8
+                  },
+                  "breakEvenBps": -19.068955,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": -3.138977,
+                  "maxCloseDrawdownPct": 3.806204,
+                  "feesUsd": 178.069241,
+                  "fundingNetUsd": -0.940112,
+                  "turnoverUsd": 71227.696235,
+                  "decisions": 79,
+                  "nonzeroDecisions": 15,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 52,
+                    "SIGN_CHANGE": 19,
+                    "GROSS_REDUCTION": 8
+                  },
+                  "breakEvenBps": -19.069606,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.000024000000000246047
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -2.526482,
+                "maxCloseDrawdownPct": 4.533519,
+                "feesUsd": 229.382784,
+                "fundingNetUsd": -3.553019,
+                "turnoverUsd": 91753.113789,
+                "decisions": 79,
+                "nonzeroDecisions": 26,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -2.535658,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": -2.531333,
+                "maxCloseDrawdownPct": 4.53827,
+                "feesUsd": 229.021879,
+                "fundingNetUsd": -3.516676,
+                "turnoverUsd": 91608.751653,
+                "decisions": 79,
+                "nonzeroDecisions": 26,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 77,
+                "skipped": 2,
+                "guardReasons": {
+                  "SIGN_CHANGE": 25,
+                  "GROSS_REDUCTION": 13,
+                  "FLAT": 39,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                },
+                "breakEvenBps": -2.632,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -2.531246,
+                  "maxCloseDrawdownPct": 4.538218,
+                  "feesUsd": 229.021966,
+                  "fundingNetUsd": -3.507885,
+                  "turnoverUsd": 91608.786497,
+                  "decisions": 79,
+                  "nonzeroDecisions": 26,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 77,
+                  "skipped": 2,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 25,
+                    "GROSS_REDUCTION": 13,
+                    "FLAT": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -2.631043,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": -2.53142,
+                  "maxCloseDrawdownPct": 4.538321,
+                  "feesUsd": 229.021792,
+                  "fundingNetUsd": -3.525467,
+                  "turnoverUsd": 91608.71681,
+                  "decisions": 79,
+                  "nonzeroDecisions": 26,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 77,
+                  "skipped": 2,
+                  "guardReasons": {
+                    "SIGN_CHANGE": 25,
+                    "GROSS_REDUCTION": 13,
+                    "FLAT": 39,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 2
+                  },
+                  "breakEvenBps": -2.632958,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00008700000000017027
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "finalDiagnostic",
+      "start": 1696118400000,
+      "endExclusive": 1704067200000,
+      "costs": [
+        {
+          "bpsPerSide": 10,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": 5.133079,
+                "maxCloseDrawdownPct": 5.489454,
+                "feesUsd": 88.845321,
+                "fundingNetUsd": 1.284961,
+                "turnoverUsd": 88845.320789,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 67.775454,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": 5.141321,
+                "maxCloseDrawdownPct": 5.413355,
+                "feesUsd": 87.040451,
+                "fundingNetUsd": 2.139919,
+                "turnoverUsd": 87040.450889,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 57,
+                "skipped": 22,
+                "guardReasons": {
+                  "FLAT": 4,
+                  "SIGN_CHANGE": 15,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                  "GROSS_REDUCTION": 38
+                },
+                "breakEvenBps": 69.068176,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 5.141253,
+                  "maxCloseDrawdownPct": 5.413355,
+                  "feesUsd": 87.040398,
+                  "fundingNetUsd": 2.133391,
+                  "turnoverUsd": 87040.397666,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 57,
+                  "skipped": 22,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                    "GROSS_REDUCTION": 38
+                  },
+                  "breakEvenBps": 69.067436,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 5.141388,
+                  "maxCloseDrawdownPct": 5.413355,
+                  "feesUsd": 87.040504,
+                  "fundingNetUsd": 2.146448,
+                  "turnoverUsd": 87040.504111,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 57,
+                  "skipped": 22,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                    "GROSS_REDUCTION": 38
+                  },
+                  "breakEvenBps": 69.068917,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006799999999973494
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": -6.77782,
+                "maxCloseDrawdownPct": 8.371074,
+                "feesUsd": 83.704123,
+                "fundingNetUsd": -1.40543,
+                "turnoverUsd": 83704.122979,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -70.973548,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": -6.755443,
+                "maxCloseDrawdownPct": 8.23202,
+                "feesUsd": 82.37356,
+                "fundingNetUsd": -1.841181,
+                "turnoverUsd": 82373.560413,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 60,
+                "skipped": 19,
+                "guardReasons": {
+                  "FLAT": 4,
+                  "SIGN_CHANGE": 18,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                  "GROSS_REDUCTION": 37,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": -72.009848,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -6.755382,
+                  "maxCloseDrawdownPct": 8.23196,
+                  "feesUsd": 82.373611,
+                  "fundingNetUsd": -1.834756,
+                  "turnoverUsd": 82373.611359,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 18,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "GROSS_REDUCTION": 37,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -72.009059,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -6.755504,
+                  "maxCloseDrawdownPct": 8.23208,
+                  "feesUsd": 82.373509,
+                  "fundingNetUsd": -1.847606,
+                  "turnoverUsd": 82373.509466,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 18,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "GROSS_REDUCTION": 37,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -72.010637,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006100000000053285
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": -0.835738,
+                "maxCloseDrawdownPct": 3.492909,
+                "feesUsd": 50.987572,
+                "fundingNetUsd": 2.357002,
+                "turnoverUsd": 50987.572116,
+                "decisions": 79,
+                "nonzeroDecisions": 11,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -6.39102,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": -0.835738,
+                "maxCloseDrawdownPct": 3.492909,
+                "feesUsd": 50.987572,
+                "fundingNetUsd": 2.357002,
+                "turnoverUsd": 50987.572116,
+                "decisions": 79,
+                "nonzeroDecisions": 11,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 60,
+                  "SIGN_CHANGE": 10,
+                  "GROSS_REDUCTION": 8,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": -6.39102,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": -0.8357,
+                  "maxCloseDrawdownPct": 3.492909,
+                  "feesUsd": 50.987588,
+                  "fundingNetUsd": 2.360875,
+                  "turnoverUsd": 50987.587581,
+                  "decisions": 79,
+                  "nonzeroDecisions": 11,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 60,
+                    "SIGN_CHANGE": 10,
+                    "GROSS_REDUCTION": 8,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -6.390261,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": -0.835777,
+                  "maxCloseDrawdownPct": 3.492909,
+                  "feesUsd": 50.987557,
+                  "fundingNetUsd": 2.35313,
+                  "turnoverUsd": 50987.556651,
+                  "decisions": 79,
+                  "nonzeroDecisions": 11,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 60,
+                    "SIGN_CHANGE": 10,
+                    "GROSS_REDUCTION": 8,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -6.39178,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003900000000001125
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 11.566517,
+                "maxCloseDrawdownPct": 7.459579,
+                "feesUsd": 80.374992,
+                "fundingNetUsd": -26.729189,
+                "turnoverUsd": 80374.991774,
+                "decisions": 79,
+                "nonzeroDecisions": 34,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 153.906914,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 11.550511,
+                "maxCloseDrawdownPct": 7.458903,
+                "feesUsd": 80.330781,
+                "fundingNetUsd": -26.723576,
+                "turnoverUsd": 80330.781273,
+                "decisions": 79,
+                "nonzeroDecisions": 34,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 76,
+                "skipped": 3,
+                "guardReasons": {
+                  "FLAT": 36,
+                  "SIGN_CHANGE": 21,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                  "GROSS_REDUCTION": 19
+                },
+                "breakEvenBps": 153.786868,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 11.55055,
+                  "maxCloseDrawdownPct": 7.458903,
+                  "feesUsd": 80.330801,
+                  "fundingNetUsd": -26.719628,
+                  "turnoverUsd": 80330.801369,
+                  "decisions": 79,
+                  "nonzeroDecisions": 34,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 76,
+                  "skipped": 3,
+                  "guardReasons": {
+                    "FLAT": 36,
+                    "SIGN_CHANGE": 21,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                    "GROSS_REDUCTION": 19
+                  },
+                  "breakEvenBps": 153.787318,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 11.550472,
+                  "maxCloseDrawdownPct": 7.458903,
+                  "feesUsd": 80.330761,
+                  "fundingNetUsd": -26.727524,
+                  "turnoverUsd": 80330.761176,
+                  "decisions": 79,
+                  "nonzeroDecisions": 34,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 76,
+                  "skipped": 3,
+                  "guardReasons": {
+                    "FLAT": 36,
+                    "SIGN_CHANGE": 21,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                    "GROSS_REDUCTION": 19
+                  },
+                  "breakEvenBps": 153.786417,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003900000000101045
+            }
+          }
+        },
+        {
+          "bpsPerSide": 25,
+          "rows": {
+            "cash": {
+              "base": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "cash",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "cash",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "crossMomentum": {
+              "base": {
+                "method": "crossMomentum",
+                "netReturnPct": 3.779375,
+                "maxCloseDrawdownPct": 5.927842,
+                "feesUsd": 220.747644,
+                "fundingNetUsd": 1.288434,
+                "turnoverUsd": 88299.057558,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 67.801987,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "crossMomentum",
+                "netReturnPct": 3.814653,
+                "maxCloseDrawdownPct": 5.846451,
+                "feesUsd": 216.314584,
+                "fundingNetUsd": 2.133474,
+                "turnoverUsd": 86525.833496,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 57,
+                "skipped": 22,
+                "guardReasons": {
+                  "FLAT": 4,
+                  "SIGN_CHANGE": 15,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                  "GROSS_REDUCTION": 38
+                },
+                "breakEvenBps": 69.086863,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 3.814586,
+                  "maxCloseDrawdownPct": 5.846451,
+                  "feesUsd": 216.314451,
+                  "fundingNetUsd": 2.126947,
+                  "turnoverUsd": 86525.780584,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 57,
+                  "skipped": 22,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                    "GROSS_REDUCTION": 38
+                  },
+                  "breakEvenBps": 69.086118,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "crossMomentum",
+                  "netReturnPct": 3.814719,
+                  "maxCloseDrawdownPct": 5.846451,
+                  "feesUsd": 216.314716,
+                  "fundingNetUsd": 2.14,
+                  "turnoverUsd": 86525.886408,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 57,
+                  "skipped": 22,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 15,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 22,
+                    "GROSS_REDUCTION": 38
+                  },
+                  "breakEvenBps": 69.087608,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006700000000003925
+            },
+            "relativeReversal": {
+              "base": {
+                "method": "relativeReversal",
+                "netReturnPct": -7.986942,
+                "maxCloseDrawdownPct": 9.418042,
+                "feesUsd": 207.983018,
+                "fundingNetUsd": -1.40821,
+                "turnoverUsd": 83193.20714,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -71.004743,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "relativeReversal",
+                "netReturnPct": -7.945832,
+                "maxCloseDrawdownPct": 9.262835,
+                "feesUsd": 204.712168,
+                "fundingNetUsd": -1.838614,
+                "turnoverUsd": 81884.867164,
+                "decisions": 79,
+                "nonzeroDecisions": 70,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 60,
+                "skipped": 19,
+                "guardReasons": {
+                  "FLAT": 4,
+                  "SIGN_CHANGE": 18,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                  "GROSS_REDUCTION": 37,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": -72.036633,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -7.945772,
+                  "maxCloseDrawdownPct": 9.262775,
+                  "feesUsd": 204.712295,
+                  "fundingNetUsd": -1.832191,
+                  "turnoverUsd": 81884.917812,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 18,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "GROSS_REDUCTION": 37,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -72.035839,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "relativeReversal",
+                  "netReturnPct": -7.945892,
+                  "maxCloseDrawdownPct": 9.262894,
+                  "feesUsd": 204.712041,
+                  "fundingNetUsd": -1.845038,
+                  "turnoverUsd": 81884.816517,
+                  "decisions": 79,
+                  "nonzeroDecisions": 70,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 60,
+                  "skipped": 19,
+                  "guardReasons": {
+                    "FLAT": 4,
+                    "SIGN_CHANGE": 18,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 19,
+                    "GROSS_REDUCTION": 37,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -72.037427,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00006000000000039307
+            },
+            "fundingDispersion": {
+              "base": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "fundingDispersion",
+                "netReturnPct": 0,
+                "maxCloseDrawdownPct": 0,
+                "feesUsd": 0,
+                "fundingNetUsd": 0,
+                "turnoverUsd": 0,
+                "decisions": 79,
+                "nonzeroDecisions": 0,
+                "maxTargetGrossPct": 0,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 79
+                },
+                "breakEvenBps": null,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "fundingDispersion",
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "feesUsd": 0,
+                  "fundingNetUsd": 0,
+                  "turnoverUsd": 0,
+                  "decisions": 79,
+                  "nonzeroDecisions": 0,
+                  "maxTargetGrossPct": 0,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 79
+                  },
+                  "breakEvenBps": null,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0
+            },
+            "compression": {
+              "base": {
+                "method": "compression",
+                "netReturnPct": -1.589561,
+                "maxCloseDrawdownPct": 3.660631,
+                "feesUsd": 127.032453,
+                "fundingNetUsd": 2.3377,
+                "turnoverUsd": 50812.981047,
+                "decisions": 79,
+                "nonzeroDecisions": 11,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": -6.282574,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "compression",
+                "netReturnPct": -1.589561,
+                "maxCloseDrawdownPct": 3.660631,
+                "feesUsd": 127.032453,
+                "fundingNetUsd": 2.3377,
+                "turnoverUsd": 50812.981047,
+                "decisions": 79,
+                "nonzeroDecisions": 11,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "FLAT": 60,
+                  "SIGN_CHANGE": 10,
+                  "GROSS_REDUCTION": 8,
+                  "MATERIAL_ADJUSTMENT": 1
+                },
+                "breakEvenBps": -6.282574,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "compression",
+                  "netReturnPct": -1.589523,
+                  "maxCloseDrawdownPct": 3.660631,
+                  "feesUsd": 127.032491,
+                  "fundingNetUsd": 2.34157,
+                  "turnoverUsd": 50812.996458,
+                  "decisions": 79,
+                  "nonzeroDecisions": 11,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 60,
+                    "SIGN_CHANGE": 10,
+                    "GROSS_REDUCTION": 8,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -6.281813,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "compression",
+                  "netReturnPct": -1.589599,
+                  "maxCloseDrawdownPct": 3.660631,
+                  "feesUsd": 127.032414,
+                  "fundingNetUsd": 2.333831,
+                  "turnoverUsd": 50812.965636,
+                  "decisions": 79,
+                  "nonzeroDecisions": 11,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 79,
+                  "skipped": 0,
+                  "guardReasons": {
+                    "FLAT": 60,
+                    "SIGN_CHANGE": 10,
+                    "GROSS_REDUCTION": 8,
+                    "MATERIAL_ADJUSTMENT": 1
+                  },
+                  "breakEvenBps": -6.283335,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003799999999998249
+            },
+            "adaptiveTrend": {
+              "base": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 10.313112,
+                "maxCloseDrawdownPct": 7.865194,
+                "feesUsd": 199.878757,
+                "fundingNetUsd": -26.528973,
+                "turnoverUsd": 79951.502895,
+                "decisions": 79,
+                "nonzeroDecisions": 34,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 79,
+                "skipped": 0,
+                "guardReasons": {
+                  "BASELINE": 79
+                },
+                "breakEvenBps": 153.992102,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "guard": {
+                "method": "adaptiveTrend",
+                "netReturnPct": 10.297957,
+                "maxCloseDrawdownPct": 7.864285,
+                "feesUsd": 199.776335,
+                "fundingNetUsd": -26.52441,
+                "turnoverUsd": 79910.53408,
+                "decisions": 79,
+                "nonzeroDecisions": 34,
+                "maxTargetGrossPct": 25,
+                "planned": 79,
+                "executed": 76,
+                "skipped": 3,
+                "guardReasons": {
+                  "FLAT": 36,
+                  "SIGN_CHANGE": 21,
+                  "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                  "GROSS_REDUCTION": 19
+                },
+                "breakEvenBps": 153.868584,
+                "liveAuthorized": false,
+                "paperAuthorized": false
+              },
+              "stress": [
+                {
+                  "shiftBps": -25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 10.297996,
+                  "maxCloseDrawdownPct": 7.864285,
+                  "feesUsd": 199.776385,
+                  "fundingNetUsd": -26.520476,
+                  "turnoverUsd": 79910.554021,
+                  "decisions": 79,
+                  "nonzeroDecisions": 34,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 76,
+                  "skipped": 3,
+                  "guardReasons": {
+                    "FLAT": 36,
+                    "SIGN_CHANGE": 21,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                    "GROSS_REDUCTION": 19
+                  },
+                  "breakEvenBps": 153.869035,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                },
+                {
+                  "shiftBps": 25,
+                  "method": "adaptiveTrend",
+                  "netReturnPct": 10.297919,
+                  "maxCloseDrawdownPct": 7.864285,
+                  "feesUsd": 199.776285,
+                  "fundingNetUsd": -26.528344,
+                  "turnoverUsd": 79910.51414,
+                  "decisions": 79,
+                  "nonzeroDecisions": 34,
+                  "maxTargetGrossPct": 25,
+                  "planned": 79,
+                  "executed": 76,
+                  "skipped": 3,
+                  "guardReasons": {
+                    "FLAT": 36,
+                    "SIGN_CHANGE": 21,
+                    "SMALL_SAME_SIGN_ADJUSTMENT": 3,
+                    "GROSS_REDUCTION": 19
+                  },
+                  "breakEvenBps": 153.868133,
+                  "liveAuthorized": false,
+                  "paperAuthorized": false
+                }
+              ],
+              "maxAbsReturnVariationPp": 0.00003899999999923409
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "maxVariation": 0.0007110000000000172,
+  "registry": [
+    {
+      "method": "crossMomentum",
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 1.424876,
+              "n": 126
+            },
+            {
+              "bps": 25,
+              "ret": -0.882178,
+              "n": 126
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -1.94115,
+              "n": 44
+            },
+            {
+              "bps": 25,
+              "ret": -3.077002,
+              "n": 44
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 5.141321,
+              "n": 70
+            },
+            {
+              "bps": 25,
+              "ret": 3.814653,
+              "n": 70
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 2.173289,
+              "n": 138
+            },
+            {
+              "bps": 25,
+              "ret": -0.380385,
+              "n": 138
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.945171,
+              "n": 55
+            },
+            {
+              "bps": 25,
+              "ret": -4.118452,
+              "n": 55
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.747724,
+              "n": 62
+            },
+            {
+              "bps": 25,
+              "ret": -0.404361,
+              "n": 62
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 1.646292,
+              "n": 127
+            },
+            {
+              "bps": 25,
+              "ret": -1.167185,
+              "n": 127
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.412222,
+              "n": 70
+            },
+            {
+              "bps": 25,
+              "ret": -1.102915,
+              "n": 70
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.448128,
+              "n": 43
+            },
+            {
+              "bps": 25,
+              "ret": -3.687593,
+              "n": 43
+            }
+          ]
+        }
+      ],
+      "positiveBase": 6,
+      "positiveStress": 1,
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "2023:research:25:NONPOSITIVE_NET",
+        "2023:validation:10:NONPOSITIVE_NET",
+        "2023:validation:25:NONPOSITIVE_NET",
+        "2024:research:25:NONPOSITIVE_NET",
+        "2024:validation:10:NONPOSITIVE_NET",
+        "2024:validation:25:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:research:25:NONPOSITIVE_NET",
+        "2025:validation:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:25:NONPOSITIVE_NET"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "relativeReversal",
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -4.697307,
+              "n": 126
+            },
+            {
+              "bps": 25,
+              "ret": -6.855811,
+              "n": 126
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.318522,
+              "n": 44
+            },
+            {
+              "bps": 25,
+              "ret": -0.842904,
+              "n": 44
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -6.755443,
+              "n": 70
+            },
+            {
+              "bps": 25,
+              "ret": -7.945832,
+              "n": 70
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -5.474209,
+              "n": 138
+            },
+            {
+              "bps": 25,
+              "ret": -7.837024,
+              "n": 138
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 1.301991,
+              "n": 55
+            },
+            {
+              "bps": 25,
+              "ret": 0.083256,
+              "n": 55
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.289058,
+              "n": 62
+            },
+            {
+              "bps": 25,
+              "ret": -3.407366,
+              "n": 62
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -5.530469,
+              "n": 127
+            },
+            {
+              "bps": 25,
+              "ret": -8.143581,
+              "n": 127
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.471578,
+              "n": 70
+            },
+            {
+              "bps": 25,
+              "ret": -3.944385,
+              "n": 70
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.763104,
+              "n": 43
+            },
+            {
+              "bps": 25,
+              "ret": -0.514905,
+              "n": 43
+            }
+          ]
+        }
+      ],
+      "positiveBase": 3,
+      "positiveStress": 1,
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "2023:research:10:NONPOSITIVE_NET",
+        "2023:research:25:NONPOSITIVE_NET",
+        "2023:validation:25:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2024:research:10:NONPOSITIVE_NET",
+        "2024:research:25:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:research:10:NONPOSITIVE_NET",
+        "2025:research:25:NONPOSITIVE_NET",
+        "2025:validation:10:NONPOSITIVE_NET",
+        "2025:validation:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:25:NONPOSITIVE_NET"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "fundingDispersion",
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 2.119059,
+              "n": 6
+            },
+            {
+              "bps": 25,
+              "ret": 1.880877,
+              "n": 6
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.061044,
+              "n": 3
+            },
+            {
+              "bps": 25,
+              "ret": -0.052265,
+              "n": 3
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0,
+              "n": 0
+            },
+            {
+              "bps": 25,
+              "ret": 0,
+              "n": 0
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 1.504389,
+              "n": 4
+            },
+            {
+              "bps": 25,
+              "ret": 1.347558,
+              "n": 4
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0,
+              "n": 0
+            },
+            {
+              "bps": 25,
+              "ret": 0,
+              "n": 0
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0,
+              "n": 0
+            },
+            {
+              "bps": 25,
+              "ret": 0,
+              "n": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0,
+              "n": 0
+            },
+            {
+              "bps": 25,
+              "ret": 0,
+              "n": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0,
+              "n": 0
+            },
+            {
+              "bps": 25,
+              "ret": 0,
+              "n": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -0.325265,
+              "n": 2
+            },
+            {
+              "bps": 25,
+              "ret": -0.436336,
+              "n": 2
+            }
+          ]
+        }
+      ],
+      "positiveBase": 3,
+      "positiveStress": 2,
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "2023:research:10:INSUFFICIENT_DECISIONS",
+        "2023:research:25:INSUFFICIENT_DECISIONS",
+        "2023:validation:10:INSUFFICIENT_DECISIONS",
+        "2023:validation:25:NONPOSITIVE_NET",
+        "2023:validation:25:INSUFFICIENT_DECISIONS",
+        "2023:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2023:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:25:INSUFFICIENT_DECISIONS",
+        "2024:research:10:INSUFFICIENT_DECISIONS",
+        "2024:research:25:INSUFFICIENT_DECISIONS",
+        "2024:validation:10:NONPOSITIVE_NET",
+        "2024:validation:10:INSUFFICIENT_DECISIONS",
+        "2024:validation:25:NONPOSITIVE_NET",
+        "2024:validation:25:INSUFFICIENT_DECISIONS",
+        "2024:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2024:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:25:INSUFFICIENT_DECISIONS",
+        "2025:research:10:NONPOSITIVE_NET",
+        "2025:research:10:INSUFFICIENT_DECISIONS",
+        "2025:research:25:NONPOSITIVE_NET",
+        "2025:research:25:INSUFFICIENT_DECISIONS",
+        "2025:validation:10:NONPOSITIVE_NET",
+        "2025:validation:10:INSUFFICIENT_DECISIONS",
+        "2025:validation:25:NONPOSITIVE_NET",
+        "2025:validation:25:INSUFFICIENT_DECISIONS",
+        "2025:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2025:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "compression",
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 4.356947,
+              "n": 29
+            },
+            {
+              "bps": 25,
+              "ret": 2.341279,
+              "n": 29
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.079505,
+              "n": 15
+            },
+            {
+              "bps": 25,
+              "ret": -3.138953,
+              "n": 15
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -0.835738,
+              "n": 11
+            },
+            {
+              "bps": 25,
+              "ret": -1.589561,
+              "n": 11
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -2.155527,
+              "n": 36
+            },
+            {
+              "bps": 25,
+              "ret": -4.577365,
+              "n": 36
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 2.168016,
+              "n": 15
+            },
+            {
+              "bps": 25,
+              "ret": 1.124674,
+              "n": 15
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 3.46781,
+              "n": 12
+            },
+            {
+              "bps": 25,
+              "ret": 2.54101,
+              "n": 12
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.931232,
+              "n": 34
+            },
+            {
+              "bps": 25,
+              "ret": -1.290127,
+              "n": 34
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.064045,
+              "n": 11
+            },
+            {
+              "bps": 25,
+              "ret": -0.721229,
+              "n": 11
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.366033,
+              "n": 18
+            },
+            {
+              "bps": 25,
+              "ret": -0.664556,
+              "n": 18
+            }
+          ]
+        }
+      ],
+      "positiveBase": 6,
+      "positiveStress": 3,
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "2023:research:10:INSUFFICIENT_DECISIONS",
+        "2023:research:25:INSUFFICIENT_DECISIONS",
+        "2023:validation:10:NONPOSITIVE_NET",
+        "2023:validation:10:INSUFFICIENT_DECISIONS",
+        "2023:validation:25:NONPOSITIVE_NET",
+        "2023:validation:25:INSUFFICIENT_DECISIONS",
+        "2023:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2023:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2023:finalDiagnostic:25:INSUFFICIENT_DECISIONS",
+        "2024:research:10:NONPOSITIVE_NET",
+        "2024:research:25:NONPOSITIVE_NET",
+        "2024:validation:10:INSUFFICIENT_DECISIONS",
+        "2024:validation:25:INSUFFICIENT_DECISIONS",
+        "2024:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2024:finalDiagnostic:25:INSUFFICIENT_DECISIONS",
+        "2025:research:25:NONPOSITIVE_NET",
+        "2025:validation:10:INSUFFICIENT_DECISIONS",
+        "2025:validation:25:NONPOSITIVE_NET",
+        "2025:validation:25:INSUFFICIENT_DECISIONS",
+        "2025:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2025:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    },
+    {
+      "method": "adaptiveTrend",
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 0.665776,
+              "n": 66
+            },
+            {
+              "bps": 25,
+              "ret": -2.115204,
+              "n": 66
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -1.162859,
+              "n": 26
+            },
+            {
+              "bps": 25,
+              "ret": -2.531333,
+              "n": 26
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 11.550511,
+              "n": 34
+            },
+            {
+              "bps": 25,
+              "ret": 10.297957,
+              "n": 34
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -5.674243,
+              "n": 63
+            },
+            {
+              "bps": 25,
+              "ret": -8.587988,
+              "n": 63
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": 3.011297,
+              "n": 37
+            },
+            {
+              "bps": 25,
+              "ret": 1.266158,
+              "n": 37
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -0.565657,
+              "n": 41
+            },
+            {
+              "bps": 25,
+              "ret": -2.418562,
+              "n": 41
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -9.160063,
+              "n": 51
+            },
+            {
+              "bps": 25,
+              "ret": -11.357805,
+              "n": 51
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -0.281476,
+              "n": 39
+            },
+            {
+              "bps": 25,
+              "ret": -1.880864,
+              "n": 39
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "results": [
+            {
+              "bps": 10,
+              "ret": -1.142012,
+              "n": 26
+            },
+            {
+              "bps": 25,
+              "ret": -2.582507,
+              "n": 26
+            }
+          ]
+        }
+      ],
+      "positiveBase": 3,
+      "positiveStress": 2,
+      "diagnosticGatePassed": false,
+      "reasons": [
+        "2023:research:25:NONPOSITIVE_NET",
+        "2023:validation:10:NONPOSITIVE_NET",
+        "2023:validation:10:INSUFFICIENT_DECISIONS",
+        "2023:validation:25:NONPOSITIVE_NET",
+        "2023:validation:25:INSUFFICIENT_DECISIONS",
+        "2024:research:10:NONPOSITIVE_NET",
+        "2024:research:25:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2024:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:research:10:NONPOSITIVE_NET",
+        "2025:research:25:NONPOSITIVE_NET",
+        "2025:validation:10:NONPOSITIVE_NET",
+        "2025:validation:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:10:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:10:INSUFFICIENT_DECISIONS",
+        "2025:finalDiagnostic:25:NONPOSITIVE_NET",
+        "2025:finalDiagnostic:25:INSUFFICIENT_DECISIONS"
+      ],
+      "decision": "RESEARCH_ONLY_NO_PROMOTION"
+    }
+  ],
+  "nativeNodeSuiteRun": false
+}

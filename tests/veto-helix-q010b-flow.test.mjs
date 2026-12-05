@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {stitchTrades,compareBooks} from "../research/helix/q010b/flow.mjs";
+const t=(a,p="100",q="1",m=false,T=1000+a)=>({a,p,q,m,T}),snap=(book,E=10000,id=1)=>({symbol:"BTCUSDT",venue:"BINANCE",market:"USD_M_PERPETUAL",book:{...book,E,lastUpdateId:id},metrics:{timing:"RECENT_UNSYNCHRONIZED"}}),a={"symbol":"BTCUSDT","venue":"BINANCE","market":"USD_M_PERPETUAL","book":{"bids":[["99","2"],["98","3"]],"asks":[["101","4"],["102","5"]],"E":10000,"lastUpdateId":1},"metrics":{"timing":"RECENT_UNSYNCHRONIZED"}},b={"symbol":"BTCUSDT","venue":"BINANCE","market":"USD_M_PERPETUAL","book":{"bids":[["99","3"],["98","1"]],"asks":[["101","2"],["102","5"]],"E":10001,"lastUpdateId":2},"metrics":{"timing":"RECENT_UNSYNCHRONIZED"}},throws=fn=>{try{fn();return false}catch{return true}};
+test("overlap deduplicated",()=>assert.ok((()=>stitchTrades([[t(1),t(2)],[t(2),t(3)]]).duplicates===1)()));
+test("conflict",()=>assert.ok((()=>throws(()=>stitchTrades([[t(1)],[t(1,"101")]])))()));
+test("gap reset",()=>assert.ok((()=>stitchTrades([[t(1),t(3)]]).segments[1].cvdBase===1)()));
+test("missing IDs",()=>assert.ok((()=>stitchTrades([[t(1),t(5)]]).missingIds===3)()));
+test("signed delta",()=>assert.ok((()=>stitchTrades([[t(1),t(2,"100","2",true)]]).segments[0].cvdQuote===-100)()));
+test("time regression",()=>assert.ok((()=>throws(()=>stitchTrades([[t(1)],[t(2,"100","1",false,999)]])))()));
+test("OFI proxy",()=>assert.ok((()=>compareBooks(a,b).bestLevelOfiProxy===3)()));
+test("shared additions",()=>assert.ok((()=>compareBooks(a,b).bids.addedQuote===99)()));
+test("shared removals",()=>assert.ok((()=>compareBooks(a,b).bids.removedQuote===196)()));
+test("identity",()=>assert.ok((()=>throws(()=>compareBooks(a,{...b,symbol:"ETHUSDT"})))()));
+test("nonmonotonic",()=>assert.ok((()=>throws(()=>compareBooks(b,a)))()));
+test("no shared range",()=>assert.ok((()=>compareBooks(a,snap({bids:[["109","2"],["108","3"]],asks:[["111","4"],["112","5"]]},10001,2)).bids.status==="NO_SHARED_PRICE_RANGE")()));
+test("no authority",()=>assert.ok((()=>!compareBooks(a,b).liveAuthorized&&!stitchTrades([[t(1)]]).paperAuthorized)()));

@@ -1,0 +1,125 @@
+{
+  "classification": "ADAPTIVE_MICROSTRUCTURE_SYNTHETIC_ONLY",
+  "protocolCommit": "f413e72c89b38732515520b4d9d4aefa3d5b9112",
+  "source": {
+    "path": "docs/helix/HELIX_Q012D_ALPHA_DISCOVERY_RESULTS_20261128.json",
+    "blobSha": "e1e35dac92a21adc7c23fa5e578e203c4936b3f8"
+  },
+  "checks": [
+    [
+      "rank prior sessions",
+      true
+    ],
+    [
+      "100 events",
+      true
+    ],
+    [
+      "future invariant",
+      true
+    ],
+    [
+      "short history veto",
+      true
+    ],
+    [
+      "duplicate rejected",
+      true
+    ],
+    [
+      "invalid counts",
+      true
+    ],
+    [
+      "missing outcome blocks alignment",
+      true
+    ],
+    [
+      "negative economics veto",
+      true
+    ],
+    [
+      "risk gross veto",
+      true
+    ],
+    [
+      "stale risk",
+      true
+    ],
+    [
+      "stale feature",
+      true
+    ],
+    [
+      "divergence match",
+      true
+    ],
+    [
+      "no authority",
+      true
+    ],
+    [
+      "manifest adapter fixture",
+      true
+    ],
+    [
+      "hash mismatch veto",
+      true
+    ],
+    [
+      "bytes mismatch veto",
+      true
+    ],
+    [
+      "REST rejected",
+      true
+    ],
+    [
+      "socket failure veto",
+      true
+    ]
+  ],
+  "realAcceptedSessions": 0,
+  "registry": [
+    {
+      "symbol": "BTCUSDT",
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ELIGIBLE_PRIOR_EVIDENCE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ELIGIBLE_PRIOR_EVIDENCE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ELIGIBLE_PRIOR_EVIDENCE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      }
+    }
+  ],
+  "nativeNodeSuiteRun": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

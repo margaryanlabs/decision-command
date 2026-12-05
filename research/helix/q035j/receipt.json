@@ -1,0 +1,43 @@
+{
+  "classification": "Q035J_LOCAL_OUTCOME_CUSTODY_SYNTHETIC_ONLY",
+  "parent": "1a67856e6e050af700efbf9e2ac905581ca8a00d",
+  "sourceCommit": "c25f254b0228a3b3ccb1f3505cfd7b62be4d0782",
+  "testCommit": "1f5777bcb14d7734f32f6f117626e70bf8694ef9",
+  "node": "v22.16.0",
+  "commands": [
+    "node q035f/integrated.test.mjs",
+    "node --test q035i/journal.test.mjs",
+    "node --test q035j/outcomes.test.mjs"
+  ],
+  "baseline": {
+    "integration": 73,
+    "journal": 13,
+    "stdoutSha256": "4be6d67197cdb1b212b2cb2886c5f35011cc45e8db97e732d95379e7b12a3101"
+  },
+  "outcomes": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "localGitBlobsMatchRemote": true,
+    "sourceBlob": "65c319f756b411760992f52f58047e5b77fd030a",
+    "testBlob": "93c3577963f0642d5f7f5d131f4569e6b4d16dbd"
+  },
+  "design": {
+    "outcomeDeadline": "exit + 24h; researcher-selected operational constraint, not fitted",
+    "fundingClock": "actual (entry,exit] unchanged",
+    "decisionWindow": "2026-12-01 to 2027-06-01 UTC; inactive",
+    "publication": "pending entry validation, exclusive hard-link publication, fsync, separate decision and outcome hashes"
+  },
+  "limitations": [
+    "Local filesystem only; no durable server storage or independent time authority. Hash strings are references, not authenticated source receipts. Expected funding schedule can omit settlements together with observed records.",
+    "Strict input schema and overlapping history audit occur at outcome/audit layer, not at Q035I decision publication. No authenticated third-party custody, full-window positive acceptance fixture, concurrent stress or crash-injection test. Local asOf is caller supplied.",
+    "Outcome event arithmetic tested against synthetic known values; full ledger-to-Q035D and Q035E reconciliation still required. Interim result access must be restricted before prospective use.",
+    "No real forward data captured, no Q033 recovery, no CI or native network acceptance. If proposed start passes before approved independent collection, register a new future window; do not backfill."
+  ],
+  "holdoutActivated": false,
+  "externalSourcesVerified": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

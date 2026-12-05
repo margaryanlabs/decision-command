@@ -1,0 +1,31 @@
+{
+  "classification": "NATIVE_SYNTHETIC_INTEGRATED_RESEARCH_TESTS",
+  "protocolCommit": "7877be591c91ee5db5a5b16942b842c5bf7423ce",
+  "nodeVersion": "v22.16.0",
+  "tests": {
+    "passed": 17,
+    "total": 17,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --test research/helix/q015d/integrate.test.mjs"
+  },
+  "localBlobHashes": {
+    "research/helix/q014b/envelope.mjs": "85a56786131705321ae29f362a4ae13ac75b5fb0",
+    "research/helix/q014d/sensitivity.mjs": "5700d83cc2fcc1bfcf501d2b3b781af95b751169",
+    "research/helix/q012e/selector.mjs": "34c9425532680e866ce48c12d7464c46a5a189b7",
+    "research/helix/q015d/integrate.mjs": "ad057fa69ce4ca701e3f1658a619f06e07489d9d",
+    "research/helix/q015d/integrate.test.mjs": "2bcfb1399d0778374cad46271e82343c0ba1644e"
+  },
+  "tapSHA256": "65ea5a336ffa0bff95b24bcf2d25a29689c40a7dac74d2b7e25abfd077f3e222",
+  "actualDependenciesImported": true,
+  "syntheticPriorSessions": 10,
+  "realPriorSessions": 0,
+  "realSynchronizedCapture": false,
+  "sourceVerified": false,
+  "forecastVerified": false,
+  "scaleTransferVerified": false,
+  "independentValidation": false,
+  "productionIntegrated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

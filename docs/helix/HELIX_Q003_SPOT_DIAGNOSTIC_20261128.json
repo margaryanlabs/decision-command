@@ -1,0 +1,1506 @@
+{
+  "study": "HELIX-Q-003",
+  "codeCommit": "5a594f0dcdf069b5035f7ee287a53734cfe63176",
+  "source": "Binance public GET /api/v3/klines (connector), UTC daily bars",
+  "request": {
+    "startTime": 1704067200000,
+    "endTime": 1767225599999,
+    "interval": "1d",
+    "limit": 731,
+    "timeZone": "0"
+  },
+  "classification": "HISTORICAL_DIAGNOSTIC_ONLY",
+  "syntheticChecksExecutedInJS": 7,
+  "datasetHashes": null,
+  "hashLimitation": "Raw captures not retained in this run; CLI computes SHA-256 on input. No hash attestation claimed.",
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "venue": "BINANCE",
+      "market": "SPOT",
+      "interval": "1d",
+      "rows": 731,
+      "first": 1704067200000,
+      "lastClose": 1767225599999,
+      "liveAuthorized": false,
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": "2024-01-01T00:00:00.000Z",
+          "endExclusive": "2025-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 30.215899,
+                  "maxCloseDrawdownPct": 9.552332,
+                  "dailySharpeProxy": 1.558078,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 3021.58988,
+                  "profitFactor": null,
+                  "costUsd": 8.024619,
+                  "turnoverUsd": 8024.619494,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 14.323597,
+                  "maxCloseDrawdownPct": 8.000538,
+                  "dailySharpeProxy": 1.191487,
+                  "roundTrips": 7,
+                  "winRatePct": 42.857143,
+                  "expectancyUsd": 204.622818,
+                  "profitFactor": 4.272547,
+                  "costUsd": 37.439781,
+                  "turnoverUsd": 37439.781163,
+                  "exposureDaysPct": 57.650273
+                },
+                "momentum20": {
+                  "netReturnPct": 8.500181,
+                  "maxCloseDrawdownPct": 10.669163,
+                  "dailySharpeProxy": 0.805943,
+                  "roundTrips": 16,
+                  "winRatePct": 31.25,
+                  "expectancyUsd": 53.126133,
+                  "profitFactor": 1.950078,
+                  "costUsd": 82.68922,
+                  "turnoverUsd": 82689.220492,
+                  "exposureDaysPct": 53.825137
+                },
+                "breakout20_10": {
+                  "netReturnPct": 12.97867,
+                  "maxCloseDrawdownPct": 8.011923,
+                  "dailySharpeProxy": 1.3182,
+                  "roundTrips": 7,
+                  "winRatePct": 42.857143,
+                  "expectancyUsd": 185.409571,
+                  "profitFactor": 3.347437,
+                  "costUsd": 37.275485,
+                  "turnoverUsd": 37275.484734,
+                  "exposureDaysPct": 41.256831
+                },
+                "rangeReversion": {
+                  "netReturnPct": -4.901285,
+                  "maxCloseDrawdownPct": 8.728417,
+                  "dailySharpeProxy": -1.073862,
+                  "roundTrips": 8,
+                  "winRatePct": 37.5,
+                  "expectancyUsd": -61.266062,
+                  "profitFactor": 0.470124,
+                  "costUsd": 38.16126,
+                  "turnoverUsd": 38161.2595,
+                  "exposureDaysPct": 14.754098
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 30.050499,
+                  "maxCloseDrawdownPct": 9.543255,
+                  "dailySharpeProxy": 1.552566,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 3005.049879,
+                  "profitFactor": null,
+                  "costUsd": 20.031531,
+                  "turnoverUsd": 8012.612582,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 13.693623,
+                  "maxCloseDrawdownPct": 8.303179,
+                  "dailySharpeProxy": 1.14566,
+                  "roundTrips": 7,
+                  "winRatePct": 42.857143,
+                  "expectancyUsd": 195.623183,
+                  "profitFactor": 3.934365,
+                  "costUsd": 93.240683,
+                  "turnoverUsd": 37296.273351,
+                  "exposureDaysPct": 57.650273
+                },
+                "momentum20": {
+                  "netReturnPct": 7.189399,
+                  "maxCloseDrawdownPct": 11.489233,
+                  "dailySharpeProxy": 0.693985,
+                  "roundTrips": 16,
+                  "winRatePct": 31.25,
+                  "expectancyUsd": 44.933743,
+                  "profitFactor": 1.740365,
+                  "costUsd": 205.247756,
+                  "turnoverUsd": 82099.102238,
+                  "exposureDaysPct": 53.825137
+                },
+                "breakout20_10": {
+                  "netReturnPct": 12.359012,
+                  "maxCloseDrawdownPct": 8.382721,
+                  "dailySharpeProxy": 1.261444,
+                  "roundTrips": 7,
+                  "winRatePct": 42.857143,
+                  "expectancyUsd": 176.557316,
+                  "profitFactor": 3.126615,
+                  "costUsd": 92.832254,
+                  "turnoverUsd": 37132.901528,
+                  "exposureDaysPct": 41.256831
+                },
+                "rangeReversion": {
+                  "netReturnPct": -5.458468,
+                  "maxCloseDrawdownPct": 9.017793,
+                  "dailySharpeProxy": -1.202,
+                  "roundTrips": 8,
+                  "winRatePct": 37.5,
+                  "expectancyUsd": -68.230854,
+                  "profitFactor": 0.429472,
+                  "costUsd": 95.020973,
+                  "turnoverUsd": 38008.389117,
+                  "exposureDaysPct": 14.754098
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": "2025-01-01T00:00:00.000Z",
+          "endExclusive": "2025-07-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 3.568335,
+                  "maxCloseDrawdownPct": 7.702752,
+                  "dailySharpeProxy": 0.672398,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 356.833512,
+                  "profitFactor": null,
+                  "costUsd": 5.357196,
+                  "turnoverUsd": 5357.195702,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 4.870559,
+                  "maxCloseDrawdownPct": 2.777447,
+                  "dailySharpeProxy": 1.608794,
+                  "roundTrips": 4,
+                  "winRatePct": 50,
+                  "expectancyUsd": 121.763986,
+                  "profitFactor": 6.928318,
+                  "costUsd": 20.645507,
+                  "turnoverUsd": 20645.506784,
+                  "exposureDaysPct": 40.331492
+                },
+                "momentum20": {
+                  "netReturnPct": 1.580102,
+                  "maxCloseDrawdownPct": 4.110277,
+                  "dailySharpeProxy": 0.533335,
+                  "roundTrips": 12,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": 13.167515,
+                  "profitFactor": 1.308092,
+                  "costUsd": 59.845338,
+                  "turnoverUsd": 59845.337848,
+                  "exposureDaysPct": 36.464088
+                },
+                "breakout20_10": {
+                  "netReturnPct": 4.645278,
+                  "maxCloseDrawdownPct": 2.086668,
+                  "dailySharpeProxy": 1.908253,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 464.527799,
+                  "profitFactor": null,
+                  "costUsd": 5.464998,
+                  "turnoverUsd": 5464.997792,
+                  "exposureDaysPct": 21.546961
+                },
+                "rangeReversion": {
+                  "netReturnPct": 1.26122,
+                  "maxCloseDrawdownPct": 1.547174,
+                  "dailySharpeProxy": 0.851865,
+                  "roundTrips": 4,
+                  "winRatePct": 50,
+                  "expectancyUsd": 31.530508,
+                  "profitFactor": 1.815177,
+                  "costUsd": 20.033377,
+                  "turnoverUsd": 20033.37652,
+                  "exposureDaysPct": 4.972376
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 3.482758,
+                  "maxCloseDrawdownPct": 7.694383,
+                  "dailySharpeProxy": 0.658436,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 348.275826,
+                  "profitFactor": null,
+                  "costUsd": 13.37295,
+                  "turnoverUsd": 5349.179948,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 4.54591,
+                  "maxCloseDrawdownPct": 2.774555,
+                  "dailySharpeProxy": 1.50284,
+                  "roundTrips": 4,
+                  "winRatePct": 50,
+                  "expectancyUsd": 113.647743,
+                  "profitFactor": 5.695101,
+                  "costUsd": 51.476431,
+                  "turnoverUsd": 20590.572292,
+                  "exposureDaysPct": 40.331492
+                },
+                "momentum20": {
+                  "netReturnPct": 0.667838,
+                  "maxCloseDrawdownPct": 4.567162,
+                  "dailySharpeProxy": 0.243353,
+                  "roundTrips": 12,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": 5.565317,
+                  "profitFactor": 1.117348,
+                  "costUsd": 148.771992,
+                  "turnoverUsd": 59508.796849,
+                  "exposureDaysPct": 36.464088
+                },
+                "breakout20_10": {
+                  "netReturnPct": 4.556475,
+                  "maxCloseDrawdownPct": 2.126081,
+                  "dailySharpeProxy": 1.884268,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 455.647514,
+                  "profitFactor": null,
+                  "costUsd": 13.642052,
+                  "turnoverUsd": 5456.820738,
+                  "exposureDaysPct": 21.546961
+                },
+                "rangeReversion": {
+                  "netReturnPct": 0.955455,
+                  "maxCloseDrawdownPct": 1.691118,
+                  "dailySharpeProxy": 0.647856,
+                  "roundTrips": 4,
+                  "winRatePct": 50,
+                  "expectancyUsd": 23.88638,
+                  "profitFactor": 1.564984,
+                  "costUsd": 49.952154,
+                  "turnoverUsd": 19980.861785,
+                  "exposureDaysPct": 4.972376
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": "2025-07-01T00:00:00.000Z",
+          "endExclusive": "2026-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.590306,
+                  "maxCloseDrawdownPct": 8.941993,
+                  "dailySharpeProxy": -0.997203,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -459.030614,
+                  "profitFactor": 0,
+                  "costUsd": 4.540515,
+                  "turnoverUsd": 4540.514896,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": -2.018332,
+                  "maxCloseDrawdownPct": 3.164577,
+                  "dailySharpeProxy": -1.080746,
+                  "roundTrips": 5,
+                  "winRatePct": 0,
+                  "expectancyUsd": -40.36663,
+                  "profitFactor": 0,
+                  "costUsd": 24.56391,
+                  "turnoverUsd": 24563.910091,
+                  "exposureDaysPct": 14.130435
+                },
+                "momentum20": {
+                  "netReturnPct": -4.329791,
+                  "maxCloseDrawdownPct": 4.940389,
+                  "dailySharpeProxy": -2.005921,
+                  "roundTrips": 8,
+                  "winRatePct": 25,
+                  "expectancyUsd": -54.122391,
+                  "profitFactor": 0.077803,
+                  "costUsd": 38.81302,
+                  "turnoverUsd": 38813.020064,
+                  "exposureDaysPct": 20.108696
+                },
+                "breakout20_10": {
+                  "netReturnPct": -1.493004,
+                  "maxCloseDrawdownPct": 2.495183,
+                  "dailySharpeProxy": -0.943679,
+                  "roundTrips": 2,
+                  "winRatePct": 0,
+                  "expectancyUsd": -74.650197,
+                  "profitFactor": 0,
+                  "costUsd": 9.839492,
+                  "turnoverUsd": 9839.492323,
+                  "exposureDaysPct": 9.782609
+                },
+                "rangeReversion": {
+                  "netReturnPct": 1.512504,
+                  "maxCloseDrawdownPct": 3.111663,
+                  "dailySharpeProxy": 0.703456,
+                  "roundTrips": 8,
+                  "winRatePct": 62.5,
+                  "expectancyUsd": 18.906301,
+                  "profitFactor": 1.519093,
+                  "costUsd": 40.844606,
+                  "turnoverUsd": 40844.606146,
+                  "exposureDaysPct": 29.347826
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.651444,
+                  "maxCloseDrawdownPct": 8.932345,
+                  "dailySharpeProxy": -1.012088,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -465.144367,
+                  "profitFactor": 0,
+                  "costUsd": 11.334303,
+                  "turnoverUsd": 4533.721108,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": -2.380179,
+                  "maxCloseDrawdownPct": 3.341252,
+                  "dailySharpeProxy": -1.277123,
+                  "roundTrips": 5,
+                  "winRatePct": 0,
+                  "expectancyUsd": -47.603572,
+                  "profitFactor": 0,
+                  "costUsd": 61.227742,
+                  "turnoverUsd": 24491.096787,
+                  "exposureDaysPct": 14.130435
+                },
+                "momentum20": {
+                  "netReturnPct": -4.891932,
+                  "maxCloseDrawdownPct": 5.252481,
+                  "dailySharpeProxy": -2.2735,
+                  "roundTrips": 8,
+                  "winRatePct": 25,
+                  "expectancyUsd": -61.149144,
+                  "profitFactor": 0.042358,
+                  "costUsd": 96.640141,
+                  "turnoverUsd": 38656.056508,
+                  "exposureDaysPct": 20.108696
+                },
+                "breakout20_10": {
+                  "netReturnPct": -1.637143,
+                  "maxCloseDrawdownPct": 2.527561,
+                  "dailySharpeProxy": -1.040293,
+                  "roundTrips": 2,
+                  "winRatePct": 0,
+                  "expectancyUsd": -81.857142,
+                  "profitFactor": 0,
+                  "costUsd": 24.552897,
+                  "turnoverUsd": 9821.158751,
+                  "exposureDaysPct": 9.782609
+                },
+                "rangeReversion": {
+                  "netReturnPct": 0.902609,
+                  "maxCloseDrawdownPct": 3.396535,
+                  "dailySharpeProxy": 0.427235,
+                  "roundTrips": 8,
+                  "winRatePct": 62.5,
+                  "expectancyUsd": 11.282612,
+                  "profitFactor": 1.288901,
+                  "costUsd": 101.688796,
+                  "turnoverUsd": 40675.518282,
+                  "exposureDaysPct": 29.347826
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "venue": "BINANCE",
+      "market": "SPOT",
+      "interval": "1d",
+      "rows": 731,
+      "first": 1704067200000,
+      "lastClose": 1767225599999,
+      "liveAuthorized": false,
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": "2024-01-01T00:00:00.000Z",
+          "endExclusive": "2025-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 11.495408,
+                  "maxCloseDrawdownPct": 16.850114,
+                  "dailySharpeProxy": 0.646079,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 1149.540847,
+                  "profitFactor": null,
+                  "costUsd": 6.150697,
+                  "turnoverUsd": 6150.696538,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 0.85372,
+                  "maxCloseDrawdownPct": 11.774329,
+                  "dailySharpeProxy": 0.130909,
+                  "roundTrips": 10,
+                  "winRatePct": 30,
+                  "expectancyUsd": 8.537202,
+                  "profitFactor": 1.115354,
+                  "costUsd": 49.765139,
+                  "turnoverUsd": 49765.13858,
+                  "exposureDaysPct": 43.989071
+                },
+                "momentum20": {
+                  "netReturnPct": -9.178925,
+                  "maxCloseDrawdownPct": 22.078265,
+                  "dailySharpeProxy": -0.822255,
+                  "roundTrips": 17,
+                  "winRatePct": 17.647059,
+                  "expectancyUsd": -53.993675,
+                  "profitFactor": 0.440536,
+                  "costUsd": 79.589232,
+                  "turnoverUsd": 79589.232046,
+                  "exposureDaysPct": 42.349727
+                },
+                "breakout20_10": {
+                  "netReturnPct": -1.52137,
+                  "maxCloseDrawdownPct": 15.336701,
+                  "dailySharpeProxy": -0.114396,
+                  "roundTrips": 8,
+                  "winRatePct": 37.5,
+                  "expectancyUsd": -19.01713,
+                  "profitFactor": 0.875594,
+                  "costUsd": 39.44462,
+                  "turnoverUsd": 39444.619647,
+                  "exposureDaysPct": 32.240437
+                },
+                "rangeReversion": {
+                  "netReturnPct": 1.110916,
+                  "maxCloseDrawdownPct": 7.102839,
+                  "dailySharpeProxy": 0.209932,
+                  "roundTrips": 8,
+                  "winRatePct": 50,
+                  "expectancyUsd": 13.886456,
+                  "profitFactor": 1.147727,
+                  "costUsd": 41.207694,
+                  "turnoverUsd": 41207.694362,
+                  "exposureDaysPct": 13.934426
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 11.386086,
+                  "maxCloseDrawdownPct": 16.83428,
+                  "dailySharpeProxy": 0.641611,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 1138.608595,
+                  "profitFactor": null,
+                  "costUsd": 15.353734,
+                  "turnoverUsd": 6141.493501,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 0.099593,
+                  "maxCloseDrawdownPct": 12.202731,
+                  "dailySharpeProxy": 0.066052,
+                  "roundTrips": 10,
+                  "winRatePct": 20,
+                  "expectancyUsd": 0.995927,
+                  "profitFactor": 1.012613,
+                  "costUsd": 123.811727,
+                  "turnoverUsd": 49524.690695,
+                  "exposureDaysPct": 43.989071
+                },
+                "momentum20": {
+                  "netReturnPct": -10.308065,
+                  "maxCloseDrawdownPct": 22.916119,
+                  "dailySharpeProxy": -0.937374,
+                  "roundTrips": 17,
+                  "winRatePct": 11.764706,
+                  "expectancyUsd": -60.635679,
+                  "profitFactor": 0.402376,
+                  "costUsd": 197.548033,
+                  "turnoverUsd": 79019.213345,
+                  "exposureDaysPct": 42.349727
+                },
+                "breakout20_10": {
+                  "netReturnPct": -2.105433,
+                  "maxCloseDrawdownPct": 15.7249,
+                  "dailySharpeProxy": -0.177301,
+                  "roundTrips": 8,
+                  "winRatePct": 25,
+                  "expectancyUsd": -26.317911,
+                  "profitFactor": 0.832164,
+                  "costUsd": 98.213908,
+                  "turnoverUsd": 39285.563364,
+                  "exposureDaysPct": 32.240437
+                },
+                "rangeReversion": {
+                  "netReturnPct": 0.504718,
+                  "maxCloseDrawdownPct": 7.367231,
+                  "dailySharpeProxy": 0.112262,
+                  "roundTrips": 8,
+                  "winRatePct": 50,
+                  "expectancyUsd": 6.308978,
+                  "profitFactor": 1.064864,
+                  "costUsd": 102.593821,
+                  "turnoverUsd": 41037.528488,
+                  "exposureDaysPct": 13.934426
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": "2025-01-01T00:00:00.000Z",
+          "endExclusive": "2025-07-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -6.421004,
+                  "maxCloseDrawdownPct": 16.148142,
+                  "dailySharpeProxy": -0.80708,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -642.100419,
+                  "profitFactor": 0,
+                  "costUsd": 4.357262,
+                  "turnoverUsd": 4357.261838,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 7.865598,
+                  "maxCloseDrawdownPct": 5.015137,
+                  "dailySharpeProxy": 1.249594,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 393.279888,
+                  "profitFactor": 18.277035,
+                  "costUsd": 10.764594,
+                  "turnoverUsd": 10764.593943,
+                  "exposureDaysPct": 29.834254
+                },
+                "momentum20": {
+                  "netReturnPct": 7.054104,
+                  "maxCloseDrawdownPct": 4.228527,
+                  "dailySharpeProxy": 1.233152,
+                  "roundTrips": 6,
+                  "winRatePct": 50,
+                  "expectancyUsd": 117.568393,
+                  "profitFactor": 2.881206,
+                  "costUsd": 32.926095,
+                  "turnoverUsd": 32926.094857,
+                  "exposureDaysPct": 24.861878
+                },
+                "breakout20_10": {
+                  "netReturnPct": 4.098833,
+                  "maxCloseDrawdownPct": 6.872337,
+                  "dailySharpeProxy": 0.740748,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 204.941629,
+                  "profitFactor": 2.030189,
+                  "costUsd": 10.814181,
+                  "turnoverUsd": 10814.181486,
+                  "exposureDaysPct": 27.624309
+                },
+                "rangeReversion": {
+                  "netReturnPct": -1.323199,
+                  "maxCloseDrawdownPct": 1.928588,
+                  "dailySharpeProxy": -1.243359,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": -66.159951,
+                  "profitFactor": 0.30899,
+                  "costUsd": 9.897141,
+                  "turnoverUsd": 9897.141496,
+                  "exposureDaysPct": 1.657459
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -6.476658,
+                  "maxCloseDrawdownPct": 16.130471,
+                  "dailySharpeProxy": -0.816171,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -647.665783,
+                  "profitFactor": 0,
+                  "costUsd": 10.876856,
+                  "turnoverUsd": 4350.742245,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 7.686529,
+                  "maxCloseDrawdownPct": 5.054065,
+                  "dailySharpeProxy": 1.224306,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 384.326457,
+                  "profitFactor": 15.536146,
+                  "costUsd": 26.860506,
+                  "turnoverUsd": 10744.202333,
+                  "exposureDaysPct": 29.834254
+                },
+                "momentum20": {
+                  "netReturnPct": 6.558716,
+                  "maxCloseDrawdownPct": 4.624748,
+                  "dailySharpeProxy": 1.153451,
+                  "roundTrips": 6,
+                  "winRatePct": 50,
+                  "expectancyUsd": 109.311939,
+                  "profitFactor": 2.650672,
+                  "costUsd": 82.029728,
+                  "turnoverUsd": 32811.891232,
+                  "exposureDaysPct": 24.861878
+                },
+                "breakout20_10": {
+                  "netReturnPct": 3.934441,
+                  "maxCloseDrawdownPct": 6.973603,
+                  "dailySharpeProxy": 0.71418,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 196.722029,
+                  "profitFactor": 1.972902,
+                  "costUsd": 26.983546,
+                  "turnoverUsd": 10793.418443,
+                  "exposureDaysPct": 27.624309
+                },
+                "rangeReversion": {
+                  "netReturnPct": -1.467942,
+                  "maxCloseDrawdownPct": 2.035123,
+                  "dailySharpeProxy": -1.368691,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": -73.39709,
+                  "profitFactor": 0.259721,
+                  "costUsd": 24.696628,
+                  "turnoverUsd": 9878.651384,
+                  "exposureDaysPct": 1.657459
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": "2025-07-01T00:00:00.000Z",
+          "endExclusive": "2026-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 4.830401,
+                  "maxCloseDrawdownPct": 16.804088,
+                  "dailySharpeProxy": 0.522232,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 483.040086,
+                  "profitFactor": null,
+                  "costUsd": 5.483529,
+                  "turnoverUsd": 5483.52861,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 0.00444,
+                  "maxCloseDrawdownPct": 4.403305,
+                  "dailySharpeProxy": 0.043323,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 0.221995,
+                  "profitFactor": 1.006327,
+                  "costUsd": 10.035762,
+                  "turnoverUsd": 10035.762393,
+                  "exposureDaysPct": 22.282609
+                },
+                "momentum20": {
+                  "netReturnPct": -5.299695,
+                  "maxCloseDrawdownPct": 9.473658,
+                  "dailySharpeProxy": -1.210675,
+                  "roundTrips": 12,
+                  "winRatePct": 25,
+                  "expectancyUsd": -44.164124,
+                  "profitFactor": 0.28497,
+                  "costUsd": 58.719949,
+                  "turnoverUsd": 58719.9486,
+                  "exposureDaysPct": 20.108696
+                },
+                "breakout20_10": {
+                  "netReturnPct": -9.708651,
+                  "maxCloseDrawdownPct": 9.708651,
+                  "dailySharpeProxy": -3.174443,
+                  "roundTrips": 3,
+                  "winRatePct": 0,
+                  "expectancyUsd": -323.621685,
+                  "profitFactor": 0,
+                  "costUsd": 13.532177,
+                  "turnoverUsd": 13532.176592,
+                  "exposureDaysPct": 10.869565
+                },
+                "rangeReversion": {
+                  "netReturnPct": 0.713675,
+                  "maxCloseDrawdownPct": 2.08811,
+                  "dailySharpeProxy": 0.423528,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 35.683728,
+                  "profitFactor": 1.360536,
+                  "costUsd": 9.972475,
+                  "turnoverUsd": 9972.474685,
+                  "exposureDaysPct": 4.891304
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 4.741043,
+                  "maxCloseDrawdownPct": 16.788817,
+                  "dailySharpeProxy": 0.51509,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 474.104347,
+                  "profitFactor": null,
+                  "costUsd": 13.68831,
+                  "turnoverUsd": 5475.323829,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": -0.145285,
+                  "maxCloseDrawdownPct": 4.505987,
+                  "dailySharpeProxy": 0.008411,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": -7.264266,
+                  "profitFactor": 0.8124,
+                  "costUsd": 25.042389,
+                  "turnoverUsd": 10016.955517,
+                  "exposureDaysPct": 22.282609
+                },
+                "momentum20": {
+                  "netReturnPct": -6.135611,
+                  "maxCloseDrawdownPct": 10.234713,
+                  "dailySharpeProxy": -1.414722,
+                  "roundTrips": 12,
+                  "winRatePct": 25,
+                  "expectancyUsd": -51.130093,
+                  "profitFactor": 0.234697,
+                  "costUsd": 145.993005,
+                  "turnoverUsd": 58397.201838,
+                  "exposureDaysPct": 20.108696
+                },
+                "breakout20_10": {
+                  "netReturnPct": -9.89028,
+                  "maxCloseDrawdownPct": 9.89028,
+                  "dailySharpeProxy": -3.232799,
+                  "roundTrips": 3,
+                  "winRatePct": 0,
+                  "expectancyUsd": -329.675999,
+                  "profitFactor": 0,
+                  "costUsd": 33.757732,
+                  "turnoverUsd": 13503.092887,
+                  "exposureDaysPct": 10.869565
+                },
+                "rangeReversion": {
+                  "netReturnPct": 0.561406,
+                  "maxCloseDrawdownPct": 2.19347,
+                  "dailySharpeProxy": 0.336532,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 28.070304,
+                  "profitFactor": 1.274065,
+                  "costUsd": 24.884803,
+                  "turnoverUsd": 9953.921146,
+                  "exposureDaysPct": 4.891304
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "venue": "BINANCE",
+      "market": "SPOT",
+      "interval": "1d",
+      "rows": 731,
+      "first": 1704067200000,
+      "lastClose": 1767225599999,
+      "liveAuthorized": false,
+      "classification": "HISTORICAL_DIAGNOSTIC_NOT_VALIDATED",
+      "windows": [
+        {
+          "name": "research",
+          "start": "2024-01-01T00:00:00.000Z",
+          "endExclusive": "2025-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 21.43427,
+                  "maxCloseDrawdownPct": 15.238765,
+                  "dailySharpeProxy": 0.838556,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 2143.427011,
+                  "profitFactor": null,
+                  "costUsd": 7.145578,
+                  "turnoverUsd": 7145.577584,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 7.461696,
+                  "maxCloseDrawdownPct": 18.762319,
+                  "dailySharpeProxy": 0.493714,
+                  "roundTrips": 9,
+                  "winRatePct": 22.222222,
+                  "expectancyUsd": 82.907734,
+                  "profitFactor": 1.54876,
+                  "costUsd": 47.128418,
+                  "turnoverUsd": 47128.417641,
+                  "exposureDaysPct": 51.912568
+                },
+                "momentum20": {
+                  "netReturnPct": 25.202894,
+                  "maxCloseDrawdownPct": 10.16249,
+                  "dailySharpeProxy": 1.428887,
+                  "roundTrips": 11,
+                  "winRatePct": 54.545455,
+                  "expectancyUsd": 229.117218,
+                  "profitFactor": 5.838134,
+                  "costUsd": 63.841116,
+                  "turnoverUsd": 63841.116122,
+                  "exposureDaysPct": 49.180328
+                },
+                "breakout20_10": {
+                  "netReturnPct": 20.171152,
+                  "maxCloseDrawdownPct": 5.728517,
+                  "dailySharpeProxy": 1.390399,
+                  "roundTrips": 6,
+                  "winRatePct": 83.333333,
+                  "expectancyUsd": 336.185873,
+                  "profitFactor": 34.809847,
+                  "costUsd": 35.336258,
+                  "turnoverUsd": 35336.258,
+                  "exposureDaysPct": 34.153005
+                },
+                "rangeReversion": {
+                  "netReturnPct": -14.45887,
+                  "maxCloseDrawdownPct": 14.548933,
+                  "dailySharpeProxy": -2.446802,
+                  "roundTrips": 5,
+                  "winRatePct": 0,
+                  "expectancyUsd": -289.177399,
+                  "profitFactor": 0,
+                  "costUsd": 21.846084,
+                  "turnoverUsd": 21846.084113,
+                  "exposureDaysPct": 7.377049
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": 21.295176,
+                  "maxCloseDrawdownPct": 15.225044,
+                  "dailySharpeProxy": 0.834996,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 2129.51756,
+                  "profitFactor": null,
+                  "costUsd": 17.837215,
+                  "turnoverUsd": 7134.885947,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 6.725092,
+                  "maxCloseDrawdownPct": 19.13658,
+                  "dailySharpeProxy": 0.455097,
+                  "roundTrips": 9,
+                  "winRatePct": 22.222222,
+                  "expectancyUsd": 74.723244,
+                  "profitFactor": 1.478232,
+                  "costUsd": 117.288176,
+                  "turnoverUsd": 46915.270223,
+                  "exposureDaysPct": 51.912568
+                },
+                "momentum20": {
+                  "netReturnPct": 24.116761,
+                  "maxCloseDrawdownPct": 10.384227,
+                  "dailySharpeProxy": 1.378104,
+                  "roundTrips": 11,
+                  "winRatePct": 54.545455,
+                  "expectancyUsd": 219.24328,
+                  "profitFactor": 5.311791,
+                  "costUsd": 158.72955,
+                  "turnoverUsd": 63491.819861,
+                  "exposureDaysPct": 49.180328
+                },
+                "breakout20_10": {
+                  "netReturnPct": 19.584729,
+                  "maxCloseDrawdownPct": 5.723036,
+                  "dailySharpeProxy": 1.357358,
+                  "roundTrips": 6,
+                  "winRatePct": 83.333333,
+                  "expectancyUsd": 326.412149,
+                  "profitFactor": 29.852878,
+                  "costUsd": 88.02331,
+                  "turnoverUsd": 35209.323919,
+                  "exposureDaysPct": 34.153005
+                },
+                "rangeReversion": {
+                  "netReturnPct": -14.748234,
+                  "maxCloseDrawdownPct": 14.806024,
+                  "dailySharpeProxy": -2.497848,
+                  "roundTrips": 5,
+                  "winRatePct": 0,
+                  "expectancyUsd": -294.964686,
+                  "profitFactor": 0,
+                  "costUsd": 54.462432,
+                  "turnoverUsd": 21784.972845,
+                  "exposureDaysPct": 7.377049
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "validation",
+          "start": "2025-01-01T00:00:00.000Z",
+          "endExclusive": "2025-07-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.596866,
+                  "maxCloseDrawdownPct": 18.853227,
+                  "dailySharpeProxy": -0.339082,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -459.686634,
+                  "profitFactor": 0,
+                  "costUsd": 4.539858,
+                  "turnoverUsd": 4539.858219,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 3.308006,
+                  "maxCloseDrawdownPct": 6.035569,
+                  "dailySharpeProxy": 0.750196,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 165.400292,
+                  "profitFactor": 3.225321,
+                  "costUsd": 10.570869,
+                  "turnoverUsd": 10570.868726,
+                  "exposureDaysPct": 27.624309
+                },
+                "momentum20": {
+                  "netReturnPct": 3.749643,
+                  "maxCloseDrawdownPct": 3.025441,
+                  "dailySharpeProxy": 0.885153,
+                  "roundTrips": 3,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": 124.988105,
+                  "profitFactor": 2.892239,
+                  "costUsd": 15.270779,
+                  "turnoverUsd": 15270.779448,
+                  "exposureDaysPct": 24.309392
+                },
+                "breakout20_10": {
+                  "netReturnPct": 1.93002,
+                  "maxCloseDrawdownPct": 2.628304,
+                  "dailySharpeProxy": 0.625955,
+                  "roundTrips": 2,
+                  "winRatePct": 100,
+                  "expectancyUsd": 96.50099,
+                  "profitFactor": null,
+                  "costUsd": 10.274898,
+                  "turnoverUsd": 10274.898444,
+                  "exposureDaysPct": 20.994475
+                },
+                "rangeReversion": {
+                  "netReturnPct": -0.287912,
+                  "maxCloseDrawdownPct": 3.383742,
+                  "dailySharpeProxy": -0.13153,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -28.791166,
+                  "profitFactor": 0,
+                  "costUsd": 4.971185,
+                  "turnoverUsd": 4971.185014,
+                  "exposureDaysPct": 6.629834
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.657984,
+                  "maxCloseDrawdownPct": 18.833907,
+                  "dailySharpeProxy": -0.345852,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -465.798422,
+                  "profitFactor": 0,
+                  "costUsd": 11.332664,
+                  "turnoverUsd": 4533.065414,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": 3.14606,
+                  "maxCloseDrawdownPct": 6.138231,
+                  "dailySharpeProxy": 0.71748,
+                  "roundTrips": 2,
+                  "winRatePct": 50,
+                  "expectancyUsd": 157.302975,
+                  "profitFactor": 3.017706,
+                  "costUsd": 26.376807,
+                  "turnoverUsd": 10550.72268,
+                  "exposureDaysPct": 27.624309
+                },
+                "momentum20": {
+                  "netReturnPct": 3.508573,
+                  "maxCloseDrawdownPct": 3.022326,
+                  "dailySharpeProxy": 0.831036,
+                  "roundTrips": 3,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": 116.952433,
+                  "profitFactor": 2.651949,
+                  "costUsd": 38.091028,
+                  "turnoverUsd": 15236.411196,
+                  "exposureDaysPct": 24.309392
+                },
+                "breakout20_10": {
+                  "netReturnPct": 1.773067,
+                  "maxCloseDrawdownPct": 2.625436,
+                  "dailySharpeProxy": 0.579497,
+                  "roundTrips": 2,
+                  "winRatePct": 100,
+                  "expectancyUsd": 88.653354,
+                  "profitFactor": null,
+                  "costUsd": 25.638795,
+                  "turnoverUsd": 10255.518154,
+                  "exposureDaysPct": 20.994475
+                },
+                "rangeReversion": {
+                  "netReturnPct": -0.361937,
+                  "maxCloseDrawdownPct": 3.416086,
+                  "dailySharpeProxy": -0.168878,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -36.193707,
+                  "profitFactor": 0,
+                  "costUsd": 12.409367,
+                  "turnoverUsd": 4963.746832,
+                  "exposureDaysPct": 6.629834
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "finalDiagnostic",
+          "start": "2025-07-01T00:00:00.000Z",
+          "endExclusive": "2026-01-01T00:00:00.000Z",
+          "costScenarios": [
+            {
+              "bpsPerSide": 10,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.912003,
+                  "maxCloseDrawdownPct": 17.952781,
+                  "dailySharpeProxy": -0.358534,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -491.20028,
+                  "profitFactor": 0,
+                  "costUsd": 4.508313,
+                  "turnoverUsd": 4508.313028,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": -1.925977,
+                  "maxCloseDrawdownPct": 10.904393,
+                  "dailySharpeProxy": -0.26311,
+                  "roundTrips": 3,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": -64.199235,
+                  "profitFactor": 0.542913,
+                  "costUsd": 15.020419,
+                  "turnoverUsd": 15020.418567,
+                  "exposureDaysPct": 26.086957
+                },
+                "momentum20": {
+                  "netReturnPct": -3.532414,
+                  "maxCloseDrawdownPct": 10.585519,
+                  "dailySharpeProxy": -0.677178,
+                  "roundTrips": 7,
+                  "winRatePct": 28.571429,
+                  "expectancyUsd": -50.463063,
+                  "profitFactor": 0.169026,
+                  "costUsd": 34.390804,
+                  "turnoverUsd": 34390.80391,
+                  "exposureDaysPct": 25
+                },
+                "breakout20_10": {
+                  "netReturnPct": 1.93481,
+                  "maxCloseDrawdownPct": 3.175875,
+                  "dailySharpeProxy": 0.566074,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 193.481023,
+                  "profitFactor": null,
+                  "costUsd": 5.19368,
+                  "turnoverUsd": 5193.679698,
+                  "exposureDaysPct": 16.304348
+                },
+                "rangeReversion": {
+                  "netReturnPct": 5.388495,
+                  "maxCloseDrawdownPct": 0.514202,
+                  "dailySharpeProxy": 2.475827,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 538.849544,
+                  "profitFactor": null,
+                  "costUsd": 5.539394,
+                  "turnoverUsd": 5539.393932,
+                  "exposureDaysPct": 3.804348
+                }
+              }
+            },
+            {
+              "bpsPerSide": 25,
+              "rules": {
+                "cash": {
+                  "netReturnPct": 0,
+                  "maxCloseDrawdownPct": 0,
+                  "dailySharpeProxy": null,
+                  "roundTrips": 0,
+                  "winRatePct": null,
+                  "expectancyUsd": null,
+                  "profitFactor": null,
+                  "costUsd": 0,
+                  "turnoverUsd": 0,
+                  "exposureDaysPct": 0
+                },
+                "buyHold": {
+                  "netReturnPct": -4.972177,
+                  "maxCloseDrawdownPct": 17.935241,
+                  "dailySharpeProxy": -0.364875,
+                  "roundTrips": 1,
+                  "winRatePct": 0,
+                  "expectancyUsd": -497.217668,
+                  "profitFactor": 0,
+                  "costUsd": 11.253919,
+                  "turnoverUsd": 4501.567422,
+                  "exposureDaysPct": 100
+                },
+                "trend50": {
+                  "netReturnPct": -2.141644,
+                  "maxCloseDrawdownPct": 11.057909,
+                  "dailySharpeProxy": -0.300799,
+                  "roundTrips": 3,
+                  "winRatePct": 33.333333,
+                  "expectancyUsd": -71.388132,
+                  "profitFactor": 0.507387,
+                  "costUsd": 37.466614,
+                  "turnoverUsd": 14986.645714,
+                  "exposureDaysPct": 26.086957
+                },
+                "momentum20": {
+                  "netReturnPct": -4.029157,
+                  "maxCloseDrawdownPct": 11.005351,
+                  "dailySharpeProxy": -0.779701,
+                  "roundTrips": 7,
+                  "winRatePct": 28.571429,
+                  "expectancyUsd": -57.55938,
+                  "profitFactor": 0.123545,
+                  "costUsd": 85.659355,
+                  "turnoverUsd": 34263.742028,
+                  "exposureDaysPct": 25
+                },
+                "breakout20_10": {
+                  "netReturnPct": 1.854127,
+                  "maxCloseDrawdownPct": 3.210863,
+                  "dailySharpeProxy": 0.544758,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 185.412662,
+                  "profitFactor": null,
+                  "costUsd": 12.964772,
+                  "turnoverUsd": 5185.908606,
+                  "exposureDaysPct": 16.304348
+                },
+                "rangeReversion": {
+                  "netReturnPct": 5.297466,
+                  "maxCloseDrawdownPct": 0.513639,
+                  "dailySharpeProxy": 2.45283,
+                  "roundTrips": 1,
+                  "winRatePct": 100,
+                  "expectancyUsd": 529.746627,
+                  "profitFactor": null,
+                  "costUsd": 13.827764,
+                  "turnoverUsd": 5531.105563,
+                  "exposureDaysPct": 3.804348
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

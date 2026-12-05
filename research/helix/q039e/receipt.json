@@ -1,0 +1,103 @@
+{
+  "classification": "Q039E_FIXED_INTERVAL_COMPARISONS_COMPLETE",
+  "protocolCommit": "1f3e500ac6a1d1c4f6627a6bc2f4614b89ce6c83",
+  "rawCommit": "bdf1adb4d55af7dd15299fb06f20bc52f58f8e21",
+  "rawBlob": "d54d82dd447fc9a31bda46451eda73ec27db1ace",
+  "restBlob": "23464d1322f6cbb08c79c480c7171d34fb319ea5",
+  "codeCommit": "c145b86a7c87176603f4e0dc229256f5015bab13",
+  "result": {
+    "classification": "INTERVAL_SEMANTICS_DIAGNOSTIC_ONLY",
+    "comparisons": [
+      {
+        "name": "REST to kline",
+        "offsetMinutes": 0,
+        "n": 288,
+        "exactRatios": 0,
+        "withinHalf4dp": 171,
+        "meanAbs": 0.0022380229118855316,
+        "maxAbs": 0.17144046853596484,
+        "exactBuyVolumes": 169,
+        "exactSellVolumes": 174
+      },
+      {
+        "name": "REST to kline",
+        "offsetMinutes": -5,
+        "n": 287,
+        "exactRatios": 0,
+        "withinHalf4dp": 0,
+        "meanAbs": 0.46160321106660035,
+        "maxAbs": 2.0338761313584497,
+        "exactBuyVolumes": 0,
+        "exactSellVolumes": 0
+      },
+      {
+        "name": "CSV to kline",
+        "offsetMinutes": 0,
+        "n": 288,
+        "exactRatios": 0,
+        "withinHalf4dp": 0,
+        "meanAbs": 0.4630271718093075,
+        "maxAbs": 2.0331496556214868
+      },
+      {
+        "name": "CSV to kline",
+        "offsetMinutes": -5,
+        "n": 288,
+        "exactRatios": 0,
+        "withinHalf4dp": 48,
+        "meanAbs": 0.0023681341893223764,
+        "maxAbs": 0.1713224685359649
+      },
+      {
+        "name": "CSV to REST",
+        "offsetMinutes": 0,
+        "n": 287,
+        "exactRatios": 0,
+        "withinHalf4dp": 0,
+        "meanAbs": 0.46213081184669036,
+        "maxAbs": 2.0331859999999997
+      },
+      {
+        "name": "CSV to REST",
+        "offsetMinutes": -5,
+        "n": 288,
+        "exactRatios": 2,
+        "withinHalf4dp": 70,
+        "meanAbs": 0.000198895833333331,
+        "maxAbs": 0.0013369999999999216
+      }
+    ],
+    "publicationTimingVerified": false,
+    "officialZipVerified": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "missing kline",
+      "passed": true,
+      "error": "Error: SOURCE"
+    },
+    {
+      "name": "wrong timestamp",
+      "passed": true,
+      "error": "Error: KLINE"
+    },
+    {
+      "name": "invalid taker volume",
+      "passed": true,
+      "error": "Error: VOLUME"
+    }
+  ],
+  "limitations": [
+    "Single previously exposed day, same venue; no proof of official archive authenticity or publication latency.",
+    "CSV parsed text, not original ZIP. Fixed offset comparisons descriptive only, no amendment or automatic admission.",
+    "JS isolate, no native CI or economic replay."
+  ],
+  "executionAuthorized": false,
+  "holdoutActivated": false
+}

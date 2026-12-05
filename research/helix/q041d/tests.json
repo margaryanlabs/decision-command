@@ -1,0 +1,34 @@
+[
+  {
+    "name": "47 scheduled",
+    "pass": true
+  },
+  {
+    "name": "residual direction",
+    "pass": true
+  },
+  {
+    "name": "basis decomposition",
+    "pass": true
+  },
+  {
+    "name": "matched basis",
+    "pass": true
+  },
+  {
+    "name": "zero mark control",
+    "pass": true
+  },
+  {
+    "name": "invalid grid rejected",
+    "pass": true
+  },
+  {
+    "name": "empty mean",
+    "pass": true
+  },
+  {
+    "name": "trim removes positive group",
+    "pass": true
+  }
+]

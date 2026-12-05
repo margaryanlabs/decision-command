@@ -1,0 +1,335 @@
+{
+  "classification": "Q043B_HISTORICAL_FUNDING_SOURCE_RECHECK_AND_ALPHA_AUTOPSY",
+  "parent": "50bd53a1f85d63626ea489cd2415855b73560d68",
+  "priorFundingBlob": "dc0b2695bd70aa31ee815d2dcf81b192b4a14f1b",
+  "priorFundingReadinessBlob": "945fccc6364bc9034ce4e86f30ad389798c4f2ea",
+  "source": "Binance USD-M public REST; same venue and endpoint as original; not independent completeness proof",
+  "window": {
+    "start": 1795132800000,
+    "endExclusive": 1795392000000
+  },
+  "samples": [
+    {
+      "symbol": "BCHUSDT",
+      "rows": [
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795132800001,
+          "fundingRate": "-0.00005601",
+          "markPrice": "206.27000000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795161600000,
+          "fundingRate": "-0.00014089",
+          "markPrice": "202.74864802",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795190400000,
+          "fundingRate": "-0.00018203",
+          "markPrice": "191.21105118",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795219200002,
+          "fundingRate": "0.00000413",
+          "markPrice": "194.56914276",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795248000003,
+          "fundingRate": "-0.00000933",
+          "markPrice": "186.75000000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795276800000,
+          "fundingRate": "-0.00007730",
+          "markPrice": "198.05000000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795305600001,
+          "fundingRate": "-0.00014386",
+          "markPrice": "199.60000000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795334400003,
+          "fundingRate": "-0.00000689",
+          "markPrice": "194.86365969",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "BCHUSDT",
+          "fundingTime": 1795363200000,
+          "fundingRate": "-0.00013308",
+          "markPrice": "197.83000000",
+          "rateType": "Regular"
+        }
+      ],
+      "priorCount": 9,
+      "count": 9,
+      "missing": [],
+      "extra": [],
+      "differences": [],
+      "shifted": 5,
+      "midnightShifted": 3,
+      "offsets": [
+        1,
+        0,
+        0,
+        2,
+        3,
+        0,
+        1,
+        3,
+        0
+      ],
+      "scheduleValid": true
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "rows": [
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795132800001,
+          "fundingRate": "-0.00007502",
+          "markPrice": "0.05816000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795161600000,
+          "fundingRate": "-0.00004706",
+          "markPrice": "0.05753865",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795190400000,
+          "fundingRate": "-0.00011854",
+          "markPrice": "0.05380000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795219200002,
+          "fundingRate": "0.00001358",
+          "markPrice": "0.05436093",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795248000003,
+          "fundingRate": "-0.00003410",
+          "markPrice": "0.05286341",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795276800000,
+          "fundingRate": "0.00004750",
+          "markPrice": "0.05514000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795305600001,
+          "fundingRate": "0.00007099",
+          "markPrice": "0.05526827",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795334400003,
+          "fundingRate": "0.00000723",
+          "markPrice": "0.05425058",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "fundingTime": 1795363200000,
+          "fundingRate": "0.00006026",
+          "markPrice": "0.05524535",
+          "rateType": "Regular"
+        }
+      ],
+      "priorCount": 9,
+      "count": 9,
+      "missing": [],
+      "extra": [],
+      "differences": [],
+      "shifted": 5,
+      "midnightShifted": 3,
+      "offsets": [
+        1,
+        0,
+        0,
+        2,
+        3,
+        0,
+        1,
+        3,
+        0
+      ],
+      "scheduleValid": true
+    },
+    {
+      "symbol": "NEARUSDT",
+      "rows": [
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795132800001,
+          "fundingRate": "-0.00003734",
+          "markPrice": "3.20591659",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795161600000,
+          "fundingRate": "-0.00004131",
+          "markPrice": "3.04202874",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795190400000,
+          "fundingRate": "0.00001762",
+          "markPrice": "2.84600000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795219200002,
+          "fundingRate": "0.00006491",
+          "markPrice": "2.84867468",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795248000003,
+          "fundingRate": "0.00004780",
+          "markPrice": "2.67939595",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795276800000,
+          "fundingRate": "0.00009826",
+          "markPrice": "2.85420991",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795305600001,
+          "fundingRate": "0.00006208",
+          "markPrice": "2.89200000",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795334400003,
+          "fundingRate": "0.00004594",
+          "markPrice": "2.86134492",
+          "rateType": "Regular"
+        },
+        {
+          "symbol": "NEARUSDT",
+          "fundingTime": 1795363200000,
+          "fundingRate": "-0.00000765",
+          "markPrice": "2.99517622",
+          "rateType": "Regular"
+        }
+      ],
+      "priorCount": 9,
+      "count": 9,
+      "missing": [],
+      "extra": [],
+      "differences": [],
+      "shifted": 5,
+      "midnightShifted": 3,
+      "offsets": [
+        1,
+        0,
+        0,
+        2,
+        3,
+        0,
+        1,
+        3,
+        0
+      ],
+      "scheduleValid": true
+    }
+  ],
+  "summary": {
+    "count": 27,
+    "shifted": 15,
+    "midnightShifted": 9,
+    "allScheduleValid": true,
+    "coreFieldsMatch": true
+  },
+  "q036f": {
+    "sourceBlob": "cf3c5bd3bf39f03c843e562dc309db007e6f47a5",
+    "scenario": "actual clock; 10 bps per side; scheduled opportunity denominator includes WAIT",
+    "windows": [
+      {
+        "window": "2025/H1",
+        "n": 63,
+        "active": 5,
+        "activeGroups": 4,
+        "netBps": 6.525517555327119,
+        "cashTrimOneBps": -11.66383563904597,
+        "cashTrimThreeBps": null
+      },
+      {
+        "window": "2025/H2",
+        "n": 45,
+        "active": 4,
+        "activeGroups": 3,
+        "netBps": -40.73975326130673,
+        "cashTrimOneBps": null,
+        "cashTrimThreeBps": null
+      },
+      {
+        "window": "2026/W1",
+        "n": 54,
+        "active": 9,
+        "activeGroups": 6,
+        "netBps": 85.78524745949872,
+        "cashTrimOneBps": 18.410570604356348,
+        "cashTrimThreeBps": -0.05406406149066798
+      },
+      {
+        "window": "2026/W2",
+        "n": 24,
+        "active": 2,
+        "activeGroups": 2,
+        "netBps": 41.99050122499381,
+        "cashTrimOneBps": -7.1101843254619395,
+        "cashTrimThreeBps": null
+      }
+    ],
+    "pooledNetBps": 22.67738764214832,
+    "decision": "Prior rejection retained; no refit, no selection, no new return replay"
+  },
+  "limitations": [
+    "Historical same-venue consistency only; no account settlement or independent archive verification",
+    "Actual timestamps retained; fill versus settlement order not proven",
+    "Withdrawn forward window not queried; no new holdout",
+    "No native runtime, durable capture or full CI proof in this turn"
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

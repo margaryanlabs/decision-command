@@ -1,0 +1,83 @@
+{
+  "classification": "Q043B_NATIVE_RUNTIME_PASS_REAL_CAPTURE_BLOCKED",
+  "parent": "eeeb27762023de00a53317d9aec652813e8d7222",
+  "environment": {
+    "runtime": "Node v22.16.0",
+    "scope": "isolated execution environment",
+    "dns": {
+      "fstream.binance.com": "EAI_AGAIN",
+      "fapi.binance.com": "EAI_AGAIN"
+    }
+  },
+  "pinnedBlobs": {
+    "q010f/capture.mjs": "96179e4998a4b7af361ae1a549baf2e1fda2b1e2",
+    "q010f/observation.mjs": "42d53d9c387cb7c63a3856cb3ad78983b9e0b647",
+    "q010f/completion.mjs": "c8463996f625b8207549f98a4977580e5663e057",
+    "q010c/depth-sync.mjs": "636cd7b49db1c83afeca5496da4db3d7b516c850",
+    "q010d/fusion.mjs": "d5dfcedac7a56190b61617d272034c8e4ca4a76b",
+    "q010e/replay.mjs": "b2f965b1a40c8ae346feec217b95b88faccc6fd5",
+    "q043b/verify.mjs": "aa32a520585fadf8fb296c682a32313e09cb3195",
+    "q043b/replay-integration.test.mjs": "360b3fbe6f3cd715e2a5b05a79d9bf88c1a54259"
+  },
+  "tests": {
+    "syntheticVerifier": {
+      "passed": 15,
+      "failed": 0
+    },
+    "syntheticFullReplay": {
+      "passed": 7,
+      "failed": 0
+    },
+    "fullRepositorySuite": "NOT_RUN",
+    "nativeDeno": "NOT_RUN"
+  },
+  "capture": {
+    "requestedSeconds": 10,
+    "exitCode": 2,
+    "verifierExitCode": 2,
+    "verifierError": "FILE_SIZE",
+    "manifestFileSha256": "6503d133390c162ffaceeeffb7bb10962cc78ca8e25362b251936a95a3e01566",
+    "manifest": {
+      "schema": "helix.forward-observation.v1",
+      "symbol": "BTCUSDT",
+      "session": "d3cc4baa-f513-4069-8eac-5d7f51261daf",
+      "startedAt": 1796068392567,
+      "endedAt": 1796068392629,
+      "reason": "SOCKET_ERROR",
+      "eligible": false,
+      "classification": "QUARANTINED_SESSION",
+      "count": 0,
+      "bytes": 0,
+      "firstAt": null,
+      "lastAt": null,
+      "replayStatus": "NOT_RUN",
+      "replayReason": null,
+      "description": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false,
+      "bytesWritten": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bothSocketsOpened": false
+    }
+  },
+  "infrastructure": {
+    "renderLabssssWorkflowCount": 0,
+    "existingTradingWorkers": "untouched",
+    "priorGitHubRun": {
+      "id": 46494940826,
+      "conclusion": "startup_failure",
+      "jobs": 0
+    },
+    "newResources": 0
+  },
+  "next": {
+    "id": "Q043B",
+    "status": "BLOCKED",
+    "requirement": "Run pinned collector on an already authorized network-capable Node >=22.4 runtime; retain nonempty raw tape and manifest; independently verify using q043b/verify.mjs. Do not substitute snapshots or synthetic data for synchronized live capture."
+  },
+  "realForwardDatasetCollected": false,
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

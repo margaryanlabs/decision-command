@@ -1,0 +1,108 @@
+{
+  "classification": "Q036H_SOURCE_PREFLIGHT_PASS_NOT_ALPHA",
+  "protocolCommit": "f56d325ae9a87b2ae6246860f956448a2460bf72",
+  "rawCommit": "baadea428de11370b479f4f8336ab737d6f1235e",
+  "rawBlob": "d06391ce32642c0179b37cce7da931b42488f54e",
+  "validatorCommit": "28dd6245592e11b396ec80a9f19f7b41d9b8b2c4",
+  "result": {
+    "classification": "PRE_WINDOW_SOURCE_STRUCTURE_ONLY",
+    "reports": [
+      {
+        "symbol": "BTCUSDT",
+        "type": "oi",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000
+      },
+      {
+        "symbol": "BTCUSDT",
+        "type": "basis",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "maxBasisResidualBps": 9.069760314825448e-13,
+        "maxRateResidualBps": 0.4924007362137509
+      },
+      {
+        "symbol": "ETHUSDT",
+        "type": "oi",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000
+      },
+      {
+        "symbol": "ETHUSDT",
+        "type": "basis",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "maxBasisResidualBps": 1.2562680969132206e-12,
+        "maxRateResidualBps": 0.4987305373714665
+      },
+      {
+        "symbol": "SOLUSDT",
+        "type": "oi",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000
+      },
+      {
+        "symbol": "SOLUSDT",
+        "type": "basis",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "maxBasisResidualBps": 1.809451713399814e-12,
+        "maxRateResidualBps": 0.4984064028932622
+      }
+    ],
+    "totalRows": 432,
+    "pairedHours": 216,
+    "externalSourcesVerified": false,
+    "causalAvailabilityVerified": false,
+    "liquidationCaptureVerified": false,
+    "holdoutActivated": false,
+    "executionAuthorized": false
+  },
+  "error": null,
+  "negativeTests": [
+    {
+      "name": "missing series",
+      "passed": true
+    },
+    {
+      "name": "missing row",
+      "passed": true
+    },
+    {
+      "name": "duplicate timestamp",
+      "passed": true
+    },
+    {
+      "name": "future timestamp",
+      "passed": true
+    },
+    {
+      "name": "negative OI",
+      "passed": true
+    },
+    {
+      "name": "wrong contract",
+      "passed": true
+    },
+    {
+      "name": "bad basis rate",
+      "passed": true
+    },
+    {
+      "name": "wrong symbol",
+      "passed": true
+    }
+  ],
+  "execution": "JS isolate, no native Node or CI",
+  "limitations": [
+    "Six public Binance connector calls only, 3 pre-window days, no independent data provider or authenticated capture time. Historical snapshots do not establish publication lag or causal availability.",
+    "No liquidation data or synchronized order-book/trade tape captured. OI is total open positions, not net directional positioning. Basis is futures minus index, not executable arbitrage. No returns, signals, holdout activation, new resources, production or trading changes."
+  ],
+  "next": "Design a separate fixed OI/basis experiment using a development sample and matched baseline; require independently secured prospective observations before admission."
+}

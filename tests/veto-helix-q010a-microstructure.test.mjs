@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {analyzeBook,analyzeFlow,observe} from "../research/helix/q010a/microstructure.mjs";
+const b={"lastUpdateId":1,"E":10000,"bids":[["99","100"],["98","100"]],"asks":[["101","100"],["102","100"]]},f=[{"a":1,"T":10000,"p":"100","q":"2","m":false},{"a":2,"T":10001,"p":"100","q":"1","m":true}],ac={"bookStart":10000,"bookEnd":10002,"tradeStart":10003,"tradeEnd":10004};
+const throws=fn=>{try{fn();return false}catch{return true}};
+test("mid",()=>assert.ok((()=>analyzeBook(b).mid===100)()));
+test("crossed",()=>assert.ok((()=>throws(()=>analyzeBook({...b,bids:[["101","1"]]})))()));
+test("ordering",()=>assert.ok((()=>throws(()=>analyzeBook({...b,bids:[["98","1"],["99","1"]]})))()));
+test("zero",()=>assert.ok((()=>throws(()=>analyzeBook({...b,asks:[["101","0"]]})))()));
+test("insufficient",()=>assert.ok((()=>analyzeBook(b).sweeps.at(-1).status==="INSUFFICIENT_VISIBLE_DEPTH")()));
+test("buy adverse",()=>assert.ok((()=>analyzeBook(b).sweeps[0].adverseBps>0)()));
+test("sell adverse",()=>assert.ok((()=>analyzeBook(b).sweeps[1].adverseBps>0)()));
+test("band coverage",()=>assert.ok((()=>analyzeBook(b).bands[0].bidCoverage===true)()));
+test("flow sign",()=>assert.ok((()=>analyzeFlow(f).signedQuote===100)()));
+test("duplicate ID",()=>assert.ok((()=>throws(()=>analyzeFlow([f[0],f[0]])))()));
+test("fresh unsynced",()=>assert.ok((()=>observe(b,f,ac).timing==="RECENT_UNSYNCHRONIZED")()));
+test("stale",()=>assert.ok((()=>observe(b,f,{bookStart:20000,bookEnd:20001,tradeStart:20002,tradeEnd:20003}).timing==="STALE_OR_DELAYED")()));
+test("no authority",()=>assert.ok((()=>observe(b,f,ac).liveAuthorized===false)()));

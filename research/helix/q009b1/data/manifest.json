@@ -1,0 +1,60 @@
+{
+  "protocol": "1c730c16acd524a8acc2a16490bfed41aab66419",
+  "receipts": [
+    {
+      "symbol": "BTCUSDT",
+      "half": 1,
+      "path": "research/helix/q009b1/data/BTCUSDT-mark-4h-2023-H1.json",
+      "count": 1086,
+      "sha256": "dd8892459298f5632a601c5155853b5c9de06b5361b521d3e002cca2cff8ea4c",
+      "commit": "ec3056ebc5867d63897ad448d38777fb4eb386ed",
+      "verified": true
+    },
+    {
+      "symbol": "BTCUSDT",
+      "half": 2,
+      "path": "research/helix/q009b1/data/BTCUSDT-mark-4h-2023-H2.json",
+      "count": 1104,
+      "sha256": "045a055c8b7af9f96257e4e7cf981c52cd1f7bbf9e26092f081106c464c93ccc",
+      "commit": "8b841298bd27bc4f1c4ebb8153facd7da39d496f",
+      "verified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "half": 1,
+      "path": "research/helix/q009b1/data/ETHUSDT-mark-4h-2023-H1.json",
+      "count": 1086,
+      "sha256": "42747ad1221d9210f2ed8b8a9083241ba81f16b1053d8cb88884cd1a1435e534",
+      "commit": "c9a2a71b6d59ecbec744768ac45ea1cd3bd9d48c",
+      "verified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "half": 2,
+      "path": "research/helix/q009b1/data/ETHUSDT-mark-4h-2023-H2.json",
+      "count": 1104,
+      "sha256": "6178e463939a206ba3f5dbd2740b8e42eb9bedc1f1c67ce3407a718ac68b4500",
+      "commit": "50a4cdad01dbf674e5352b39110a1cdf4d943fb5",
+      "verified": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "half": 1,
+      "path": "research/helix/q009b1/data/SOLUSDT-mark-4h-2023-H1.json",
+      "count": 1086,
+      "sha256": "24e1a695077784fbe0d54e6f7df9ed4502f4033cbd201636c6626d154b2f38c2",
+      "commit": "bb279e01b2e2259cfb45779e2662f1c2c141db78",
+      "verified": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "half": 2,
+      "path": "research/helix/q009b1/data/SOLUSDT-mark-4h-2023-H2.json",
+      "count": 1104,
+      "sha256": "b5f1cfce5ca9e273c4bf25d80639c27c46e4c86c1eeb7454f51212d881ac536c",
+      "commit": "5f12cf34d8cdd632ac4b165a3906ae2555c55559",
+      "verified": true
+    }
+  ],
+  "allVerified": true
+}

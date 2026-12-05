@@ -1,0 +1,41 @@
+{
+  "classification": "Q043B_LOCAL_NATIVE_CROSS_VENUE_PASS_NETWORK_BLOCKED",
+  "parent": "ab562f2fee50005c4955d40faf280136a0f007a6",
+  "codeCommit": "99e0b79a86cb6cdeb09687853e110309c9d21ecc",
+  "node": "v22.16.0",
+  "command": "node --test research/helix/q043b/cross-venue-native.test.mjs",
+  "method": "Transferred two exact pinned source files to isolated local directory, confirmed git hash-object against GitHub, ran native node:test on identical test blob before committing. No dependency install or CI runner used.",
+  "sourceBlobs": {
+    "hyperliquid-schema.mjs": "bf8c7a1653d59b948061152c90edb9bca824712f",
+    "cross-venue-funding.mjs": "e0ce428f85c1487c917133ee363b3ba83002ed1b",
+    "cross-venue-native.test.mjs": "45f245da1acf8c6ea6c578cb22cb6920b597d9bc"
+  },
+  "nativeResults": {
+    "tests": 26,
+    "pass": 26,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 112.309035
+  },
+  "dns": {
+    "fstream.binance.com": "EAI_AGAIN",
+    "api.hyperliquid.xyz": "EAI_AGAIN"
+  },
+  "githubActions": {
+    "priorRun": 46586310632,
+    "status": "startup_failure",
+    "jobs": 0,
+    "rootCause": "NOT_VERIFIED"
+  },
+  "limitations": [
+    "Scoped native suite only, not full checkout, full CI, Deno, database or network acceptance.",
+    "Same synthetic scenarios as prior isolate checks, not 26 additional independent market observations.",
+    "No real synchronized capture or independent replication. No circumventing provider terms, billing or network controls."
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "productionChanged": false,
+  "newPaidResources": 0
+}

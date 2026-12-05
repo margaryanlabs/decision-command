@@ -1,0 +1,15 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {rankPrior,selectResearch} from "../research/helix/q011e/selector.mjs";
+function checks(){
+ const H=14400000,asOf=Date.UTC(2025,6,1),bounds=[Date.UTC(2025,0,1),asOf,Date.UTC(2025,9,1),Date.UTC(2026,0,1)],pairs=["BTCUSDT/ETHUSDT","BTCUSDT/SOLUSDT","ETHUSDT/SOLUSDT"];
+ const metric=(n,mean)=>({count:n,winRatePct:50,netMeanBps:mean,netCumulativeBps:n*mean});
+ const fixture=()=>({classification:"RETROSPECTIVE_DIAGNOSTIC_NOT_VALIDATED",results:pairs.map((pair,j)=>({pair,windows:[0,1,2].map(i=>({start:bounds[i],end:bounds[i+1],eventCount:40,costs:[10,25].map(bps=>({bps,reversion:metric(40,j===0?10:5),continuation:metric(40,-1)}))}))}))});
+ const evidence=fixture(),risk={asOf,halted:false,currentGross:0,proposedGross:.1,exposedSymbols:[]},obs=pairs.map(pair=>({pair,asOf,diagnostic:{asOf,status:"RESEARCH_ONLY",reason:"RESIDUAL_ANOMALY_UNVALIDATED",z:3,beta:1,correlation:.8},regime:{asOf,gated:"STABLE",streak:3}}));
+ const run=(o=obs,r=risk,e=evidence)=>selectResearch(e,asOf,o,r),base=run(),future=fixture();future.results.forEach(p=>{p.windows[1]=null;p.windows[2]=null;});
+ const negatives=fixture();negatives.results.forEach(p=>p.windows[0].costs.forEach(c=>{c.reversion=metric(40,-2);}));
+ const bad=fixture();bad.results[0].windows[0].costs[1].reversion.winRatePct=51;
+ const short=fixture();short.results[0].windows[0].eventCount=20;short.results[0].windows[0].costs.forEach(c=>{c.reversion=metric(20,10);c.continuation=metric(20,-1);});
+ return [["rank best",base.researchCandidate?.pair===pairs[0]],["always WAIT",base.status==="WAIT"&&base.selectedStrategy===null&&!base.liveAuthorized&&!base.paperAuthorized&&base.probability===null],["future invariance",JSON.stringify(rankPrior(evidence,asOf))===JSON.stringify(rankPrior(future,asOf))],["economic rejection",run(obs,risk,negatives).reason==="NO_ECONOMICALLY_ELIGIBLE_CANDIDATE"],["insufficient sample",!rankPrior(short,asOf).rows[0].eligible],["invalid metrics",run(obs,risk,bad).reason==="INVALID_EVIDENCE"],["stale risk",run(obs,{...risk,asOf:asOf-H}).reason==="RISK_SNAPSHOT_VETO"],["halt",run(obs,{...risk,halted:true}).reason==="RISK_SNAPSHOT_VETO"],["gross cap",run(obs,{...risk,currentGross:.2,proposedGross:.1}).reason==="RISK_SNAPSHOT_VETO"],["exposure conflict",run(obs,{...risk,exposedSymbols:["BTCUSDT","ETHUSDT"]}).reason==="ALL_CANDIDATES_VETOED"],["unstable regime",run(obs.map(o=>({...o,regime:{...o.regime,gated:"BREAK"}}))).reason==="ALL_CANDIDATES_VETOED"],["stale diagnostics",run(obs.map(o=>({...o,diagnostic:{...o.diagnostic,asOf:asOf-H}}))).reason==="ALL_CANDIDATES_VETOED"],["duplicate observation",run([...obs,...obs]).reason==="ALL_CANDIDATES_VETOED"],["fallback after veto",run(obs,{...risk,exposedSymbols:["BTCUSDT"]}).researchCandidate?.pair===pairs[2]],["no completed history",rankPrior(evidence,bounds[0]).ranked.length===0],["invalid risk inputs",run(obs,{...risk,currentGross:NaN}).reason==="RISK_SNAPSHOT_VETO"]];
+}
+for(const [name,pass] of checks())test(name,()=>assert.equal(pass,true));

@@ -1,0 +1,50 @@
+{
+  "classification": "Q035G_PARTIAL_NATIVE_RECOVERY",
+  "parent": "c8d1fc17d27e6f0b4d5b18a8349b06af94f17386",
+  "node": "v22.16.0",
+  "method": "Fetch exact GitHub source at cf0fb5755a830a017ef76f0498bbacf9583b80d3; transfer via lossless LZ byte encoding; recompute SHA1 of Git blob header plus source bytes locally; direct ESM import and selfTest() in native Node.",
+  "source": {
+    "path": "research/helix/q035c/admission.mjs",
+    "bytes": 5283,
+    "expectedBlob": "6fb79220b8e15dae0cd2273435cd4dcd8d0f83db",
+    "localBlob": "6fb79220b8e15dae0cd2273435cd4dcd8d0f83db"
+  },
+  "passed": 18,
+  "total": 18,
+  "tests": [
+    "neutral aligned long",
+    "neutral aligned short",
+    "neutral opposite relative trend",
+    "zero relative trend",
+    "nonneutral continuation unchanged",
+    "nonneutral recovery unchanged",
+    "volume reject",
+    "small shock reject",
+    "future bar reject",
+    "missing bar reject",
+    "bad close time reject",
+    "bad OHLC reject",
+    "invalid volume reject",
+    "unknown instrument reject",
+    "wrong context reject",
+    "off-grid timestamp reject",
+    "fixed horizon and controls",
+    "exact volume threshold"
+  ],
+  "nativeRemaining": [
+    "Q035D economics",
+    "Q035E portfolio",
+    "Q035F integrated runner",
+    "full repository CI"
+  ],
+  "network": {
+    "github": "Could not resolve host: github.com",
+    "binance": "DNS resolution timeout"
+  },
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Only admission module native-tested. No native live network or complete checkout. Source integrity preflight not independent market validation."
+  ]
+}

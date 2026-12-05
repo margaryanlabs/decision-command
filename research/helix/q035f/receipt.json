@@ -1,0 +1,349 @@
+{
+  "classification": "Q035F_INTEGRATED_SYNTHETIC_ONLY",
+  "parent": "89b66eef4c9d732320e266cde5bf86b8e7196854",
+  "sourceBlobs": [
+    [
+      "q035c/admission.mjs",
+      "6fb79220b8e15dae0cd2273435cd4dcd8d0f83db"
+    ],
+    [
+      "q035d/economics.mjs",
+      "67f890c9e9ba9a1ca7ac9a7fe08c239f8ececdaf"
+    ],
+    [
+      "q035e/portfolio.mjs",
+      "c57836a9de797a68378d699f01a08b6d69b3af2c"
+    ]
+  ],
+  "sourceCommit": "0cdeff3042a28a302fb933d794145c481d0d58ba",
+  "runnerCommit": "856e272b3bfdf16b139a0212aa27222a2344fc4f",
+  "modules": [
+    {
+      "name": "q035c/admission.mjs",
+      "tests": [
+        {
+          "name": "neutral aligned long",
+          "passed": true
+        },
+        {
+          "name": "neutral aligned short",
+          "passed": true
+        },
+        {
+          "name": "neutral opposite relative trend",
+          "passed": true
+        },
+        {
+          "name": "zero relative trend",
+          "passed": true
+        },
+        {
+          "name": "nonneutral continuation unchanged",
+          "passed": true
+        },
+        {
+          "name": "nonneutral recovery unchanged",
+          "passed": true
+        },
+        {
+          "name": "volume reject",
+          "passed": true
+        },
+        {
+          "name": "small shock reject",
+          "passed": true
+        },
+        {
+          "name": "future bar reject",
+          "passed": true
+        },
+        {
+          "name": "missing bar reject",
+          "passed": true
+        },
+        {
+          "name": "bad close time reject",
+          "passed": true
+        },
+        {
+          "name": "bad OHLC reject",
+          "passed": true
+        },
+        {
+          "name": "invalid volume reject",
+          "passed": true
+        },
+        {
+          "name": "unknown instrument reject",
+          "passed": true
+        },
+        {
+          "name": "wrong context reject",
+          "passed": true
+        },
+        {
+          "name": "off-grid timestamp reject",
+          "passed": true
+        },
+        {
+          "name": "fixed horizon and controls",
+          "passed": true
+        },
+        {
+          "name": "exact volume threshold",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "q035d/economics.mjs",
+      "tests": [
+        {
+          "name": "long gross funding exit fee",
+          "passed": true
+        },
+        {
+          "name": "short gross funding exit fee",
+          "passed": true
+        },
+        {
+          "name": "10 bps side",
+          "passed": true
+        },
+        {
+          "name": "cash and WAIT zero",
+          "passed": true
+        },
+        {
+          "name": "WAIT reserves and suppresses next day",
+          "passed": true
+        },
+        {
+          "name": "overlap cluster",
+          "passed": true
+        },
+        {
+          "name": "sample gate remains closed",
+          "passed": true
+        },
+        {
+          "name": "equal opportunity denominator",
+          "passed": true
+        },
+        {
+          "name": "paired neutral control",
+          "passed": true
+        },
+        {
+          "name": "three best insufficient",
+          "passed": true
+        },
+        {
+          "name": "input ordering invariant",
+          "passed": true
+        },
+        {
+          "name": "duplicate day",
+          "passed": true
+        },
+        {
+          "name": "missing day",
+          "passed": true
+        },
+        {
+          "name": "bad input",
+          "passed": true
+        },
+        {
+          "name": "missing settlement",
+          "passed": true
+        },
+        {
+          "name": "unverified missing receipt",
+          "passed": true
+        },
+        {
+          "name": "wrong funding symbol",
+          "passed": true
+        },
+        {
+          "name": "missing mark",
+          "passed": true
+        },
+        {
+          "name": "entry funding excluded",
+          "passed": true
+        },
+        {
+          "name": "duplicate settlement",
+          "passed": true
+        },
+        {
+          "name": "incorrect exit time",
+          "passed": true
+        },
+        {
+          "name": "nonpositive price",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "q035e/portfolio.mjs",
+      "tests": [
+        {
+          "name": "20 distinct runs",
+          "passed": true
+        },
+        {
+          "name": "simultaneous proportional entries",
+          "passed": true
+        },
+        {
+          "name": "marked breach detected",
+          "passed": true
+        },
+        {
+          "name": "delayed reduction occurs",
+          "passed": true
+        },
+        {
+          "name": "cash flat",
+          "passed": true
+        },
+        {
+          "name": "exact cap-only economic reconciliation",
+          "passed": true
+        },
+        {
+          "name": "all cash reconciles",
+          "passed": true
+        },
+        {
+          "name": "no activation",
+          "passed": true
+        },
+        {
+          "name": "repeat-run deterministic",
+          "passed": true
+        },
+        {
+          "name": "constant close return correlation unavailable",
+          "passed": true
+        },
+        {
+          "name": "missing mark",
+          "passed": true
+        },
+        {
+          "name": "duplicate mark",
+          "passed": true
+        },
+        {
+          "name": "wrong mark open",
+          "passed": true
+        },
+        {
+          "name": "funding missing",
+          "passed": true
+        },
+        {
+          "name": "wrong settlement",
+          "passed": true
+        },
+        {
+          "name": "corrupt event outcome",
+          "passed": true
+        },
+        {
+          "name": "duplicate event",
+          "passed": true
+        },
+        {
+          "name": "missing receipt",
+          "passed": true
+        },
+        {
+          "name": "zero close",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "integration": {
+    "results": [
+      {
+        "name": "real admission to economics to portfolio",
+        "passed": true
+      },
+      {
+        "name": "all daily inputs accounted",
+        "passed": true
+      },
+      {
+        "name": "candidate and cash controls",
+        "passed": true
+      },
+      {
+        "name": "long and short opportunities",
+        "passed": true
+      },
+      {
+        "name": "risk reconciles all scenarios",
+        "passed": true
+      },
+      {
+        "name": "repeat deterministic",
+        "passed": true
+      },
+      {
+        "name": "row and mark order invariant",
+        "passed": true
+      },
+      {
+        "name": "synthetic result cannot authorize activation",
+        "passed": true
+      },
+      {
+        "name": "inconsistent repeated candle",
+        "passed": true
+      },
+      {
+        "name": "inconsistent BTC context",
+        "passed": true
+      },
+      {
+        "name": "marks contradict historical candle",
+        "passed": true
+      },
+      {
+        "name": "missing full-window row",
+        "passed": true
+      },
+      {
+        "name": "missing mark",
+        "passed": true
+      },
+      {
+        "name": "invalid funding mark",
+        "passed": true
+      }
+    ],
+    "summary": {
+      "dailyInputs": 537,
+      "marks": 546,
+      "uniqueInputBars": 840,
+      "opportunities": 38,
+      "portfolioRuns": 20,
+      "neutral": 38,
+      "holdoutActivated": false
+    }
+  },
+  "execution": "Fetched pinned source strings; removed ESM import/export syntax and invoked original function bodies in JS isolate. Native Node v22.16.0 available locally but direct GitHub access fails DNS; exact modules not transferred or executed under native Node. No full repository CI.",
+  "limitations": [
+    "Synthetic full proposed window, not real holdout observations. All prices/funding synthetic.",
+    "Funding completeness cannot be independently established from matching supplied rows/schedule alone.",
+    "Cross-window source coherence checks overlapping data but not external authenticity.",
+    "Q033 unrecovered; no active holdout, paper or live. No production or infrastructure changes."
+  ]
+}

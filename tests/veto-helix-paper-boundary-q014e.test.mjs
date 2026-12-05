@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advanceHelixPaper,applyHelixPaperFunding} from '../src/domain/veto-helix-paper-simulator.ts';
+const t=1800000000000;
+const run=(extra={})=>({runId:'run_helix_001',ownerId:'owner_helix_001',symbol:'BTC',status:'RUNNING',initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(t/86400000),sequence:0,lastTickAt:t-60000,lastEntryEvidenceAt:0,open:null,lastFundingAt:0,source:'BINANCE_USDM_CAPTURED_BOOK',...extra});
+const quote={at:t,sourceAt:t-1100,bid:99.99,ask:100.01,bidDepthUsd:150000,askDepthUsd:150000};
+const verdict={version:'HELIX_RESEARCH_V1',state:'CANDIDATE_LONG',reason:'CONFIRMED_BREAKOUT',regime:'UPTREND',side:'LONG',entryReference:100,invalidation:95,riskBudgetUsd:25,maximumNotionalUsd:2000,modeledRoundTripCostBps:22,evidenceTime:t-100000,paperAuthorized:false,liveAuthorized:false,validatedProfitability:false};
+test('unknown candidate side cannot open',()=>{const x=advanceHelixPaper(run(),quote,{...verdict,side:'UNKNOWN'},'decision_alpha_001');assert.equal(x.action,'WAIT');assert.equal(x.next.open,null);assert.equal(x.fill,null);});
+test('zero exchange timestamp near epoch rejected',()=>{const x=advanceHelixPaper(run({dayUtc:0,lastTickAt:0}),{...quote,at:1000,sourceAt:0},null,null);assert.equal(x.state,'BLOCKED');assert.equal(x.reason,'UNTRUSTED_OR_STALE_BOOK');});
+test('funding overflow never persists invalid balance or accumulator',()=>{const p={decisionId:'decision_alpha_001',side:'SHORT',openedAt:t-100000,entry:100,quantity:1,stop:105,entryFeeUsd:.07,fundingUsd:0},f={eventId:'funding_event_001',settledAt:t,observedAt:t+1,markPrice:1e308,fundingRate:.01};for(const a of [run({balanceUsd:Number.MAX_VALUE,open:p}),run({open:{...p,fundingUsd:Number.MAX_VALUE}})]){const x=applyHelixPaperFunding(a,f);assert.equal(x.state,'BLOCKED');assert.equal(x.reason,'FUNDING_REQUIRES_RISK_REVIEW');assert.equal(x.next,a);}});
+test('valid long candidate still opens on synthetic quote',()=>{const x=advanceHelixPaper(run(),quote,verdict,'decision_alpha_001');assert.equal(x.action,'OPEN');assert.equal(x.next.open.side,'LONG');assert.equal(x.liveTradingEligible,false);});

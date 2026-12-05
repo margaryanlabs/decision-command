@@ -1,0 +1,64 @@
+{
+  "classification": "NATIVE_PARTIAL_REPRODUCIBILITY_NETWORK_BLOCKED",
+  "pinnedSource": "a5c18e8cbc0859f6cbe8b7b64d075335c3ac7baf",
+  "nodeVersion": "v22.16.0",
+  "sourceFiles": [
+    {
+      "path": "research/helix/q011a/statistical.mjs",
+      "githubBlobSha": "e522e19f5eb9ebcec214ad8b1da0194905130a4f",
+      "localGitHashObject": "e522e19f5eb9ebcec214ad8b1da0194905130a4f",
+      "exactMatch": true
+    },
+    {
+      "path": "tests/veto-helix-q011a-statistical.test.mjs",
+      "githubBlobSha": "f4ab50c04a4abf9a55e7d08e4fd63f0dde128623",
+      "localGitHashObject": "f4ab50c04a4abf9a55e7d08e4fd63f0dde128623",
+      "exactMatch": true
+    },
+    {
+      "path": "research/helix/q012c/observation.mjs",
+      "githubBlobSha": "cb0a4f838b144098d0f5548ca3f1e8d6d5b7649f",
+      "localGitHashObject": "cb0a4f838b144098d0f5548ca3f1e8d6d5b7649f",
+      "exactMatch": true
+    },
+    {
+      "path": "research/helix/q012c/observation.test.mjs",
+      "githubBlobSha": "a265a03b29e74c2b4c35c758898de1bca2b4f964",
+      "localGitHashObject": "a265a03b29e74c2b4c35c758898de1bca2b4f964",
+      "exactMatch": true
+    }
+  ],
+  "nativeTestCommand": "node --test tests/veto-helix-q011a-statistical.test.mjs research/helix/q012c/observation.test.mjs",
+  "nativeTests": {
+    "total": 23,
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0
+  },
+  "network": {
+    "gitCheckout": "Could not resolve host: github.com",
+    "publicRestTime": "timeout after 4000ms",
+    "publicWebSocket": [
+      {
+        "kind": "depth",
+        "url": "wss://fstream.binance.com/public/ws/btcusdt@depth@100ms",
+        "status": "ERROR",
+        "detail": "Received network error or non-101 status code."
+      },
+      {
+        "kind": "trade",
+        "url": "wss://fstream.binance.com/market/ws/btcusdt@aggTrade",
+        "status": "TIMEOUT",
+        "detail": null
+      }
+    ],
+    "probeTimeoutMs": 5000,
+    "bothSocketsOpened": false
+  },
+  "fullRepositoryReplay": false,
+  "liveSocketCapture": false,
+  "forwardDatasetCollected": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

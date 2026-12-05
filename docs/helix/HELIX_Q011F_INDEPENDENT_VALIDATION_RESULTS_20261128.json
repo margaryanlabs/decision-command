@@ -1,0 +1,207 @@
+{
+  "protocolCommit": "74f82e3fff6da4a050f2b658314b374d76242181",
+  "sources": [
+    {
+      "path": "docs/helix/HELIX_Q011E_ADAPTIVE_RESULTS_20261128.json",
+      "blobSha": "fe7765925fb58b21efbcb96ff01d121ae128d9cf"
+    },
+    {
+      "path": "docs/helix/HELIX_Q010F_FORWARD_CAPTURE_EVIDENCE_20261128.json",
+      "blobSha": "bd4bad18b1d3121b33ef8034d185e57980628dee"
+    }
+  ],
+  "checks": [
+    [
+      "economic veto",
+      true
+    ],
+    [
+      "missing evidence",
+      true
+    ],
+    [
+      "version mismatch",
+      true
+    ],
+    [
+      "prelock start",
+      true
+    ],
+    [
+      "short period",
+      true
+    ],
+    [
+      "small sample",
+      true
+    ],
+    [
+      "retuning",
+      true
+    ],
+    [
+      "overlap",
+      true
+    ],
+    [
+      "missing hash",
+      true
+    ],
+    [
+      "cost stress floor",
+      true
+    ],
+    [
+      "negative expectancy",
+      true
+    ],
+    [
+      "negative confidence bound",
+      true
+    ],
+    [
+      "multiplicity",
+      true
+    ],
+    [
+      "zero days",
+      true
+    ],
+    [
+      "drawdown",
+      true
+    ],
+    [
+      "independent review",
+      true
+    ],
+    [
+      "apparently valid receipt remains unverified",
+      true
+    ],
+    [
+      "caller cannot authorize",
+      true
+    ],
+    [
+      "always WAIT",
+      true
+    ]
+  ],
+  "nativeNodeSuiteRun": false,
+  "rawSHA256Verified": false,
+  "classification": "INDEPENDENT_VALIDATION_NOT_PERFORMED",
+  "historicalCandidates": 6,
+  "eligibleAtBoundaries": [
+    {
+      "asOf": 1751328000000,
+      "count": 0
+    },
+    {
+      "asOf": 1759276800000,
+      "count": 0
+    },
+    {
+      "asOf": 1767225600000,
+      "count": 0
+    }
+  ],
+  "rejectedEconomics": 6,
+  "forwardDatasetCollected": false,
+  "forwardDatasetVerified": false,
+  "holdoutConsumed": false,
+  "candidates": [
+    {
+      "id": "BTCUSDT/ETHUSDT:reversion",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    },
+    {
+      "id": "BTCUSDT/ETHUSDT:continuation",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    },
+    {
+      "id": "BTCUSDT/SOLUSDT:reversion",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    },
+    {
+      "id": "BTCUSDT/SOLUSDT:continuation",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    },
+    {
+      "id": "ETHUSDT/SOLUSDT:reversion",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    },
+    {
+      "id": "ETHUSDT/SOLUSDT:continuation",
+      "version": "Q011E",
+      "economicEligible": false,
+      "admission": {
+        "status": "WAIT",
+        "reason": "REJECTED_ECONOMICS",
+        "details": [],
+        "validationVerified": false,
+        "selectedStrategy": null,
+        "probability": null,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      }
+    }
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

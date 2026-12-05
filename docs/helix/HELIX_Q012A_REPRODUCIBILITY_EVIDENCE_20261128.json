@@ -1,0 +1,22 @@
+{
+  "classification": "RUNNER_UNIT_TESTS_PASSED_REPOSITORY_REPLAY_PENDING",
+  "parent": "f99525a3db2536be6c4ec3f17bb217f27dbba9d5",
+  "nodeVersion": "v22.16.0",
+  "unitTests": {
+    "passed": 10,
+    "total": 10,
+    "fixture": "mocked child and file reads",
+    "localRunnerSHA256": "f8f46d6a582a1b0cc2de867933fad37eccd1f14a02da71f2ba915152fb8bd6b0",
+    "localTestSHA256": "ec8110d6ae492e6e061d145c6acd20cd38f9a857b67c501c86d9ba9759ee7ff8"
+  },
+  "repositoryReplay": {
+    "executed": 0,
+    "planned": 11,
+    "status": "BLOCKED_LOCAL_CHECKOUT_DNS"
+  },
+  "fullCI": false,
+  "rawSHA256Verified": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

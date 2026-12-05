@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {auditSnapshots} from './admission.mjs';
+const fixture=()=>({symbol:"BTCUSDT",book:{E:1000,T:999,lastUpdateId:100,bids:Array.from({length:20},(_,i)=>[String(100-i),"1"]),asks:Array.from({length:20},(_,i)=>[String(101+i),"1"])}});
+const clone=x=>JSON.parse(JSON.stringify(x));
+test('real archived duplicates',()=>{const obs=JSON.parse(readFileSync(new URL('../../../docs/helix/HELIX_Q019D_EXECUTION_DIAGNOSTIC_20261129.json',import.meta.url),'utf8')).observations;const a=auditSnapshots(obs);assert.equal(a.ok,true);assert.equal(a.uniqueSnapshots,3);assert.equal(a.duplicates,3);assert.equal(a.temporalReplayAuthorized,false);assert.equal(a.paperAuthorized,false);assert.equal(a.liveAuthorized,false);});
+test('canonical field order',()=>{const a=fixture(),b=clone(a);b.book=Object.fromEntries(Object.entries(b.book).reverse());assert.equal(auditSnapshots([a,b]).duplicates,1);});
+test('conflicting update',()=>{const a=fixture(),b=clone(a);b.book.bids[0][1]="2";assert.equal(auditSnapshots([a,b]).reason,"CONFLICTING_UPDATE_ID");});
+test('update id reuse with altered clock',()=>{const a=fixture(),b=clone(a);b.book.E++;assert.equal(auditSnapshots([a,b]).reason,"CONFLICTING_UPDATE_ID");});
+test('regression',()=>{const a=fixture(),b=clone(a);b.book.lastUpdateId--;assert.equal(auditSnapshots([a,b]).reason,"BOOK_REGRESSION");});
+test('clock regression',()=>{const a=fixture(),b=clone(a);b.book.lastUpdateId++;b.book.T--;assert.equal(auditSnapshots([a,b]).reason,"BOOK_REGRESSION");});
+test('crossed book',()=>{const a=fixture();a.book.asks[0][0]="99";assert.equal(auditSnapshots([a]).reason,"INVALID_BOOK");});
+test('zero quantity',()=>{const a=fixture();a.book.bids[0][1]="0";assert.equal(auditSnapshots([a]).reason,"INVALID_BOOK");});
+test('empty',()=>assert.equal(auditSnapshots([]).reason,"INVALID_OBSERVATIONS"));
+test('unique advancing REST remains WAIT',()=>{const a=fixture(),b=clone(a);b.book.lastUpdateId++;b.book.E++;b.book.T++;const r=auditSnapshots([a,b]);assert.equal(r.ok,true);assert.equal(r.uniqueSnapshots,2);assert.equal(r.status,"WAIT");assert.equal(r.eligible,0);assert.equal(r.temporalReplayAuthorized,false);});
+test('same id different symbol independent',()=>{const a=fixture(),b=clone(a);b.symbol="ETHUSDT";assert.equal(auditSnapshots([a,b]).uniqueSnapshots,2);});
+test('non-contiguous snapshot IDs not claimed as sequence',()=>{const a=fixture(),b=clone(a);b.book.lastUpdateId+=100;const r=auditSnapshots([a,b]);assert.equal(r.ok,true);assert.equal(r.uniqueSnapshots,2);assert.equal(r.sourceVerified,false);});
