@@ -2,12 +2,8 @@
 import hashlib
 import json
 
-SECTIONS = ("market", "challenge", "macro", "memory")
+from .research_passport import SECTIONS, STATES, _canonical
 MAX_BYTES = 270 * 1024
-
-
-def _canonical(value):
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
 def _digest(value):
@@ -22,6 +18,9 @@ def build(question, scope, cutoff, evidence):
             or any(not isinstance(row, dict) or set(row) != {"tool", "payload"}
                    or row["tool"] != SECTIONS[i] or not isinstance(row["payload"], dict)
                    or not isinstance(row["payload"].get("state"), str)
+                   or row["payload"]["state"] not in STATES
+                   or (row["payload"]["state"] not in ("OBSERVED", "HISTORICAL_STALE")
+                       and set(row["payload"]) != {"state"})
                    for i, row in enumerate(evidence))):
         raise ValueError("INVALID_RESEARCH_CHECKPOINT")
     body = {"version": "native-research-checkpoint-v1", "request_hash": _digest([question, scope, cutoff]),
