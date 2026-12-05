@@ -33,14 +33,15 @@ export function stopAmendOracle(b,run,request,quote,now){
  if(!int(run.sequence)||!int(request.expectedRunSequence)||!int(request.expectedRevision)||request.expectedRunSequence!==run.sequence||request.expectedRevision!==b.revision||request.oldStop!==run.open.stop||!Number.isSafeInteger(run.sequence+1)||!Number.isSafeInteger(b.revision+1))return out("CAS_CONFLICT");
  const p=run.open,r=b.reservations.find(r=>r.runId===run.runId&&r.decisionId===p.decisionId);
  if(!r||r.allocated!==micros(p.entry*p.quantity))return out("RESERVATION_MISSING_OR_MISMATCH");
- if(!time(quote.at)||!time(quote.sourceAt)||quote.at>now||now-quote.at>20000||quote.sourceAt>quote.at||quote.at-quote.sourceAt>20000||quote.scope!=="BINANCE_USDM:BTCUSDT"||run.symbol!=="BTC"||!pos(quote.bid)||!pos(quote.ask)||quote.ask<=quote.bid||!time(run.lastTickAt)||quote.at<=run.lastTickAt)return out("QUOTE_VETO");
+ if(!time(quote.at)||!time(quote.sourceAt)||quote.at>now||now-quote.at>20000||quote.sourceAt>quote.at||quote.at-quote.sourceAt>20000||now-quote.sourceAt>20000||quote.scope!=="BINANCE_USDM:BTCUSDT"||run.symbol!=="BTC"||!pos(quote.bid)||!pos(quote.ask)||quote.ask<=quote.bid||!time(run.lastTickAt)||quote.at<=run.lastTickAt)return out("QUOTE_VETO");
  const ref=p.side==="LONG"?quote.bid:quote.ask;
  if(p.side==="LONG"?ref<=p.stop:ref>=p.stop)return out("PROTECTIVE_EXIT_PRIORITY");
  if(!hash(request.evidenceHash)||!time(request.evidenceAt)||request.evidenceAt>quote.sourceAt||now-request.evidenceAt>4*3600000+120000||!pos(request.newStop))return out("EVIDENCE_OR_STOP_VETO");
  const n=request.newStop;
  if(p.side==="LONG"?(n<=p.stop||n>=ref):(n>=p.stop||n<=ref))return out("NON_MONOTONIC_OR_CROSSED_STOP");
  // Reserve the original full notional and risk: no gain-based release.
- const loss=micros(Math.max(0,p.side==="LONG"?p.entry-n:n-p.entry)*p.quantity+p.entry*p.quantity*.002);
- if(!int(loss)||loss>r.risk)return out("RESERVED_RISK_VETO");
+ const riskAt=s=>micros(Math.max(0,p.side==="LONG"?p.entry-s:s-p.entry)*p.quantity+p.entry*p.quantity*.002);
+ const oldLoss=riskAt(p.stop),loss=riskAt(n);
+ if(!int(oldLoss)||oldLoss>r.risk||!int(loss)||loss>oldLoss||loss>r.risk)return out("RESERVED_RISK_VETO");
  return out("HYPOTHETICAL_STOP_AMENDMENT_ONLY",{amendment:{ownerId:run.ownerId,runId:run.runId,decisionId:p.decisionId,expectedRunSequence:run.sequence,expectedRevision:b.revision,oldStop:p.stop,newStop:n,evidenceHash:request.evidenceHash,evidenceAt:request.evidenceAt,quoteAt:quote.at,reservedRisk:r.risk,reservedAllocated:r.allocated},nextSequence:run.sequence+1,nextRevision:b.revision+1,reservationUnchanged:true});
 }
