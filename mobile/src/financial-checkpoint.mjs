@@ -20,6 +20,7 @@ export function projectFinancialCheckpoint(p,market,asset){
   ids.add(id);origins.add(o);receipts.add(e);
   if(active){
    if(!['UP','DOWN'].includes(d)||r.expires_ms<=t||!time(r.known_at_ms)||r.known_at_ms<o||r.known_at_ms>=o+2*H||r.known_at_ms>p.available_ms||![r.origin_close,r.confirmation,r.invalidation].every(price)||(d==='UP'?!(r.invalidation<=r.origin_close&&r.origin_close<=r.confirmation):!(r.confirmation<=r.origin_close&&r.origin_close<=r.invalidation))||o<t&&(gaps>0||r.known_at_ms>=t))return null;
+   if(o===t&&market?.facts?.close!==undefined&&r.origin_close!==market.facts.close)return null;
    rows.push({id,originEvidence:e,origin:o,expires:r.expires_ms,direction:d,status:'ACTIVE_RECORDED',confirmation:r.confirmation,invalidation:r.invalidation,originClose:r.origin_close});
   }else{
    const s=r.status;
