@@ -27,10 +27,10 @@ import {projectLandingSnapshot,type LandingChartMode,type LandingSnapshot} from 
 
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
-const toX=(index:number)=>PLOT.left+11+index*14.0;
+const defaultX=(index:number)=>PLOT.left+11+index*14.0;
 
 function rounded(value:number):string{return Math.round(value).toString();}
-function averageLine(candles:readonly DemoCandle[],visible:number):string{
+function averageLine(candles:readonly DemoCandle[],visible:number,toX:(index:number)=>number):string{
   if(!visible)return "";
   let sum=0;
   return candles.slice(0,visible).map((c,i)=>{
@@ -43,7 +43,7 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
 
 /** Historical closed-bar EMA trace for the visible part of a verified snapshot.
  * No projected prices, synthetic bars or look-ahead values. */
-function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:number):string {
+function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:number,toX:(index:number)=>number):string {
   if(visible<period)return "";
   const alpha=2/(period+1);
   let ema=candles[0]!.close;
@@ -55,7 +55,7 @@ function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:numb
   return result.join(" ");
 }
 
-export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode="smart",terminalHref,landingFilm=false}:{
+export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode="smart",terminalHref,landingFilm=false,guided=false,onPinnedCandle}:{
   ru:boolean;
   compact?:boolean;
   snapshot?:LandingSnapshot;
@@ -63,13 +63,16 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   terminalHref?:string;
   /** Presentation mode: historical replay only, no trading controls or false live claims. */
   landingFilm?:boolean;
+  /** A parent-controlled window of historical closes. */
+  guided?:boolean;
+  onPinnedCandle?:(closeTime:number|null)=>void;
 }){
   const svgId=useId();
   const archiveCase = snapshot?.kind === "archive" ? LANDING_BTC_WAIT_CASE : null;
   const initialArchiveCount = 16;
   const [frame,setFrame]=useState<Frame>("4H");
   const [replayCount,setVisibleCount]=useState(archiveCase ? initialArchiveCount : compact?40:11);
-  const [playing,setPlaying]=useState(!compact&&(!snapshot||!!archiveCase));
+  const [playing,setPlaying]=useState(!guided&&!compact&&(!snapshot||!!archiveCase));
   const [filmRewinding,setFilmRewinding]=useState(false);
   const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
@@ -88,7 +91,9 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const projection=useMemo(()=>snapshot?projectLandingSnapshot(snapshot):null,[snapshot]);
   const candles=useMemo(()=>projection?.candles??buildV87DemoCandles(frame),[frame,projection]);
   const total=candles.length;
-  const visibleCount=snapshot&&!archiveCase?total:Math.min(replayCount,total);
+  const spacing=guided?(PLOT.right-PLOT.left-14)/Math.max(total,1):14;
+  const toX=(index:number)=>guided?PLOT.left+spacing*(index+.6):defaultX(index);
+  const visibleCount=snapshot&&(guided||!archiveCase)?total:Math.min(replayCount,total);
   // Presentation layers depend on time-ordered closed bars, never future prices.
   const mode:LandingChartMode=landingFilm
     ? visibleCount<27?"clean":visibleCount<34?"smart":"pro"
@@ -106,6 +111,11 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     ru?"Касание уровня ещё не подтверждает вход.":"A level touch is not a trade confirmation.",
     ru?"Пробой не получил устойчивого подтверждения.":"The recorded break failed to sustain confirmation.",
   ][filmStage];
+  const pinCandle=(index:number|null)=>{
+    const next=index===pinned?null:index;
+    setPinned(next);
+    onPinnedCandle?.(next===null?null:snapshot?.rows[next]?.closeTime??null);
+  };
   const activeBar=snapshot?.rows[visibleCount-1];
   const caseClose = archiveCase && activeBar ? archiveCase.closes.findIndex(row => row.closeTime === activeBar.closeTime) : -1;
   const numberLabel=(number:number)=>snapshot?formatVetoPrice(number):number.toFixed(1);
@@ -123,8 +133,8 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const latestPivot=pivots.at(-1)??null;
   const visibleZones=useMemo(()=>v106VerifiedDemoZones(pivots,visibleCount),[pivots,visibleCount]);
   // Clean = price only; Smart = confirmed swing evidence; Pro = studies + volume.
-  const fastEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,8):"";
-  const slowEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,21):"";
+  const fastEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,8,toX):"";
+  const slowEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,21,toX):"";
   const lastConfirmedPivots=snapshot&&mode!=="clean"?pivots.slice(landingFilm?-2:-5):[];
   // Prior to the historical WAIT event, reveal only previously confirmed
   // price pivots: never expose the archive's future support/resistance.
@@ -199,7 +209,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   },[]);
 
   useEffect(()=>{
-    if(!playing||!inView||!pageVisible||reducedMotion)return;
+    if(guided||!playing||!inView||!pageVisible||reducedMotion)return;
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
@@ -208,7 +218,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
         : visibleCount===0?260:v109ReplayDelay(visibleCount,chapters,playbackSpeed),
     );
     return()=>window.clearTimeout(id);
-  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose,landingFilm]);
+  },[guided,playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose,landingFilm]);
 
   useEffect(()=>{
     if(!landingFilm||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
@@ -274,7 +284,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const played=candles.slice(0,visibleCount);
   const marketCandle=snapshot?.rows[active];
   const reading=marketCandle??selected;
-  const graphLine=averageLine(candles,visibleCount);
+  const graphLine=averageLine(candles,visibleCount,toX);
   const selectedX=toX(active);
   const selectedY=selected?toY(selected.close):PLOT.bottom;
   const latestX=toX(lastIndex);
@@ -300,7 +310,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   return <div ref={hostRef} className="vc87-terminal"
     onPointerMove={event=>{
       // Move visual-only spotlight without triggering React renders or touching price data.
-      if(landingFilm||event.pointerType!=="mouse")return;
+      if(guided||landingFilm||event.pointerType!=="mouse")return;
       const rect=event.currentTarget.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
       event.currentTarget.style.setProperty("--vc91-pointer-x",
@@ -316,7 +326,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     data-landing-film={landingFilm||undefined} data-film-stage={landingFilm?filmStage:undefined}
     data-film-rewinding={landingFilm?filmRewinding:undefined}
     data-archive-playing={archiveCase ? playing : undefined} data-archive-stage={archiveCase ? caseClose : undefined}
-    data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
+    data-genesis-guided={guided||undefined} data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     data-v106-research-chart="confirmed-zones"
     data-v107-proof-stage={research.stage}
     data-v108-chart="intelligence-clean-motion"
@@ -479,7 +489,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
               rx="1.35" fill={shade}/>
             {(!snapshot||mode==="pro")&&<rect x={x-3.3} y={322-c.volume*.55} width="6.6"
               height={c.volume*.55} fill={shade} opacity=".32"/>}
-            <rect x={x-7} y={PLOT.top} width="14" height={PLOT.volumeBottom-PLOT.top}
+            <rect x={x-spacing/2} y={PLOT.top} width={spacing} height={PLOT.volumeBottom-PLOT.top}
               fill="transparent" role={landingFilm?undefined:"button"} tabIndex={landingFilm?-1:i===active?0:-1}
               pointerEvents={landingFilm?"none":undefined} aria-hidden={landingFilm||undefined}
               ref={node=>{if(node)candleRefs.current.set(i,node);else candleRefs.current.delete(i);}}
@@ -489,7 +499,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
               onPointerEnter={event=>{if(event.pointerType==="mouse")setHovered(i);}}
               onFocus={()=>setHovered(i)}
               onBlur={()=>setHovered(null)}
-              onClick={()=>{setHovered(null);setPinned(current=>current===i?null:i);}}
+              onClick={()=>{setHovered(null);pinCandle(i);}}
               onKeyDown={event=>{
                 const next=event.key==="ArrowLeft"?i-1:event.key==="ArrowRight"?i+1:
                   event.key==="Home"?0:event.key==="End"?lastIndex:null;
@@ -498,9 +508,9 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
                   candleRefs.current.get(Math.max(0,Math.min(lastIndex,next)))?.focus();
                 }else if(event.key==="Enter"||event.key===" "){
                   event.preventDefault();
-                  setPinned(current=>current===i?null:i);
+                  pinCandle(i);
                 }else if(event.key==="Escape"){
-                  setPinned(null);
+                  pinCandle(null);
                 }
               }}/>
           </g>;
@@ -650,7 +660,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
            {ru?"Исследовать VETO Charts":"Explore VETO Charts"}<ArrowUpRight size={16} aria-hidden="true"/>
          </a>
        </div>
-     </div>:snapshot?<div className="vl-snapshot-footer">
+     </div>:snapshot?(!guided&&<div className="vl-snapshot-footer">
       <div className="vl-snapshot-close">
         <span>{ru?"Закрытие":"Close"}</span>
         <strong>{formatVetoPrice(activeBar?.close)}</strong>
@@ -668,7 +678,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
           {playing?(ru?"Пауза":"Pause"):visibleCount===total?(ru?"Повторить":"Replay"):(ru?"Продолжить":"Resume")}
         </button>
       </div>}
-    </div>:<>
+    </div>):<>
     <div className="vc108-chart-summary"
       aria-label={ru?"Текущие значения учебного графика":"Current normalized demo chart values"}>
       <div className="vc108-summary-last">
