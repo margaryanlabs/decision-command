@@ -12,7 +12,7 @@ import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 import { VetoGenesisResearch } from "./genesis/veto-genesis-research";
 import type { GenesisClose } from "./genesis/veto-genesis-evidence";
 import { VetoGenesisHero } from "./genesis/veto-genesis-hero";
-import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisTechnology, VetoGenesisFAQ } from "./genesis/veto-genesis-scenes";
+import { VetoGenesisAI, VetoGenesisHelix, VetoGenesisTechnology, VetoGenesisFAQ, VetoGenesisLiving } from "./genesis/veto-genesis-scenes";
 import { VetoHelixKineticStory } from "./veto-helix-kinetic-story";
 import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
@@ -461,6 +461,7 @@ export function VetoChartsLanding({ standalone = false, genesis = false, initial
         <VetoGenesisAI ru={ru} onNavigate={track} step={close} selectStep={selectClose}/>
         <VetoGenesisHelix ru={ru} onNavigate={track}/>
         <VetoGenesisResearch key={locale} ru={ru} onNavigate={track}/>
+        <VetoGenesisLiving ru={ru} onNavigate={track} step={close} selectStep={selectClose}/>
         <VetoGenesisTechnology ru={ru}/>
       </> : <>
       <section className="vl-hero" aria-labelledby="vc86-main-heading">
@@ -533,8 +534,9 @@ export function VetoChartsLanding({ standalone = false, genesis = false, initial
         </dl>
       </section>
 
-      <section id="veto-pricing" className="vl-section vl-pricing">
+      <section id="veto-pricing" className={`vl-section vl-pricing${showGenesis ? " genesis-membership" : ""}`}>
         <header className="vl-scene-head">
+          {showGenesis && <p className="genesis-kicker">VETO / MEMBERSHIP</p>}
           <h2>{detail.pricingTitle}</h2>
           <p>{showGenesis ? (ru ? "Начните с Free. Актуальные условия доступны на странице тарифов." : "Start on Free. See current terms on the plans page.") : detail.pricingBody}</p>
         </header>
@@ -547,12 +549,13 @@ export function VetoChartsLanding({ standalone = false, genesis = false, initial
               : purchasable ? detail.continueCheckout
               : plan.id === "FREE" ? detail.openCharts : detail.planDetails;
             return <li key={plan.id} data-plan={plan.id}>
-              <div><strong>{plan.name}</strong><span>{landingPlanDescriptions[locale][index]}</span></div>
+              <div><strong>{plan.name}</strong><span>{landingPlanDescriptions[locale][index]}</span>{showGenesis && plan.id === "PRO" && <span className="genesis-plan-focus">{ru ? "Контекст AI · Strategy Lab · Challenge Engine" : "AI context · Strategy Lab · Challenge Engine"}</span>}</div>
               <div className="vl-price"><strong>${chartsPriceUsd(plan.id, "monthly")}</strong>{plan.id !== "FREE" && <span> / {detail.month}</span>}</div>
               <a className="vl-text-link" href={showGenesis && plan.id !== "FREE" ? local("/pricing") : destinations[plan.id]} onClick={() => track("plan_" + plan.id)}>{action} <ArrowUpRight size={15} aria-hidden="true"/></a>
             </li>;
           })}
         </ul>
+        {showGenesis && <p className="genesis-membership-note">{ru ? "Стоимость по каталогу Charts. Доступность функций и оплаты проверяйте перед оформлением. HELIX Private — отдельная подписка." : "Charts catalogue pricing. Check feature and payment availability before subscribing. HELIX Private is a separate membership."}</p>}
         <p className="vl-note">{detail.renewal}</p>
         <a className="vl-text-link" href={local("/pricing")} onClick={() => track("pricing")}>{detail.comparePlans} <ArrowUpRight size={16} aria-hidden="true"/></a>
       </section>
