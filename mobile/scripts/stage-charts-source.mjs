@@ -698,6 +698,14 @@ for(const [target,edits] of [[recoveryCanvasPath,[["import { workspaceBarAt } fr
  let data=readFileSync(target,'utf8');for(const [from,to] of edits){if(data.split(from).length!==2)throw Error('GLOBAL_MULTICHART_DRIFT: '+from.slice(0,120));data=data.replace(from,to);}writeFileSync(target,data);
 }
 console.log('MOBILE_GLOBAL_QRE_MULTICHART: 5a6a504309f25a7abb7feed35f2d9e7a92a23ab2');
+// K1C6B: protect optional mini-study rendering without modifying pinned sources.
+let mobileMiniSource=readFileSync(multiComparisonPath,'utf8');
+for(const [from,to] of [["import {comparisonMiniDemand,comparisonEvidenceDemand} from \"@/domain/mobile-comparison-render-policy\";","import {comparisonMiniDemand,comparisonEvidenceDemand,comparisonStudyPrices,comparisonPriceY} from \"@/domain/mobile-comparison-render-policy\";"],["? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === \"ema20\"\n      ? { id: \"ema\", period: 20 } : { id: \"sma\", period: 50 })[0] ?? [] : []","? comparisonStudyPrices(calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === \"ema20\"\n      ? { id: \"ema\", period: 20 } : { id: \"sma\", period: 50 })[0] ?? []) : []"],["const y = (price: number) => 11 + (high - price) * 96 / range;","const y = (price: number) => comparisonPriceY(high,price,range);"],["price=>11+(high-price)*96/range","price=>comparisonPriceY(high,price,range)"]]){
+ if(mobileMiniSource.split(from).length!==2)throw Error('MOBILE_MINI_STUDY_DRIFT: '+from.slice(0,120));
+ mobileMiniSource=mobileMiniSource.replace(from,to);
+}
+writeFileSync(multiComparisonPath,mobileMiniSource);
+
 
 // R11: exact Global layout-frame scheduler, native plot geometry remains Mobile-owned.
 const qreFramesSource=join(root,'mobile/.global-source/src/domain/chart-gesture-frames.ts');
