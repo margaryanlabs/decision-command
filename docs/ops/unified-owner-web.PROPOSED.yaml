@@ -1,0 +1,13 @@
+# Plan only: adopt existing resources. Do not create resources, change tiers or enable auto-deploy.
+services:
+  - type: web
+    name: veto-charts-live
+    runtime: node
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: release/veto-unified-owner-20261206-a55aedc
+    region: frankfurt
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --no-audit --no-fund && npm run qa:charts-v134-candidate
+    startCommand: npm run start:charts-server-v124

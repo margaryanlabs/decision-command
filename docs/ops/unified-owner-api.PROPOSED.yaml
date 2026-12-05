@@ -1,0 +1,22 @@
+# Plan only: adopt existing resources. Do not create resources, change tiers or enable auto-deploy.
+services:
+  - type: pserv
+    name: veto-intelligence-private-api-afl3
+    runtime: python
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: release/veto-unified-owner-20261206-a55aedc
+    plan: 0.5c-512mb
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: pip install --requirement services/veto_research/requirements.txt
+    startCommand: python deploy/render_genesis_ai_qa.py api
+  - type: worker
+    name: veto-intelligence-research-worker-afl3
+    runtime: python
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: qa/veto-ai-product-acceptance-20261129
+    plan: 1c-2g
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: pip install --requirement services/veto_research/requirements.txt
+    startCommand: python deploy/render_genesis_ai_qa.py research

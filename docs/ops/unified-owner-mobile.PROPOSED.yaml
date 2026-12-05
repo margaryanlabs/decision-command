@@ -1,0 +1,13 @@
+# Plan only: adopt existing resources. Do not create resources, change tiers or enable auto-deploy.
+services:
+  - type: web
+    name: veto-mobile-pwa-preview
+    runtime: node
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: release/veto-unified-owner-20261206-a55aedc
+    region: frankfurt
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: cd mobile && npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund && npm test && npm run build
+    startCommand: node mobile/scripts/serve-pwa.mjs
