@@ -12,15 +12,17 @@ export function decodeBinanceFlow(raw,index){
  const span=intervals[index.interval],rows=raw.rows;
  if(!Array.isArray(rows)||rows.length!==1||!Array.isArray(rows[0])||rows[0].length!==12)return fail("INVALID_KLINE_SHAPE");
  const row=rows[0],start=row[0],close=row[6],end=close+1;
- if(!stamp(start)||!stamp(close)||start%span!==0||close!==start+span-1||index.eventAt!==end||raw.request.startTime!==start||raw.request.endTime!==close||!stamp(raw.request.startedAt)||!stamp(raw.receivedAt)||raw.request.startedAt<end||raw.receivedAt<raw.request.startedAt||raw.receivedAt!==index.observedAt||index.admittedAt<raw.receivedAt)return fail("NOT_CLOSED_OR_CLOCK_MISMATCH");
+ if(!stamp(start)||!stamp(close)||start%span!==0||close!==start+span-1||index.eventAt!==end||raw.request.startTime!==start||raw.request.endTime!==close||!stamp(raw.request.startedAt)||!stamp(raw.receivedAt)||raw.request.startedAt<end||raw.receivedAt<raw.request.startedAt||raw.receivedAt!==index.observedAt||!stamp(index.admittedAt)||index.admittedAt<raw.receivedAt)return fail("NOT_CLOSED_OR_CLOCK_MISMATCH");
  const [o,h,l,c,v,total,buyBase,buy]=[1,2,3,4,5,7,9,10].map(i=>decimal(row[i]));
  if(![o,h,l,c,v,total,buyBase,buy].every(Number.isFinite)||Math.min(o,h,l,c)<=0||h<Math.max(o,l,c)||l>Math.min(o,h,c)||v<=0||total<=0||buyBase>v||buy>total||!Number.isSafeInteger(row[8])||row[8]<=0)return fail("INVALID_KLINE_VALUES");
  return {state:"DECODED_PROVIDER_FIELDS",feature:{sourceId:index.sourceId,observationKind:index.observationKind,instrumentId:index.instrumentId,venue:index.venue,quoteCurrency:index.quoteCurrency,evidenceId:index.evidenceId,unit:"QUOTE_NOTIONAL",method:"OBSERVED_AGGRESSOR_SIDE",start,end,buy,sell:total-buy},publicationAt:null};
 }
 export function archivedBinancePositioning(rawBytes,normalizedBytes,index,grant,cutoff,maxAgeMs){
- const verified=verifyResearchArchive(rawBytes,normalizedBytes,index,grant,cutoff);
+ if(!Buffer.isBuffer(rawBytes)||!Buffer.isBuffer(normalizedBytes)||rawBytes.length>8388608||normalizedBytes.length>65536)return fail("INVALID_BYTES");
+ const rawCopy=Buffer.from(rawBytes),normalizedCopy=Buffer.from(normalizedBytes);
+ const verified=verifyResearchArchive(rawCopy,normalizedCopy,index,grant,cutoff);
  if(verified.state!=="ARCHIVE_BYTES_MATCH")return fail(verified.reason);
- let raw;try{raw=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(rawBytes));}catch{return fail("INVALID_RAW_CAPTURE")}
+ let raw;try{raw=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(rawCopy));}catch{return fail("INVALID_RAW_CAPTURE")}
  const decoded=decodeBinanceFlow(raw,index);
  if(decoded.state!=="DECODED_PROVIDER_FIELDS")return decoded;
  const e=verified.receipt,f=verified.feature,d=decoded.feature;
