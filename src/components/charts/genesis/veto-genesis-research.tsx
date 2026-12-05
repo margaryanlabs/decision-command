@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { verifyEyeOfficialMacroDesk } from "@/domain/eye-official-macro";
 import type { AnnualStatement } from "@/domain/veto-invest-filings";
-import { SEC_COMPANIES } from "@/domain/veto-invest-filings";
+import { SEC_COMPANIES, extendedFinancialRatios } from "@/domain/veto-invest-filings";
 import { portfolioWhatIf } from "@/domain/veto-portfolio-what-if";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { useI18n } from "@/lib/i18n";
@@ -25,6 +25,12 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
     request.current = null;
     pending?.abort();
   }, []);
+  useEffect(() => {
+    const pending = request.current;
+    request.current = null;
+    pending?.abort();
+    setResult({ status: "idle" });
+  }, [ru]);
 
   const tr = (en: string, translated: string) => ru ? translated : en;
   const numberLocale = ru ? "ru-RU" : "en-US";
@@ -73,10 +79,18 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
           for (const [metric, label] of [
             ["revenue", tr("Revenue", "Выручка")],
             ["netIncome", tr("Net income", "Чистая прибыль")],
+            ["grossProfit", tr("Gross profit", "Валовая прибыль")],
           ] as const) {
             const value = annual.values?.[metric];
             if (typeof value === "number" && Number.isFinite(value))
               readings.push({ label, value: currency.format(value), date: annual.end, source: annual.filingUrl });
+          }
+          if (annual.values && typeof annual.values === "object") {
+            const margin = extendedFinancialRatios(annual).grossMargin;
+            if (margin !== null) readings.push({
+              label: tr("Gross margin (calculated)", "Валовая маржа (расчёт)"),
+              value: number.format(margin * 100) + "%", date: annual.end, source: annual.filingUrl,
+            });
           }
         }
       }
@@ -91,6 +105,7 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
 
   return <section id="veto-research" className="genesis-band genesis-research" aria-labelledby="genesis-research-title">
     <div className="genesis-shell">
+      <p className="genesis-kicker">VETO / {tr("CROSS-ASSET RESEARCH", "МЕЖРЫНОЧНЫЕ ИССЛЕДОВАНИЯ")}</p>
       <h2 id="genesis-research-title">{tr("Beyond one market.", "За пределами одного рынка.")}</h2>
       <div className="genesis-research-desk">
         <div className="genesis-switches" role="group" aria-label={tr("Research workspaces", "Исследовательские разделы")}>
@@ -110,8 +125,8 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
           </>}
           {lens === "invest" && <>
             <h3>{tr("Go to the filing.", "Откройте отчётность.")}</h3>
-            <p>{tr("Read annual revenue and net income from the SEC filing cited by VETO Invest.",
-              "Проверьте годовую выручку и чистую прибыль по отчёту SEC, на который ссылается VETO Invest.")}</p>
+            <p>{tr("Inspect annual revenue, earnings and available gross margin from the SEC filing cited by VETO Invest.",
+              "Проверьте годовую выручку, прибыль и доступную валовую маржу по отчёту SEC, на который ссылается VETO Invest.")}</p>
             <div className="genesis-switches" role="group" aria-label={tr("Company", "Компания")}>
               {SEC_COMPANIES.map(company => <button key={company.symbol} type="button" aria-pressed={issuer === company}
                 onClick={() => { if (issuer !== company) { resetResult(); setIssuer(company); } }}>{company.symbol}</button>)}
@@ -125,10 +140,15 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
               {shocks.map(item => <button key={item} type="button" aria-pressed={item === shock}
                 onClick={() => { setShock(item); onNavigate("genesis_portfolio_shock"); }}>{item}%</button>)}
             </div>
-            <dl className="genesis-readings" aria-live="polite">
-              <div><dt>70% SPY · 30% TLT</dt><dd>{currency.format(scenario.base.pnl)}</dd></div>
-              <div><dt>50% SPY · 50% TLT</dt><dd>{currency.format(scenario.proposed.pnl)}</dd></div>
-            </dl>
+            <div className="genesis-portfolio-comparison" aria-live="polite">
+              {[scenario.base, scenario.proposed].map((allocation, index) => <div className="genesis-allocation" key={index}>
+                <div className="genesis-allocation-label"><strong>{allocation.weights.map((weight, i) => number.format(weight) + "% " + (i === 0 ? "SPY" : "TLT")).join(" · ")}</strong><span>{currency.format(allocation.stressedTotal)}</span></div>
+                <div className="genesis-allocation-track" aria-hidden="true">{allocation.weights.map((weight, i) => <span key={i} style={{ width: weight + "%" }}/>)}</div>
+                <div className="genesis-allocation-label"><span>{tr("Scenario P&L", "Результат сценария")}</span><strong>{currency.format(allocation.pnl)} · {number.format(allocation.returnPct)}%</strong></div>
+              </div>)}
+              <p>{tr("Difference in scenario P&L", "Разница результатов сценария")}: <strong>{currency.format(scenario.proposed.pnl - scenario.base.pnl)}</strong></p>
+            </div>
+            <p className="genesis-research-note">{tr("Illustrative assumptions only. No prediction, transaction, fees or change in TLT price.", "Условные допущения. Не прогноз и не сделка; комиссии и изменение цены TLT не учитываются.")}</p>
           </>}
           {lens !== "portfolio" && <>
             <button type="button" className="genesis-button" disabled={result.status === "loading"}
@@ -137,8 +157,9 @@ export function VetoGenesisResearch({ ru, onNavigate }: { ru: boolean; onNavigat
             </button>
             <div aria-live="polite">
               {result.status === "loading" && <p>{tr("Retrieving source data…", "Загружаем данные источника…")}</p>}
-              {result.status === "unavailable" && <p>{tr("Verified data is currently unavailable. Try again or open the workspace.",
-                "Проверенные данные сейчас недоступны. Повторите попытку или откройте рабочее пространство.")}</p>}
+              {result.status === "unavailable" && <div className="genesis-source-unavailable"><p>{tr("Verified data is currently unavailable. No figures have been substituted.", "Проверенные данные сейчас недоступны. Подставные значения не используются.")}</p>
+                <a className="genesis-link" href={lens === "eye" ? "https://www.bls.gov/" : "https://www.sec.gov/edgar/browse/?CIK=" + issuer.cik}>{tr("Open official source", "Открыть официальный источник")}<ArrowUpRight size={15} aria-hidden="true"/></a>
+              </div>}
               {result.status === "ready" && <dl className="genesis-readings">
                 {result.readings.map(reading => <div key={reading.label}>
                   <dt>{reading.label} <a href={reading.source}>{reading.date} ↗</a></dt><dd>{reading.value}</dd>
