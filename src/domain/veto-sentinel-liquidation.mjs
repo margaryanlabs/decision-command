@@ -18,6 +18,7 @@ function liquidationResearch(manifest,events,policy){
  if(!int(windowMs)||windowMs>3600000||!int(priceBinTicks)||priceBinTicks>100000)return fail("INVALID_POLICY");
  const e=manifest.receipt;
  if(admit(e,cutoff,maxAgeMs)!=="ADMITTED")return fail("MANIFEST_NOT_ADMITTED");
+ if(e.observationKind!=="LIQUIDATION_EXECUTION_WINDOW"||["HYPERLIQUID_L2","HYPERLIQUID_TRADES","BINANCE_USDM_TRADE_KLINE"].includes(e.sourceId)||manifest.sourceSemantics?.executionIdentity!=="STABLE_EXECUTION_ID"||manifest.sourceSemantics?.quantityMeaning!=="INCREMENTAL_FILLED_BASE"||manifest.sourceSemantics?.sideMeaning!=="LIQUIDATED_POSITION_SIDE"||!str(manifest.sourceSemantics?.approvalReceiptId)||manifest.sourceSemantics?.sourceId!==e.sourceId)return fail("SOURCE_SEMANTICS_NOT_ADMITTED");
  if(!["CRYPTO_PERPETUAL","CRYPTO_FUTURE"].includes(e.profile)||manifest.contractModel!=="LINEAR_BASE_QUANTITY"||!pos(manifest.tickSize)||manifest.kind!=="OBSERVED_LIQUIDATION_EXECUTIONS"||!str(manifest.streamEpoch)||manifest.transportContinuous!==true||e.coverage!=="PARTIAL")return fail("UNSUPPORTED_OR_UNVERIFIED_MANIFEST");
  const end=e.eventAt,start=end-2*windowMs,mid=end-windowMs;
  if(!int(start)||manifest.startAt!==start||manifest.endAt!==end||manifest.eventCount!==events.length||!Array.isArray(manifest.eventEvidenceIds)||manifest.eventEvidenceIds.length!==events.length)return fail("WINDOW_MISMATCH");
@@ -28,7 +29,7 @@ function liquidationResearch(manifest,events,policy){
  for(const row of events){
   if(!row||admit(row.receipt,cutoff,maxAgeMs)!=="ADMITTED")return fail("EVENT_NOT_ADMITTED");
   const q=row.receipt;
-  if(!matches(e,q)||q.coverage!=="PARTIAL"||row.streamEpoch!==manifest.streamEpoch||row.kind!=="OBSERVED_LIQUIDATION_EXECUTION"||row.quantityUnit!=="BASE_FILLED"||!["LONG","SHORT"].includes(row.liquidatedPositionSide)||!str(row.executionId)||!membership.has(q.evidenceId)||q.availableAt>e.availableAt||q.eventAt<start||q.eventAt>=end||!int(row.priceTicks)||!pos(row.filledBaseQuantity))return fail("EVENT_CONTRACT_MISMATCH");
+  if(q.observationKind!=="LIQUIDATION_EXECUTION"||row.sourceSemanticsReceiptId!==manifest.sourceSemantics.approvalReceiptId||!matches(e,q)||q.coverage!=="PARTIAL"||row.streamEpoch!==manifest.streamEpoch||row.kind!=="OBSERVED_LIQUIDATION_EXECUTION"||row.quantityUnit!=="BASE_FILLED"||!["LONG","SHORT"].includes(row.liquidatedPositionSide)||!str(row.executionId)||!membership.has(q.evidenceId)||q.availableAt>e.availableAt||q.eventAt<start||q.eventAt>=end||!int(row.priceTicks)||!pos(row.filledBaseQuantity))return fail("EVENT_CONTRACT_MISMATCH");
   if(seen.has(row.executionId)||ids.has(q.evidenceId))return fail("DUPLICATE_EXECUTION");
   seen.add(row.executionId);ids.add(q.evidenceId);
   const price=row.priceTicks*manifest.tickSize,notional=price*row.filledBaseQuantity;
