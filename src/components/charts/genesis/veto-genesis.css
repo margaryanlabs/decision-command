@@ -640,3 +640,22 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
   .veto-genesis .genesis-portfolio-comparison { grid-template-columns: minmax(0,1fr); gap: .7rem; }
   .veto-genesis .genesis-research-desk > .genesis-switches button { min-height: 52px; font-size: .74rem; }
 }
+
+/* Genesis III — titanium method scene. */
+.veto-genesis .genesis-instrument { margin: 0; }
+.veto-genesis .genesis-method-rail {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  margin-block: 1.2rem .8rem;
+}
+.veto-genesis .genesis-method-rail li { padding-inline: .5rem; }
+.veto-genesis .genesis-technology-copy > .genesis-research-note { line-height: 1.5; }
+@media (max-width: 920px) {
+  .veto-genesis .genesis-technology-grid { grid-template-columns: minmax(0,1fr); }
+  .veto-genesis .genesis-technology-copy { grid-row: 1; }
+  .veto-genesis .genesis-instrument { max-height: 30rem; aspect-ratio: 1.5; }
+}
+@media (max-width: 420px) {
+  .veto-genesis .genesis-method-rail { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .veto-genesis .genesis-method-rail li:nth-child(3) { border-inline-start: 0; }
+  .veto-genesis .genesis-method-rail li:nth-child(n+3) { border-top: 1px solid var(--genesis-edge); }
+}
