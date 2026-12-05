@@ -23,7 +23,9 @@ class NativeReplyContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'INVALID_REPLY'):
             validate_reply(dict(valid(), evidence=[row, row]))
 
-    def test_supported_receipts_and_empty_inventory_are_preserved(self):
+    def test_supported_receipts_and_empty_inventory_rejection(self):
+        with self.assertRaisesRegex(ValueError, 'INVALID_REPLY'):
+            validate_reply(dict(valid(), evidence=[]))
         self.assertEqual(validate_reply(valid()), valid())
         reply = dict(valid(), evidence=[
             {'tool': 'market', 'payload': {'state': 'OBSERVED', 'facts': {'close': 100}}},
