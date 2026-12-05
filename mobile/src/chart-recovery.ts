@@ -8,7 +8,11 @@ export function visibleClosedCandles(rows:readonly {low:number;high:number}[],lo
  return rows.reduce((n,row)=>n+Number(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.high>=row.low&&row.high>=low&&row.low<=high),0);
 }
 export function embeddedPlotAvailable(mainHeight:number,mainTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number {
- return Math.floor(mainHeight-(plotTop-mainTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+ if(![mainHeight,mainTop,plotTop,scrollTop,dockHeight,footerHeight,paddingBottom].every(Number.isFinite)||mainHeight<=0||scrollTop<0||dockHeight<0||footerHeight<0||paddingBottom<0)return 0;
+ const offset=plotTop-mainTop+scrollTop;
+ if(!Number.isFinite(offset))return 0;
+ const remaining=mainHeight-Math.max(0,offset)-dockHeight-footerHeight-paddingBottom-8;
+ return Number.isFinite(remaining)?Math.max(0,Math.floor(remaining)):0;
 }
 
 // Lock automatic-price intent once per pointer stream, not on every sample.
@@ -22,9 +26,12 @@ export function pricePanIntent(previous:boolean|null,dx:number,dy:number,manual:
 }
 
 // Highlight only observed on-screen geometry, not the object's reference price.
-// Co-located zones share one visual priority slot; selected zone wins upstream.
-export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>,zones:ReadonlyMap<number,string>):boolean {
- return visible.has(object.id)&&roles.has(object.id)&&roles.get(object.id)!=="hidden"&&(!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
+// Global visual priority is the canonical plot admission. Same-kind duplicates
+// are hidden upstream; opposite-side zones may coexist at the same price.
+// The separate numeric zone map is reserved for price-axis label collision.
+export function mobileHighlightEligible(object:{id:string;kind:string;price:number},visible:ReadonlySet<string>,roles:ReadonlyMap<string,string>):boolean {
+ const role=roles.get(object.id);
+ return visible.has(object.id)&&(role==="primary"||role==="secondary"||role==="context");
 }
 
 // Measure actual CSS-pixel allocation; never use window width to infer grid rows.
@@ -55,4 +62,36 @@ export type GestureGeometry={left:number;top:number;width:number;height:number;v
 export function sameGestureGeometry(a:GestureGeometry,b:GestureGeometry):boolean {
  const keys=['left','top','width','height','viewWidth','viewHeight'] as const;
  return a.width>0&&a.height>0&&a.viewWidth>0&&a.viewHeight>0&&b.width>0&&b.height>0&&b.viewWidth>0&&b.viewHeight>0&&keys.every(key=>Number.isFinite(a[key])&&Number.isFinite(b[key])&&Math.abs(a[key]-b[key])<=2);
+}
+
+// Owner P0: a positive-price chart must never render an empty manual scale.
+type MobilePriceRange={low:number;high:number};
+// Preserve deliberate price zoom, but do not let a mobile manual scale hide almost all history.
+export function mobileMinimumVisible(rows:readonly MobilePriceRange[]):number{
+ return rows.length?Math.min(rows.length,Math.max(3,Math.ceil(rows.length*.25))):0;
+}
+export function mobileManualRangeAllowed(range:MobilePriceRange|null,rows:readonly MobilePriceRange[]):boolean{
+ return !!range&&rows.length>0&&Number.isFinite(range.low)&&Number.isFinite(range.high)&&range.low>0&&range.high>range.low&&Number.isFinite(range.high-range.low)&&visibleClosedCandles(rows,range.low,range.high)>=mobileMinimumVisible(rows);
+}
+export function mobileSafePriceRange(automatic:MobilePriceRange,manual:MobilePriceRange|null,rows:readonly MobilePriceRange[]):MobilePriceRange{
+ if(manual&&mobileManualRangeAllowed(manual,rows))return manual;
+ let observedLow=Infinity,observedHigh=-Infinity;
+ for(const row of rows){if(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.low>0&&row.high>=row.low){observedLow=Math.min(observedLow,row.low);observedHigh=Math.max(observedHigh,row.high)}}
+ if(!Number.isFinite(observedLow)||!Number.isFinite(observedHigh))return automatic;
+ // AutoScale owns all observed closed rows, not merely one intersecting candle.
+ const floor=Math.max(Number.MIN_VALUE,observedLow*.01);
+ const positive={low:Math.max(automatic.low,floor),high:automatic.high};
+ if(Number.isFinite(positive.low)&&Number.isFinite(positive.high)&&positive.low<=observedLow&&positive.high>=observedHigh&&positive.high>positive.low)return positive;
+ const spread=Math.max(observedHigh-observedLow,observedHigh*.003);
+ const padding=spread*.10;
+ let low=Math.max(floor,observedLow-padding),high=Math.min(Number.MAX_VALUE,observedHigh+padding);
+ // At the representable extremes padding may round to zero or overflow.
+ // Keep the observed candles inside a positive, finite, nonzero range.
+ if(high<=low){low=Math.max(Number.MIN_VALUE,observedLow/2);high=Math.min(Number.MAX_VALUE,observedHigh*2)}
+ return {low,high};
+}
+
+// An inspector owns Escape before the chart workspace or application back handler.
+export function chartInspectorEscape(event:{key:string;defaultPrevented?:boolean;isComposing?:boolean;repeat?:boolean;altKey?:boolean;ctrlKey?:boolean;metaKey?:boolean;shiftKey?:boolean}):boolean {
+ return event.key==="Escape"&&!event.defaultPrevented&&!event.isComposing&&!event.repeat&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey;
 }

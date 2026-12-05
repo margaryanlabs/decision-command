@@ -25,3 +25,9 @@ test('PNG truncated or changed full reads cannot produce a fingerprint',async()=
   assert.deepEqual(await inspectAttachment(f),{state:'unavailable'});
  }
 });
+
+test('aborted inspection never reads or returns a file receipt',async()=>{
+ const c=new AbortController();c.abort();const f=file('a.pdf','application/pdf',[]);f.slice=()=>assert.fail('cancelled read');assert.deepEqual(await inspectAttachment(f,c.signal),{state:'cancelled'});
+ const d=new AbortController();const b=new Uint8Array(64);b.set([137,80,78,71,13,10,26,10]);let reads=0;const png={name:'camera.png',type:'image/png',size:64,slice:(a,z)=>({arrayBuffer:async()=>{reads++;d.abort();return b.slice(a,z).buffer}})};assert.deepEqual(await inspectAttachment(png,d.signal),{state:'cancelled'});assert.equal(reads,1);
+});
+test('camera supports only known local image types',async()=>{const {cameraAccept}=await import('./attachment-intake.mjs');assert.equal(cameraAccept,'image/jpeg,image/png,image/webp');});

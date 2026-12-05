@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer,panSampleActive,sameGestureGeometry} from './chart-recovery.ts';
+import {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable,pricePanIntent,mobileHighlightEligible,nativePlotHeight,pinchBaselineReady,admitChartPointer,panSampleActive,sameGestureGeometry,mobileManualRangeAllowed,mobileSafePriceRange,mobileMinimumVisible,chartInspectorEscape} from './chart-recovery.ts';
 test('horizontal and near-horizontal swipes preserve AutoScale',()=>{assert.equal(shouldPanPrice(100,12,false),false);assert.equal(shouldPanPrice(20,20,false),false);assert.equal(shouldPanPrice(3,8,false),false)});
 test('deliberate vertical motion and manual panning remain available',()=>{assert.equal(shouldPanPrice(8,30,false),true);assert.equal(shouldPanPrice(100,12,true),true);assert.equal(shouldPanPrice(0,2,true),false);assert.equal(shouldPanPrice(NaN,30,false),false)});
 test('mismatched manual scale reports no visible candles without changing data',()=>{const rows=[{low:59500,high:60500},{low:60200,high:61200}];assert.equal(visibleClosedCandles(rows,38000,43000),0);assert.equal(visibleClosedCandles(rows,59000,62000),2);assert.equal(visibleClosedCandles(rows,60500,60800),2);assert.equal(visibleClosedCandles(rows,62000,59000),0)});
@@ -29,16 +29,15 @@ test('intent waits for decisive motion and resets with a new gesture',()=>{
 test('highlight follows visible geometry rather than reference price',()=>{
  const visible=new Set(['line','zone']);
  const roles=new Map([['line','primary'],['zone','secondary'],['off','primary']]);
- const zones=new Map([[105,'zone']]);
- assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles,zones),true);
- assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles,zones),true);
- assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles,zones),false);
+ // Geometry, not the numeric price-label map, owns eligibility.
+ assert.equal(mobileHighlightEligible({id:'line',kind:'trendline',price:200},visible,roles),true);
+ assert.equal(mobileHighlightEligible({id:'zone',kind:'support_zone',price:105},visible,roles),true);
+ assert.equal(mobileHighlightEligible({id:'off',kind:'trendline',price:100},visible,roles),false);
 });
 test('hidden geometry and duplicate zones do not consume highlight slots',()=>{
  const visible=new Set(['first','duplicate','hidden','unknown']);
- const roles=new Map([['first','primary'],['duplicate','context'],['hidden','hidden']]);
- const zones=new Map([[100,'first']]);
- const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles,zones);
+ const roles=new Map([['first','primary'],['duplicate','hidden'],['hidden','hidden']]);
+ const eligible=id=>mobileHighlightEligible({id,kind:'support_zone',price:100},visible,roles);
  assert.equal(eligible('first'),true);
  for(const id of ['duplicate','hidden','unknown'])assert.equal(eligible(id),false);
 });
@@ -94,3 +93,43 @@ test('unmeasured, non-finite and cumulative drift geometry cannot admit a sample
  }
  assert.equal(sameGestureGeometry({...base,width:0},{...base,width:0}),false);
 });
+
+import {chartVisualPriority} from '../.global-source/src/domain/chart-visual-priority.ts';
+const zone=(id,kind,score,inView=true)=>({id,kind,state:'ACTIVE',price:100,score,inView});
+test('Global zone policy keeps opposite sides, hides same-kind duplicates and preserves one axis label',()=>{
+ const support=zone('support','support_zone',90), resistance=zone('resistance','resistance_zone',80),duplicate=zone('duplicate','support_zone',70);
+ const rows=[support,resistance,duplicate];
+ const visible=new Set(rows.map(x=>x.id));
+ const {roles,zones}=chartVisualPriority(rows,null,'dense');
+ assert.equal(zones.get(100),'support');assert.equal(zones.size,1);
+ assert.equal(roles.get('duplicate'),'hidden');
+ assert.equal(mobileHighlightEligible(support,visible,roles),true);
+ assert.equal(mobileHighlightEligible(resistance,visible,roles),true);
+ assert.equal(mobileHighlightEligible(duplicate,visible,roles),false);
+ const selected=chartVisualPriority(rows,'duplicate','dense');
+ assert.equal(selected.zones.get(100),'duplicate');assert.equal(selected.roles.get('support'),'hidden');
+ assert.equal(mobileHighlightEligible(duplicate,visible,selected.roles),true);
+ assert.equal(mobileHighlightEligible(resistance,visible,selected.roles),true);
+});
+test('selected offscreen geometry is not promoted into mobile Smart Highlight',()=>{
+ const off=zone('off','resistance_zone',90,false);
+ const {roles}=chartVisualPriority([off],'off','detail');
+ assert.equal(mobileHighlightEligible(off,new Set(),roles),false);
+ assert.equal(mobileHighlightEligible(off,new Set(['off']),new Map([['off','unexpected']])),false);
+});
+
+test('owner Fold screenshot: negative scale and fully offscreen manual ranges recover to positive visible candles',()=>{
+ const rows=[{low:51000,high:53000},{low:53000,high:55000}],auto={low:50000,high:56000};
+ for(const bad of [{low:-30000,high:-20000},{low:1,high:20000},{low:70000,high:80000},{low:-10,high:56000},{low:NaN,high:56000}]){assert.equal(mobileManualRangeAllowed(bad,rows),false);assert.deepEqual(mobileSafePriceRange(auto,bad,rows),auto);}
+ const good={low:52000,high:54000};assert.equal(mobileSafePriceRange(auto,good,rows),good);
+ const wide=mobileSafePriceRange({low:-50000,high:150000},null,rows);assert.ok(wide.low>0&&visibleClosedCandles(rows,wide.low,wide.high)>0);
+ assert.ok(visibleClosedCandles(rows,...Object.values(mobileSafePriceRange({low:60000,high:62000},null,rows)))>0);
+});
+
+test('Mobile plot budget cannot grow beyond container during fold or overscroll',()=>{assert.equal(embeddedPlotAvailable(500,56,0,0,0,0,0),492);assert.equal(embeddedPlotAvailable(500,56,800,0,0,0,0),0);assert.equal(embeddedPlotAvailable(500,56,100,-1,0,0,0),0);assert.equal(embeddedPlotAvailable(NaN,56,100,0,0,0,0),0)});
+test('Global priority denies duplicate identity, invalid prices and offscreen selection',()=>{const selected=zone('off','support_zone',100,false);const rows=[selected,zone('valid','support_zone',90),zone('duplicate','support_zone',95),zone('duplicate','resistance_zone',99),{...zone('negative','support_zone',99),price:-1}];const result=chartVisualPriority(rows,'off','dense');for(const id of ['off','duplicate','negative'])assert.equal(result.roles.get(id),'hidden');assert.equal(result.roles.get('valid'),'primary')});
+
+test('candle inspector owns unmodified Escape only; IME, other controls and repeat are not intercepted',()=>{assert.equal(chartInspectorEscape({key:'Escape'}),true);for(const patch of [{key:'Enter'},{defaultPrevented:true},{isComposing:true},{repeat:true},{altKey:true},{ctrlKey:true},{metaKey:true},{shiftKey:true}])assert.equal(chartInspectorEscape({key:'Escape',...patch}),false)});
+
+test('owner video 46–50s: manual scale may not leave only isolated candles visible',()=>{const rows=Array.from({length:40},(_,i)=>({low:100+i,high:101+i}));const auto={low:95,high:145};assert.equal(mobileMinimumVisible(rows),10);assert.equal(mobileManualRangeAllowed({low:100,high:101},rows),false);assert.deepEqual(mobileSafePriceRange(auto,{low:100,high:101},rows),auto);assert.equal(mobileManualRangeAllowed({low:106,high:120},rows),true)});
+test('automatic scale fits the closed history even after a narrow legacy zoom',()=>{const rows=[{low:100,high:101},{low:110,high:111},{low:120,high:121}];const fit=mobileSafePriceRange({low:109,high:112},null,rows);assert.ok(fit.low<=100&&fit.high>=121);assert.equal(visibleClosedCandles(rows,fit.low,fit.high),3);assert.equal(mobileMinimumVisible(rows.slice(0,2)),2);assert.equal(mobileManualRangeAllowed({low:100,high:101},rows.slice(0,2)),false)});

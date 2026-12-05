@@ -417,7 +417,7 @@
 .app .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{height:100%;min-height:0;flex:1 1 0}
 .app .pane-slot[data-copilot-sheet=peek]>.ai-workspace{display:none}
 .app .copilot-sheet-bar{flex:0 0 auto;min-width:0;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg)}
-.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:14px;border:0;background:transparent;touch-action:none}
+.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:24px;min-height:24px;border:0;background:transparent;touch-action:none;cursor:ns-resize}
 .app .copilot-sheet-handle>span{height:3px;width:30px;border-radius:4px;background:var(--muted)}
 .app .copilot-sheet-controls{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:44px}
 .app .copilot-sheet-controls strong{font-size:11px;white-space:nowrap}
@@ -651,3 +651,374 @@
 .app .document-research-table th{position:sticky;top:0;z-index:1}
 .app .document-research-table td:nth-child(4){white-space:nowrap;max-width:none;font-variant-numeric:tabular-nums}
 .app .document-research-table td details code{display:block;overflow-wrap:anywhere;font-size:10px}
+
+/* R06: focus entry and exit share the native command surface, outside drawing overlays. */
+.app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme].is-focused .v17-chart-command-row{display:none}
+.app .embedded-terminal .mobile-chart-focus-controls{justify-content:flex-end}
+.app .embedded-terminal .mobile-multichart-controls>button[data-mobile-chart-focus]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px}
+
+/* R15: calm branded home; request motion remains tied to real operations. */
+.app .live-dialogue .dialogue-welcome{background:transparent;border:0;box-shadow:none;max-width:600px;width:100%;margin-inline:auto;align-items:center;text-align:center}
+.app .live-dialogue .dialogue-welcome .signature-status[data-signature-home=true]{justify-content:center;background:transparent;border:0;box-shadow:none;margin:0 auto 12px;padding:0}
+.app .signature-status[data-signature-home=true]:is([data-signature-state=idle],[data-signature-state=restricted]) .signature-status-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app .live-dialogue .dialogue-welcome h1{font-size:clamp(23px,5vw,32px);line-height:1.16;margin:4px 0 8px}
+.app .live-dialogue .dialogue-welcome>p{max-width:36ch;margin:0 auto 8px}
+.app .live-dialogue .research-suggestions{max-width:440px}
+.app .live-dialogue .research-suggestions>button{background:var(--surface);font-weight:500}
+@media(max-height:540px){.app .live-dialogue .dialogue-welcome .signature-status[data-signature-home=true]{margin-bottom:4px}.app .live-dialogue .dialogue-welcome h1{font-size:22px}.app .live-dialogue .research-suggestions{margin-top:4px}}
+
+.app .wallet-readout{display:grid;gap:8px;min-width:0}
+.app .wallet-readout .membership-credits>strong{font-variant-numeric:tabular-nums}
+.app .wallet-readout .wallet-refresh{min-height:44px;justify-self:start}
+
+/* R16: read-only planned intelligence controls, shared Hybrid policy labels. */
+.app .mobile-uhi-preview{min-width:0;border:1px solid var(--line);border-radius:var(--radius-control);padding:8px;display:grid;gap:6px;margin:4px 0}
+.app .mobile-uhi-preview>small{font-size:var(--font-caption);color:var(--muted);line-height:1.45}
+.app .mobile-uhi-preview fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .mobile-uhi-preview label{display:grid;gap:4px;min-width:0;font-size:var(--font-caption)}
+.app .mobile-uhi-preview select{width:100%;min-width:0;min-height:44px;font-size:var(--font-caption)}
+@media(max-width:360px){.app .mobile-uhi-preview fieldset{grid-template-columns:1fr}}
+
+/* R17 local-only attachment entry, native camera capture when supported. */
+.app .attachment-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.app .attachment-actions .attachment-picker{min-height:44px;max-width:100%}
+.app .attachment-actions .attachment-picker:has(input:disabled){opacity:.6;cursor:default}
+
+/* R18: compact belief-revision timeline in the mobile research panel. */
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:6px;margin:4px 0}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics>div{min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics dt{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .embedded-terminal [data-veto-decision-report] .vsi-metrics dd{font-size:16px;font-variant-numeric:tabular-nums;margin:4px 0 0}
+.app .embedded-terminal [data-veto-decision-report] [data-belief-revision]{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+
+/* Owner acceptance: chart-first mobile presentation. No desktop chrome duplication. */
+.app .pane-slot[data-workspace=charts]:not([hidden])>.charts-workspace{padding:0;gap:4px;min-width:0}
+.app .charts-workspace>.copilot-strip{min-height:44px;padding:2px 4px;border-bottom:1px solid var(--line)}
+.app .charts-workspace>.copilot-strip small{font-size:11px}
+.app .charts-workspace>.copilot-strip .eye-watch{font-size:12px;border-radius:12px}
+.app .embedded-terminal [data-native-chart-primary=true] .v10-canvas{min-width:0;max-width:100%;overflow:visible}
+.app .embedded-terminal [data-native-chart-primary=true] svg[data-mobile-plot-budget]{display:block;width:100%;max-width:100%;max-height:none!important;min-height:0!important;aspect-ratio:auto;flex:none}
+.app .embedded-terminal [data-native-chart-command-surface=true] .mobile-multichart-controls{gap:4px;padding:0 4px}
+.app .embedded-terminal [data-native-chart-command-surface=true] .mobile-multichart-controls>button{border-radius:10px}
+.app .embedded-terminal .mobile-chart-tools>button{border-radius:10px 10px 0 0}
+.app .identity-panel{display:grid;gap:12px}
+.app .identity-panel form{display:grid;gap:12px;min-width:0}
+.app .identity-panel .identity-intro{font-size:14px;color:var(--muted);margin:0;line-height:1.5}
+.app .identity-panel input{font-size:16px;min-height:48px;border-radius:12px;min-width:0;width:100%}
+.app .identity-panel :is(button,a.identity-register){min-height:44px}
+.app .identity-panel .identity-register{display:flex;align-items:center;color:var(--accent);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.app .ai-admission-notice>.eye-watch{min-height:48px;padding-inline:20px;border-radius:14px}
+.app[data-platform=ios] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select){font-size:16px}
+.app[data-platform=ios]>nav{background:var(--bg);padding-bottom:max(6px,env(safe-area-inset-bottom))}
+@media(max-width:900px){.app>header{padding-block-start:calc(4px + env(safe-area-inset-top));padding-block-end:4px}.app>header .brand svg{width:32px;height:32px}.app>main{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:6px}}
+@media(prefers-reduced-motion:reduce){.app .identity-panel button,.app .embedded-terminal .mobile-chart-tools>button{transition:none!important}}
+
+/* R19A: VETO Signature compact combined evidence disclosure. */
+.app .mobile-fusion{display:grid;gap:8px;min-width:0}
+.app .mobile-fusion>header,.app .mobile-fusion-explanation{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .mobile-fusion-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:6px;margin:0}
+.app .mobile-fusion-metrics>div{padding:9px;min-width:0;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.app .mobile-fusion-metrics dt{font-size:11px;color:var(--muted)}
+.app .mobile-fusion-metrics dd{margin:4px 0;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.app .mobile-fusion button{min-height:44px;border-radius:12px}
+
+/* R19 — native research surfaces. Scope to mobile research cards; no engine palette override. */
+.app .eye-workspace .vai-research-card {
+ display:grid;gap:var(--space-3);min-width:0;max-width:100%;padding:var(--space-3);
+ border:1px solid var(--line);border-radius:var(--radius-surface);
+ background:var(--surface);color:var(--fg);
+}
+.app .eye-workspace .vai-research-card h3 {margin:0;font-size:15px;line-height:1.4;font-weight:650}
+.app .eye-workspace .vai-research-card p {margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.app .eye-workspace .vai-research-grid {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:var(--space-2);
+}
+.app .eye-workspace .vai-research-grid>div {
+ display:grid;gap:var(--space-1);min-width:0;padding:10px;border:1px solid var(--line);
+ border-radius:var(--radius-control);background:var(--inset);overflow-wrap:anywhere;
+}
+.app .eye-workspace .vai-research-grid strong {font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) {
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) small {
+ display:block;color:var(--muted);font-size:var(--font-caption);line-height:1.5;overflow-wrap:anywhere;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) details {
+ min-width:0;max-width:100%;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) summary {
+ min-height:var(--touch-target);padding:8px 0;cursor:pointer;line-height:1.5;color:var(--fg);font-size:13px;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) code {
+ display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;color:var(--muted);font-size:11px;
+}
+.app :is([data-eye-relationship],[data-time-machine]) label {
+ display:grid;gap:var(--space-1);min-width:0;color:var(--muted);font-size:var(--font-caption);
+}
+.app :is([data-eye-relationship],[data-time-machine]) select {
+ width:100%;min-width:0;max-width:100%;min-height:var(--touch-target);
+ padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);
+ background:var(--inset);color:var(--fg);font-size:var(--font-input);
+}
+.app .research-card-actions {
+ display:flex;flex-wrap:wrap;gap:var(--space-2);min-width:0;
+}
+.app .research-card-actions .eye-watch {
+ flex:1 1 120px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+ line-height:1.35;font-size:13px;
+}
+.app .research-card-actions .eye-watch[data-research-primary] {
+ background:var(--brand);color:var(--on-brand);border-color:var(--brand-border);font-weight:650;
+}
+.app .research-card-actions .eye-watch:disabled {
+ background:var(--inset);color:var(--muted);border-color:var(--line);opacity:1;
+}
+.app :is([data-eye-historical],[data-eye-relationship],[data-time-machine],[data-financial-memory],[data-living-analysis],[data-hypothesis-watch]) :is(button,select,summary):focus-visible {
+ outline:2px solid var(--focus);outline-offset:2px;
+}
+.app [data-time-machine] .research-archive-answer {
+ min-width:0;max-width:100%;padding:var(--space-3);border:1px solid var(--line);
+ border-radius:var(--radius-control);background:var(--inset);
+}
+.app .research-disclosure>small {display:block;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.app .research-disclosure>.eye-watch {margin-top:var(--space-2);max-width:100%;white-space:normal}
+@media(prefers-reduced-motion:reduce) {
+ .app .research-card-actions button {transition:none!important;transform:none!important}
+}
+
+/* MFE-021D: compact candle passport stays within measured workspace; inner content scrolls. */
+.app .embedded-terminal[data-pane-compact=true][data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] .v20-candle-inspector{box-sizing:border-box;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:52px 12px}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector .v20-candle-heading{position:sticky;top:0;z-index:1;background:var(--surface);color:var(--fg)}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector .v20-candle-heading button{min-height:44px;min-width:44px;color:var(--fg)}
+.app .embedded-terminal[data-pane-compact=true] .v20-candle-inspector :is(.v20-candle-footer button,.v21-open-level-evidence){min-height:44px}
+.app .embedded-terminal .v17-price-canvas[data-vcd-rail-mode=hidden]{--vcd-rail-width:0px}
+
+/* Extended read-only intervals use the same Mobile surface and touch targets. */
+.app .embedded-terminal [data-native-research-shell=true]{min-width:0;max-width:100%}
+.app .embedded-terminal [data-native-extended-research=true]{min-width:0;max-width:100%;color:var(--fg);background:var(--bg)}
+.app .embedded-terminal [data-native-extended-research=true] :is(.vcp-extended-header,.vcp-extended-controls){flex-wrap:wrap;min-width:0;max-width:100%;gap:8px}
+.app .embedded-terminal [data-native-extended-research=true] :is(.vcp-extended-header,.vcp-extended-controls) :is(button,select,summary){min-height:44px;max-width:100%;color:var(--fg)}
+.app .embedded-terminal [data-native-extended-research=true] .vcp-extended-header small{color:var(--muted);overflow-wrap:anywhere}
+.app .embedded-terminal [data-native-extended-research=true] p[role=note]{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+
+.app .identity-mode{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
+.app .identity-mode button{min-height:44px;background:transparent;border:1px solid transparent;border-radius:9px;color:var(--fg)}
+.app .identity-mode button[aria-pressed=true]{background:var(--surface);border-color:var(--brand-border)}
+
+.app .identity-google{display:flex;justify-content:center;align-items:center;background:#F5F5F6;color:#17171A;border:1px solid #D6D6DA;border-radius:12px;font-weight:650;min-height:48px}
+
+/* Mobile 1.0 standalone VETO ID, original Google mark, no duplicated account form. */
+.app .mobile-identity-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:var(--bg);color:var(--fg);padding:0;overflow:auto;overscroll-behavior:contain}
+.app .mobile-identity-dialog::backdrop{background:var(--bg)}
+.app .identity-dialog-layout{width:min(100%,460px);min-height:100%;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+.app .identity-dialog-top{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:650;letter-spacing:.12em;font-size:12px}
+.app .identity-dialog-top>svg{width:36px;height:36px;flex-shrink:0}
+.app .identity-dialog-top>button{margin-left:auto;min-width:44px;min-height:44px}
+.app .mobile-identity-dialog .identity-panel{margin:0;padding:12px 0;border:0;background:none;box-shadow:none;gap:16px}
+.app .mobile-identity-dialog .identity-panel h2{font-size:clamp(27px,6vw,40px);letter-spacing:-.035em;line-height:1.15}
+.app .mobile-identity-dialog .identity-google{gap:12px;min-height:48px}
+.app .mobile-identity-dialog .identity-google svg{display:block;width:22px;height:22px}
+.app .identity-guest{background:transparent;color:var(--muted);min-height:44px;border:0}
+.app .mobile-identity-dialog :is(button,a,input):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+@media(min-width:680px) and (min-height:600px){.app .identity-dialog-layout{justify-content:center;min-height:100%;padding-block:32px}}
+
+/* Mobile 1.0: one integrated chart command row, no secondary instrument strip. */
+.app .embedded-terminal .mobile-multichart-controls>button[data-mobile-chart-ask]{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-inline:8px;color:var(--fg);border-color:var(--brand-border)}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>button[data-mobile-chart-ask] span{display:none}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>span{display:none}
+.app .embedded-terminal[data-chart-grid-compact=true] .mobile-multichart-controls>small{font-size:10px;flex:1;min-width:0;overflow-wrap:anywhere}
+
+.app .embedded-terminal [data-native-research-shell=true] .mobile-extended-ask{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--brand-border);border-radius:10px;background:var(--surface);color:var(--fg);font-weight:600;white-space:nowrap}
+.app .embedded-terminal [data-native-research-shell=true] .v18-market-hero{flex-wrap:wrap;gap:6px;min-width:0}
+
+/* Mobile native archive: readable metadata and explicit destructive transitions. */
+.app .live-dialogue [data-native-history=true]{display:grid;gap:10px;min-width:0}
+.app .live-dialogue [data-native-history=true] .history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.app .live-dialogue [data-native-history=true] .history-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
+.app .live-dialogue [data-native-history=true] small{color:var(--muted);font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .live-dialogue .history-entry{display:grid;gap:6px;border:1px solid var(--line);border-radius:var(--radius-surface);padding:8px;min-width:0}
+.app .live-dialogue .history-entry-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.app .live-dialogue .history-entry-open{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 160px;text-align:start;min-width:0;background:transparent}
+.app .live-dialogue .history-entry-open>span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .live-dialogue .history-entry-open>svg{flex:none;color:var(--muted)}
+.app .live-dialogue [data-native-history=true] button{min-height:44px}
+.app .live-dialogue .history-confirm{display:grid;gap:8px;padding:10px;border:1px solid var(--brand-border);border-radius:var(--radius-control)}
+.app .live-dialogue .history-confirm p{margin:0;font-size:14px;line-height:1.45}
+.app .live-dialogue .history-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
+.app .live-dialogue .history-confirm button{flex:1 1 108px;white-space:normal}
+.app .live-dialogue .history-empty{display:grid;justify-items:center;gap:8px;padding:28px 12px;text-align:center}
+
+/* Compact composer and guarded new dialogue, local-only. */
+.app .live-dialogue .live-composer{min-height:0}
+.app .live-dialogue .live-composer[data-expanded=false] textarea{min-height:44px;max-height:100px}
+@supports(field-sizing:content){.app .live-dialogue .live-composer[data-expanded=false] textarea{field-sizing:content;width:100%;box-sizing:border-box}}
+.app .live-dialogue .composer-draft-limit{font-size:var(--font-caption);color:var(--muted);text-align:end;line-height:1.3}
+.app .live-dialogue .new-dialogue-confirm{flex:0 1 auto;min-height:0;max-height:40%;overflow:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:10px;border:1px solid var(--brand-border);border-radius:var(--radius-control)}
+.app .live-dialogue .new-dialogue-confirm p{margin:0;font-size:14px;line-height:1.45}
+.app .live-dialogue .new-dialogue-confirm small{color:var(--muted);font-size:var(--font-caption)}
+.app .live-dialogue .new-dialogue-confirm>div{display:flex;gap:6px;flex-wrap:wrap}
+.app .live-dialogue .new-dialogue-confirm button{min-height:44px;flex:1 1 108px;white-space:normal}
+
+/* Financial answer typography: explicit table alignment, readable inline math/code literals. */
+.app .native-answer-body strong{font-weight:650;color:var(--fg)}
+.app .native-answer-body .answer-inline-code{font-size:.92em;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--inset);white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.app .native-answer-body h2{font-size:18px;letter-spacing:-.02em}
+.app .native-answer-body h3{font-size:16px;letter-spacing:-.01em}
+.app .answer-table-scroll :is(th,td)[data-align=end]{text-align:end}
+.app .answer-table-scroll :is(th,td)[data-align=center]{text-align:center}
+.app .answer-table-scroll :is(th,td)[data-align=start]{text-align:start}
+.app .answer-table-scroll tbody tr:nth-child(even){background:var(--inset)}
+
+/* Verified reply chart: measured SVG width keeps axis type readable on narrow screens. */
+.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-chart svg{max-width:840px;margin-inline:auto}
+.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-chart svg text{font-size:11px;font-variant-numeric:tabular-nums}
+.app :is(.live-dialogue,.charts-workspace,.personal-workspace) .vai-candle-inspector-grid strong{font-variant-numeric:tabular-nums}
+
+/* Distinct receipt identity is separate from displayed record status. */
+.app .live-dialogue .evidence-identity-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:6px}
+.app .live-dialogue .evidence-identity-summary>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control)}
+.app .live-dialogue .evidence-identity-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+.app .live-dialogue .evidence-identity-summary small{font-size:var(--font-caption);overflow-wrap:anywhere}
+.app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id{border-inline-start:2px solid var(--brand-graphic);padding-inline-start:8px}
+
+/* One composer, explicitly selected stateless Native route. */
+.app .live-dialogue .native-home-entry{min-height:44px;padding:5px 9px;font-size:12px;white-space:normal;border:1px solid var(--line);border-radius:var(--radius-control);color:var(--fg);background:var(--surface)}
+.app .live-dialogue .native-home-entry[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:var(--on-brand)}
+.app .live-dialogue .native-composer-route{display:grid;gap:4px;padding:6px 8px;border-inline-start:2px solid var(--brand);min-width:0}
+.app .live-dialogue .native-composer-route small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+
+/* Read-only AI commercial control center. */
+.app .mobile-uhi-preview .intelligence-capability{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:var(--font-caption);padding:5px 0;border-bottom:1px solid var(--line)}
+.app .mobile-uhi-preview .intelligence-capability>span{color:var(--muted)}
+.app .mobile-uhi-preview .intelligence-planned{min-width:0;overflow-wrap:anywhere}
+.app .mobile-uhi-preview .intelligence-planned summary{min-height:44px;align-content:center;cursor:pointer}
+.app .mobile-uhi-preview .intelligence-planned small,.app .mobile-uhi-preview .intelligence-planned span{font-size:var(--font-caption);color:var(--muted)}
+.app .mobile-uhi-preview .intelligence-planned p{margin:4px 0 8px;font-size:13px}
+
+/* Preferred stop and keyboard-effective stop are separate; keep header within Peek. */
+.app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true]){border-style:dashed;border-color:var(--brand-graphic)}
+.app .copilot-sheet-controls>div button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
+.app .copilot-sheet-controls>div button{min-height:var(--touch-target);min-width:0;font-size:var(--font-caption);line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.app .copilot-sheet-controls>.icon-button{height:var(--touch-target);width:var(--touch-target);min-width:var(--touch-target);min-height:var(--touch-target)}
+.app .copilot-sheet-bar[data-keyboard-expanded=true] .copilot-sheet-controls>strong{border-bottom:1px dashed var(--brand)}
+@media(max-width:360px){.app .copilot-sheet-controls>div button{padding-inline:4px}}
+
+.app .live-dialogue .bound-chart-draft{display:grid;gap:5px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
+.app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand-graphic)}
+.app .live-dialogue .bound-chart-draft small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+.app .live-dialogue .bound-chart-draft button{min-height:44px;justify-self:start;white-space:normal}
+
+/* Point & Ask: one bilingual reference presentation, not a proof or trade signal. */
+.app .point-reference-detail{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.app .point-reference-detail small{font-size:var(--font-caption);color:var(--muted);line-height:1.4}
+.app .point-reference-detail .point-reference-price{font-size:16px;font-variant-numeric:tabular-nums}
+.app .point-reference-state{font-size:var(--font-caption);color:var(--muted);border-inline-start:2px solid var(--brand-graphic);padding-inline-start:6px}
+.app .point-reference button{min-height:44px;white-space:normal}
+
+.app .copilot-observer{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--inset)}
+.app .copilot-observer header{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.app .copilot-observer header>small{margin-inline-start:auto}
+.app .copilot-observer small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.app .copilot-observer-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .copilot-observer-counts>div,.app .copilot-observer-events>div{display:grid;gap:3px;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px}
+.app .copilot-observer-counts strong{font-size:18px;font-variant-numeric:tabular-nums}
+.app .copilot-observer-events{display:grid;gap:4px}
+.app .copilot-observer p{margin:0;font-size:13px}
+.app .copilot-observer button{min-height:44px;justify-self:start}
+
+.app .copilot-research{display:grid;gap:7px;padding:9px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
+.app .copilot-research small{color:var(--muted);font-size:var(--font-caption);overflow-wrap:anywhere;line-height:1.4}
+.app .copilot-research summary{min-height:44px;align-content:center;cursor:pointer}
+.app .copilot-research p{margin:5px 0;font-size:13px}
+.app .copilot-research .financial-answer-card,.app .copilot-research .vai-research-card{margin:0}
+
+/* Four research workspaces; bounded market loading on narrow screens. */
+.app .product-markets .market-research-entry{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+.app .product-markets .market-research-entry>button{min-width:0;overflow-wrap:anywhere}
+.app .product-markets .market-cancel{min-height:44px;align-self:flex-start}
+
+.app .eye-workspace>.eye-watch{min-height:44px;align-self:flex-start}
+.app .eye-workspace .eye-source{gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+
+/* EYE measured research graphics: fixed zero-centered correlation and shared historical path scale. */
+.app .eye-correlation-scale{display:grid;gap:4px;margin:6px 0;min-width:0}
+.app .eye-correlation-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.app .eye-correlation-zero{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+.app .eye-correlation-value{position:absolute;top:2px;bottom:2px;background:var(--brand-graphic)}
+.app .eye-correlation-value[data-direction=positive]{background:var(--fg)}
+.app .eye-correlation-marker{position:absolute;top:0;bottom:0;border-left:2px solid var(--fg)}
+.app .eye-correlation-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+.app .eye-path-chart{margin:8px 0;display:grid;gap:6px;min-width:0}
+.app .eye-path-chart>svg{width:100%;max-width:560px;height:auto;overflow:visible}
+.app .eye-path-chart svg text{font-size:9px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.app .eye-path-zero{stroke:var(--muted);stroke-width:1}
+.app .eye-path-grid{stroke:var(--line);stroke-width:1}
+.app .eye-path-line{stroke:var(--fg);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.app .eye-path-line[data-series="1"],.app .eye-path-line[data-series="3"]{stroke:var(--brand-graphic)}
+.app .eye-path-legend{display:flex;flex-wrap:wrap;gap:5px 10px}
+.app .eye-path-legend>span{display:flex;align-items:center;gap:4px;font-size:var(--font-caption)}
+.app .eye-path-legend svg{width:24px;height:10px}
+
+.app .invest-mobile-filings{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
+.app .invest-mobile-filings small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+.app .invest-mobile-filings dl{display:grid;gap:0;margin:0}
+.app .invest-mobile-filings dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.app .invest-mobile-filings dd{margin:0;font-variant-numeric:tabular-nums}
+.app .invest-mobile-filings button,.app .invest-mobile-filings select{min-height:44px}
+
+.app .invest-history{display:grid;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:10px}
+.app .invest-history-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px;min-width:0}
+.app .invest-history-row>small,.app .invest-history-track{grid-column:1/-1}
+.app .invest-history-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.app .invest-history-track i{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+.app .invest-history-track b{position:absolute;top:2px;bottom:2px;background:var(--fg)}
+.app .invest-history-track b[data-negative=true]{background:var(--brand-graphic)}
+
+.app .invest-peer-mobile{min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.app .invest-peer-mobile summary{cursor:pointer;min-height:44px;align-content:center}
+.app .invest-peer-mobile[open]{display:grid;gap:8px}
+.app .invest-peer-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.app .invest-peer-sources>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px}
+.app .invest-peer-table{overflow-x:auto;max-width:100%}
+.app .invest-peer-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.app .invest-peer-table th,.app .invest-peer-table td{padding:7px 4px;text-align:end;border-bottom:1px solid var(--line)}
+.app .invest-peer-table th:first-child{text-align:start;overflow-wrap:anywhere}
+
+.app .portfolio-allocation{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control);margin-bottom:12px}
+.app .portfolio-allocation small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
+.app .portfolio-allocation-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}
+.app .portfolio-allocation-sides>article{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:6px;min-width:0}
+.app .portfolio-allocation-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.app .portfolio-allocation-metrics>div{display:grid;gap:3px;overflow-wrap:anywhere}
+.app .portfolio-weight-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-variant-numeric:tabular-nums}
+.app .portfolio-weight-track{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);height:8px;border-radius:4px;overflow:hidden}
+.app .portfolio-weight-track i{display:block;background:var(--brand-graphic);height:100%}
+
+.app .portfolio-stress{margin-top:12px}
+.app .portfolio-stress-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border-top:1px solid var(--line);padding-top:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app .portfolio-stress-position strong:nth-child(2),.app .portfolio-stress-position small:nth-child(4){text-align:end}
+
+.app .pcc-recent-research{display:grid;gap:8px;min-width:0;padding:10px 0;border-top:1px solid var(--line)}
+.app .pcc-recent-research h2{font-size:16px;margin:0}
+.app .pcc-recent-research .product-links button{min-height:52px}
+.app .pcc-recent-research .pcc-actions{display:flex;flex-wrap:wrap;gap:6px}
+.app .pcc-recent-research .pcc-actions button{min-height:44px}
+
+.app .pcc-memory-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.app .pcc-memory-filters select{min-height:44px;width:100%;min-width:0}
+.app .pcc-memory-outcome{display:grid;gap:4px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+
+/* Allow translated labels and large monetary values to wrap within the actual pane. */
+.app .invest-mobile-filings dl>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.app .invest-mobile-filings dd{text-align:end;overflow-wrap:anywhere;min-width:0}
+.app .invest-history-row,.app .portfolio-weight-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.app .invest-history-row>strong,.app .portfolio-weight-row>strong{min-width:0;text-align:end;overflow-wrap:anywhere}
+.app .invest-peer-sources{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+
+/* Readable sheet controls and financial metadata; no global font or chart-engine override. */
+.app .copilot-sheet-controls strong{font-size:var(--font-caption);white-space:normal;min-width:0;overflow-wrap:anywhere}
+.app .copilot-sheet-controls>div{flex:0 1 auto}
+.app .copilot-sheet-bar :is([role=slider],button):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.app :is(.financial-answer-card,.membership-credits,.market-research-entry,.research-coverage,.attachment-intake,.point-reference) small,.app .financial-answer-card dt,.app .membership-feature small,.app .membership-policy-tier>header small{font-size:var(--font-caption);line-height:1.45;overflow-wrap:anywhere}
+.app .eye-correlation-labels{font-size:var(--font-caption)}

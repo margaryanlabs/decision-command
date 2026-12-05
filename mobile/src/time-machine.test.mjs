@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {timeMachineEntries as list,historicalDialogueSelection as select} from './time-machine.mjs';
+const a={id:1,asset:'BTCUSDT',locale:'en',question:'Original research',reply:{answer:'Original answer',evidence:[{tool:'market',payload:{state:'OBSERVED'}}]},financialReference:{live:true}};
+const b={...a,id:2,question:'Later research',reply:{...a.reply,answer:'Later answer'}};
+test('original answer only, no later evidence or live reference',()=>{const v=select([a,b],list([a,b])[0]);assert.equal(v.reply,a.reply);assert.equal(v.archived,true);assert.equal(v.question,a.question);assert.ok(!('financialReference' in v));assert.ok(!JSON.stringify(v).includes('Later answer'))});
+test('pending failed and malformed turns are not offered',()=>{assert.deepEqual(list([a,{...b,pending:true},{...b,error:true},{...b,reply:null},{...b,asset:'AAPL'}]).map(x=>x.index),[0])});
+test('selection invalidated when dialogue is replaced even with reused ordinal',()=>{const s=list([a,b])[0];assert.equal(select([{...a},b],s),null);assert.equal(select([],s),null);assert.equal(select([b,a],s),null)});
+test('bounded collection and forged index rejected',()=>{assert.deepEqual(list(Array(21).fill(a)),[]);assert.equal(select([a,b],{index:0,turn:b}),null);assert.equal(select([a],null),null)});
+test('historical view does not mutate original turn',()=>{const v=select([a],list([a])[0]);assert.notEqual(v,a);assert.equal(a.archived,undefined);assert.equal(a.financialReference.live,true)});

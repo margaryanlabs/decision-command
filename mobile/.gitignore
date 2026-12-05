@@ -8,3 +8,6 @@ artifacts/
 *.jks
 
 .release-source/
+
+# Generated local acceptance receipts and screenshots.
+qa-mobile-acceptance/

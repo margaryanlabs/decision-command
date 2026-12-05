@@ -17,8 +17,17 @@ export function membershipPresentation(identity,now=Date.now()){
 }
 export function catalogPresentation(status,observed,now=Date.now()){
  if(status==="loading")return "loading";
+ if(status==="cancelled"||status==="timeout")return Number.isFinite(observed)&&Number.isFinite(now)&&observed<=now?"retained":status;
  if(status==="idle")return "idle";
  if(status!=="ready"&&status!=="partial")return observed?"retained":"unavailable";
  if(!Number.isFinite(observed)||!Number.isFinite(now)||observed>now)return "unavailable";
  return now-observed>300000?"stale":status==="partial"?"partial":"received";
+}
+
+// A missing catalogue is not an empty market; these labels describe the request, not coverage.
+export function marketCatalogEmptyState({status,hasCatalog,category,query}){
+ if(status==='loading')return 'loading';
+ if(!hasCatalog)return status==='timeout'?'timeout':status==='cancelled'?'cancelled':status==='idle'?'idle':'unavailable';
+ if(category==='watch'&&!(typeof query==='string'&&query.trim()))return 'watch';
+ return 'no-match';
 }

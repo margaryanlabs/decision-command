@@ -34,3 +34,5 @@ test('standalone AI never shows a stale followed chart; paired or explicitly pin
  assert.equal(showCopilotContext({paired:false,mode:'PIN',pinned:{base:'BTC'}}),true);
  assert.equal(showCopilotContext({paired:false,mode:'PIN',pinned:null}),false);
 });
+
+test('welcome prompts use an admitted pilot asset without silently changing explicit context',()=>{for(const ru of [true,false]){const q=researchSuggestions(ru);assert.ok(q[0].includes('BTC')&&q[1].includes('ETH')&&q[2].includes('SOL'));assert.ok(researchSuggestions(ru,'ETHUSDT').every(x=>x.includes('ETH')));}});

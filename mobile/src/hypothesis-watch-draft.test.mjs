@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareLocalHypothesisDraft as prepare} from './hypothesis-watch-draft.mjs';
+const origin=1800000000000,asset="BTCUSDT",context={instrument:asset,venue:"binance_us",market_type:"spot",quote:"USDT",timeframe:"1h"};
+const base={state:"OBSERVED",decision:"WAIT",context,evidence_id:"a".repeat(64),artifact_id:"b".repeat(64),observed_ms:origin,available_ms:origin+1000};
+const market={...base,facts:{close:100,range_low_24h:90,range_high_24h:110}};
+const challenge={...base,risk_authority:false,hypothesis:{direction:"UP"}};
+const scenario={direction:"UP",low:90,high:110,expiresMs:origin+86400000};
+const args={market,challenge,scenario,asset,archived:false,direction:"UP",now:origin+2000};
+test('local review retains exact identity and opposite strict boundaries',()=>{const a=prepare(args),b=prepare({...args,direction:"DOWN"});assert.equal(a.status,"LOCAL_DRAFT_ONLY");assert.deepEqual([a.confirmation,a.invalidation,b.confirmation,b.invalidation],[110,90,90,110]);assert.equal(a.evidenceId,market.evidence_id);assert.equal(a.monitoring,false);assert.equal(a.canonicalBook,"UNAVAILABLE");assert.equal(a.tradeAuthorized,false);assert.equal(a.expires,origin+86400000);assert.ok(Object.isFrozen(a))});
+test('archive, stale data and missing paired receipts fail closed',()=>{for(const change of [{archived:true},{archived:undefined},{market:null},{challenge:null},{market:{...market,state:"HISTORICAL_STALE"}},{challenge:{...challenge,evidence_id:"c".repeat(64)}},{challenge:{...challenge,artifact_id:"c".repeat(64)}},{challenge:{...challenge,available_ms:origin+1001}},{challenge:{...challenge,risk_authority:true}}])assert.equal(prepare({...args,...change}).status,"BLOCKED")});
+test('wrong venue, instrument, timeframe and NO_EXIT are not directional watches',()=>{for(const change of [{asset:"ETHUSDT"},{direction:"NO_EXIT"},{market:{...market,context:{...context,venue:"hyperliquid"}}},{market:{...market,context:{...context,timeframe:"4h"}}}])assert.equal(prepare({...args,...change}).status,"BLOCKED")});
+test('original anchor cannot be renewed, or used before availability',()=>{for(const now of [origin+999,origin+3600000,origin+86400000,NaN])assert.equal(prepare({...args,now}).reason,"ANCHOR_EXPIRED")});
+test('degenerate and inconsistent range or expiry rejected',()=>{for(const change of [{scenario:{...scenario,low:100}},{scenario:{...scenario,high:111}},{scenario:{...scenario,expiresMs:origin+3600000}},{market:{...market,facts:{...market.facts,close:110}}},{scenario:null}])assert.equal(prepare({...args,...change}).reason,"BOUNDARIES")});

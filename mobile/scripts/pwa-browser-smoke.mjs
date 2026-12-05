@@ -16,23 +16,62 @@ try{
  const page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
- const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
+ const welcome=page.locator('.first-experience');
+ await welcome.waitFor();
+ assert.equal(await page.locator('#veto-launch').count(),0,'bootstrap shell removed on app commit');assert.equal(await welcome.getAttribute('data-first-experience'),'intelligence');
+ assert.equal(await welcome.locator('[data-welcome-art="intelligence"]').count(),1);
+ assert.equal(await welcome.locator('.mfe-art').getAttribute('aria-hidden'),'true');
+ assert.equal(await welcome.locator('h1').count(),1);
+ assert.equal(await welcome.locator('h1').evaluate(e=>document.activeElement===e),true,'stage title receives programmatic focus');
+ assert.equal(await welcome.locator('h1').evaluate(e=>getComputedStyle(e).outlineStyle),'none','noninteractive heading has no focus ring');
+ await welcome.getByRole('button',{name:'Continue',exact:true}).focus();
+ assert.notEqual(await welcome.getByRole('button',{name:'Continue',exact:true}).evaluate(e=>getComputedStyle(e).outlineStyle),'none','interactive keyboard focus remains visible');
+ assert.equal(await welcome.locator('.mfe-scene').evaluate(e=>getComputedStyle(e).animationName),'none');
+ await welcome.getByRole('button',{name:'Continue',exact:true}).click();
+ assert.equal(await welcome.getAttribute('data-first-experience'),'markets');
+ assert.equal(await welcome.locator('[data-welcome-art="markets"]').count(),1);
+ assert.equal(await welcome.locator('.mfe-art').getAttribute('aria-hidden'),'true');
+ await welcome.getByRole('button',{name:'Continue',exact:true}).click();
+ assert.equal(await welcome.getAttribute('data-first-experience'),'continuity');
+ assert.equal(await welcome.locator('[data-welcome-art="continuity"]').count(),1);
+ assert.equal(await welcome.locator('.mfe-art').getAttribute('aria-hidden'),'true');
+ await welcome.getByRole('button',{name:'Continue',exact:true}).click();
+ assert.equal(await welcome.getAttribute('data-first-experience'),'access');
+ assert.equal(await welcome.locator('[data-welcome-art="access"]').count(),1);
+ assert.equal(await welcome.locator('.mfe-art').getAttribute('aria-hidden'),'true');
+ await welcome.getByRole('button',{name:'Explore as guest',exact:true}).click();
+ await welcome.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>localStorage.getItem('veto-first-experience-v1')),'complete');
+ await page.reload({waitUntil:'domcontentloaded'});
+ const nav=page.getByRole('navigation',{name:'VETO',exact:true});await nav.waitFor();
+ assert.equal(await welcome.count(),0,'welcome is not replayed on reload');
+ assert.equal(await nav.count(),1,'one uniquely named global app navigation');
  assert.equal(await page.locator('.product-markets').count(),0,'market workspace must not mount on cold AI startup');
  assert.equal(await page.locator('.embedded-terminal').count(),0,'terminal must not mount on cold AI startup');
- const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||/\\.js(?:\\?|$)/.test(e.name));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
+ const coldStart=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];const scripts=performance.getEntriesByType('resource').filter(e=>e.initiatorType==='script'||new URL(e.name,location.href).pathname.endsWith('.js'));return {domContentLoadedMs:nav?.domContentLoadedEventEnd??null,jsResourceCount:scripts.length,decodedJsBytes:scripts.reduce((n,e)=>n+e.decodedBodySize,0)}});
  console.log('MOBILE COLD START MEASURED (Chromium, no device SLA): '+JSON.stringify(coldStart));
+ await nav.getByRole('button').nth(1).click();
+ await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ assert.equal(await nav.getByRole('button').nth(1).getAttribute('aria-current'),'page','public workspace restored');
+ await page.locator('[data-header-action=settings]').click();
+ await page.getByLabel('Resume last public workspace',{exact:false}).uncheck();
+ await page.keyboard.press('Escape');await page.locator('.app-settings').waitFor({state:'hidden'});await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ assert.equal(await nav.getByRole('button').nth(0).getAttribute('aria-current'),'page','disabled resume starts AI');
+ await page.locator('[data-header-action=settings]').click();
+ await page.getByLabel('Resume last public workspace',{exact:false}).check();
+ await page.keyboard.press('Escape');await page.locator('.app-settings').waitFor({state:'hidden'});
  assert.equal(await page.locator('.app-settings').isVisible(),false);
- await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
+ await page.locator('[data-header-action=settings]').click();assert.equal(await page.locator('.app-settings').isVisible(),true);
  await page.keyboard.press('Escape');
  await page.locator('.app-settings').waitFor({state:'hidden'});
- assert.equal(await page.locator('.app>header button').nth(2).evaluate(e=>e===document.activeElement),true);
+ assert.equal(await page.locator('[data-header-action=settings]').evaluate(e=>e===document.activeElement),true);
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
  let checked=0;
  for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:width>1000?900:844});
   for(const mode of ['dark','light']){
-   const theme=page.locator('.app>header button').nth(1);
+   const theme=page.locator('[data-header-action=theme]');
    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
    const tile=mode==='light'?'rgb(255, 255, 255)':'rgb(10, 10, 12)';
    const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
@@ -41,7 +80,7 @@ try{
    const palette=await page.locator('.app').evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color,brand:s.getPropertyValue('--burgundy').trim(),target:s.getPropertyValue('--touch-target').trim()}});
    assert.equal(palette.bg,mode==='light'?'rgb(245, 245, 246)':'rgb(10, 10, 12)');assert.equal(palette.fg,ink);assert.equal(palette.brand.toUpperCase(),'#681A2B');assert.equal(palette.target,'44px');
    for(const language of ['en','ru']){
-    const lang=page.locator('.app>header button').first();
+    const lang=page.locator('[data-header-action=language]');
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
     for(let i=0;i<5;i++){
      await nav.getByRole('button').nth(i).click();
@@ -61,7 +100,7 @@ try{
  }
  // Cold guest AI uses the same workspace; no live composer or fake answer.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(0).click();
  const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
  await ai.waitFor();
@@ -92,10 +131,26 @@ try{
  assert.equal(geometry.bodyScroll,'auto');
  await input.fill('');
  console.log('MOBILE_AI_GUEST PASS unified workspace, blocked transport UI, local draft continuity, bounded stream');
+ // Owner-facing sign-in entry must actually expose VETO ID, not just navigate to profile.
+ await page.setViewportSize({width:390,height:844});
+ // Returning to the same selected tab is intentionally a no-op; close the open drafts explicitly.
+ await ai.getByRole('button',{name:'Back to AI',exact:true}).click();
+ await draft.waitFor({state:'detached'});
+ await ai.getByRole('button',{name:'VETO ID',exact:true}).click();
+ const idDetail=page.locator('#mobile-identity-dialog[open]');
+ await idDetail.waitFor();
+ assert.equal(await idDetail.getByRole('region',{name:'VETO ID',exact:true}).count(),1);
+ assert.equal(await page.locator('.personal-workspace .identity-panel').count(),0,'no duplicated account form');
+ await idDetail.getByRole('button',{name:'Close',exact:true}).click();
+ await idDetail.waitFor({state:'hidden'});
+ await nav.getByRole('button').nth(4).click();
+ await page.locator('.profile-hero').getByRole('button',{name:'Sign in / Create account',exact:true}).click();
+ await idDetail.waitFor();await page.keyboard.press('Escape');await idDetail.waitFor({state:'hidden'});
+ console.log('OWNER_ID_ENTRY PASS (guest navigation, not authenticated acceptance)');
  // Embedded Charts must expose one global navigation and preserve every original section.
  for(const width of [320,390,720]){
   await page.setViewportSize({width,height:844});
-  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
   await nav.getByRole('button').nth(2).click();
   const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
   await terminal.locator('[data-mobile-chart-presentation=true]').waitFor({timeout:25000});
@@ -103,6 +158,8 @@ try{
   await tools.waitFor();
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
   assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
+  assert.equal(await terminal.locator('[data-mobile-chart-ask=true]').count(),1,'single integrated CoPilot action');
+  assert.equal(await page.locator('.charts-workspace>.copilot-strip').count(),0,'no duplicate instrument header');
   assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
   assert.equal(await terminal.locator('[data-native-instrument-header=true]').count(),1,'native instrument header mounted');
   assert.equal(await terminal.locator('[data-native-chart-workspace=true]').count(),1,'native controller workspace frame');
@@ -173,7 +230,7 @@ try{
   await page.setViewportSize({width,height:844});
   await nav.getByRole('button').nth(2).click();
   const charts=page.locator('.pane-slot[data-workspace=charts]:not([hidden])');
-  await charts.locator('.copilot-strip').getByRole('button',{name:'CoPilot',exact:true}).click();
+  await charts.locator('[data-native-chart-command-surface=true]').getByRole('button',{name:'CoPilot',exact:true}).click();
   const sheet=page.locator('.pane-slot[data-copilot-sheet][data-sheet-ready=true]');
   await sheet.waitFor({timeout:15000});
   assert.equal(await page.locator('.live-dialogue').count(),1,'only one dialogue instance');
@@ -204,7 +261,7 @@ try{
   for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
    await page.setViewportSize({width,height});
    for(const mode of ['dark','light']){
-    const theme=page.locator('.app>header button').nth(1);
+    const theme=page.locator('[data-header-action=theme]');
     if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
     for(const [i,name] of ['ai','markets','charts','activity','you'].entries()){
      await nav.getByRole('button').nth(i).click();
@@ -224,7 +281,7 @@ try{
   const {join}=await import('node:path');
   const out=process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-screenshots';
   await mkdir(out,{recursive:true});
-  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
   for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
    await page.setViewportSize({width,height});
    await nav.getByRole('button').nth(2).click();
@@ -268,6 +325,23 @@ try{
     if(await railToggle.getAttribute('aria-expanded')!=='true')await railToggle.click();
     assert.equal(await terminal.locator('[data-mobile-drawing-tool="cursor"]').getAttribute('aria-pressed'),'true');
     assert.equal(await trend.getAttribute('aria-pressed'),'false');
+    assert.equal(await terminal.locator('[data-native-chart-primary=true] .v17-price-canvas').getAttribute('data-vcd-rail-pinned'),'false','hidden rail releases its reserved column');
+    if(await railToggle.getAttribute('aria-expanded')==='true')await railToggle.click();
+    // Original keyboard selection uses real closed candles; no fixture or fabricated passport.
+    await plot.focus();await plot.press('Shift+ArrowLeft');
+    const inspect=terminal.locator('.v21-ribbon-expand:visible').first();
+    await inspect.waitFor({timeout:15000});await inspect.click();
+    const passport=terminal.locator('[data-v20-candle-inspector]:visible').first();
+    await passport.waitFor();
+    const closePassport=passport.getByRole('button',{name:'Close candle passport',exact:true});
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Close candle passport');
+    const inspectorBounds=await passport.evaluate(el=>{const r=el.getBoundingClientRect(),app=el.closest('.app'),main=app.querySelector(':scope>main').getBoundingClientRect(),nav=app.querySelector(':scope>nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,min:main.top,max:Math.min(main.bottom,nav.top)}});
+    assert.ok(inspectorBounds.top>=inspectorBounds.min-2&&inspectorBounds.bottom<=inspectorBounds.max+2,'candle inspector stays above navigation');
+    await closePassport.press('Escape');await passport.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('v21-ribbon-expand'));
+    await inspect.click();await passport.waitFor();await closePassport.click();await passport.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('v21-ribbon-expand'));
+    console.log('MOBILE_CANDLE_INSPECTOR PASS real closed candle, measured bounds, Escape and explicit close focus');
     // Use a real registry object through the original accessible SVG action.
     const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
     await object.waitFor({timeout:45000});
@@ -306,9 +380,9 @@ try{
  // The optional Point & Ask test can leave a latent second workspace on narrow screens.
  // Explicitly restore one workspace before comparing widths; never confuse split with grid.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(2).click();
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  const secondWorkspace=page.locator('.app-settings').getByLabel('Second workspace',{exact:true});
  await secondWorkspace.waitFor({state:'visible'});
  await secondWorkspace.selectOption('ai');
@@ -327,9 +401,30 @@ try{
  await activeCharts.getByRole('button').nth(1).click();
  await grid.locator('[data-vcd-pane-index="1"][data-vcd-pane-active="true"]').waitFor();
  assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1,'compact multi-chart uses one focused graph');
+ const intervalControl=grid.getByRole('combobox',{name:'Comparison interval',exact:true});
+ await intervalControl.waitFor();
+ const originalSecond=await grid.locator('[data-vcd-pane-index="2"] [data-comparison-interval]').getAttribute('data-comparison-interval');
+ await intervalControl.selectOption('8h');
+ await grid.locator('[data-vcd-pane-index="1"] [data-comparison-interval="8h"]').waitFor();
+ assert.equal(await grid.locator('[data-vcd-pane-index="2"] [data-comparison-interval]').getAttribute('data-comparison-interval'),originalSecond,'secondary interval must not change its neighbor');
+ await activeCharts.getByRole('button').nth(2).click();
+ await intervalControl.waitFor();
+ assert.equal(await intervalControl.inputValue(),originalSecond);
+ await intervalControl.selectOption('4h');
+ await activeCharts.getByRole('button').nth(1).click();
+ await intervalControl.waitFor();
+ assert.equal(await intervalControl.inputValue(),'8h','return to pane retains independent interval');
+ await grid.locator('[data-vcd-pane-index="1"] [data-comparison-interval="8h"]').waitFor();
  await page.setViewportSize({width:1280,height:900});
  await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.chartGridCompact==='false');
  assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),4,'wide grid displays four panes');
+ assert.equal(await grid.locator('[data-vcd-pane-index="1"] [data-comparison-interval]').getAttribute('data-comparison-interval'),'8h');
+ assert.equal(await grid.locator('[data-vcd-pane-index="2"] [data-comparison-interval]').getAttribute('data-comparison-interval'),'4h');
+ const themeButton=page.locator('[data-header-action=theme]');
+ await themeButton.click();
+ await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal [data-vcd-review=true]')?.getAttribute('data-theme')===(document.documentElement.dataset.vetoAppearance));
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),4);
+ await themeButton.click();
  await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Expand chart 2',exact:true}).click();
  assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1);
  await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Restore chart grid',exact:true}).click();
@@ -349,6 +444,33 @@ try{
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // Extended research requires a verified real catalog; opt-in only, no fabricated source.
+ if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){
+  const picker=multi.getByRole('button',{name:'All supported timeframes',exact:true});
+  const summary=multi.locator('.vcp-timeframe-menu summary').first();
+  await summary.waitFor();await summary.click();
+  await multi.locator('[data-vcp-research-timeframe="8h"]:visible').click();
+  const research=multi.locator('[data-native-extended-research=true][data-vcp-extended-research="8h"]');
+  await research.waitFor({timeout:25000});
+  assert.equal(await research.getAttribute('data-research-trade-authorized'),'false');
+  assert.equal(await multi.locator('[data-mobile-extended-ask=true]').count(),1);
+  await page.setViewportSize({width:390,height:844});
+  await multi.locator('[data-mobile-extended-ask=true]').click();
+  const extendedSheet=page.locator('.pane-slot[data-copilot-sheet=half][data-sheet-ready=true]');await extendedSheet.waitFor();
+  await extendedSheet.getByRole('group',{name:'Context mode',exact:true}).getByRole('button',{name:'Independent',exact:true}).waitFor();
+  assert.equal(await extendedSheet.getByRole('button',{name:'Independent',exact:true}).getAttribute('aria-pressed'),'true');
+  await extendedSheet.getByRole('button',{name:'Close CoPilot',exact:true}).click();await extendedSheet.waitFor({state:'hidden'});
+  await research.waitFor();
+  assert.equal(await page.locator('.app>nav').count(),1);
+  await nav.getByRole('button').nth(3).click();
+  await research.waitFor({state:'detached'});
+  await nav.getByRole('button').nth(2).click();await research.waitFor({timeout:25000});
+  await research.locator('.vcp-timeframe-menu summary').click();
+  await research.locator('[data-vcp-timeframe-option="4h"]:visible').click();
+  await research.waitFor({state:'detached'});
+  await multi.locator('[data-native-chart-command-surface=true]').waitFor({timeout:25000});
+  console.log('MOBILE_EXTENDED_TIMEFRAME PASS 8h read-only owner lifecycle and return to 4h');
+ }
  // Opt-in actual browser measurements. Never infer a device SLA from headless Chromium.
  if(process.env.VETO_MOBILE_CHART_PERF_QA==='true'){
   const {runChartPerformanceBenchmark}=await import('./chart-performance-benchmark.mjs');
@@ -363,7 +485,7 @@ try{
  }
  // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(3).click();
  const activity=page.locator('.pane-slot:not([hidden]) .activity-product');
  await activity.getByLabel('Activity type',{exact:true}).selectOption('observer');
@@ -375,7 +497,7 @@ try{
  console.log('MOBILE_OBSERVER_ACTIVITY PASS filters, guest absence of synthetic receipts, direct gated memory navigation');
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
- if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('[data-header-action=language]').click();
  await nav.getByRole('button').nth(1).click();
  await page.getByRole('button',{name:/Global registry/}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
@@ -383,7 +505,7 @@ try{
  await page.locator('.global-instrument').filter({hasText:'SPY'}).first().click();
  await page.getByRole('heading',{name:'Instrument profile',exact:true}).waitFor();
  assert.equal(await page.locator('.research-room .veto-invest-filings__valuation').count(),0,'ETF must not receive company DCF');
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
  await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
@@ -398,7 +520,7 @@ try{
  assert.match(await valuation.locator('div').nth(0).locator('dd').innerText(),/^\$1B$/);
  assert.match(await valuation.locator('div').nth(1).locator('dd').innerText(),/^\$800M$/);
  assert.match(await page.locator('.veto-invest-sensitivity td[data-base]').innerText(),/^\$1B$/);
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await nav.getByRole('button').nth(4).click();
  await page.locator('.personal-overview').getByRole('button',{name:/Membership/}).click();
@@ -427,12 +549,12 @@ try{
  await page.locator('.veto-portfolio-what-if__position-head').first().getByRole('button',{name:'AAPL',exact:true}).click();
  await page.getByRole('heading',{name:'VETO Invest',exact:true}).waitFor();
  assert.match(await page.locator('.research-identity strong').innerText(),/Apple/i);
- await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('.research-room:visible').getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
  assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
  console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('[data-header-action=settings]').click();
  await page.locator('.dual select').selectOption('charts');
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
@@ -470,6 +592,15 @@ try{
  server=startServer();await ready(server);
  await page.locator('.network-status').waitFor({state:'hidden',timeout:25000});
  assert.deepEqual(errors,[]);
+ // Real-source geometry is a separate acceptance check. Missing real data never means PASS.
+ await page.setViewportSize({width:748,height:850});await nav.getByRole('button').nth(2).click();
+ const ownerPlot=page.locator('.pane-slot:not([hidden]) [data-native-chart-primary=true] svg[data-vcd-plot=true]').first();
+ if(await ownerPlot.count()){
+  const p=await ownerPlot.evaluate(e=>({low:Number(e.getAttribute('data-vcd-price-low')),high:Number(e.getAttribute('data-vcd-price-high')),candles:Number(e.getAttribute('data-veto-visible-candles')),budget:Number(e.getAttribute('data-mobile-plot-budget')),height:e.getBoundingClientRect().height}));
+  assert.ok(p.low>0&&p.high>p.low&&p.candles>0,'owner chart requires positive price and visible candles');
+  if(p.budget>0)assert.ok(Math.abs(p.height-p.budget)<=3,'plot must use measured native budget');
+  console.log('OWNER_FOLD_RENDER '+JSON.stringify(p));
+ }else console.log('OWNER_FOLD_RENDER NOT_TESTED_NO_REAL_PLOT');
  console.log('PWA Chromium QA PASS: '+checked+' viewport/theme/language/tab checks; split collapse; real origin-outage shell reload; recovery; '+cached.length+' cached static URLs; no page errors');
  await context.close();
 }finally{await browser?.close();server.kill()}

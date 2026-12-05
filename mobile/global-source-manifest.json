@@ -26,19 +26,19 @@
       "sha": "76a764ff81cc57d963438977065c8a51eb44f476"
     },
     {
-      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "ref": "7221b329e003d933f3739522d15c3742cb8e2adf",
       "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.mjs",
-      "sha": "3dd7b10ae31774ced826c27729a82512c977d3be"
+      "sha": "fbcc0e59032a9a1bddbd3350c2cab5a6acda0a08"
     },
     {
-      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "ref": "7221b329e003d933f3739522d15c3742cb8e2adf",
       "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.d.mts",
-      "sha": "982d4ac0dd34e00e68ef8c72f1620bd840541cb5"
+      "sha": "e33ed378b0e545e186a1506bb53132cef81413e1"
     },
     {
-      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "ref": "7221b329e003d933f3739522d15c3742cb8e2adf",
       "path": "mobile/.global-source/tests/veto-copilot-eye-context.test.mjs",
-      "sha": "a69a39f5ca220a9e7dc96b9e71227f095c99cfbd"
+      "sha": "d0342cdccba75bcad1ed64e3eb9695d0c497ef85"
     },
     {
       "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
@@ -56,9 +56,9 @@
       "sha": "a687f5489f6a86ff185a7e1bdf95aed8b18cdaf2"
     },
     {
-      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "ref": "7221b329e003d933f3739522d15c3742cb8e2adf",
       "path": "mobile/.global-source/src/domain/eye-council-summary.ts",
-      "sha": "e265bcc5cca71198c349de9d8a7eeb76bcd225bd"
+      "sha": "7cebceeef9abd7b351b539bf6991ac6ad0c96651"
     }
   ],
   "boundary": "Official BLS mobile presentation gated by existing EYE admission. Retained EYE context and Council archive are source candidates only; no new transport or operator permission."

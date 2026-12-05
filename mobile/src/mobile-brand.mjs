@@ -1,0 +1,3 @@
+// Public display names only; internal routes, product IDs and entitlement names unchanged.
+export const VETO_BRAND=Object.freeze({name:'VETO Intelligence',short:'VETO',wordmark:'INTELLIGENCE',system:'Financial Intelligence Operating System',tagline:'Understand the market. Challenge the decision. Control the execution.',url:'https://vetointelligence.com/'});
+export const VETO_PRODUCTS=Object.freeze({ai:'VETO AI',charts:'VETO Charts',copilot:'VETO CoPilot',invest:'VETO Invest',portfolio:'VETO Portfolio',eye:'VETO EYE',helix:'HELIX Private',core:'VETO CORE',labs:'VETO LABS',identity:'VETO ID',observer:'VETO OBSERVER'});

@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readActivity} from './activity-read.mjs';
+const candidate={access_token:'fixture',user:{id:'A'}};
+const user=id=>({data:{user:{id}}});
+function fixture(){const controller=new AbortController();let current=true;const calls=[];const opts={auth:{getUser:async()=>{calls.push('user');return user('A')}},inboxReader:async(args,signal,session)=>{calls.push('read');assert.equal(signal,controller.signal);assert.equal(session,candidate);return {data:[1]}},decodeActivity:data=>({rows:data}),args:{p_unread:false},candidate,signal:controller.signal,isCurrent:()=>current};return {opts,controller,calls,invalidate:()=>{current=false}}}
+test('owner checked before and after the existing read',async()=>{const s=fixture();assert.deepEqual(await readActivity(s.opts),{state:'received',page:{rows:[1]}});assert.deepEqual(s.calls,['user','read','user'])});
+test('pre-cancelled or superseded requests never reach owner check',async()=>{const s=fixture();s.controller.abort();assert.deepEqual(await readActivity(s.opts),{state:'cancelled'});s.invalidate();assert.deepEqual(await readActivity(s.opts),{state:'superseded'});assert.deepEqual(s.calls,[])});
+test('closing activity during read aborts and rejects late payload',async()=>{const s=fixture();let resolve;s.opts.inboxReader=()=>new Promise(r=>resolve=r);const pending=readActivity(s.opts);await Promise.resolve();s.controller.abort();resolve({data:['private']});assert.deepEqual(await pending,{state:'cancelled'});assert.deepEqual(s.calls,['user'])});
+test('account switch after read but before final owner check denies data',async()=>{const s=fixture();let resolve,n=0;s.opts.auth.getUser=()=>++n===1?Promise.resolve(user('A')):new Promise(r=>resolve=r);const pending=readActivity(s.opts);await Promise.resolve();await Promise.resolve();s.invalidate();resolve(user('A'));assert.deepEqual(await pending,{state:'superseded'})});
+test('different owner or malformed receipt stays unavailable',async()=>{const s=fixture();s.opts.auth.getUser=async()=>user('B');assert.deepEqual(await readActivity(s.opts),{state:'unavailable'});assert.deepEqual(s.calls,[]);s.opts.auth.getUser=async()=>user('A');s.opts.decodeActivity=()=>null;assert.deepEqual(await readActivity(s.opts),{state:'unavailable'})});

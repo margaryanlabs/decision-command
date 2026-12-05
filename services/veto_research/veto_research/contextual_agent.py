@@ -212,6 +212,16 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
     if section=="challenge":
         from .challenge import evaluate
         result={**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
+        # Optional public read-only projection of an existing, replay-validated book.
+        # Never create a retrospectively published book for a legacy observation.
+        if os.getenv("VETO_DIALOGUE_HYPOTHESIS_BOOK_ENABLED")=="true" and "hypothesis_book" in b:
+            from .hypothesis_book import build
+            try:
+                book=b["hypothesis_book"]
+                if book==build(b) and book["known_at_ms"]<=observation["available_ms"]<=now_ms:
+                    result["hypothesis_book"]=book
+            except (ValueError,KeyError,TypeError,ArithmeticError):
+                pass
         if observation["fresh"]:
             from .financial_reasoning import synthesize
             # Only the replay-verified base and recomputed regime; stored optional contexts are not current.

@@ -15,8 +15,9 @@ export function useDeviceVoice({enabled,active,authorized,busy,locale,identity,q
   controller.current=engine;
   const hidden=()=>{if(document.visibilityState==="hidden")engine.stop()};
   const pagehide=()=>engine.stop();
-  document.addEventListener("visibilitychange",hidden);window.addEventListener("pagehide",pagehide);
-  return()=>{document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",pagehide);engine.stop(false);controller.current=null};
+  const blur=()=>engine.stop();
+  document.addEventListener("visibilitychange",hidden);window.addEventListener("pagehide",pagehide);window.addEventListener("blur",blur);
+  return()=>{document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",pagehide);window.removeEventListener("blur",blur);engine.stop(false);controller.current=null};
  },[]);
  useEffect(()=>{controller.current?.stop()},[enabled,active,authorized,busy,locale,historyOpen,identity.sessionEpoch]);
  return {status,stop:()=>controller.current?.stop(),listen:()=>{if(allowed())controller.current?.listen(locale)},speak:(id,text,lang)=>{if(allowed())controller.current?.speak(id,text,lang)}};

@@ -51,3 +51,32 @@ test("evidence focus is cancellable and observer pulse requires foreground admis
  assert.ok(activity.includes("observerPulseActive(observer,active)"));
  assert.ok(css.includes('.observer-pulse[data-pulse-active=true]::after'));
 });
+
+test("information graphics use a distinct accessible burgundy without changing the brand",()=>{
+ const css=src("design-tokens.css"),signature=src("signature-theme.css");
+ const read=b=>Object.fromEntries([...b.matchAll(/(--[\w-]+):([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
+ const base=read(css.split(".app {")[1].split("}")[0]),light={...base,...read(css.split(".app.light {")[1].split("}")[0])};
+ const resolve=(t,k)=>{const v=t[k],m=/^var\((--[\w-]+)\)$/.exec(v);return m?resolve(t,m[1]):v};
+ const lum=h=>{assert.match(h,/^#[0-9a-f]{6}$/i);const c=h.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+ for(const theme of [base,light]){
+  assert.equal(resolve(theme,"--brand"),"#681A2B");
+  for(const surface of ["--bg","--surface","--inset","--elevated"]){const x=lum(resolve(theme,"--brand-graphic")),y=lum(resolve(theme,surface));assert.ok((Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=3,surface)}
+ }
+ for(const selector of [".app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id",".app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true])",".app .live-dialogue .bound-chart-draft[data-binding-state=STALE]",".app .point-reference-state",".app .eye-correlation-value",".app .eye-path-line[data-series=\"1\"],.app .eye-path-line[data-series=\"3\"]",".app .invest-history-track b[data-negative=true]",".app .portfolio-weight-track i"])assert.ok(signature.split("\n").some(l=>l.startsWith(selector+"{")&&l.includes("var(--brand-graphic)")),selector);
+});
+test("market room cards use container-fit tracks and financial values have wrapping constraints",()=>{
+ const css=src("signature-theme.css");
+ assert.ok(css.includes(".market-research-entry{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}"));
+ assert.ok(!css.includes("@media(min-width:680px){.app .product-markets .market-research-entry"));
+ assert.ok(css.includes(".invest-mobile-filings dd{text-align:end;overflow-wrap:anywhere;min-width:0}"));
+ assert.ok(css.includes(".portfolio-weight-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}"));
+});
+
+test("CoPilot exposes bounded accessible slider and explicit touch controls",()=>{
+ const ui=src("copilot-sheet.jsx"),css=src("signature-theme.css");
+ for(const x of ['role="slider"','aria-orientation="vertical"','aria-valuemin={0}','aria-valuemax={2}','aria-valuetext={labels[size]}','sheetKeyTarget(size,e)'])assert.ok(ui.includes(x),x);
+ assert.ok(css.includes(".copilot-sheet-controls>div button{min-height:var(--touch-target)"));
+ assert.ok(css.includes(".copilot-sheet-controls>.icon-button{height:var(--touch-target);width:var(--touch-target);min-width:var(--touch-target);min-height:var(--touch-target)}"));
+ assert.ok(css.includes(".copilot-sheet-bar :is([role=slider],button):focus-visible"));
+ assert.ok(!css.includes(".copilot-sheet-controls>.icon-button{width:36px}"));
+});

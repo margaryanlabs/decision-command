@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from veto_research import contextual_agent as a,market_brief as mb
 from veto_research.market import canonical,digest
@@ -210,6 +210,21 @@ class AgentTests(unittest.TestCase):
             conn.execute.return_value.fetchone.return_value=row(store.put(canonical(b)))
             with self.assertRaises(ValueError):
                 a.read_observation(conn,"SOLUSDT",NOW,store)
+
+    def test_optional_dialogue_hypothesis_book_projection(self):
+        from veto_research.hypothesis_book import build
+        b=mb.analyze("SOLUSDT",json.dumps(fixture()).encode(),BASE+80*STEP,NOW-100)
+        b["hypothesis_book"]=build(b)
+        observed={"brief":b,"artifact_id":"a"*64,"available_ms":NOW,"fresh":True}
+        with patch.dict("os.environ",{"VETO_DIALOGUE_HYPOTHESIS_BOOK_ENABLED":"false"}):
+            self.assertNotIn("hypothesis_book",a.project("challenge",observed,NOW,None))
+        with patch.dict("os.environ",{"VETO_DIALOGUE_HYPOTHESIS_BOOK_ENABLED":"true"}):
+            self.assertEqual(a.project("challenge",observed,NOW,None)["hypothesis_book"],b["hypothesis_book"])
+            altered={**b,"hypothesis_book":{**b["hypothesis_book"],"book_id":"c"*64}}
+            self.assertNotIn("hypothesis_book",a.project("challenge",{**observed,"brief":altered},NOW,None))
+            legacy={k:v for k,v in b.items() if k!="hypothesis_book"}
+            self.assertNotIn("hypothesis_book",a.project("challenge",{**observed,"brief":legacy},NOW,None))
+            self.assertNotIn("hypothesis_book",a.project("challenge",{**observed,"available_ms":NOW+1},NOW,None))
 
     def test_request_loader_once_including_failure(self):
         loader=Mock(return_value=(None,None))

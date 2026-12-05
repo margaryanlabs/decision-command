@@ -11,8 +11,10 @@ export function canSubmitResearch({admission,online,busy,question,consent,turnCo
  return admission==='authorized'&&online===true&&!busy&&typeof question==='string'&&question.trim().length>=3&&question.length<=1600&&(!consent||(Number.isInteger(turnCount)&&turnCount>=0&&turnCount<20&&!archiveUncertain));
 }
 // Suggestions are unsent questions, never assertions about a market or evidence.
-export function researchSuggestions(ru){
- return ru?['Что подтверждено по структуре рынка?','Какие факты опровергают текущую гипотезу?','Какие риски и ограничения у анализа?']:['What is confirmed about market structure?','What evidence challenges the current hypothesis?','What are the risks and limits of this analysis?'];
+export function researchSuggestions(ru,selected=null){
+ const asset=['BTCUSDT','ETHUSDT','SOLUSDT'].includes(selected)?selected.replace('USDT',''):null;
+ const [a,b,c]=asset?[asset,asset,asset]:['BTC','ETH','SOL'];
+ return ru?[`Что подтверждено по структуре рынка ${a}?`,`Какие факты опровергают текущую гипотезу по ${b}?`,`Какие риски и ограничения у анализа ${c}?`]:[`What is confirmed about ${a} market structure?`,`What evidence challenges the current ${b} hypothesis?`,`What are the risks and limits of ${c} analysis?`];
 }
 
 /** A hidden/previous chart is not an active AI conversation context. */

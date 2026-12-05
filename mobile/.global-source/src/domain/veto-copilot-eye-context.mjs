@@ -2,7 +2,7 @@
 export function projectEyeContext(raw,projection,now){
  const fail=reason=>Object.freeze({status:"UNAVAILABLE",reason});
  const ts=n=>Number.isSafeInteger(n)&&n>=1e12&&n<=4102444800000;
- if(projection?.status!=="READY_LOCAL"||projection.scope?.replay!==false||!ts(projection.scope.anchor_close_ms)||!ts(now))return fail("CONTEXT");
+ if(projection?.status!=="READY_LOCAL"||projection.scope?.replay!==false||!ts(projection.scope.anchor_close_ms)||!ts(now)||projection.scope.anchor_close_ms>now)return fail("CONTEXT");
  if(!raw||!ts(raw.asOf)||raw.asOf>now||now-raw.asOf>120000||raw.storage!=="PROCESS_MEMORY"||raw.decision!=="WAIT"||raw.authorizesTrade!==false||raw.crossDomainJoin!==false)return fail("REPORT");
  const cutoff=raw.asOf,anchor=projection.scope.anchor_close_ms;
  function section(kind,r,timeKey,listKey,allowed,valid){
@@ -12,6 +12,8 @@ export function projectEyeContext(raw,projection,now){
   if(at!==null&&(!ts(at)||at>cutoff))return empty("UNAVAILABLE");
   if(r.state!=="OBSERVED")return Object.freeze({kind,state:r.state,capturedAt:at,retainedCount:null,relation:at===null?"UNAVAILABLE":at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
   if(!ts(at)||cutoff-at>900000||!Array.isArray(r[listKey])||r[listKey].length>140)return empty("UNAVAILABLE");
+  // A capture can expire while the independently cached report is still readable.
+  if(now-at>900000)return Object.freeze({kind,state:"STALE",capturedAt:at,retainedCount:null,relation:at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
   return Object.freeze({kind,state:"OBSERVED",capturedAt:at,retainedCount:r[listKey].length,relation:at>anchor?"AFTER_CHART_CUTOFF":"AT_OR_BEFORE_CHART_CUTOFF"});
  }
  const sections=[
@@ -20,4 +22,85 @@ export function projectEyeContext(raw,projection,now){
  section("DIVERGENCE",raw.divergence,"snapshotAt","pairs",["NO_CAPTURE","STALE","NO_COMPARABLE_PAIR","OBSERVED"],r=>r.method==="EDITORIAL_SAMPLE_TOTAL_VARIATION"&&r.misinformationEstablished===false&&r.independenceEstablished===false&&r.publicOpinionMeasured===false)
  ];
  return Object.freeze({status:"INDEPENDENT_REFERENCE",readAt:cutoff,chartCutoff:anchor,sections:Object.freeze(sections),historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
+}
+
+
+// QRE: read-only co-location of AC, AA and MA. Shared candles are one source,
+// not independent confirmations. MA remains a separate current reference.
+// Prepare the closed-candle evidence once for a mounted view. The returned
+// projection rechecks clock/expiry on every read; Ask still rebuilds from source.
+export function prepareIntelligenceFusion(context,projection){
+ const unavailable=reason=>Object.freeze({status:"UNAVAILABLE",reason});
+ const reject=reason=>()=>unavailable(reason);
+ if(projection?.status!=="READY_LOCAL"||!context)return reject("CONTEXT");
+ const scope=projection.scope,cutoff=scope?.anchor_close_ms;
+ if(!Number.isSafeInteger(cutoff)||cutoff<1e12||cutoff>4102444800000||!scope)return reject("SLICE");
+ const symbol=scope.venue==="hyperliquid"?scope.instrument:
+   scope.venue==="binance"?"BINANCE:"+(scope.market_type==="spot"?"SPOT":"USDM")+":"+scope.instrument:null;
+ if(!symbol||context.symbol!==symbol||context.interval!==scope.timeframe||context.replaying!==scope.replay||
+   context.asOf!==cutoff||context.result?.status!=="READY"||
+   context.result.lastCloseTime!==cutoff-1||context.result.rows?.at(-1)?.closeTime!==cutoff-1||
+   !Array.isArray(context.objects)||!Array.isArray(context.result.rows))return reject("SLICE");
+ const times=new Set();
+ let previous=0;
+ for(const row of context.result.rows){
+  if(!row||!Number.isSafeInteger(row.closeTime)||row.closeTime<=previous||row.closeTime>=cutoff)return reject("SLICE");
+  times.add(row.closeTime);previous=row.closeTime;
+ }
+ const ids=new Map();
+ for(const o of context.objects){if(o&&typeof o.id==="string")ids.set(o.id,(ids.get(o.id)??0)+1);}
+ const kinds=["support_zone","resistance_zone","trendline","swing","structure_event","fibonacci"];
+ const objects=context.objects.filter(o=>o&&ids.get(o.id)===1&&kinds.includes(o.kind)&&
+   o.symbol===symbol&&o.interval===scope.timeframe&&o.source===projection.source&&o.asOf===cutoff&&
+   ["ACTIVE","CONFIRMED","BROKEN","CANDIDATE"].includes(o.state)&&
+   Number.isFinite(o.price)&&o.price>0&&times.has(o.confirmedAt)&&o.confirmedAt<cutoff&&
+   Array.isArray(o.candleRefs)&&o.candleRefs.length>0&&o.candleRefs.every(t=>times.has(t)&&t<cutoff)&&
+   Array.isArray(o.anchors)&&o.anchors.length>0&&o.anchors.every(a=>a&&times.has(a.time)&&times.has(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<cutoff&&Number.isFinite(a.price)&&a.price>0));
+ const direction=["UP","DOWN","RANGE"].includes(context.result.direction)?context.result.direction:null;
+ const structure=context.structure?.status==="READY"?context.structure:null;
+ const counts=new Map();
+ for(const o of objects)counts.set(o.kind,(counts.get(o.kind)??0)+1);
+ const ac=Object.freeze({objectCount:objects.length,rejectedCount:context.objects.length-objects.length,
+   objectKinds:Object.freeze(kinds.map(kind=>Object.freeze({kind,count:counts.get(kind)??0})))});
+ const aa=Object.freeze({direction,swingState:structure&&typeof structure.latestSwingState==="string"&&structure.latestSwingState!=="UNAVAILABLE"?structure.latestSwingState:null});
+ // Capture only the validated time/replay identity for EYE. No retained rows,
+ // user drawings or cross-session cache are needed by the clock projection.
+ const eyeScope=Object.freeze({status:"READY_LOCAL",scope:Object.freeze({replay:scope.replay,anchor_close_ms:cutoff})});
+ return (eye,now)=>{
+   if(!Number.isSafeInteger(now))return unavailable("CONTEXT");
+   if(cutoff>now)return unavailable("SLICE");
+   const ma=eyeScope.scope.replay?null:projectEyeContext(eye,eyeScope,now);
+   return Object.freeze({status:"LOCAL_REFERENCE",cutoff,ac,aa,ma:ma?.status==="INDEPENDENT_REFERENCE"?ma:null,
+     sharedCandleSource:true,independentConfirmation:false,historicalJoin:false,causalAttribution:false,tradeAuthorized:false,decision:"WAIT"});
+ };
+}
+export function projectIntelligenceFusion(context,projection,eye,now){
+ return prepareIntelligenceFusion(context,projection)(eye,now);
+}
+
+
+// Native reasoning only; this does not send prompts or local data to a server.
+export function isFusionQuestion(question){
+ return typeof question==="string"&&(/\bac\s*[+/, ]+\s*aa\s*[+/, ]+\s*ma\b|\b(?:combined evidence|intelligence fusion|cross-domain evidence)\b|объедин[её]нн\p{L}*\s+(?:аналитик\p{L}*|доказательств\p{L}*|контекст\p{L}*)/iu.test(question));
+}
+export function answerIntelligenceFusion(context,projection,eye,now,ru){
+ const tr=(en,r)=>ru?r:en;
+ const f=projectIntelligenceFusion(context,projection,eye,now);
+ const limitations=tr("Native rule-based synthesis; AC and AA share candles. EYE is independent current reference, not historical availability or verified causation. No LLM, prediction or trade authorization.",
+  "Нативный синтез по правилам; AC и AA используют общие свечи. EYE — независимый текущий обзор, не доказательство исторической доступности или причинности. Без LLM, прогноза и допуска сделки.");
+ if(f.status!=="LOCAL_REFERENCE")return {conclusion:tr("Combined evidence unavailable.","Объединённые доказательства недоступны."),evidence:[f.reason],limitations};
+ const directions={UP:tr("Up","Рост"),DOWN:tr("Down","Снижение"),RANGE:tr("Range","Диапазон")};
+ const evidence=[tr("Closed chart cutoff: ","Срез закрытых свечей: ")+new Date(f.cutoff).toISOString(),
+  "AC · "+tr("admitted local objects: ","допущенные локальные объекты: ")+f.ac.objectCount+" · "+tr("excluded: ","исключено: ")+f.ac.rejectedCount,
+  "AA · "+(directions[f.aa.direction]??"—")+" · "+(f.aa.swingState??"—")];
+ const observed=f.ma?.sections.filter(s=>s.state==="OBSERVED")??[];
+ if(context.replaying)evidence.push("MA · "+tr("Current EYE intentionally excluded in Replay.","Текущий EYE исключён в Replay."));
+ else if(!f.ma)evidence.push("MA · "+tr("No current reference. Read retained EYE context first.","Нет актуального обзора. Сначала прочитайте сохранённый контекст EYE."));
+ else{
+  evidence.push("MA · "+tr("Observed reference sections: ","Наблюдаемые разделы обзора: ")+observed.length+"/3 · "+tr("report time: ","время отчёта: ")+new Date(f.ma.readAt).toISOString());
+  for(const s of f.ma.sections)evidence.push(s.kind+" · "+s.state+(s.state==="OBSERVED"?" · "+tr("retained sample count: ","размер сохранённой выборки: ")+s.retainedCount:"")+(s.capturedAt!==null?" · "+new Date(s.capturedAt).toISOString():"")+(s.relation==="AFTER_CHART_CUTOFF"?" · "+tr("after chart cutoff","после среза графика"):""));
+ }
+ const complete=f.ac.objectCount>0&&f.aa.direction!==null&&observed.length===3;
+ return {conclusion:complete?tr("Three analytical layers available; no independent directional confirmation.","Три аналитических слоя доступны; независимого подтверждения направления нет."):
+  tr("Partial evidence coverage; no combined directional conclusion.","Неполное покрытие доказательств; общего направленного вывода нет."),evidence,limitations};
 }

@@ -7,7 +7,7 @@ export function observerReceipt(e,now=Date.now()){
  if(!e||typeof e.scope!=="string"||e.scope.length>512||typeof e.id!=="string"||e.id.length>2048||!e.id||!stamp(now)||!stamp(e.from)||!stamp(e.to)||e.to>=now)return null;
  let scope;try{scope=JSON.parse(e.scope)}catch{return null}
  if(!Array.isArray(scope)||scope.length!==5)return null;
- const [venue,kind,symbol,interval,source]=scope,step=durations[interval];
+ const [venue,kind,symbol,interval,source]=scope,step=typeof interval==="string"&&Object.hasOwn(durations,interval)?durations[interval]:null;
  if(venue!=="hyperliquid"||kind!=="perp"||!["BTC","ETH","SOL"].includes(symbol)||source!=="Hyperliquid/candleSnapshot"||!step||e.to-e.from!==step||now-e.to>step+180000)return null;
  let detail;
  switch(e.kind){
@@ -22,7 +22,7 @@ export function observerReceipt(e,now=Date.now()){
  if(!sides.includes(e.side)||(e.kind==="LEVEL_ADDED"?e.before!==null||!price(e.after):e.kind==="LEVEL_NO_LONGER_DETECTED"?e.after!==null||!price(e.before):!price(e.before)||!price(e.after)))return null;detail={side:e.side,before:e.before,after:e.after};break;
  default:return null;
  }
- return {id:"observer:"+JSON.stringify([e.scope,e.to,e.kind,detail]),kind:"observer",event:e.kind,symbol,interval,source:"Hyperliquid PERP",from:e.from,close:e.to,observedAt:now,detail};
+ return {id:"observer:"+JSON.stringify([JSON.stringify([venue,kind,symbol,interval,source]),e.to,e.kind,detail]),kind:"observer",event:e.kind,symbol,interval,source:"Hyperliquid PERP",from:e.from,close:e.to,observedAt:now,detail};
 }
 export function eyeReferenceReceipt(draft,now=Date.now()){
  const x=draft?.eyeReference;
@@ -31,4 +31,28 @@ export function eyeReferenceReceipt(draft,now=Date.now()){
 }
 export function activityFilter(rows,kind="ALL",symbol="ALL"){
  return rows.filter(r=>(kind==="ALL"||r.kind===kind)&&(symbol==="ALL"||r.symbol===symbol||r.symbol===symbol+"USDT"));
+}
+
+// UI admission only; neither a server watch nor proof of a hypothesis outcome.
+export function admitForegroundObserver(rows,chartVisible,pageVisible){
+ return chartVisible===true&&pageVisible===true&&Array.isArray(rows)&&rows.length<=20;
+}
+
+// CoPilot projection of existing session records, scoped to the exact chart cutoff.
+// Never include a later observation in a pinned historical view or imply a server watch.
+export function copilotObserverView(rows,scope,status,mode){
+ if(!Array.isArray(rows)||!scope||scope.venue!=='hyperliquid'||scope.market_type!=='perp'||scope.quote!=='USD'||!['BTC','ETH','SOL'].includes(scope.instrument)||scope.base!==scope.instrument||!Object.hasOwn(durations,scope.timeframe)||!stamp(scope.anchor_close_ms)||scope.replay!==false||!['FOLLOW','PIN'].includes(mode))return null;
+ const cutoff=scope.anchor_close_ms;
+ const seen=new Set(),entries=[];
+ for(const r of rows){
+  if(!r||typeof r.id!=='string'||seen.has(r.id)||r.symbol!==scope.instrument||r.interval!==scope.timeframe||!stamp(r.close)||!stamp(r.observedAt)||r.close>=r.observedAt||r.close>=cutoff)continue;
+  if(mode==='PIN'&&r.observedAt>cutoff)continue;
+  if(r.kind==='observer'){
+   if(r.source!=='Hyperliquid PERP'||!['STRUCTURE_DIRECTION_CHANGED','BOS_CONFIRMED','SHIFT_CANDIDATE','DIRECTION_DISAGREEMENT','ATR_CHANGE','LEVEL_ADDED','LEVEL_UPDATED','LEVEL_NO_LONGER_DETECTED'].includes(r.event))continue;
+  }else continue; // Legacy Watch has no admitted venue/market identity; Activity remains available.
+  seen.add(r.id);entries.push(r);
+ }
+ entries.sort((a,b)=>b.close-a.close||b.observedAt-a.observedAt||a.id.localeCompare(b.id));
+ const counts={observer:entries.filter(r=>r.kind==='observer').length,watch:entries.filter(r=>r.kind==='watch').length};
+ return {mode,status:mode==='PIN'?'PINNED':['CHART_READY','PAUSED','DEGRADED','OFFLINE'].includes(status)?status:'DEGRADED',counts,entries:entries.slice(0,3)};
 }
