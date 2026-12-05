@@ -1,3 +1,4 @@
+import {settleOnAbort} from "./abortable-request.mjs";
 // Mobile public dialogue only. No operator tools, arbitrary endpoints or model-provider credentials.
 import {mobileDenialCode} from "./identity-access-read.mjs";
 import {planPayload} from "./financial-plan.mjs";
@@ -28,7 +29,7 @@ export async function postMobileAi(fetcher,token,action,payload,signal,unifiedEn
  const envelope=mobileEnvelope(action,payload,unifiedEnabled);
  if(!envelope||typeof token!=="string"||!token.trim())return {state:"rejected"};
  if(signal?.aborted)return {state:"cancelled"};
- try{
+ try{return await settleOnAbort(signal,async()=>{
  const response=await fetcher("https://vetointelligence.com/api/veto-synapse",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(envelope),credentials:"omit",redirect:"error",cache:"no-store",signal});
  if(signal?.aborted)return {state:"cancelled"};
  if(response.status===400)return {state:"invalid-request"};
@@ -43,5 +44,5 @@ export async function postMobileAi(fetcher,token,action,payload,signal,unifiedEn
  if(signal?.aborted)return {state:"cancelled"};
  if(!data||typeof data!=="object"||Array.isArray(data))return {state:"unavailable"};
  return {state:"received",data};
- }catch{return {state:signal?.aborted?"cancelled":"unavailable"}}
+ })}catch{return {state:signal?.aborted?"cancelled":"unavailable"}}
 }

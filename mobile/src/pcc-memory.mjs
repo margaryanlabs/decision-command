@@ -1,3 +1,4 @@
+import {settleOnAbort} from "./abortable-request.mjs";
 export function projectDecisionMemory(raw,reviewReceipts){
  if(!raw||raw.ok!==true||raw.scope!=="PROSPECTIVE_RECEIPTS_ONLY"||raw.calibration!==null||!Array.isArray(raw.receipts)||raw.receipts.length>20)return null;
  let review;try{review=reviewReceipts(raw.receipts)}catch{return null}
@@ -10,7 +11,7 @@ export function projectDecisionMemory(raw,reviewReceipts){
 export async function readDecisionMemory(fetcher,token,signal){
  if(typeof token!=="string"||!token.trim())return {state:"signed-out"};
  if(signal?.aborted)return {state:"cancelled"};
- try{
+ try{return await settleOnAbort(signal,async()=>{
  const r=await fetcher("https://vetointelligence.com/api/charts-memory",{method:"GET",headers:{Authorization:"Bearer "+token,Accept:"application/json"},credentials:"omit",redirect:"error",cache:"no-store",signal});
  if(signal?.aborted)return {state:"cancelled"};
  if(r.status===401)return {state:"signed-out"};
@@ -19,7 +20,7 @@ export async function readDecisionMemory(fetcher,token,signal){
  const data=await r.json();
  if(signal?.aborted)return {state:"cancelled"};
  return data?.ok===true?{state:"received",data}:{state:"unavailable"};
- }catch{return {state:signal?.aborted?"cancelled":"unavailable"}}
+ })}catch{return {state:signal?.aborted?"cancelled":"unavailable"}}
 }
 
 export const MEMORY_OUTCOMES=Object.freeze(["PENDING","CENSORED","TRIGGERED","TRIGGERED_THEN_INVALIDATED","INVALIDATED_BEFORE_TRIGGER","NOT_TRIGGERED","RANGE_HELD","RANGE_BROKEN"]);
