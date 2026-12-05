@@ -11,6 +11,14 @@ on:
       - 'src/routes/api.veto-synapse.ts'
       - 'src/routes/veto-ai.tsx'
       - 'tests/veto-synapse*.mjs'
+      - 'tests/veto-uhi-pack*.test.mjs'
+      - 'src/domain/veto-uhi-pack-*.ts'
+      - 'src/lib/veto-uhi-pack-*.server.ts'
+      - 'src/domain/veto-charts-payment-protocol.ts'
+      - 'src/domain/veto-charts-commerce.ts'
+      - 'src/domain/veto-charts-public-origin.ts'
+      - 'src/domain/veto-helix-catalog.ts'
+      - 'src/lib/veto-charts-payments.server.ts'
       - '.github/workflows/veto-genesis-integration.yml'
   workflow_dispatch:
 
@@ -27,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: UHI local cluster identity unit tests
+        run: python -m unittest discover -s docs/veto-ai/qa -p test_run_isolated_sql.py -v
       - name: UHI isolated PostgreSQL acceptance
         shell: bash
         run: |
@@ -58,6 +68,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: UHI purchased-credit regression tests
+        run: node --test tests/veto-uhi-pack*.test.mjs
       - run: npm ci --no-audit --no-fund
       - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
       - run: npm run test:charts-live-spot && npm run test:helix && node --test tests/veto-synapse-gateway.test.mjs
