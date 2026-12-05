@@ -1,0 +1,18 @@
+# Plan-only temporary adoption of existing static QA srv-dc1ok6etlv9c73cm28o0.
+# Do not apply until the exact adoption plan and build-minute exposure are reviewed.
+services:
+  - type: web
+    runtime: static
+    name: veto-charts-responsive-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: ops/mobile-qa-recovery-20261205
+    autoDeployTrigger: 'off'
+    buildCommand: bash mobile/scripts/render-qa-recovery.sh
+    staticPublishPath: mobile/artifacts/recovery-public
+    envVars:
+      - key: NODE_VERSION
+        value: '22.22.0'
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
