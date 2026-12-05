@@ -137,3 +137,13 @@ test("shared Genesis evidence carries an explicit EN or RU locale",()=>{
   assert.match(crawler,/const preserveCaseLocale = path === "\/" && sharedCase.length === 1/);
   assert.match(crawler,/const explicitEnglish = !preserveCaseLocale/);
 });
+
+test("Genesis III keeps the chart first at unfolded phone and tablet widths",()=>{
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  const patch=css.split("/* Genesis III — chart-first composition")[1];
+  assert.ok(patch);
+  assert.match(patch,/@media \(max-width: 920px\)\s*\{[\s\S]*?\.genesis-evidence-grid\s*\{\s*grid-template-columns: minmax\(0,1fr\);/);
+  assert.match(patch,/\.genesis-analysis\s*\{\s*border-inline-start: 0;\s*border-top: 1px solid var\(--genesis-edge\);/);
+  assert.match(patch,/\.genesis-evidence \.genesis-shell\s*\{\s*width: calc\(100% - clamp\(1rem,4vw,2\.5rem\)\);/);
+  assert.match(patch,/\.genesis-closes button:focus-visible\s*\{[\s\S]*?outline-offset: -3px;/);
+});
