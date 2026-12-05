@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import {validationReadiness,WINDOW} from "./validation.mjs";
+import {dailyInterval} from "../q015e/inference.mjs";
+const D=86400000,eq=10000,asOf=WINDOW.end,hash=x=>x.toString(16).padStart(64,"0");
+const candidate={id:"HELIX_ADAPTIVE_CRISIS",version:"fixture-only",economicEligible:true};
+const plan={start:WINDOW.start,end:WINDOW.end,lockedAt:WINDOW.observationPilotStart-D,protocolHash:hash(1),baselineHash:hash(2),challengerHash:hash(3),costModelHash:hash(4),sourceManifestHash:hash(5),noRetuning:true,initialEquity:eq};
+let b=eq,c=eq,cb=eq;
+const rows=Array.from({length:90},(_,i)=>{
+ const bo=b,co=c,cbo=cb;b+=1+i%3;c+=3+i%3;cb+=4+i%3;
+ return {at:WINDOW.start+i*D,scope:"BINANCE_USDM:BTCUSDT",coverage:"COMPLETE",slots:24,sourceClocksVerified:true,costsReconciled:true,pathVerified:true,regime:["UP","DOWN","RANGE","TRANSITION"][i%4],evidenceHash:hash(100+i),baseline:{closedEvents:2,baseOpen:bo,baseClose:b,stressOpen:bo,stressClose:b,riskBreach:false,nonoverlap:true},challenger:{closedEvents:2,baseOpen:cbo,baseClose:cb,stressOpen:co,stressClose:c,riskBreach:false,nonoverlap:true}};
+});
+// Nonconstant paired delta to avoid degenerate bootstrap.
+for(let i=0;i<rows.length;i++){const a=rows[i].challenger;a.stressOpen+=Math.floor(i/2);a.stressClose+=Math.floor((i+1)/2);}
+const bps=(x,y)=>(x-y)/eq*10000;
+const delta=rows.map(r=>bps(r.challenger.stressClose,r.challenger.stressOpen)-bps(r.baseline.stressClose,r.baseline.stressOpen));
+const stress=rows.map(r=>bps(r.challenger.stressClose,r.challenger.stressOpen));
+const base=rows.map(r=>bps(r.challenger.baseClose,r.challenger.baseOpen));
+const st=dailyInterval(stress),de=dailyInterval(delta);
+const receipt={candidateId:candidate.id,version:candidate.version,lockedAt:plan.lockedAt,start:plan.start,end:plan.end,baselineHash:plan.baselineHash,challengerHash:plan.challengerHash,protocolHash:plan.protocolHash,costModelHash:plan.costModelHash,sourceManifestHash:plan.sourceManifestHash,eventHash:hash(6),closedEvents:180,nonoverlap:true,noRetuning:true,fixedEnd:true,actualCostsReconciled:true,stressBps:38,actualCostFloorBps:10,baseMeanBps:4,stressMeanBps:3,adjustedLowerBps:2,familySize:6,blockDays:7,replicates:10000,alpha:.05/6,includesZeroDays:true,maxMarkedDrawdownPct:0,drawdown:{baseline:0,challenger:0},reviewerId:"fixture",reviewerIndependent:true,dailyBaseMeanBps:base.reduce((s,x)=>s+x,0)/90,dailyStressMeanBps:st.meanDailyBps,dailyStressLowerBps:st.adjustedLowerDailyBps,dailyDeltaLowerBps:de.adjustedLowerDailyBps};
+const input={candidate,plan,rows,receipt};
+const check=(x,reason,at=asOf)=>assert.equal(validationReadiness(x,at).reason,reason);
+const good=validationReadiness(input,asOf);
+assert.equal(good.reason,"EXTERNAL_AUTHENTICATION_AND_REVIEW_REQUIRED");
+assert.equal(good.status,"WAIT");
+assert.equal(good.independentValidation,false);
+assert.equal(good.paperAuthorized,false);
+assert.equal(good.liveAuthorized,false);
+assert.equal(good.alphaAuthorized,false);
+assert.equal(good.selectedStrategy,null);
+assert.equal(good.diagnostics.closedEvents,180);
+check(null,"NO_LOCKED_CANDIDATE");
+check(input,"PROSPECTIVE_WINDOW_INCOMPLETE",asOf-1);
+check({...input,plan:{...plan,lockedAt:WINDOW.observationPilotStart}},"INVALID_OR_LATE_PLAN");
+check({...input,plan:{...plan,baselineHash:plan.challengerHash}},"INVALID_OR_LATE_PLAN");
+check({...input,receipt:{...receipt,baselineHash:hash(8)}},"RECEIPT_PLAN_MISMATCH");
+check({...input,receipt:{...receipt,stressBps:25}},"RECEIPT_PLAN_MISMATCH");
+check({...input,rows:rows.slice(1)},"DAILY_COVERAGE_MISSING");
+check({...input,rows:rows.map((r,i)=>i===0?{...r,slots:23}:r)},"DAILY_EVIDENCE_VETO");
+check({...input,rows:rows.map((r,i)=>i===0?{...r,sourceClocksVerified:false}:r)},"DAILY_EVIDENCE_VETO");
+check({...input,rows:rows.map((r,i)=>i===1?{...r,evidenceHash:rows[0].evidenceHash}:r)},"DUPLICATE_DAILY_EVIDENCE");
+check({...input,rows:rows.map((r,i)=>i===0?{...r,baseline:{...r.baseline,riskBreach:true}}:r)},"ARM_LEDGER_VETO");
+check({...input,rows:rows.map((r,i)=>i===1?{...r,baseline:{...r.baseline,stressOpen:1}}:r)},"ARM_LEDGER_VETO");
+check({...input,receipt:{...receipt,closedEvents:179}},"EVENT_COUNT_MISMATCH");
+check({...input,receipt:{...receipt,drawdown:{baseline:0,challenger:1}}},"PEAK_DRAWDOWN_VETO");
+check({...input,receipt:{...receipt,reviewerIndependent:false}},"ORIGINAL_VALIDATION_VETO");
+check({...input,receipt:{...receipt,dailyDeltaLowerBps:999}},"DAILY_INFERENCE_MISMATCH");
+check({...input,rows:rows.map((r,i)=>i===89?{...r,challenger:{...r.challenger,stressClose:r.challenger.stressOpen*.95}}:r)},"PEAK_DRAWDOWN_VETO");
+check(input,"INVALID_CLOCK",0);

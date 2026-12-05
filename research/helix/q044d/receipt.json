@@ -1,0 +1,669 @@
+{
+  "classification": "POST_EVENT_RESEARCH_ONLY",
+  "protocolCommit": "b7535854c51ffcbae8e4bb74c9a8b21852abb2c9",
+  "blobs": {
+    "q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "q044d/adaptive-selector.test.mjs": "d749a1fadeb631949e5e1f468a12542843ac3051",
+    "q044a/receipt.json": "c57c657a32eb220d14e3fe9617274b98d85004bd",
+    "q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95"
+  },
+  "summary": {
+    "checks": 20,
+    "counts": {
+      "DEFENSIVE": 26,
+      "WAIT": 30,
+      "SHORT_RESEARCH": 4
+    },
+    "warnings": 30,
+    "candidateCount": 4,
+    "first": {
+      "mode": "SHORT_RESEARCH",
+      "reason": "ALIGNED_DOWN_BREAK",
+      "cutoff": 1796295600000,
+      "earlyWarning": true,
+      "structural": "BREAK_DOWN",
+      "rawDirection": "DOWN",
+      "stableDirection": "DOWN",
+      "crisisState": "DOWNSIDE_CROWDING_REVIEW",
+      "regimeState": {
+        "cutoff": 1796295600000,
+        "stable": "DOWN",
+        "pending": null,
+        "count": 0,
+        "alphaAuthorized": false,
+        "paperAuthorized": false,
+        "liveAuthorized": false
+      },
+      "executionDecision": "WAIT",
+      "selectedStrategy": null,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "executionPolicyUnchanged": true
+    },
+    "positiveDirection": 3,
+    "oppositeDirection": 1,
+    "flat": 0,
+    "censored": 0,
+    "targetEventsWithoutShort": 24,
+    "reasonCounts": {
+      "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY": 26,
+      "NO_ALIGNED_STRUCTURAL_CANDIDATE": 30,
+      "ALIGNED_DOWN_BREAK": 4
+    }
+  },
+  "results": [
+    {
+      "cutoff": 1796256000000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "UNKNOWN",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.007738513621345922,
+      "event": false
+    },
+    {
+      "cutoff": 1796259600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "UNKNOWN",
+      "rawDirection": "TRANSITION",
+      "outcome4h": -0.00974358108678397,
+      "event": false
+    },
+    {
+      "cutoff": 1796263200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "UNKNOWN",
+      "rawDirection": "TRANSITION",
+      "outcome4h": -0.045514510764804395,
+      "event": true
+    },
+    {
+      "cutoff": 1796266800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "UNKNOWN",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.03912890951776993,
+      "event": true
+    },
+    {
+      "cutoff": 1796270400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "UNKNOWN",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.05413437563178103,
+      "event": true
+    },
+    {
+      "cutoff": 1796274000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.04745507297764473,
+      "event": true
+    },
+    {
+      "cutoff": 1796277600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.06670915807154765,
+      "event": true
+    },
+    {
+      "cutoff": 1796281200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.07153087875979436,
+      "event": true
+    },
+    {
+      "cutoff": 1796284800000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.06504306874612598,
+      "event": true
+    },
+    {
+      "cutoff": 1796288400000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.07990443466122632,
+      "event": true
+    },
+    {
+      "cutoff": 1796292000000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.010374101533759728,
+      "event": false
+    },
+    {
+      "cutoff": 1796295600000,
+      "mode": "SHORT_RESEARCH",
+      "reason": "ALIGNED_DOWN_BREAK",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.002028508771929838,
+      "event": false
+    },
+    {
+      "cutoff": 1796299200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.041043148267039475,
+      "event": false
+    },
+    {
+      "cutoff": 1796302800000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.05106480644038203,
+      "event": false
+    },
+    {
+      "cutoff": 1796306400000,
+      "mode": "SHORT_RESEARCH",
+      "reason": "ALIGNED_DOWN_BREAK",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.006296573771710667,
+      "event": false
+    },
+    {
+      "cutoff": 1796310000000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.018070155165783475,
+      "event": false
+    },
+    {
+      "cutoff": 1796313600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.060632622997319086,
+      "event": true
+    },
+    {
+      "cutoff": 1796317200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.02796339646733348,
+      "event": true
+    },
+    {
+      "cutoff": 1796320800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.01788116103464077,
+      "event": false
+    },
+    {
+      "cutoff": 1796324400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.0359140963213902,
+      "event": false
+    },
+    {
+      "cutoff": 1796328000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.0290811615321378,
+      "event": false
+    },
+    {
+      "cutoff": 1796331600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.006366201258771742,
+      "event": false
+    },
+    {
+      "cutoff": 1796335200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.022502712571629724,
+      "event": true
+    },
+    {
+      "cutoff": 1796338800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.03180660155988113,
+      "event": true
+    },
+    {
+      "cutoff": 1796342400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.015095125414103183,
+      "event": false
+    },
+    {
+      "cutoff": 1796346000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.023056346927270766,
+      "event": true
+    },
+    {
+      "cutoff": 1796349600000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.019490805792598098,
+      "event": false
+    },
+    {
+      "cutoff": 1796353200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.010392682997201308,
+      "event": false
+    },
+    {
+      "cutoff": 1796356800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.027637254072838346,
+      "event": true
+    },
+    {
+      "cutoff": 1796360400000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.009401080494936376,
+      "event": false
+    },
+    {
+      "cutoff": 1796364000000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.01987630707690513,
+      "event": false
+    },
+    {
+      "cutoff": 1796367600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.004027351782958322,
+      "event": false
+    },
+    {
+      "cutoff": 1796371200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.010096916961357838,
+      "event": false
+    },
+    {
+      "cutoff": 1796374800000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.0157083516590919,
+      "event": false
+    },
+    {
+      "cutoff": 1796378400000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.027500797426047274,
+      "event": false
+    },
+    {
+      "cutoff": 1796382000000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.004396869694190286,
+      "event": false
+    },
+    {
+      "cutoff": 1796385600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": 0.00038160096280859257,
+      "event": false
+    },
+    {
+      "cutoff": 1796389200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.024753132631911146,
+      "event": true
+    },
+    {
+      "cutoff": 1796392800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.03271889400921657,
+      "event": true
+    },
+    {
+      "cutoff": 1796396400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.04835397143373443,
+      "event": true
+    },
+    {
+      "cutoff": 1796400000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.04605438184663546,
+      "event": true
+    },
+    {
+      "cutoff": 1796403600000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "RANGE",
+      "rawDirection": "RANGE",
+      "outcome4h": -0.0377070305022803,
+      "event": true
+    },
+    {
+      "cutoff": 1796407200000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "TRANSITION",
+      "outcome4h": -0.04221974600377543,
+      "event": true
+    },
+    {
+      "cutoff": 1796410800000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.060986938953850434,
+      "event": true
+    },
+    {
+      "cutoff": 1796414400000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "RANGE",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.06749416085486304,
+      "event": true
+    },
+    {
+      "cutoff": 1796418000000,
+      "mode": "SHORT_RESEARCH",
+      "reason": "ALIGNED_DOWN_BREAK",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.09790809222358254,
+      "event": true
+    },
+    {
+      "cutoff": 1796421600000,
+      "mode": "DEFENSIVE",
+      "reason": "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.09755432576938516,
+      "event": true
+    },
+    {
+      "cutoff": 1796425200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.043258745789909736,
+      "event": true
+    },
+    {
+      "cutoff": 1796428800000,
+      "mode": "SHORT_RESEARCH",
+      "reason": "ALIGNED_DOWN_BREAK",
+      "earlyWarning": true,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.030133503979170695,
+      "event": true
+    },
+    {
+      "cutoff": 1796432400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.012482467486707227,
+      "event": false
+    },
+    {
+      "cutoff": 1796436000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.021298038781572215,
+      "event": false
+    },
+    {
+      "cutoff": 1796439600000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.021472141668863687,
+      "event": false
+    },
+    {
+      "cutoff": 1796443200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.016368129874841264,
+      "event": false
+    },
+    {
+      "cutoff": 1796446800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.014396436365595733,
+      "event": false
+    },
+    {
+      "cutoff": 1796450400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": 0.0011900380044393977,
+      "event": false
+    },
+    {
+      "cutoff": 1796454000000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": -0.018786988831041684,
+      "event": false
+    },
+    {
+      "cutoff": 1796457600000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": null,
+      "event": null
+    },
+    {
+      "cutoff": 1796461200000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": null,
+      "event": null
+    },
+    {
+      "cutoff": 1796464800000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": null,
+      "event": null
+    },
+    {
+      "cutoff": 1796468400000,
+      "mode": "WAIT",
+      "reason": "NO_ALIGNED_STRUCTURAL_CANDIDATE",
+      "earlyWarning": false,
+      "stableDirection": "DOWN",
+      "rawDirection": "DOWN",
+      "outcome4h": null,
+      "event": null
+    }
+  ],
+  "limitations": [
+    "Assumed availability lag, no authenticated archive",
+    "No pre-period regime warmup with matched OI; state starts unknown",
+    "Known development event, not independent validation",
+    "No trades or P&L",
+    "Comparator not available with matched OI"
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

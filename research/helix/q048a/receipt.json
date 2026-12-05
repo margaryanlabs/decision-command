@@ -1,0 +1,67 @@
+{
+  "classification": "PINNED_NATIVE_SUBSET_ACCEPTANCE_Q048A",
+  "parent": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
+  "node": "v22.16.0",
+  "method": "Local Linux container, reconstructed source bytes checked by git hash-object against exact GitHub blobs; no imports replaced, no mocks added, native ESM and node:crypto",
+  "runnerBlob": "d5f050f0e175a977cab5ca98dbb80e96d3422aa3",
+  "snapshotBlob": "98dbd4b648b8f61859ce6bb05115f9bc7d218582",
+  "filesVerified": 6,
+  "nativeTestFiles": [
+    {
+      "path": "research/helix/q047c/transaction-oracle.test.mjs",
+      "assertions": 53,
+      "result": "PASS"
+    },
+    {
+      "path": "research/helix/q047d/journal.test.mjs",
+      "assertions": 54,
+      "result": "PASS"
+    },
+    {
+      "path": "research/helix/q047e/release-gate.test.mjs",
+      "assertions": 53,
+      "result": "PASS"
+    }
+  ],
+  "nodeTestSummary": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "exitCode": 0
+  },
+  "recheckedAssertions": 160,
+  "newAssertionsNotAddedToHistoricalTotal": true,
+  "pinMismatchProbe": {
+    "mutation": "one extra newline in local copy of release-gate.mjs, restored after probe",
+    "exitCode": 1,
+    "output": "Error: PIN_MISMATCH research/helix/q047e/release-gate.mjs"
+  },
+  "githubActions": [
+    {
+      "id": 47535360603,
+      "path": "BuildFailed",
+      "conclusion": "startup_failure",
+      "jobs": 0
+    },
+    {
+      "id": 47535357542,
+      "path": "BuildFailed",
+      "conclusion": "startup_failure",
+      "jobs": 0
+    }
+  ],
+  "checkSuiteDetails": "fetch endpoint disallowed; root cause not confirmed",
+  "workflowObservations": [
+    "ci.yml pull_request branches main only",
+    "veto-charts-release-qa.yml excludes current research base branch and research-only paths; this observation does not establish cause of BuildFailed"
+  ],
+  "snapshotEntries": 79,
+  "candidateLocked": false,
+  "fullNativeBuild": false,
+  "originalTestHelixRun": false,
+  "qaDatabaseTested": false,
+  "sourceAuthenticated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

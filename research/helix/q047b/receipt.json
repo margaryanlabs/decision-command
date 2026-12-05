@@ -1,0 +1,50 @@
+{
+  "classification": "OFFLINE_INSTITUTIONAL_READINESS_Q047B",
+  "parent": "db0b705531be8ff2a3361d6f74f5fc000c77c628",
+  "blobs": {
+    "review/helix/qa-funding-idempotence-v6.sql": "b6cb81bfa662f6a90415d7490024668b91a5ae2a",
+    "review/helix/qa-portfolio-entry-budget-v15.sql": "a54199e255a41ca3ec18ec501348fd432c330bc0",
+    "src/domain/veto-helix-funding-staging.ts": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+    "supabase/functions/veto-helix-paper-worker/index.ts": "6c6ff90b9567a445abde6f63092285942f40ffc7",
+    "research/helix/q047b/recovery-audit.mjs": "63a30c031cf4ba70f3d2ec29f4b8ea300a679423",
+    "research/helix/q047b/recovery-audit.test.mjs": "9ce3cadc431eb8a97540ff2f992221f8be71e5da",
+    "research/helix/q047b/qa-funding-null-guard.review.sql": "40599b0aa9338166b32c446cb18a7977a229deb3"
+  },
+  "assertions": {
+    "passed": 41,
+    "total": 41,
+    "execution": "JS isolate against GitHub readback; includes SQL source checks, synthetic receipts; not PostgreSQL integration"
+  },
+  "findings": [
+    {
+      "id": "FUNDING_NULL_CAS",
+      "status": "REVIEW_PATCH_ONLY",
+      "detail": "Pinned V6 source has nullable p_expected_sequence in <> / < checks; missing side also yields UNKNOWN. Candidate adds explicit null checks and null-safe CAS. Runtime effective SQL not attested."
+    },
+    {
+      "id": "CARRIED_STOP_IMMUTABILITY",
+      "status": "BLOCKED_RUNTIME_INTEGRATION",
+      "detail": "V15 trigger permits carried-position fundingUsd change only; Q046 dynamic stop cannot be adopted without separate audited transaction and reservation design."
+    },
+    {
+      "id": "UNVERIFIED_TIMELINE",
+      "status": "BLOCKED",
+      "detail": "Worker checks fundingTimelineCompletelyVerified before funding RPC; staging always false, and new entry hard gate false."
+    },
+    {
+      "id": "RECOVERY_RECONCILIATION",
+      "status": "SYNTHETIC_PASS",
+      "detail": "Requires unchanged owner/position, contiguous ordinal and receipt linkage, exact economic identity and reconciled balance/accrual. Does not compute PostgreSQL canonical hashes, authenticate sources or prove DB commit."
+    }
+  ],
+  "blocked": [
+    "Actual PostgreSQL rollback, multi-session CAS/portfolio race and RLS tests",
+    "Confirmed effective QA schema and migration order",
+    "Authenticated settlement coverage and ledger verification",
+    "Audited stop-amendment protocol and portfolio risk reservation",
+    "Native CI and independent prospective validation"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

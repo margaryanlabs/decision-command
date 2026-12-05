@@ -1,0 +1,356 @@
+{
+  "classification": "POST_EVENT_PAIRED_COST_RESEARCH_ONLY",
+  "protocolCommit": "a9a8f355a214867c801848136231f3a7b59133bb",
+  "blobs": {
+    "q043b/cost-resilience.mjs": "04c4db17bf63fee245d528509e8f913417325a74",
+    "q044f/execution-cost.mjs": "c99caa54021cb5ea88dd54896a46c9fb3996f35f",
+    "q044f/execution-cost.test.mjs": "f7a4bee5ad605a7c8e8a45ef451d7c662cf81e41",
+    "q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95",
+    "q044e/receipt.json": "5c0f257178d0832080bafa54dbb557563523f8d5"
+  },
+  "checks": 28,
+  "fundingSource": "Binance USD-M BTCUSDT funding-rate history connector; not authenticated original archive",
+  "fundingEvents": [
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796256000001,
+      "fundingRate": "0.00006831",
+      "markPrice": "58900.87153623",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796284800000,
+      "fundingRate": "0.00000178",
+      "markPrice": "56152.10000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796313600000,
+      "fundingRate": "0.00000525",
+      "markPrice": "54668.41573188",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796342400006,
+      "fundingRate": "0.00007848",
+      "markPrice": "52829.10000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796371200000,
+      "fundingRate": "0.00001172",
+      "markPrice": "50591.75107971",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796400000002,
+      "fundingRate": "0.00006964",
+      "markPrice": "51127.60000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796428800003,
+      "fundingRate": "0.00001304",
+      "markPrice": "45466.80000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1796457600003,
+      "fundingRate": "-0.00002168",
+      "markPrice": "44842.27117391",
+      "rateType": "Regular"
+    }
+  ],
+  "result": {
+    "state": "RESEARCH",
+    "reason": "PAIRED_DIAGNOSTIC_NOT_PORTFOLIO",
+    "alphaAuthorized": false,
+    "paperAuthorized": false,
+    "liveAuthorized": false,
+    "total": 4,
+    "paired": 1,
+    "excluded": 3,
+    "cases": [
+      {
+        "cutoff": 1796295600000,
+        "fixed": {
+          "state": "RESEARCH",
+          "reason": "REFERENCE_NOTIONAL_SENSITIVITY_ONLY",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false,
+          "arm": "fixed",
+          "side": "SHORT",
+          "entry": 52895.9,
+          "exitReference": 53696.4,
+          "exitMin": 1796338800000,
+          "exitMax": 1796338800000,
+          "grossBps": -151.3349805939601,
+          "turnover": 2.015133498059396,
+          "fundingBps": 0.0542592493165576,
+          "settlements": 1,
+          "breakEvenTotalCostPerSideBps": -75.07230736342241,
+          "scenarios": [
+            {
+              "name": "BASE",
+              "feeBps": 7,
+              "slippageBps": 4,
+              "fundingStress": 0,
+              "netBps": -173.44718982329692,
+              "costBps": 22.166468478653357,
+              "fundingBps": 0.0542592493165576,
+              "positive": false
+            },
+            {
+              "name": "WIDE",
+              "feeBps": 7,
+              "slippageBps": 14,
+              "fundingStress": 0.5,
+              "netBps": -193.62565442854913,
+              "costBps": 42.317803459247315,
+              "fundingBps": 0.0271296246582788,
+              "positive": false
+            },
+            {
+              "name": "STRESS",
+              "feeBps": 7,
+              "slippageBps": 31,
+              "fundingStress": 1,
+              "netBps": -227.91005352021716,
+              "costBps": 76.57507292625705,
+              "fundingBps": 0,
+              "positive": false
+            }
+          ],
+          "actualFill": false
+        },
+        "dynamic": {
+          "state": "UNPRICED",
+          "reason": "FUNDING_TIMING_AMBIGUOUS",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false
+        }
+      },
+      {
+        "cutoff": 1796306400000,
+        "fixed": {
+          "state": "RESEARCH",
+          "reason": "REFERENCE_NOTIONAL_SENSITIVITY_ONLY",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false,
+          "arm": "fixed",
+          "side": "SHORT",
+          "entry": 52457,
+          "exitReference": 52522.2,
+          "exitMin": 1796349600000,
+          "exitMax": 1796349600000,
+          "grossBps": -12.429227748440574,
+          "turnover": 2.001242922774844,
+          "fundingBps": 0.8450801514749928,
+          "settlements": 2,
+          "breakEvenTotalCostPerSideBps": -5.7884764838560745,
+          "scenarios": [
+            {
+              "name": "BASE",
+              "feeBps": 7,
+              "slippageBps": 4,
+              "fundingStress": 0,
+              "netBps": -33.59781974748887,
+              "costBps": 22.013672150523284,
+              "fundingBps": 0.8450801514749928,
+              "positive": false
+            },
+            {
+              "name": "WIDE",
+              "feeBps": 7,
+              "slippageBps": 14,
+              "fundingStress": 0.5,
+              "netBps": -54.032789050974806,
+              "costBps": 42.026101378271726,
+              "fundingBps": 0.4225400757374964,
+              "positive": false
+            },
+            {
+              "name": "STRESS",
+              "feeBps": 7,
+              "slippageBps": 31,
+              "fundingStress": 1,
+              "netBps": -88.47645881388465,
+              "costBps": 76.04723106544408,
+              "fundingBps": 0,
+              "positive": false
+            }
+          ],
+          "actualFill": false
+        },
+        "dynamic": {
+          "state": "UNPRICED",
+          "reason": "FUNDING_TIMING_AMBIGUOUS",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false
+        }
+      },
+      {
+        "cutoff": 1796418000000,
+        "fixed": {
+          "state": "RESEARCH",
+          "reason": "REFERENCE_NOTIONAL_SENSITIVITY_ONLY",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false,
+          "arm": "fixed",
+          "side": "SHORT",
+          "entry": 48768.3,
+          "exitReference": 45180,
+          "exitMin": 1796461200000,
+          "exitMax": 1796461200000,
+          "grossBps": 735.7853359661915,
+          "turnover": 1.9264214664033807,
+          "fundingBps": -0.07777457222219529,
+          "settlements": 2,
+          "breakEvenTotalCostPerSideBps": 381.9037392515832,
+          "scenarios": [
+            {
+              "name": "BASE",
+              "feeBps": 7,
+              "slippageBps": 4,
+              "fundingStress": 0,
+              "netBps": 714.5169252635321,
+              "costBps": 21.190636130437188,
+              "fundingBps": -0.07777457222219529,
+              "positive": true
+            },
+            {
+              "name": "WIDE",
+              "feeBps": 7,
+              "slippageBps": 14,
+              "fundingStress": 0.5,
+              "netBps": 695.2138233133873,
+              "costBps": 40.45485079447099,
+              "fundingBps": -0.11666185833329293,
+              "positive": true
+            },
+            {
+              "name": "STRESS",
+              "feeBps": 7,
+              "slippageBps": 31,
+              "fundingStress": 1,
+              "netBps": 662.4257710984186,
+              "costBps": 73.20401572332847,
+              "fundingBps": -0.15554914444439058,
+              "positive": true
+            }
+          ],
+          "actualFill": false
+        },
+        "dynamic": {
+          "state": "RESEARCH",
+          "reason": "REFERENCE_NOTIONAL_SENSITIVITY_ONLY",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false,
+          "arm": "dynamic",
+          "side": "SHORT",
+          "entry": 48768.3,
+          "exitReference": 45180,
+          "exitMin": 1796461200000,
+          "exitMax": 1796461200000,
+          "grossBps": 735.7853359661915,
+          "turnover": 1.9264214664033807,
+          "fundingBps": -0.07777457222219529,
+          "settlements": 2,
+          "breakEvenTotalCostPerSideBps": 381.9037392515832,
+          "scenarios": [
+            {
+              "name": "BASE",
+              "feeBps": 7,
+              "slippageBps": 4,
+              "fundingStress": 0,
+              "netBps": 714.5169252635321,
+              "costBps": 21.190636130437188,
+              "fundingBps": -0.07777457222219529,
+              "positive": true
+            },
+            {
+              "name": "WIDE",
+              "feeBps": 7,
+              "slippageBps": 14,
+              "fundingStress": 0.5,
+              "netBps": 695.2138233133873,
+              "costBps": 40.45485079447099,
+              "fundingBps": -0.11666185833329293,
+              "positive": true
+            },
+            {
+              "name": "STRESS",
+              "feeBps": 7,
+              "slippageBps": 31,
+              "fundingStress": 1,
+              "netBps": 662.4257710984186,
+              "costBps": 73.20401572332847,
+              "fundingBps": -0.15554914444439058,
+              "positive": true
+            }
+          ],
+          "actualFill": false
+        }
+      },
+      {
+        "cutoff": 1796428800000,
+        "fixed": {
+          "state": "UNPRICED",
+          "reason": "CENSORED",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false
+        },
+        "dynamic": {
+          "state": "UNPRICED",
+          "reason": "CENSORED",
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false
+        }
+      }
+    ],
+    "averages": [
+      {
+        "name": "BASE",
+        "fixed": 714.5169252635321,
+        "dynamic": 714.5169252635321,
+        "delta": 0
+      },
+      {
+        "name": "WIDE",
+        "fixed": 695.2138233133873,
+        "dynamic": 695.2138233133873,
+        "delta": 0
+      },
+      {
+        "name": "STRESS",
+        "fixed": 662.4257710984186,
+        "dynamic": 662.4257710984186,
+        "delta": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Overlapping known development observations, not portfolio returns",
+    "Reference notional costs, hypothetical spreads/slippage and fee assumptions; no historical L2",
+    "Nominal eight-hour settlement cadence, no actual execution",
+    "No independent validation, no trading authority"
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

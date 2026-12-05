@@ -1,0 +1,675 @@
+{
+  "classification": "POST_EVENT_RESEARCH_ONLY",
+  "protocolCommit": "2f276799a545bb53f9689160fc1d87c9d02b635e",
+  "blobs": {
+    "q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "q044e/dynamic-stop.test.mjs": "cf0c77c9466396c683b6b8c232af29e9c89ea3bc",
+    "q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95",
+    "q044d/receipt.json": "dc0df584a806c98117bdeefd70a78c9f41c7d5e6"
+  },
+  "summary": {
+    "checks": 35,
+    "candidates": 4,
+    "fixed": {
+      "OPEN_AT_HORIZON": 3,
+      "CENSORED": 1
+    },
+    "dynamic": {
+      "EXIT_PROXY": 2,
+      "OPEN_AT_HORIZON": 1,
+      "CENSORED": 1
+    },
+    "ratchets": 10,
+    "cases": [
+      {
+        "cutoff": 1796295600000,
+        "entry": 52895.9,
+        "initialStop": 55254.66785714286,
+        "fixed": {
+          "state": "OPEN_AT_HORIZON",
+          "stop": 55254.66785714286
+        },
+        "dynamic": {
+          "state": "EXIT_PROXY",
+          "stop": 54223.74285714285,
+          "ratchets": 2,
+          "price": 54240.009979999995,
+          "at": 1796310000000
+        }
+      },
+      {
+        "cutoff": 1796306400000,
+        "entry": 52457,
+        "initialStop": 55267.642857142855,
+        "fixed": {
+          "state": "OPEN_AT_HORIZON",
+          "stop": 55267.642857142855
+        },
+        "dynamic": {
+          "state": "EXIT_PROXY",
+          "stop": 54223.74285714285,
+          "ratchets": 1,
+          "price": 54240.009979999995,
+          "at": 1796310000000
+        }
+      },
+      {
+        "cutoff": 1796418000000,
+        "entry": 48768.3,
+        "initialStop": 51698.567857142865,
+        "fixed": {
+          "state": "OPEN_AT_HORIZON",
+          "stop": 51698.567857142865
+        },
+        "dynamic": {
+          "state": "OPEN_AT_HORIZON",
+          "stop": 47676.53214285715,
+          "ratchets": 5
+        }
+      },
+      {
+        "cutoff": 1796428800000,
+        "entry": 45474.8,
+        "initialStop": 48840.42500000001,
+        "fixed": {
+          "state": "CENSORED",
+          "stop": 48840.42500000001
+        },
+        "dynamic": {
+          "state": "CENSORED",
+          "stop": 47676.53214285715,
+          "ratchets": 2
+        }
+      }
+    ]
+  },
+  "results": [
+    {
+      "state": "RESEARCH",
+      "reason": "HYPOTHETICAL_NOT_EXECUTION",
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "cutoff": 1796295600000,
+      "side": "SHORT",
+      "entry": 52895.9,
+      "initialStop": 55254.66785714286,
+      "fixed": {
+        "state": "OPEN_AT_HORIZON",
+        "reason": "NO_STOP_TOUCH",
+        "stop": 55254.66785714286,
+        "ratchets": 0,
+        "trace": [
+          {
+            "at": 1796295600000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796299200000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796302800000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796306400000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796310000000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796313600000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796317200000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796320800000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796324400000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796328000000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796331600000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796335200000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "dynamic": {
+        "state": "EXIT_PROXY",
+        "reason": "INTRABAR_STOP_TOUCH",
+        "stop": 54223.74285714285,
+        "ratchets": 2,
+        "at": 1796310000000,
+        "modeledPrice": 54240.009979999995,
+        "trace": [
+          {
+            "at": 1796295600000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796299200000,
+            "stop": 55254.66785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796302800000,
+            "stop": 55040.36785714285,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796306400000,
+            "stop": 54223.74285714285,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796310000000,
+            "stop": 54223.74285714285,
+            "exit": "EXIT_PROXY",
+            "reason": "INTRABAR_STOP_TOUCH"
+          }
+        ]
+      },
+      "liquidity": "UNKNOWN",
+      "actualFill": false
+    },
+    {
+      "state": "RESEARCH",
+      "reason": "HYPOTHETICAL_NOT_EXECUTION",
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "cutoff": 1796306400000,
+      "side": "SHORT",
+      "entry": 52457,
+      "initialStop": 55267.642857142855,
+      "fixed": {
+        "state": "OPEN_AT_HORIZON",
+        "reason": "NO_STOP_TOUCH",
+        "stop": 55267.642857142855,
+        "ratchets": 0,
+        "trace": [
+          {
+            "at": 1796306400000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796310000000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796313600000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796317200000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796320800000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796324400000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796328000000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796331600000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796335200000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796338800000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796342400000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796346000000,
+            "stop": 55267.642857142855,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "dynamic": {
+        "state": "EXIT_PROXY",
+        "reason": "INTRABAR_STOP_TOUCH",
+        "stop": 54223.74285714285,
+        "ratchets": 1,
+        "at": 1796310000000,
+        "modeledPrice": 54240.009979999995,
+        "trace": [
+          {
+            "at": 1796306400000,
+            "stop": 54223.74285714285,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796310000000,
+            "stop": 54223.74285714285,
+            "exit": "EXIT_PROXY",
+            "reason": "INTRABAR_STOP_TOUCH"
+          }
+        ]
+      },
+      "liquidity": "UNKNOWN",
+      "actualFill": false
+    },
+    {
+      "state": "RESEARCH",
+      "reason": "HYPOTHETICAL_NOT_EXECUTION",
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "cutoff": 1796418000000,
+      "side": "SHORT",
+      "entry": 48768.3,
+      "initialStop": 51698.567857142865,
+      "fixed": {
+        "state": "OPEN_AT_HORIZON",
+        "reason": "NO_STOP_TOUCH",
+        "stop": 51698.567857142865,
+        "ratchets": 0,
+        "trace": [
+          {
+            "at": 1796418000000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796421600000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796425200000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796428800000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796432400000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796436000000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796439600000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796443200000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796446800000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796450400000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796454000000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796457600000,
+            "stop": 51698.567857142865,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "dynamic": {
+        "state": "OPEN_AT_HORIZON",
+        "reason": "NO_STOP_TOUCH",
+        "stop": 47676.53214285715,
+        "ratchets": 5,
+        "trace": [
+          {
+            "at": 1796418000000,
+            "stop": 51695.96785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796421600000,
+            "stop": 51695.96785714286,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796425200000,
+            "stop": 50931.02857142857,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796428800000,
+            "stop": 49356.325000000004,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796432400000,
+            "stop": 49356.325000000004,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796436000000,
+            "stop": 48076.75357142857,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796439600000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796443200000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796446800000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796450400000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796454000000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796457600000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "liquidity": "UNKNOWN",
+      "actualFill": false
+    },
+    {
+      "state": "RESEARCH",
+      "reason": "HYPOTHETICAL_NOT_EXECUTION",
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "cutoff": 1796428800000,
+      "side": "SHORT",
+      "entry": 45474.8,
+      "initialStop": 48840.42500000001,
+      "fixed": {
+        "state": "CENSORED",
+        "reason": "OUTCOME_PATH_MISSING",
+        "stop": 48840.42500000001,
+        "ratchets": 0,
+        "trace": [
+          {
+            "at": 1796428800000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796432400000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796436000000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796439600000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796443200000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796446800000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796450400000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796454000000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796457600000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796461200000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796464800000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "dynamic": {
+        "state": "CENSORED",
+        "reason": "OUTCOME_PATH_MISSING",
+        "stop": 47676.53214285715,
+        "ratchets": 2,
+        "trace": [
+          {
+            "at": 1796428800000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796432400000,
+            "stop": 48840.42500000001,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796436000000,
+            "stop": 48076.75357142857,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796439600000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796443200000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796446800000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796450400000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796454000000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796457600000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796461200000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          },
+          {
+            "at": 1796464800000,
+            "stop": 47676.53214285715,
+            "exit": "HOLD",
+            "reason": "STOP_NOT_TOUCHED"
+          }
+        ]
+      },
+      "liquidity": "UNKNOWN",
+      "actualFill": false
+    }
+  ],
+  "assumptions": "One-hour assumed availability, hourly OHLC, 2.5 hourly ATR14, 3bps adverse stop slippage, hypothetical immediate stop update at bar open; no actual L2, fills, fee/funding or P&L",
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
