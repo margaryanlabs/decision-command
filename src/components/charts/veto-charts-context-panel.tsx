@@ -34,6 +34,8 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+import {sentinelPreviewEnabled} from "@/domain/veto-sentinel-preview.mjs";
+const VetoSentinelResearchPanel = lazy(() => import("./veto-sentinel-research-panel").then(m => ({default:m.VetoSentinelResearchPanel})));
 import {answerIntelligenceFusion,isFusionQuestion} from "@/domain/veto-copilot-eye-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
@@ -104,6 +106,7 @@ export function VetoChartsContextPanel({
   context,
   copilotProjection,
   copilotStrategyReview=false,
+  sentinelMode="Clean",
   copilotPointNonce=0,
   copilotOwnerKey="guest",
   tradeNow,
@@ -139,6 +142,7 @@ export function VetoChartsContextPanel({
   context: ChartContext;
   copilotProjection?: CopilotProjection;
   copilotStrategyReview?:boolean;
+  sentinelMode?:"Clean"|"Smart"|"Pro";
   copilotPointNonce?: number;
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
@@ -1712,6 +1716,11 @@ export function VetoChartsContextPanel({
               </div>
             </details>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&sentinelMode!=="Clean"&&sentinelPreviewEnabled(import.meta.env)&&copilotProjection?.status==="READY_LOCAL"&&!context.replaying&&copilotProjection.focus===null&&<details className="vcp-action-preview" data-veto-sentinel-preview key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>VETO SENTINEL · {ru?"Исследовательский предпросмотр":"Research preview"}</summary>
+              <Suspense fallback={null}><VetoSentinelResearchPanel projection={copilotProjection} report={null} ru={ru} mode={sentinelMode} requested={["LCX","PDI","LVI","SRI"]} maxAgeMs={15000}/></Suspense>
+              <small>{ru?"Авторизованный архив ещё не подключён.":"Authorized archive is not connected yet."}</small>
+            </details>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}

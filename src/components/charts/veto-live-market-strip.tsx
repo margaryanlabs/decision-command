@@ -15,6 +15,7 @@ import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
 import { derivePairedLivePulse, type PairedLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
 import { deriveVetoLiquidity, deriveLiquidityDynamics, selectLiquidityDynamicsBooks, deriveLiquidityAnomalies, liquidityChangeCoverage, type LiquidityDepthChange, type LiquidityAnomaly } from "@/domain/veto-charts-v71-liquidity";
+import {sentinelPreviewEnabled,currentLiquidityReference} from "@/domain/veto-sentinel-preview.mjs";
 import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
@@ -146,6 +147,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     symbol,quote,books:state.bookHistory,now,
     bookCurrent,connected,
   });
+  const sentinelCurrent=sentinelPreviewEnabled(import.meta.env)?currentLiquidityReference({symbol,quote,market,enabled,bookCurrent,liquidity,now}):null;
   const dynamicsBooks=selectLiquidityDynamicsBooks({symbol,now,bookCurrent,latest:currentBook,retained:state.depthFrames});
   const dynamicsInput={symbol,quote,books:dynamicsBooks,now,bookCurrent,connected};
   const dynamics=deriveLiquidityDynamics(dynamicsInput);
@@ -399,6 +401,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                 ? (ru?"3 СНИМКА":"3 SNAPSHOTS")
                 : (ru?"НЕТ ПОДТВЕРЖДЕНИЯ":"WITHHELD")}</span>
             </div>
+            {sentinelCurrent&&<p data-sentinel-current={sentinelCurrent.state}>{ru?"SENTINEL LCX · текущий локальный контекст":"SENTINEL LCX · current local context"} · {sentinelCurrent.state==="LOCAL_CURRENT_OBSERVATION"?(ru?"Наблюдение V71, без архивной квитанции":"V71 observation, no archive receipt"):(ru?"Недостаточно данных":"Insufficient data")}. {ru?"Не оценка кризиса или сигнал.":"Not a crisis score or signal."}</p>}
             {liquidity.state==="OBSERVED" &&
               liquidity.bidShareWithinBand!==null &&
               liquidity.spreadBps!==null &&
