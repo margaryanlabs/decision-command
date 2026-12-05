@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve,join} from 'node:path';
 import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment,validBrowserReceipt,releaseInputBlocker} from './release-acceptance-policy.mjs';
 import {releaseFeatureProfile,releaseFeatureEnvironment} from './release-profile.mjs';
+import {mobileLockBlocker} from './release-lock.mjs';
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 const out=join(resolve(cwd,process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-acceptance'),new Date().toISOString().replace(/[:.]/g,'-')+'-'+process.pid);
 mkdirSync(out,{recursive:true});
@@ -26,6 +27,8 @@ try{
  const lockHash=lockTracked&&existsSync(join(cwd,'package-lock.json'))?createHash('sha256').update(readFileSync(join(cwd,'package-lock.json'))).digest('hex'):null;
  const inputBlocker=releaseInputBlocker({status:clean.stdout,lockTracked,lockHash});
  if(inputBlocker)throw Error(inputBlocker);
+ const lockBlocker=mobileLockBlocker(JSON.parse(readFileSync(join(cwd,'package.json'),'utf8')),JSON.parse(readFileSync(join(cwd,'package-lock.json'),'utf8')));
+ if(lockBlocker)throw Error(lockBlocker);
  report.dependencyLockSha256=lockHash;
  if(!process.env.npm_execpath||!existsSync(join(cwd,'node_modules','playwright','package.json')))throw Error('INSTALLED_MOBILE_DEPENDENCIES_REQUIRED');
  let blocked=false;
