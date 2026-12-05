@@ -17,7 +17,9 @@ export function comparisonOwnerDemand(sources:readonly ComparisonOwnerSource[],a
 /** null means wait for a visibility/connectivity event, not a periodic timer. */
 export function comparisonPollDelay(visible:boolean,online:boolean,interrupted:boolean,normalDelay:number,backoffRemaining:number):number|null{
  if(!visible||!online)return null;
- return Math.max(0,backoffRemaining,interrupted?0:normalDelay);
+ const cadence=Number.isFinite(normalDelay)?Math.max(1000,normalDelay):15000;
+ const backoff=Number.isFinite(backoffRemaining)?Math.max(0,backoffRemaining):0;
+ return Math.max(backoff,interrupted?0:cadence);
 }
 
 // Merge only fields changed by the originating pane action. A callback from
@@ -32,4 +34,19 @@ export function mergeComparisonPane<T extends ComparisonPaneState>(current:T,exp
  if(next.market!==expected.market||next.interval!==expected.interval){patch.end=undefined;patch.futureBars=undefined;}
  if(!Object.keys(patch).length)return current;
  return Object.assign({},current,patch);
+}
+
+// Provider limits survive interval, market and history-depth changes for one mounted owner.
+// This is not a global quota coordinator across independent owners or tabs.
+export function comparisonProviderKey(symbol:string):string{
+ return symbol.startsWith('BINANCE:')?'binance':'hyperliquid';
+}
+export function comparisonProviderBackoff(limits:ReadonlyMap<string,number>,symbol:string,now:number):number{
+ const until=limits.get(comparisonProviderKey(symbol));
+ return typeof until==='number'&&Number.isFinite(until)&&Number.isFinite(now)&&until>now?until:0;
+}
+export function recordComparisonBackoff(limits:Map<string,number>,symbol:string,code:string,now:number):number{
+ if(!Number.isFinite(now)||!['429','451'].includes(code))return comparisonProviderBackoff(limits,symbol,now);
+ const key=comparisonProviderKey(symbol),until=Math.max(comparisonProviderBackoff(limits,symbol,now),now+(code==='429'?120000:300000));
+ limits.set(key,until);return until;
 }

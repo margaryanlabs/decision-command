@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {comparisonOwnerDemand,comparisonPollDelay,mergeComparisonPane} from './comparison-resource-policy.ts';
+import {comparisonOwnerDemand,comparisonPollDelay,mergeComparisonPane,comparisonProviderKey,comparisonProviderBackoff,recordComparisonBackoff} from './comparison-resource-policy.ts';
 const sources=[{kind:'FETCH',leader:0},{kind:'SHARED',leader:0},{kind:'FETCH',leader:2}];
 const demand=(active,pane,plan=sources)=>[...comparisonOwnerDemand(plan,active,pane)];
 test('wide grid retains every independent owner without duplicate subscriptions',()=>{
@@ -48,4 +48,27 @@ test('explicit timeframe or market change retires prior historical cutoff and fu
  const base={market:'BTC',interval:'1h',viewCount:42};
  const current={...base,end:123,futureBars:4,study:'sma50'};
  for(const next of [{...base,interval:'8h'},{...base,market:'ETH'}])assert.deepEqual(mergeComparisonPane(current,base,next),{...current,market:next.market,interval:next.interval,end:undefined,futureBars:undefined});
+});
+
+test('provider backoff survives market and timeframe or limit changes within an owner',()=>{
+ const limits=new Map(),now=1800000000000;
+ assert.equal(recordComparisonBackoff(limits,'BTC','429',now),now+120000);
+ assert.equal(comparisonProviderBackoff(limits,'ETH',now+1000),now+120000);
+ assert.equal(comparisonProviderBackoff(limits,'BINANCE:BTCUSDT',now+1000),0);
+ assert.equal(comparisonProviderBackoff(limits,'BTC',now+120000),0);
+ assert.equal(comparisonProviderKey('BINANCE:ETHUSDT'),'binance');
+ assert.equal(comparisonProviderKey('SOL'),'hyperliquid');
+});
+test('new shorter provider limit cannot reduce existing restriction',()=>{
+ const limits=new Map(),now=1800000000000;
+ assert.equal(recordComparisonBackoff(limits,'BTC','451',now),now+300000);
+ assert.equal(recordComparisonBackoff(limits,'ETH','429',now+1000),now+300000);
+ assert.equal(recordComparisonBackoff(limits,'BINANCE:BTCUSDT','429',now),now+120000);
+ assert.equal(limits.size,2);assert.equal(recordComparisonBackoff(limits,'SOL','500',now),now+300000);
+});
+test('invalid polling cadence cannot cause zero-delay normal polling',()=>{
+ for(const v of [NaN,Infinity,-Infinity])assert.equal(comparisonPollDelay(true,true,false,v,v),15000);
+ assert.equal(comparisonPollDelay(true,true,false,0,0),1000);
+ assert.equal(comparisonPollDelay(true,true,true,15000,NaN),0);
+ assert.equal(comparisonPollDelay(false,true,false,NaN,NaN),null);
 });
