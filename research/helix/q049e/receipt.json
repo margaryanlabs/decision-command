@@ -1,0 +1,65 @@
+{
+  "classification": "Q049E_NATIVE_ACCEPTANCE_PREPARATION_PARTIAL",
+  "parent": "ee754720c895a41ef86dd6bf9883ebba36a33698",
+  "node": "v22.16.0",
+  "nativeGuard": {
+    "assertions": 13,
+    "passed": 13,
+    "testFiles": 1,
+    "exitCode": 0,
+    "sourceBlob": "5a6ca3dce5856bd6f32d3826f8555f868a8444a8",
+    "testBlob": "04d82999ac631044ae4f6002a4a32a6922dc6658",
+    "localGitHashesMatched": true
+  },
+  "manifest": {
+    "blob": "bba15cd678cf1a6e8442692d1e922ce91a0e356c",
+    "repositoryPins": 25,
+    "externalSentinelPins": 1,
+    "treeMatched": true,
+    "completeRuntimeClosure": false
+  },
+  "runner": {
+    "blob": "ca3fe353e751c13d16432dc7cd24011f4e6657f5",
+    "localGitHashMatched": true,
+    "nativeSyntaxCheck": "PASS",
+    "negativeProbes": [
+      {
+        "reason": "PINNED_SENTINEL_FILE_REQUIRED",
+        "exitCode": 1
+      },
+      {
+        "reason": "ENOENT missing native-manifest.json in local incomplete checkout",
+        "exitCode": 1
+      }
+    ],
+    "fullRun": false
+  },
+  "counts": {
+    "priorDistinct": 1254,
+    "priorNative": 689,
+    "newNative": 13,
+    "distinct": 1267,
+    "native": 702,
+    "remainingPriorIsolated": 565
+  },
+  "blockers": [
+    "Fresh local container lacks previous exact source checkout; no authenticated Git clone credentials exposed to local environment. Connector available for individual source files, full exact local transfer not completed in this turn.",
+    "Four Q049A-D suites and one static fork equality not rerun natively.",
+    "GitHub Actions parent startup_failure; QA last observed INACTIVE.",
+    "No runtime/DB/funding custody/prospective candidate lock."
+  ],
+  "parentCI": [
+    {
+      "id": 47552862356,
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47552859623,
+      "conclusion": "startup_failure"
+    }
+  ],
+  "candidateLocked": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
