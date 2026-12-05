@@ -582,3 +582,14 @@ test("Groq pilot requires operator, server flag and explicit single-turn consent
  assert.equal((await gateway(reject,flags).POST({request:request("operator",{...body,payload:{...payload,symbol:"BTCUSDT"}})})).status,400);
  assert.equal((await gateway(send,flags).POST({request:request("operator",body)})).status,200);
 });
+
+test("VETO Personality voice uses the shared local-only engine and explicit consent",()=>{
+ const source=readFileSync(new URL("../src/components/ai/veto-groq-dialogue.tsx",import.meta.url),"utf8");
+ assert.ok(source.includes('from "../../../mobile/src/device-voice.mjs"'));
+ assert.ok(source.includes("controller.stop(false)"));
+ assert.ok(source.includes("setConsent(false);return true"));
+ assert.ok(source.includes("next.length>1000"));
+ assert.ok(source.includes('document.visibilityState!=="hidden"'));
+ assert.ok(source.includes("epoch.current===scope&&voiceAllowed()"));
+ assert.ok(!source.includes("MediaRecorder")&&!source.includes("dangerouslySetInnerHTML"));
+});
