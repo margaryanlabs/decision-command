@@ -13,7 +13,7 @@ function fixture(sign,original=true){
  const frame={symbol:"BTC",instrument:"PERPETUAL",observedAt:now,asOf:now,daily,fourHour,book:{observedAt:now,bid:quote.bid,ask:quote.ask,depthUsd:200000},costs:{feeBpsPerSide:7,adverseSlippageBpsPerSide:3,fundingStressProxyBps:1},equityUsd:500000};
  const rows=Array.from({length:65},(_,i)=>{const c=p-sign*(64-i)*.3;return {scope,t:t-(66-i)*H,availableAt:t-(64-i)*H,o:c,h:c+.05,l:c-.05,c};});
  const crisisInput={scope,samples:rows.map((r,i)=>({scope,at:r.t+H,availableAt:r.availableAt,close:r.c,oiBase:200+i})),funding:[{scope,at:t-6*H,availableAt:t-5*H,rate:.0001}]};
- const run={runId:"research_run_001",ownerId:"research_owner_001",symbol:"BTC",status:"RUNNING",initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(now/D),sequence:0,lastTickAt:t,open:null,source:"BINANCE_USDM_CAPTURED_BOOK"};
+ const run={runId:"research_run_001",ownerId:"research_owner_001",symbol:"BTC",status:"RUNNING",initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(now/D),sequence:0,lastTickAt:t,lastEntryEvidenceAt:0,lastFundingAt:0,open:null,source:"BINANCE_USDM_CAPTURED_BOOK"};
  const control={scope,ownerId:run.ownerId,runId:run.runId,sequence:0,observedAt:now,killSwitch:false,liveDisabled:true};
  const s={instrumentId:"BTCUSDT",venue:"binance",marketType:"perpetual",quoteCurrency:"USDT",contractSpecId:"linear-v1"};
  const context={...s,actorKey:run.ownerId,sessionEpoch:run.runId,strategyVersion:"HELIX_RESEARCH_V1",executionMode:"SHADOW"};
