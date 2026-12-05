@@ -9,7 +9,7 @@ import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
-from veto_research import cross_market, fx_conversion, market_volatility
+from veto_research import cross_market, fx_conversion, market_volatility, global_context as gc
 
 SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
@@ -18,6 +18,7 @@ NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_
        'CROSS_MARKET_QUESTION','MARKET_CHANGE_QUESTION','MACRO_SNAPSHOT_TOPICS','macro_snapshot_source','macro_snapshot_plan',
        'TREASURY_COMPARISON_QUESTION','CPI_COMPARISON_QUESTION','MACRO_COMPARISON_FIELDS','macro_comparison_source',
        'DEEP_RESEARCH_QUESTION','deep_research_requested',
+       'MACRO_SOURCE_LABELS',
        'deep_research_manifest','deep_research_report','_date',
        'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
