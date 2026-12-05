@@ -4,7 +4,7 @@ import os
 import sys
 from time import time
 
-from .sentinel_spot_archive import load_indexed_flow, SYMBOLS, STEP
+from .sentinel_spot_archive import load_indexed_flow, SYMBOLS, STEP, ArchiveUnavailable
 
 MAX_AGE = 2 * STEP
 
@@ -28,6 +28,8 @@ def main(argv=None):
         envelope = load_indexed_flow(symbol, period, now, now, MAX_AGE, grant)
         print(json.dumps(envelope, allow_nan=False, separators=(",", ":")))
         return 0
+    except ArchiveUnavailable as exc:
+        return {"NO_COMPLETED_OBSERVATION": 4, "RIGHTS_NOT_ADMITTED": 5, "SOURCE_APPROVAL_REQUIRED": 5}.get(str(exc), 3)
     except Exception:
         # Do not expose credential, database, object path or raw payload errors.
         return 3
