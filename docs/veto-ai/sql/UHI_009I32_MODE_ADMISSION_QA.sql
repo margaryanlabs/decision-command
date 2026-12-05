@@ -28,7 +28,7 @@ begin
    sku:=case v_plan when 'PLUS' then 1900 else 4900 end;
    insert into public.vc_billing_orders(order_id,user_id,plan_code,billing_cycle,status,price_currency,
     price_usd_cents,pay_currency,pay_amount,provider_payment_id,completed_at,paid_period_from,paid_period_until)
-   values(o,a,v_plan,'monthly','finished','usd',sku,'usdttrc20',(sku::numeric/100)::text,payment,s,s,e);
+   values(o,a,v_plan,'monthly','finished','usd',sku,'usdttrc20',case v_plan when 'PLUS' then '19' else '49' end,payment,s,s,e);
    insert into public.vc_billing_memberships(user_id,plan_code,billing_cycle,status,active_from,active_until,source_order_id)
    values(a,v_plan,'monthly','active',s,e,o);
    insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
