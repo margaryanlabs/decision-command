@@ -20,9 +20,9 @@ begin
  or uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,399,rev,'usdttrc20',q,q-1)<>'denied'
  or uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,400,rev,'usdttrc20',q,q)<>'denied'
  then raise exception 'BINDING_OR_UNDERPAY'; end if;
- if uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,399,rev,'usdttrc20',q,q)<>'granted_new'
- or uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,399,rev,'usdttrc20',q,q)<>'replay'
- or uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',r,1000,399,rev,'usdttrc20',q,q)<>'reconcile'
+ if uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,399,rev,'usdttrc20',q,q)<>'granted_new' then raise exception 'GRANT_NEW'; end if;
+ if uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',h,1000,399,rev,'usdttrc20',q,q)<>'replay' then raise exception 'GRANT_REPLAY'; end if;
+ if uhi_private.apply_pack_terminal_evidence(a,o,'991001','finished',r,1000,399,rev,'usdttrc20',q,q)<>'reconcile'
  then raise exception 'GRANT_REPLAY'; end if;
  select lot_id into lot from uhi_private.pack_grants where order_id=o;
  if lot is null or (select count(*) from uhi_private.ledger where actor=a and lot_id=lot and kind='grant')<>1
@@ -30,9 +30,9 @@ begin
  or uhi_private.credit_lot_eligible(a,lot,null,null,clock_timestamp())
  then raise exception 'GRANT_INTEGRITY_OR_UNEXPECTED_ELIGIBILITY'; end if;
  update uhi_private.pack_settlement_config set enabled=false where singleton;
- if uhi_private.apply_pack_terminal_evidence(b,early,'991002','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'refund_recorded'
- or uhi_private.apply_pack_terminal_evidence(a,o,'991001','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'refund_recorded'
- or uhi_private.apply_pack_terminal_evidence(a,o,'991001','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'replay'
+ if uhi_private.apply_pack_terminal_evidence(b,early,'991002','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'refund_recorded' then raise exception 'REFUND_RECORD'; end if;
+ if uhi_private.apply_pack_terminal_evidence(a,o,'991001','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'refund_recorded' then raise exception 'REFUND_RECORD'; end if;
+ if uhi_private.apply_pack_terminal_evidence(a,o,'991001','refunded',r,1000,399,rev,'usdttrc20',q,null)<>'replay'
  then raise exception 'REFUND_WHILE_DISABLED'; end if;
  update uhi_private.pack_settlement_config set enabled=true where singleton;
  if uhi_private.apply_pack_terminal_evidence(b,early,'991002','finished',h,1000,399,rev,'usdttrc20',q,q)<>'denied'
