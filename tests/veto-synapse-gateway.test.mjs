@@ -40,6 +40,11 @@ function gateway(transport,extra={},readResearch=()=>assert.fail("unexpected res
   const {Route}=load("src/routes/api.veto-synapse.ts",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
+    "@/lib/veto-uhi-wallet.server":{readUhiWallet:async(_request,actor,payload)=>{
+      if(Object.keys(payload??{}).length||!payload)return Response.json({code:"INVALID_REQUEST"},{status:400});
+      assert.equal(actor,run);
+      return Response.json({version:"uhi-wallet-v1",state:"NOT_INITIALIZED",executionEnabled:false});
+    }},
     "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope},
     "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
     "@/domain/veto-ai-chart-integration":{parseServerContextReviewRequest,buildServerContextReview},
@@ -527,4 +532,40 @@ test("server context review fails closed and uses actor-scoped existing chart wo
  assert.equal(calls,1);assert.equal(out.server_review.status,"PARTIAL");assert.equal(out.server_review.officialEyeCount,null);
  assert.equal(out.unrequested_private,undefined);assert.ok(parseServerContextReview(out.server_review));
  assert.equal(out.server_review.authorizesTrade,false);
+});
+
+test("UHI native gateway is opt-in and rejects client authority fields for both roles",async()=>{
+ const payload={question:"analyze BTCUSDT",intent:"auto",symbol:"BTCUSDT",locale:"en",conversation_id:run,request_id:owner,consent_to_store:true};
+ const input={action:"unified_turn",payload};
+ const disabled=gateway(()=>assert.fail("disabled upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+ assert.equal((await disabled.POST({request:request("visitor",input)})).status,404);
+ let calls=0;
+ const enabled=gateway((url,init)=>{
+  assert.equal(url.href,host+"/v1/unified-turn");
+  assert.equal(init.headers["X-Veto-Actor"],run);
+  assert.deepEqual(JSON.parse(init.body),payload);
+  calls++;
+  return Response.json({version:"unified-turn-v1",state:"NATIVE_RESPONSE"});
+ },{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_UHI_NATIVE_GATEWAY_ENABLED:"true"});
+ assert.equal((await enabled.POST({request:request(null,input)})).status,401);
+ for(const who of ["visitor","operator"]){
+  for(const invalid of [{...payload,actor:owner},{...payload,provider:"vendor"},{...payload,consent_to_store:false}]){
+   assert.equal((await enabled.POST({request:request(who,{action:"unified_turn",payload:invalid})})).status,400);
+  }
+ }
+ assert.equal((await enabled.POST({request:request("visitor",input)})).status,200);
+ assert.equal(calls,1);
+});
+
+test("UHI wallet action is gated and actor-scoped without research forwarding",async()=>{
+ const body={action:"uhi_wallet",payload:{}};
+ const disabled=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+ assert.equal((await disabled.POST({request:request("visitor",body)})).status,404);
+ const enabled=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_UHI_WALLET_READ_ENABLED:"true"});
+ assert.equal((await enabled.POST({request:request(null,body)})).status,401);
+ assert.equal((await enabled.POST({request:request("visitor",{...body,actor:owner})})).status,400);
+ assert.equal((await enabled.POST({request:request("visitor",{action:"uhi_wallet",payload:{actor:owner}})})).status,400);
+ const response=await enabled.POST({request:request("visitor",body)});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).state,"NOT_INITIALIZED");
 });

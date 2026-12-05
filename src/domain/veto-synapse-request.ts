@@ -1,5 +1,7 @@
 /** Parse the untrusted outer envelope before any private route or evidence lookup. */
+import {validUnifiedNativeRequest} from "./veto-uhi-native-request.ts";
 const ACTIONS = {
+  unified_turn: "/v1/unified-turn",
   ask: "/v1/copilot",
   queue: "/v1/research/jobs",
   council: "/v1/global-council",
@@ -37,6 +39,7 @@ const exact=(f:Record<string,unknown>,required:string[],optional:string[]=[])=>r
 export function publicDialogueAdmission(envelope:Envelope):"ALLOW"|"INVALID_REQUEST"|"OPERATOR_REQUIRED"{
  const {action,fields:f}=envelope;
  switch(action){
+  case "unified_turn":return validUnifiedNativeRequest(f)?"ALLOW":"INVALID_REQUEST";
   case "contextual_ask":return exact(f,["symbol","locale","question","external_planner"])&&question(f)&&f["external_planner"]===false?"ALLOW":"INVALID_REQUEST";
   case "dialogue_list":return Object.keys(f).length===0?"ALLOW":"INVALID_REQUEST";
   case "dialogue_read":

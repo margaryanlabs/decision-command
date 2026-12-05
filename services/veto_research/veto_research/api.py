@@ -284,6 +284,9 @@ class ContextualQuestion(BaseModel):
 
 @app.post("/v1/contextual-agent")
 def contextual_ask(request:ContextualQuestion,actor:Actor):
+    from .cross_market import comparison_request
+    from .market_volatility import request as volatility_request
+
     if not contextual_agent.enabled():
         raise HTTPException(503,"CONTEXTUAL_AGENT_NOT_CONFIGURED")
     if contextual_agent.SENSITIVE.search(request.question):
@@ -294,9 +297,14 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
     cutoff=market_brief.now_ms()
     scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
     topic,_=contextual_agent.dialogue_topic(request.question)
+    comparison=comparison_request(topic,request.symbol)
+    volatility=volatility_request(topic,request.symbol)
+    macro_sources,macro_comparisons=contextual_agent.macro_snapshot_plan(topic)
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
+        if name=="macro" and macro_sources:
+            return contextual_agent.project_macro_snapshot(macro_sources,cutoff,comparisons=macro_comparisons)
         if name=="microstructure":
             from .microstructure_context import configured
             context=configured(request.symbol,market_brief.now_ms())
@@ -306,17 +314,22 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
         observation,objects=cached.get()
         if (name=="challenge" and observation and observation["fresh"]
-                and contextual_agent.CROSS_MARKET_QUESTION.search(topic)):
+                and (comparison or contextual_agent.CROSS_MARKET_QUESTION.search(topic))):
             from .cross_market_context import configured as cross_market
             cross_context={}
             try:
                 cross_context=cross_market(db.session,actor,request.symbol,
-                    observation["brief"]["evidence"]["observation_time_ms"],cutoff)
+                    observation["brief"]["evidence"]["observation_time_ms"],cutoff,
+                    **({"peer":comparison.peer} if comparison else {}))
             except Exception:
                 pass  # Optional context failure never suppresses the verified base.
             return contextual_agent.project(name,observation,cutoff,objects,cross_context=cross_context)
-        return contextual_agent.project(name,observation,cutoff,objects)
-    key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
+        result=contextual_agent.project(name,observation,cutoff,objects)
+        if name=="market" and observation and contextual_agent.MARKET_CHANGE_QUESTION.search(topic):
+            from .market_evolution import configured as compare_previous
+            result["observation_comparison"]=compare_previous(db.session,actor,result,objects)
+        return result
+    key=copilot.active_provider() if not (macro_sources or comparison or volatility) and request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,as_of_ms=cutoff))
     with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:
@@ -590,12 +603,16 @@ def dialogue_delete(request:DialogueId,actor:Actor):
 
 @app.post("/v1/dialogue/ask")
 def dialogue_ask(request:DialogueAsk,actor:Actor):
+    return _run_dialogue_ask(request,actor)
+
+
+def _run_dialogue_ask(request:DialogueAsk,actor:UUID,*,strict_latest=False):
     from . import dialogue
     dialogue_enabled()
     if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
     try:
-        combined,existing,reservation=dialogue.reserve(actor,request)
+        combined,existing,reservation=dialogue.reserve(actor,request,strict_latest=True) if strict_latest else dialogue.reserve(actor,request)
     except dialogue.Conflict:
         raise HTTPException(409,"DIALOGUE_CONFLICT") from None
     except ValueError:
@@ -622,3 +639,57 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
 async def document_intake(request: Request, actor: Actor):
     from .document_gateway import receive_document
     return await receive_document(request, actor, session=db.session, quota=db.quota, env=os.environ)
+
+# UHI-002: opt-in private turn boundary; not a public dialogue or credit grant.
+class UnifiedTurnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, Field(min_length=1, max_length=1600)]
+    intent: Literal["auto", "general", "financial"] = "auto"
+    symbol: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    locale: Literal["ru", "en"] = "en"
+    conversation_id: UUID | None = None
+    request_id: UUID | None = None
+    consent_to_store: Annotated[bool, Field(strict=True)] = False
+
+
+@app.post("/v1/unified-turn")
+def unified_turn(request: UnifiedTurnRequest, actor: Actor):
+    from . import dialogue, hypothesis_book, unified_dialogue
+    if os.getenv("VETO_UNIFIED_TURN_ENABLED") != "true":
+        raise HTTPException(503, "UNIFIED_TURN_NOT_CONFIGURED")
+    if (contextual_agent.SENSITIVE.search(request.question)
+            or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question)):
+        raise HTTPException(400, "SENSITIVE_INPUT")
+    try:
+        intent = unified_dialogue.Intent(request.intent)
+        if request.consent_to_store or request.request_id is not None:
+            if not request.consent_to_store or request.request_id is None or request.conversation_id is None:
+                raise HTTPException(400, "STORAGE_CONSENT_AND_IDS_REQUIRED")
+            from . import unified_runtime
+            dialogue_enabled()
+            return unified_runtime.persistent_turn(
+                request.question, intent, request.symbol, pilot_symbols=hypothesis_book.SYMBOLS,
+                run_native=lambda symbol, question, previous: _run_dialogue_ask(DialogueAsk(
+                    conversation_id=request.conversation_id, request_id=request.request_id,
+                    symbol=symbol, locale=request.locale, question=question,
+                    include_previous=previous, consent_to_store=True), actor, strict_latest=True),
+                validate_native=dialogue.validate_reply)
+        prior = None
+        if (request.conversation_id is not None and intent is not unified_dialogue.Intent.GENERAL
+                and unified_dialogue.is_followup(request.question)):
+            dialogue_enabled()
+            history = dialogue.read_conversation(actor, request.conversation_id)
+            prior = unified_dialogue.prior_from_history(history["turns"], locale=request.locale,
+                pilot_symbols=hypothesis_book.SYMBOLS, validate_native=dialogue.validate_reply)
+            if prior is not None and (contextual_agent.SENSITIVE.search(prior.question)
+                    or contextual_agent.PRIVATE_PLANNER_TEXT.search(prior.question)):
+                raise HTTPException(400, "SENSITIVE_INPUT")
+        return unified_dialogue.dispatch_turn(
+            request.question, intent, request.symbol,
+            pilot_symbols=hypothesis_book.SYMBOLS,
+            native=lambda symbol, question: contextual_ask(ContextualQuestion(
+                symbol=symbol, locale=request.locale, question=question,
+                external_planner=False), actor),
+            validate_native=dialogue.validate_reply, prior=prior, combine=dialogue.combine)
+    except ValueError:
+        raise HTTPException(400, "UNIFIED_TURN_INVALID") from None

@@ -62,13 +62,14 @@ function fixture({mobileBlocked = false, leak = false, mobileResponseHeaders = {
   return {calls, rows, fetcher};
 }
 
-test("separates owner and visitor across Web and Mobile and cleans its two saved turns", async () => {
+test("separates owner and visitor across Web and Mobile and cleans both test conversations", async () => {
   const f = fixture();
   const receipt = await runOrdinaryDialogueGate({mode: "web-mobile", tokenA, tokenB, fetcher: f.fetcher});
   assert.equal(receipt.result, "PASS");
-  assert.equal(receipt.completedNativeTurns, 2);
-  assert.deepEqual(f.calls.filter(x => x.action === "dialogue_ask").map(x => [x.who, x.mobile]), [["A", false], ["A", true]]);
-  assert.deepEqual(f.calls.filter(x => x.action === "dialogue_delete").map(x => x.who), ["B", "A"]);
+  assert.equal(receipt.completedNativeTurns, 3);
+  assert.equal(receipt.symmetricOwnerControls, true);
+  assert.deepEqual(f.calls.filter(x => x.action === "dialogue_ask").map(x => [x.who, x.mobile]), [["A", false], ["A", true], ["B", true]]);
+  assert.deepEqual(f.calls.filter(x => x.action === "dialogue_delete").map(x => x.who), ["B", "A", "A", "B"]);
   assert.equal(f.rows.size, 0);
 });
 

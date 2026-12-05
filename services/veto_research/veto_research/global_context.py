@@ -6,7 +6,7 @@ immutable snapshot; it never fetches macro providers per candle or per user.
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 import json
 import logging
@@ -63,9 +63,67 @@ def _pct(a,b):
     return str(((b/a-1)*100).quantize(Decimal("0.0001")))
 
 
+def _treasury_values(row):
+    ten,two=row["ten_year_pct"],row["two_year_pct"]
+    return {"ten_year_pct":ten,"two_year_pct":two,"spread_bps":str((_num(ten)-_num(two))*100)}
+
+
+def treasury_comparison(receipt, previous):
+    """Compare the two latest complete observations in one verified capture."""
+    base={"version":"treasury-2s10s-change-v1","evidence_id":receipt["evidence_id"]}
+    if previous is None:
+        return {**base,"state":"INSUFFICIENT_HISTORY"}
+    period=receipt["observation_period"]
+    old=previous["period"]
+    if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}",old) or old[:4]!=period[:4]
+            or _period_day(old)>=_period_day(period)):
+        raise ValueError("invalid Treasury comparison periods")
+    baseline={"period":old,**_treasury_values(previous)}
+    current={"period":period,**receipt["values"]}
+    change=_num(current["spread_bps"])-_num(baseline["spread_bps"])
+    return {**base,"state":"COMPARED","previous":baseline,"current":current,
+            "spread_change_bps":str(change),
+            "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
+
+
+def _cpi_year_before(period):
+    return f"{int(period[:4])-1:04d}-{period[5:]}"
+
+
+def _cpi_comparison_periods(period):
+    previous=(_period_day(period)-timedelta(days=1)).strftime("%Y-%m")
+    return previous,_cpi_year_before(previous)
+
+
+def cpi_yoy_comparison(receipt, previous):
+    """Compare annual rates for consecutive calendar months in one unadjusted CPI-U capture."""
+    period=receipt["observation_period"]
+    month,year_before=_cpi_comparison_periods(period)
+    base={"version":"bls-cpi-u-yoy-change-v1","evidence_id":receipt["evidence_id"],
+          "historical_vintage_verified":False}
+    if previous is None:
+        return {**base,"state":"INSUFFICIENT_HISTORY","required_periods":[month,year_before]}
+    if previous["period"]!=month or previous["prior_period"]!=year_before:
+        raise ValueError("nonconsecutive CPI comparison")
+    index,prior_index=previous["index"],previous["prior_index"]
+    if any(not isinstance(value,str) or not 1<=_num(value)<=10000 for value in (index,prior_index)):
+        raise ValueError("invalid CPI comparison input")
+    baseline={"period":month,"prior_period":year_before,"index":index,"prior_index":prior_index,
+              "yoy_pct":_pct(prior_index,index)}
+    current={"period":period,"prior_period":_cpi_year_before(period),**receipt["values"]}
+    change=_num(current["yoy_pct"])-_num(baseline["yoy_pct"])
+    return {**base,"state":"COMPARED","previous":baseline,"current":current,"change_pp":str(change),
+            "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
+
+
 def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     """Reuse official source parsers, not benchmark tasks or sealed gold."""
+    return _project(source,raw,captured_ms,year=year,cik=cik,tag=tag)[0]
+
+
+def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     today=_timestamp(captured_ms).date()
+    comparison_previous=None
     if source not in METRICS or not isinstance(raw,bytes) or not raw:
         raise ValueError("invalid source snapshot")
     if len(raw) > (sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES):
@@ -75,14 +133,18 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         if not rows:
             raise ValueError("no CPI observations")
         latest=rows[-1]
-        previous=f"{int(latest['period'][:4])-1}-{latest['period'][5:]}"
-        prior=next((r for r in rows if r["period"]==previous),None)
+        by_month={row["period"]:row for row in rows}
+        prior=by_month.get(_cpi_year_before(latest["period"]))
         if prior is None:
             raise ValueError("latest CPI missing comparable year")
         values={"index":latest["value"],"prior_index":prior["value"],
                 "yoy_pct":_pct(prior["value"],latest["value"])}
         inputs=[prior,latest]
         url=macro.source_url(source)
+        prev_month,prev_baseline=_cpi_comparison_periods(latest["period"])
+        if prev_month in by_month and prev_baseline in by_month:
+            comparison_previous={"period":prev_month,"prior_period":prev_baseline,
+                                 "index":by_month[prev_month]["value"],"prior_index":by_month[prev_baseline]["value"]}
     elif source=="ecb_fx":
         rows=macro._observations_ecb(raw,"USD")
         if len(rows)<2:
@@ -100,8 +162,8 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         latest=rows[-1]
         if any(int(r["period"][:4])!=year for r in rows):
             raise ValueError("Treasury year mismatch")
-        values={"ten_year_pct":latest["ten_year_pct"],"two_year_pct":latest["two_year_pct"],
-                "spread_bps":str((_num(latest["ten_year_pct"])-_num(latest["two_year_pct"]))*100)}
+        values=_treasury_values(latest)
+        comparison_previous=rows[-2] if len(rows)>1 else None
         inputs=[latest]
         url=macro.source_url(source,year=year)
     else:
@@ -136,7 +198,7 @@ def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
              "quality":"VALIDATED_SOURCE_SCHEMA","historical_vintage_verified":False,
              "calculation_reference":VERSION,"raw_sha256":digest(raw),
              "inputs":inputs,"values":values}
-    return {**payload,"evidence_id":digest(canonical(payload))}
+    return {**payload,"evidence_id":digest(canonical(payload))},comparison_previous
 
 
 def capture(objects, *, include_sec=False, cik=None, tag=None):
@@ -174,11 +236,42 @@ def capture(objects, *, include_sec=False, cik=None, tag=None):
     return {"artifact_id":artifact,"sources":list(facts),"failed_sources":list(failures)}
 
 
-def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
+def validate_receipt(source, receipt):
+    if (receipt["source"] != source or receipt["metric"] != METRICS[source]
+            or receipt["quality"] != "VALIDATED_SOURCE_SCHEMA"
+            or receipt["historical_vintage_verified"] is not False
+            or receipt["calculation_reference"] != VERSION
+            or receipt["available_at_ms"] != receipt["captured_ms"]
+            or receipt["evidence_id"] != digest(canonical({k:v for k,v in receipt.items() if k!="evidence_id"}))):
+        raise ValueError("invalid official evidence receipt")
+    _timestamp(receipt["captured_ms"])
+
+
+def receipt_freshness(source, receipt, *, created_ms, original_cutoff_ms, as_of_ms):
+    """Use the same two-clock policy at archive and response boundaries."""
+    today = _timestamp(as_of_ms).date()
+    original_day = _timestamp(original_cutoff_ms).date()
+    _timestamp(created_ms)
+    if not created_ms <= original_cutoff_ms <= as_of_ms:
+        raise ValueError("invalid snapshot chronology")
+    captured = receipt["captured_ms"]
+    _timestamp(captured)
+    period_day = _period_day(receipt["observation_period"])
+    age = as_of_ms - captured
+    period_age = (today - period_day).days
+    if captured > created_ms or (original_day - period_day).days < 0:
+        return age, period_age, "NOT_AVAILABLE_AT_CUTOFF"
+    if age > MAX_AGE[source][0] * DAY or period_age > MAX_AGE[source][1]:
+        return age, period_age, "STALE"
+    return age, period_age, None
+
+
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True,
+         sources=None, compare_treasury=False, compare_cpi=False):
     """Verify each eligible source once, at both cutoffs when supplied."""
-    today=_timestamp(as_of_ms).date()
+    _timestamp(as_of_ms)
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
-    original_day=_timestamp(original).date()
+    _timestamp(original)
     if original>as_of_ms:
         raise ValueError("original cutoff after current cutoff")
     if not isinstance(artifact_id,str) or not re.fullmatch(r"[a-f0-9]{64}",artifact_id):
@@ -193,32 +286,40 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
     facts=snap["facts"]
     if not isinstance(facts,dict) or not set(facts)<=set(METRICS):
         raise ValueError("unexpected context facts")
+    if sources is not None and (not isinstance(sources,tuple) or not sources or not set(sources)<=set(METRICS)):
+        raise ValueError("invalid requested macro sources")
     accepted,missing={},{}
-    for source in (*SOURCES, *(("sec_edgar",) if snap.get("sec_requested") else ())):
+    derived={}
+    for source in (*SOURCES, *(("sec_edgar",) if include_sec and snap.get("sec_requested") else ())):
+        if sources is not None and source not in sources:
+            continue
         r=facts.get(source)
         if r is None:
             missing[source]="UNAVAILABLE"
             continue
-        if (r["source"]!=source or r["metric"]!=METRICS[source]
-                or r["quality"]!="VALIDATED_SOURCE_SCHEMA"
-                or r["available_at_ms"]!=r["captured_ms"]
-                or r["evidence_id"]!=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))):
-            raise ValueError("invalid official evidence receipt")
-        _timestamp(r["captured_ms"])
-        age=as_of_ms-r["captured_ms"]
-        period_age=(today-_period_day(r["observation_period"])).days
-        original_age=original-r["captured_ms"]
-        original_period_age=(original_day-_period_day(r["observation_period"])).days
-        if original_age<0 or original_period_age<0 or r["captured_ms"]>snap["created_ms"]:
-            missing[source]="NOT_AVAILABLE_AT_CUTOFF"
-        elif (original_age>MAX_AGE[source][0]*DAY or original_period_age>MAX_AGE[source][1]
-                or age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]):
-            missing[source]="STALE"
-        else:
-            # Rebuild accepted metrics from their exact immutable raw snapshot.
-            # A manifest with a newly computed hash is not itself source proof.
+        try:
+            validate_receipt(source,r)
+            age,period_age,reason=receipt_freshness(
+                source,r,created_ms=snap["created_ms"],original_cutoff_ms=original,as_of_ms=as_of_ms)
+            if reason:
+                missing[source]=reason
+                continue
+
             limit=sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES
+            if not isinstance(r["raw_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",r["raw_sha256"]):
+                raise ValueError("invalid official raw digest")
+        except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        try:
             source_bytes=objects.get(r["raw_sha256"],max_bytes=limit)
+        except ValueError:
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        except Exception:
+            missing[source]="SOURCE_READ_UNAVAILABLE"
+            continue
+        try:
             if digest(source_bytes)!=r["raw_sha256"]:
                 raise ValueError("official raw checksum mismatch")
             kwargs={}
@@ -226,12 +327,21 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
                 kwargs["year"]=int(r["observation_period"][:4])
             elif source=="sec_edgar":
                 kwargs={"cik":r["values"]["cik"],"tag":r["values"]["concept"]}
-            if project(source,source_bytes,r["captured_ms"],**kwargs)!=r:
+            replayed,previous=_project(source,source_bytes,r["captured_ms"],**kwargs)
+            if replayed!=r:
                 raise ValueError("official metric recomputation mismatch")
-            accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
+            if source=="treasury_yields" and compare_treasury:
+                derived["treasury_comparison"]=treasury_comparison(r,previous)
+            if source=="bls_cpi" and compare_cpi:
+                derived["cpi_comparison"]=cpi_yoy_comparison(r,previous)
+        except Exception:
+            missing[source]="EVIDENCE_REJECTED"
+            continue
+        accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
     status="READY" if not missing and accepted else "PARTIAL" if accepted else "UNAVAILABLE"
     return {"version":VERSION,"status":status,"as_of_ms":as_of_ms,"artifact_id":artifact_id,
-            "facts":accepted,"missing":missing,"causal_attribution":False,
+            "snapshot_created_ms":snap["created_ms"],"original_cutoff_ms":original,
+            "facts":accepted,"missing":missing,"causal_attribution":False,**derived,
             "limitations":["context only; no causal attribution to crypto moves",
                            "official snapshot vintages are not verified historical releases",
                            "ECB reference rate is not DXY or executable FX",
@@ -239,7 +349,7 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
                            "no S&P 500, Nasdaq, VIX, gold, oil, news or economic calendar"]}
 
 
-def configured_context(as_of_ms, objects=None):
+def configured_context(as_of_ms, objects=None, *, sources=None, compare_treasury=False, compare_cpi=False):
     """Missing optional data never suppresses verified crypto observations."""
     if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
@@ -247,7 +357,9 @@ def configured_context(as_of_ms, objects=None):
     if not artifact_id:
         return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
     try:
-        return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms)
+        return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms,
+                    include_sec=os.getenv("VETO_SEC_SOURCE_APPROVED")=="true",sources=sources,
+                    compare_treasury=compare_treasury,compare_cpi=compare_cpi)
     except Exception as exc:
         log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
         return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}

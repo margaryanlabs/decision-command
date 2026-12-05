@@ -169,6 +169,27 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
+      // Founder report is never a public-dialogue or generic operator entitlement.
+      if(input?.["action"]==="uhi_founder"){
+        if(!isOperator||process.env["VETO_UHI_FOUNDER_REPORT_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {readUhiFounder}=await import("@/lib/veto-uhi-founder.server");
+        return readUhiFounder(request,user.id,input["payload"]);
+      }
+      // Owner-only saved response recovery; never forwarded to an inference worker.
+      if(input?.["action"]==="uhi_recover_response"){
+        if(process.env["VETO_UHI_RECOVERY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {readUhiRecovery}=await import("@/lib/veto-uhi-recovery.server");
+        return readUhiRecovery(request,user.id,input["payload"]);
+      }
+      // Wallet read stays in the consumer billing boundary, not the research DB.
+      if(input?.["action"]==="uhi_wallet"){
+        if(process.env["VETO_UHI_WALLET_READ_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {readUhiWallet}=await import("@/lib/veto-uhi-wallet.server");
+        return readUhiWallet(request,user.id,input["payload"]);
+      }
       // A local, consent-scoped read, not an action forwarded to the research worker.
       // This branch is after the existing operator check and remains disabled by default.
       if(input?.["action"]==="pcc_decision_context"){
@@ -281,7 +302,8 @@ async function gateway(request: Request, readOnly: boolean) {
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
-      if (!isOperator) {
+      if (action==="unified_turn"&&process.env["VETO_UHI_NATIVE_GATEWAY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+      if (!isOperator||action==="unified_turn") {
         const admission=publicDialogueAdmission(envelope);
         if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
       }
