@@ -23,6 +23,12 @@ function evaluateWarnings(p,decisions,archive,evaluationCutoff){
   if(!e||!str(e.eventId)||ids.has(e.eventId)||!stamp(e.onsetAt)||e.onsetAt<start||e.onsetAt>tail||onsets.has(e.onsetAt)||e.scopeId!==p.scopeId||e.labelDefinitionId!==p.labelDefinitionId||!clock(e.receipt,evaluationCutoff)||e.receipt.observedAt<e.onsetAt||e.receipt.admittedAt>archive.receipt.admittedAt||!labelIds.delete(e.receipt.evidenceId))return fail("INVALID_EVENT_LABEL");
   ids.add(e.eventId);onsets.add(e.onsetAt);
  }
+ // Explicit outcome receipts must never become input features, including aliases.
+ const outcomeReceipts=[archive.receipt,...archive.events.map(x=>x.receipt)];
+ const outcomeIds=new Set(outcomeReceipts.map(x=>x.evidenceId));
+ const recordKey=x=>JSON.stringify([x.sourceId,x.recordId]);
+ const outcomeRecords=new Set(outcomeReceipts.map(recordKey));
+ const outcomeDigests=new Set(outcomeReceipts.map(x=>x.contentSha256));
  const events=[...archive.events].sort((a,b)=>a.onsetAt-b.onsetAt);
  // Non-overlap under declared prediction horizon avoids ambiguous episode attribution.
  if(events.some((e,i)=>i>0&&e.onsetAt-events[i-1].onsetAt<=h))return fail("OVERLAPPING_CRISIS_LABELS");
@@ -37,6 +43,7 @@ function evaluateWarnings(p,decisions,archive,evaluationCutoff){
   decisionIds.add(d.decisionId);
   if(d.state!=="UNAVAILABLE"){
    if(!stamp(d.featureCutoff)||d.featureCutoff>at||!d.featureReceipts.length||d.featureReceipts.some(q=>!clock(q,d.featureCutoff))||new Set(d.featureReceipts.map(q=>q.evidenceId)).size!==d.featureReceipts.length)return fail("LOOKAHEAD_OR_MISSING_FEATURE_EVIDENCE");
+   if(d.featureReceipts.some(q=>outcomeIds.has(q.evidenceId)||outcomeRecords.has(recordKey(q))||outcomeDigests.has(q.contentSha256)))return fail("OUTCOME_EVIDENCE_IN_FEATURES");
   }else if(d.featureReceipts.length||d.featureCutoff!==null)return fail("INVALID_UNAVAILABLE_SLOT");
   while(eventIndex<events.length&&events[eventIndex].onsetAt<=at)eventIndex++;
   const event=events[eventIndex],hit=!!event&&event.onsetAt<=at+h;
@@ -54,9 +61,19 @@ function evaluateWarnings(p,decisions,archive,evaluationCutoff){
   const first=look.find(d=>d.state==="ALERT"&&d.eventId===e.eventId);
   return {eventId:e.eventId,status:first?"DETECTED":look.some(d=>d.state==="UNAVAILABLE")||!look.length?"UNKNOWN":"MISSED",leadTimeMs:first?e.onsetAt-first.at:null};
  });
+ // Observable contiguous alert runs, not true alert episodes across missing slots.
+ const alertRuns=[];
+ for(let i=0;i<evaluated.length;){
+  if(evaluated[i].state!=="ALERT"){i++;continue}
+  const from=i,matched=new Set();
+  while(i<evaluated.length&&evaluated[i].state==="ALERT"){if(evaluated[i].eventId!==null)matched.add(evaluated[i].eventId);i++}
+  const boundaryUnknown=from===0||i===evaluated.length||evaluated[from-1]?.state==="UNAVAILABLE"||evaluated[i]?.state==="UNAVAILABLE";
+  alertRuns.push({startAt:evaluated[from].at,endAt:evaluated[i-1].at,slots:i-from,matchedEventIds:[...matched],status:matched.size?"MATCHED_OBSERVED_RUN":boundaryUnknown?"UNKNOWN_BOUNDARY":"FALSE_OBSERVED_RUN",boundaryUnknown});
+ }
+ const matchedRuns=alertRuns.filter(x=>x.status==="MATCHED_OBSERVED_RUN").length,falseRuns=alertRuns.filter(x=>x.status==="FALSE_OBSERVED_RUN").length;
  const detected=eventResults.filter(x=>x.status==="DETECTED"),missed=eventResults.filter(x=>x.status==="MISSED").length,unknown=eventResults.length-detected.length-missed;
  const leads=detected.map(x=>x.leadTimeMs).sort((a,b)=>a-b);
  const median=leads.length?(leads[Math.floor((leads.length-1)/2)]+leads[Math.floor(leads.length/2)])/2:null;
- return {state:"RESEARCH_EVALUATION",modelVersion:"sentinel-validation-v0.5",datasetKind:p.datasetKind,scopeId:p.scopeId,modelId:p.modelId,labelDefinitionId:p.labelDefinitionId,decisionSlots:expected,unavailableSlots:unavailable,monitoringCoverage:ratio(expected-unavailable,expected),slotMetrics:{tp,fp,tn,fn,positiveSlots:positive,unavailablePositiveSlots:unavailablePositive,precision:ratio(tp,tp+fp),recallOnAvailableSlots:ratio(tp,tp+fn),falsePositiveRate:ratio(fp,fp+tn)},baselineAlwaysQuietOnSameAvailableSlots:{tp:0,fp:0,tn:fp+tn,fn:tp+fn},eventMetrics:{eligible:eligible.length,detected:detected.length,missed,unknown,recallOnKnownEvents:ratio(detected.length,detected.length+missed),conservativeDetectionFraction:ratio(detected.length,eligible.length),medianLeadTimeMs:median,results:eventResults},labelReceiptId:archive.receipt.evidenceId,validated:false,tradeAuthorized:false,statisticalCalibration:null};
+ return {state:"RESEARCH_EVALUATION",modelVersion:"sentinel-validation-v0.5",datasetKind:p.datasetKind,scopeId:p.scopeId,modelId:p.modelId,labelDefinitionId:p.labelDefinitionId,decisionSlots:expected,unavailableSlots:unavailable,monitoringCoverage:ratio(expected-unavailable,expected),slotMetrics:{tp,fp,tn,fn,positiveSlots:positive,unavailablePositiveSlots:unavailablePositive,precision:ratio(tp,tp+fp),recallOnAvailableSlots:ratio(tp,tp+fn),falsePositiveRate:ratio(fp,fp+tn)},baselineAlwaysQuietOnSameAvailableSlots:{tp:0,fp:0,tn:fp+tn,fn:tp+fn},eventMetrics:{eligible:eligible.length,detected:detected.length,missed,unknown,recallOnKnownEvents:ratio(detected.length,detected.length+missed),conservativeDetectionFraction:ratio(detected.length,eligible.length),medianLeadTimeMs:median,results:eventResults},alertRunMetrics:{definition:"CONTIGUOUS_OBSERVED_ALERT_SLOTS_NOT_LATENT_EPISODES",runs:alertRuns.length,matchedRuns,falseRuns,unknownBoundaryRuns:alertRuns.length-matchedRuns-falseRuns,falseRunFractionOnClassifiedRuns:ratio(falseRuns,matchedRuns+falseRuns),results:alertRuns},labelReceiptId:archive.receipt.evidenceId,validated:false,tradeAuthorized:false,statisticalCalibration:null};
 }
 export {evaluateWarnings};
