@@ -5,7 +5,7 @@ services:
     runtime: static
     name: veto-ai-model-lab-node-qa-20261123
     repo: https://github.com/margaryanlabs/decision-command
-    branch: fix/global-owner-recovery-20261204
+    branch: integration/veto-unified-owner-release-20261205
     autoDeployTrigger: 'off'
     buildCommand: >-
       env -i PATH="$PATH" HOME="$HOME" CI=true bash docs/veto-ai/run_unified_offline_gate.sh "$RENDER_GIT_COMMIT" node
@@ -14,7 +14,7 @@ services:
     runtime: python
     name: veto-ai-model-lab-python-qa-20261123
     repo: https://github.com/margaryanlabs/decision-command
-    branch: fix/global-owner-recovery-20261204
+    branch: integration/veto-unified-owner-release-20261205
     plan: free
     region: frankfurt
     autoDeployTrigger: 'off'
