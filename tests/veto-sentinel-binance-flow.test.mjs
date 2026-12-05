@@ -4,7 +4,7 @@ import {decodeBinanceFlow,archivedBinancePositioning} from "../services/veto_sen
 const h=b=>createHash("sha256").update(b).digest("hex");
 function fixtures(){
  const start=1796464800000,end=start+3600000,receivedAt=end+2000,admittedAt=end+3000,cutoff=end+4000;
- const index={sourceId:"BINANCE_USDM_TRADE_KLINE",observationKind:"AGGRESSOR_FLOW_WINDOW",venue:"binance",quoteCurrency:"USDT",profile:"CRYPTO_PERPETUAL",marketType:"perpetual",contractType:"LINEAR",providerSymbol:"BTCUSDT",instrumentId:"BINANCE:USDM:BTCUSDT",contractSpecId:"fixture-linear",interval:"1h",eventAt:end,observedAt:receivedAt,admittedAt,evidenceId:"fixture-e1",revision:"1"};
+ const index={sourceId:"BINANCE_USDM_TRADE_KLINE",observationKind:"AGGRESSOR_FLOW_WINDOW",venue:"binance",quoteCurrency:"USDT",profile:"CRYPTO_PERPETUAL",marketType:"perpetual",contractType:"LINEAR",providerSymbol:"BTCUSDT",instrumentId:"BINANCE:USDM:BTCUSDT",contractSpecId:"fixture-linear",interval:"1h",eventAt:end,observedAt:receivedAt,admittedAt,evidenceId:"fixture-e1",revision:"1",rightsReceiptId:"fixture-rights"};
  const capture={schema:"sentinel-binance-kline-capture-v1",request:{symbol:"BTCUSDT",path:"/fapi/v1/klines",host:"fapi.binance.com",market:"USD_M",interval:"1h",startTime:start,endTime:end-1,startedAt:end+1000},receivedAt,rows:[[start,"100","110","90","105","10",end-1,"1000",100,"6","600","0"]]};
  return {index,capture,cutoff};
 }
@@ -47,6 +47,7 @@ test("archive to positioning with recomputed provider fields",()=>{
  ["normalized value forged despite matching hash",bad(run(pack({...decoded,buy:999,sell:1})))],
  ["coverage inflated",bad(run(pack(decoded,{...e,coverage:"SOURCE_COMPLETE"})))],
  ["raw tamper",bad(run(pack(),index,Buffer.from("changed")))],
+ ["grant does not cover full period",bad(run(pack(),index,raw,{...grant,validFrom:index.eventAt-1}))],
  ["missing grant",bad(run(pack(),index,raw,null))],
  ["future cutoff",bad(run(pack(),index,raw,grant,index.admittedAt-1))],
  ["stale source",bad(run(pack(),index,raw,grant,cutoff,1))],
