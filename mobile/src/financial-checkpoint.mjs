@@ -17,6 +17,15 @@ export function projectFinancialCheckpoint(p,market,asset){
   if(!object(r))return null;
   const id=active?r.id:r.hypothesis_id,o=r.origin_ms,e=r.origin_evidence_id,d=r.direction;
   if(!hash(id)||!hash(e)||!hour(o)||o<start||o>t||!hour(r.expires_ms)||r.expires_ms!==o+24*H||ids.has(id)||origins.has(o)||receipts.has(e)||(o===t)!==(e===c.evidence_id)||o<t&&(c.previous_evidence_id===null||o>t-(gaps+1)*H))return null;
+  // Only the current origin shares this receipt's daily direction and range.
+  if(o===t&&market?.facts){
+   const f=market.facts,ret=f.return_24h_pct;
+   if(ret!==undefined&&(typeof ret!=='number'||!Number.isFinite(ret)||ret<=-100||d!==(ret>0?'UP':ret<0?'DOWN':'FLAT')))return null;
+   if(active&&(f.range_low_24h!==undefined||f.range_high_24h!==undefined)){
+    const low=f.range_low_24h,high=f.range_high_24h;
+    if(!price(low)||!price(high)||low>high||r.confirmation!==(d==='UP'?high:low)||r.invalidation!==(d==='UP'?low:high))return null;
+   }
+  }
   ids.add(id);origins.add(o);receipts.add(e);
   if(active){
    if(!['UP','DOWN'].includes(d)||r.expires_ms<=t||!time(r.known_at_ms)||r.known_at_ms<o||r.known_at_ms>=o+2*H||r.known_at_ms>p.available_ms||![r.origin_close,r.confirmation,r.invalidation].every(price)||(d==='UP'?!(r.invalidation<=r.origin_close&&r.origin_close<=r.confirmation):!(r.confirmation<=r.origin_close&&r.origin_close<=r.invalidation))||o<t&&(gaps>0||r.known_at_ms>=t))return null;
