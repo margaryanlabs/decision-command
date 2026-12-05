@@ -59,7 +59,8 @@ export function researchPortfolio(scope:PortfolioScope,e:Archive|null):Portfolio
   e.stress.positions.every(x=>x&&id(x.instrumentId)&&finite(x.valueUsd)&&x.valueUsd>=0&&finite(x.shockPct)&&x.shockPct>=-100&&x.shockPct<=1000)){
   const rows=e.stress.positions.map(x=>({instrumentId:x.instrumentId,baseUsd:x.valueUsd,proposedUsd:x.valueUsd,shockPct:x.shockPct}));
   const s=portfolioWhatIf(rows)?.base;
-  if(s&&Math.abs(s.total-p.closingValue)<=0.005&&[s.returnPct,s.pnl,s.stressedTotal,s.largestWeightPct].every(Number.isFinite))
+  // Align with the rebalancing tolerance: half a cent and one basis point of NAV.
+  if(s&&p.closingValue>0&&Math.abs(s.total-p.closingValue)<=Math.min(0.005,p.closingValue*0.0001)&&[s.returnPct,s.pnl,s.stressedTotal,s.largestWeightPct].every(Number.isFinite))
    stress={state:"HYPOTHETICAL",returnPct:s.returnPct,pnlUsd:s.pnl,stressedTotalUsd:s.stressedTotal,largestWeightPct:s.largestWeightPct,
     exposure:summarizeScenarioExposure(s.weights,s.impact)};
  }
