@@ -43,7 +43,7 @@ import {observerReceipt,eyeReferenceReceipt,admitForegroundObserver} from "./obs
 import {CopilotObserver} from "./copilot-observer.jsx";
 import {workspaceScope,scopedValue,updateScoped} from "./workspace-continuity.mjs";
 import {readVisualPreferences,writeVisualPreferences} from "./visual-preferences.mjs";
-import {splitGeometry,focusWorkspace,copilotWorkspace,paneOrder,leftWorkspace,visiblePaneSide} from "./adaptive-workspace.mjs";
+import {splitGeometry,focusWorkspace,copilotWorkspace,paneOrder,leftWorkspace,visiblePaneSide,observePaneWidth} from "./adaptive-workspace.mjs";
 import {useNetworkStatus} from "./use-network-status.jsx";
 import {copilotSheetActive} from "./copilot-sheet.mjs";
 import {useCopilotSheetBounds,CopilotSheetBar} from "./copilot-sheet.jsx";
@@ -80,8 +80,21 @@ function App(){
  const identity=useMobileIdentity();
  const layout=useNativeLayout();
  const panesRef=useRef(null),[paneWidth,setPaneWidth]=useState(0);
- useEffect(()=>{const node=panesRef.current;if(!node)return;const update=()=>setPaneWidth(Math.floor(node.getBoundingClientRect().width));const observer=new ResizeObserver(update);observer.observe(node);update();return()=>observer.disconnect()},[]);
- const geometry=splitGeometry(paneWidth||Math.min(layout.width,1440)-40,split);
+ useEffect(()=>{
+  const node=panesRef.current;if(!node)return;
+  const measurement=observePaneWidth({
+   read:()=>node.getBoundingClientRect().width,publish:setPaneWidth,
+   requestFrame:callback=>window.requestAnimationFrame(callback),cancelFrame:id=>window.cancelAnimationFrame(id),
+   subscribe:update=>{
+    let observer=null;
+    window.addEventListener("resize",update);window.addEventListener("orientationchange",update);
+    document.addEventListener("visibilitychange",update);
+    try{if(typeof ResizeObserver==="function"){observer=new ResizeObserver(update);observer.observe(node)}}catch{observer?.disconnect();observer=null}
+    return()=>{observer?.disconnect();window.removeEventListener("resize",update);window.removeEventListener("orientationchange",update);document.removeEventListener("visibilitychange",update)};
+   }
+  });return()=>measurement.stop();
+ },[]);
+ const geometry=splitGeometry(paneWidth,split);
  const adaptiveLayout={...layout,dual:layout.dual&&geometry!==null};
  const splitActive=adaptiveLayout.dual&&!!state.secondary;
  const ratio=geometry?.ratio??50;

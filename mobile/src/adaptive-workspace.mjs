@@ -26,3 +26,18 @@ export function visiblePaneSide(state,tab,split){
  if(!split||!state.secondary||![state.active,state.secondary].includes(tab))return undefined;
  return paneOrder(state,tab,true)===0?'left':'right';
 }
+
+// Container width must be measured; never infer two usable panes from screen width.
+export function observePaneWidth({read,publish,requestFrame,cancelFrame,subscribe}){
+ let stopped=false,frame=null,last=null;
+ function measure(){
+  if(stopped)return;
+  let raw;try{raw=read()}catch{raw=0}
+  const width=Number.isFinite(raw)&&raw>0?Math.floor(raw):0;
+  if(width!==last){last=width;publish(width)}
+ }
+ function schedule(){if(stopped||frame!==null)return;frame=requestFrame(()=>{frame=null;measure()})}
+ let unsubscribe;try{unsubscribe=subscribe(schedule)}catch{}
+ measure();
+ return {schedule,stop(){if(stopped)return;stopped=true;if(frame!==null){cancelFrame(frame);frame=null}unsubscribe?.()}};
+}
