@@ -33,9 +33,11 @@ function shift(x,dt){
  if(x&&typeof x==="object")return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,shift(v,dt)]));
  return x;
 }
-function move(f,dx){
- const candles=a=>a.map(b=>({...b,open:b.open+dx,high:b.high+dx,low:b.low+dx,close:b.close+dx}));
- return {...f,quote:{...f.quote,bid:f.quote.bid+dx,ask:f.quote.ask+dx},frame:{...f.frame,daily:candles(f.frame.daily),fourHour:candles(f.frame.fourHour),book:{...f.frame.book,bid:f.quote.bid+dx,ask:f.quote.ask+dx}},rows:f.rows.map(b=>({...b,o:b.o+dx,h:b.h+dx,l:b.l+dx,c:b.c+dx})),crisisInput:{...f.crisisInput,samples:f.crisisInput.samples.map(b=>({...b,close:b.close+dx}))}};
+function nextHour(f,dx){
+ const n=shift(f,H),last=f.rows.at(-1),p=last.c+dx;
+ const row={scope,t:last.t+H,availableAt:last.availableAt+H,o:p,h:p+.05,l:p-.05,c:p};
+ const quote={...n.quote,bid:f.quote.bid+dx,ask:f.quote.ask+dx};
+ return {...n,quote,frame:{...n.frame,daily:f.frame.daily,fourHour:f.frame.fourHour,book:{...n.frame.book,bid:quote.bid,ask:quote.ask}},rows:[...f.rows,row],crisisInput:{...f.crisisInput,samples:[...f.crisisInput.samples,{scope,at:row.t+H,availableAt:row.availableAt,close:p,oiBase:f.crisisInput.samples.at(-1).oiBase+1}]}};
 }
 for(const [sign,side] of [[1,"LONG"],[-1,"SHORT"]]){
  for(const original of [true,false]){
@@ -67,7 +69,7 @@ for(const [sign,side] of [[1,"LONG"],[-1,"SHORT"]]){
   near(funded.next.run.balanceUsd-o.next.run.balanceUsd,funded.cashflowUsd);
   assert.equal(settleFixtureFunding(funded.next,fr).reason,"CAS_CONFLICT");
   assert.equal(settleFixtureFunding(funded.next,{...fr,expectedSequence:2}).reason,"FUNDING_FIXTURE_VETO");
-  const next=move(shift(f,H),sign*1);
+  const next=nextHour(f,sign*.3);
   const stop=go(funded.next,next);
   assert.equal(stop.action,"STOP_AMEND");
   assert.ok(side==="LONG"?stop.next.run.open.stop>o.next.run.open.stop:stop.next.run.open.stop<o.next.run.open.stop);
