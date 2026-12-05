@@ -1,9 +1,14 @@
 /** Descriptive concentration and explicit stress attribution, not covariance risk. */
 export function summarizeScenarioExposure(weightsPct: readonly number[], impactsUsd: readonly number[]) {
   if (!Array.isArray(weightsPct) || !Array.isArray(impactsUsd) || !weightsPct.length ||
-      weightsPct.length > 30 || weightsPct.length !== impactsUsd.length ||
-      weightsPct.some(w => !Number.isFinite(w) || w < 0 || w > 100) ||
-      impactsUsd.some((v,i) => !Number.isFinite(v) || (weightsPct[i] === 0 && v !== 0))) return null;
+      weightsPct.length > 30 || weightsPct.length !== impactsUsd.length) return null;
+  // Array iteration skips holes; every position must have two explicit values.
+  for (let i=0;i<weightsPct.length;i++) {
+    if (!Object.hasOwn(weightsPct,i) || !Object.hasOwn(impactsUsd,i)) return null;
+    const w=weightsPct[i], v=impactsUsd[i];
+    if (!Number.isFinite(w) || w < 0 || w > 100 ||
+        !Number.isFinite(v) || (w === 0 && v !== 0)) return null;
+  }
   const sum = weightsPct.reduce((a,b) => a+b,0);
   if (Math.abs(sum-100) > 1e-8) return null;
   const weights = weightsPct.filter(w => w > 0).sort((a,b) => b-a);
