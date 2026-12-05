@@ -55,15 +55,40 @@ function classifyTechnologyEvent(request,records,cutoff){
  else if(rows.every(x=>x.assertion==="HYPOTHESIS")){classification="RESEARCH_HYPOTHESIS";reason="HYPOTHESIS_ONLY";}
  return {state:"RESEARCH_CLASSIFICATION",modelVersion:"sentinel-event-research-v0.4",eventId:request.eventId,claimId:request.claimId,subjectId:request.subjectId,category:request.category,classification,reason,asOf:cutoff,evidenceIds:rows.map(x=>x.receipt.evidenceId).sort(),issuerCount:new Set(rows.map(x=>x.issuerId)).size,marketReaction:null,causalClaim:false,riskSeverity:null,score:null,tradeAuthorized:false};
 }
+// Exact descriptive input schema; no scalar LPM/TSI/CSI risk factor approved.
+const inputSchemas=Object.freeze({
+ LCI:{observedQuote:["QUOTE_NOTIONAL",0,Infinity],velocityQuotePerSecond:["QUOTE_PER_SECOND",0,Infinity],accelerationQuotePerSecondSquared:["QUOTE_PER_SECOND_SQUARED",-Infinity,Infinity]},
+ LCX:{spreadBps:["BPS",Number.MIN_VALUE,9999.999999999998],nearTouchBidQuote:["QUOTE_NOTIONAL",0,Infinity],nearTouchAskQuote:["QUOTE_NOTIONAL",0,Infinity],depthImbalance:["RATIO",-1,1],depthBandBps:["BPS",50,50]},
+ LVI:{oiToTrailingVolume:["RATIO",0,Infinity],volumeWindowMs:["MILLISECONDS",1,Infinity]},
+ PDI:{aggressorImbalance:["RATIO",-1,1],windowMs:["MILLISECONDS",1,Infinity]},
+ MCI:{correlation:["RATIO",-1,1],correlationChange:["RATIO",-2,2],jointDownFrequency:["RATIO",0,1]}
+});
+function metricSet(component,values){
+ const schema=inputSchemas[component];
+ if(!schema||!Array.isArray(values)||values.length!==Object.keys(schema).length)return false;
+ const by=new Map();
+ for(const v of values){
+  if(!v||!Object.hasOwn(schema,v.name)||by.has(v.name)||!num(v.value))return false;
+  const [unit,low,high]=schema[v.name];
+  if(v.unit!==unit||v.value<low||v.value>high||unit==="MILLISECONDS"&&!Number.isSafeInteger(v.value))return false;
+  by.set(v.name,v.value);
+ }
+ if(component==="LCX"){
+  const b=by.get("nearTouchBidQuote"),a=by.get("nearTouchAskQuote"),total=b+a;
+  if(!num(total)||total<=0||Math.abs(by.get("depthImbalance")-(b-a)/total)>1e-12)return false;
+ }
+ return true;
+}
 function systemicReadiness(policy,rows,cutoff){
- const base={state:"INSUFFICIENT_DATA",riskSeverity:null,score:null,probability:null,confidence:null,evidenceQuality:"UNVERIFIED",modelVersion:"sentinel-sri-contract-v0.4",riskModelVersion:null,coverage:null,freshness:null,tradeAuthorized:false,commercialReady:false};
+ const base={state:"INSUFFICIENT_DATA",riskSeverity:null,score:null,probability:null,confidence:null,evidenceQuality:"UNVERIFIED",modelVersion:"sentinel-sri-contract-v0.5",riskModelVersion:null,coverage:null,freshness:null,tradeAuthorized:false,commercialReady:false};
  const fail=reason=>({...base,reason});
  if(!policy||!stamp(cutoff)||!txt(policy.scopeId)||!txt(policy.policyId)||!Array.isArray(policy.requiredComponents)||!policy.requiredComponents.length||policy.requiredComponents.length>components.length||!Array.isArray(rows)||rows.length>components.length)return fail("INVALID_POLICY_OR_INPUT");
  const ids=policy.requiredComponents.map(x=>x?.component);
  if(new Set(ids).size!==ids.length||ids.some(x=>!components.includes(x))||policy.requiredComponents.some(x=>!stamp(x.maxAgeMs)||!txt(x.featureVersion)))return fail("INVALID_COMPONENT_POLICY");
- const byId=new Map();
+ const byId=new Map(),derivedEvidenceIds=new Set();
  for(const row of rows){
   if(!row||!ids.includes(row.component)||byId.has(row.component)||row.scopeId!==policy.scopeId)return fail("UNEXPECTED_OR_DUPLICATE_COMPONENT");
+  if(txt(row.receipt?.evidenceId)){if(derivedEvidenceIds.has(row.receipt.evidenceId))return fail("DUPLICATE_COMPONENT_RECEIPT");derivedEvidenceIds.add(row.receipt.evidenceId)}
   byId.set(row.component,row);
  }
  const diagnostics=[];
@@ -75,7 +100,8 @@ function systemicReadiness(policy,rows,cutoff){
    else{
     ageMs=cutoff-v.featureAt;
     if(ageMs>spec.maxAgeMs)status="STALE";
-    else if(v.status!=="OBSERVED_FEATURES"||!["PARTIAL","SOURCE_COMPLETE"].includes(v.sourceCoverage)||!Array.isArray(v.values)||!v.values.length||v.values.length>64||v.values.some(x=>!x||!txt(x.name)||!txt(x.unit)||!num(x.value))||new Set(v.values.map(x=>x.name)).size!==v.values.length)status="UNAVAILABLE";
+    else if(!Object.hasOwn(inputSchemas,spec.component))status="MODEL_INPUT_NOT_DEFINED";
+    else if(v.status!=="OBSERVED_FEATURES"||!["PARTIAL","SOURCE_COMPLETE"].includes(v.sourceCoverage)||!metricSet(spec.component,v.values))status="UNAVAILABLE";
     else status="RECEIPT_ADMITTED";
    }
   }
