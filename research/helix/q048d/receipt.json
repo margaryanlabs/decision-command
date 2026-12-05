@@ -1,0 +1,85 @@
+{
+  "classification": "PINNED_NATIVE_CROSS_COMPONENT_SUBSET_Q048D",
+  "parent": "468894d17214907d16965da8c70dbdc3a8f95b18",
+  "node": "v22.16.0",
+  "runnerBlob": "847ce6a1e7492894cfe3361ca70e4220aa702924",
+  "runnerCommit": "b88a44c0c7f16e12dc4592d56715d586d202b7d0",
+  "sourceVerification": {
+    "repositoryFiles": 38,
+    "externalFiles": 1,
+    "total": 39,
+    "method": "Git blob SHA-1 verified from exact local bytes before native execution",
+    "sentinel": {
+      "commit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359",
+      "path": "src/domain/veto-sentinel-release.mjs",
+      "blob": "b9c52369ff391c3d4a8af270bc3f32fc345e7ea3"
+    },
+    "core": {
+      "correctCommit": "a640a6d10fc9099665e8e04a6d3caec1814ecbe0",
+      "adapterBlob": "19e118a3e69cc0a3fd2ac9b95e84d943b852b949",
+      "pythonExecutedThisTurn": false,
+      "priorSnapshotErratum": "Q048A research-snapshot.json incorrectly associated Q1020 commit 44b86c372feaaef29d5a34b1ce447795db051d1e with Q044B CORE adapter; original Q044B pins remain correct"
+    }
+  },
+  "results": {
+    "nodeTestRunner": {
+      "files": 13,
+      "pass": 13,
+      "fail": 0,
+      "exitCode": 0
+    },
+    "standaloneFusion": {
+      "files": 1,
+      "pass": 1,
+      "exitCode": 0
+    },
+    "totalFiles": 14,
+    "priorNativeAssertionsRerun": 386,
+    "priorIsolatedNowNative": 92,
+    "newAssertionCount": 0,
+    "totalNativeAssertions": 478,
+    "historicalDistinctAssertions": 673,
+    "breakdown": [
+      {
+        "stage": "Q044B JS fusion",
+        "assertions": 25
+      },
+      {
+        "stage": "Q045A validation",
+        "assertions": 26
+      },
+      {
+        "stage": "Q047B recovery",
+        "assertions": 41
+      }
+    ]
+  },
+  "negativeProbes": [
+    {
+      "case": "altered SENTINEL local copy",
+      "reason": "PIN_MISMATCH",
+      "exitCode": 1
+    },
+    {
+      "case": "missing SENTINEL argument",
+      "reason": "SENTINEL_PINNED_FILE_REQUIRED",
+      "exitCode": 1
+    }
+  ],
+  "parentCI": [
+    {
+      "id": 47541525458,
+      "conclusion": "startup_failure"
+    }
+  ],
+  "remaining": [
+    "Q044B CORE Python exact package acceptance (15 checks, earlier stubbed import)",
+    "Q046A historical receipt audit native (107 checks)",
+    "Q047A paper lifecycle and static worker audit native (73 checks)",
+    "Full test:helix, build, GitHub Actions, database/worker, authenticated capture and prospective validation"
+  ],
+  "candidateLocked": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
