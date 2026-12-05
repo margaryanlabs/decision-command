@@ -1,7 +1,7 @@
 import unittest
 from dataclasses import replace
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, MagicMock
 from uuid import UUID
 from veto_research.openrouter_execution import Dispatch
 from veto_research.unified_intelligence_policy import Mode,DataScope
@@ -35,7 +35,7 @@ class ReconciliationTests(unittest.TestCase):
             expected_provider_name="Vendor",verify_binding=lambda *args:False))
         client.stream.assert_not_called()
     def test_not_found_retains_uncertainty(self):
-        client=Mock()
+        client=MagicMock()
         client.stream.return_value.__enter__.return_value.status_code=404
         self.assertIsNone(lookup_generation(env={"VETO_OPENROUTER_RECONCILIATION_ENABLED":"true",
             "OPENROUTER_API_KEY":"fixture"},client=client,dispatch=self.d,gid="gen-abc",

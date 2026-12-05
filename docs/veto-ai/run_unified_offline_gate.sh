@@ -168,7 +168,7 @@ if [[ "$mode" == node ]]; then
     exit "$audit_status"
   fi
 else
-  step python_dependencies python -m pip install -r services/veto_research/requirements.txt
+  step python_dependencies python -m pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
   step ai_python_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" python
   [[ -f services/veto_research/tests/test_document_intake.py ]] || { echo 'HOLD: document intake suite missing' >&2; exit 1; }
   step document_intake python -m unittest discover -s services/veto_research/tests -p test_document_intake.py -v

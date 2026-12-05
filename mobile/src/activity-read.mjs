@@ -17,6 +17,8 @@ export async function readActivity({auth,inboxReader,decodeActivity,args,candida
   const page=decodeActivity(result.data);
   return page?{state:'received',page}:{state:'unavailable'};
  });
+ // Preserve a completed cancellation; never return a late private receipt.
+ if(settled?.state==='cancelled')return settled;
  const final=gate();return final?{state:final}:settled;
  }catch{return {state:gate()??'unavailable'}}
 }
