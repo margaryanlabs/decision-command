@@ -5,6 +5,8 @@ from statistics import mean
 from typing import NamedTuple
 
 STEP = 3600000
+MIN_TIME = 10**12
+MAX_TIME = 4102444800000
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
 WINDOWS = (24, 48)
 
@@ -76,12 +78,20 @@ def comparison_request(question, anchor):
     return ComparisonRequest(metric, peer=peers.pop(), hours=hours)
 
 
+def _positive_finite(value):
+    try:
+        return type(value) in (int, float) and math.isfinite(value) and value > 0
+    except OverflowError:
+        return False
+
+
 def metrics(left, right, end, hours):
-    if hours not in WINDOWS or type(end) is not int or end % STEP:
+    if (type(hours) is not int or hours not in WINDOWS or type(end) is not int or end % STEP
+            or not MIN_TIME <= end-hours*STEP <= end <= MAX_TIME):
         raise ValueError("invalid window")
     times = range(end-hours*STEP, end+1, STEP)
     a, b = ([series[t] for t in times] for series in (left, right))
-    if any(type(x) not in (int, float) or not math.isfinite(x) or x <= 0 for x in a+b):
+    if any(not _positive_finite(x) for x in a+b):
         raise ValueError("invalid close")
     ar, br = ([math.log(y)-math.log(x) for x,y in zip(s,s[1:])] for s in (a,b))
     am,bm=mean(ar),mean(br)
@@ -97,7 +107,9 @@ def metrics(left, right, end, hours):
 
 
 def build(anchor, end, cutoff, series):
-    if anchor not in SYMBOLS or type(end) is not int or type(cutoff) is not int or end%STEP or not 0<=cutoff-end<2*STEP:
+    if (anchor not in SYMBOLS or type(end) is not int or type(cutoff) is not int or end%STEP
+            or not MIN_TIME <= end-max(WINDOWS)*STEP <= end <= cutoff <= MAX_TIME
+            or not 0<=cutoff-end<2*STEP):
         raise ValueError("invalid cutoff or anchor")
     pairs=[]
     missing={}
