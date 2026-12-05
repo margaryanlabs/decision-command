@@ -60,7 +60,8 @@ test("V84 chart and editor use shared safe gesture and drawing contracts",()=>{
   assert.match(app,/data-v84-drawing-prev="true"/);
   assert.match(app,/v84NextVisibleDrawingId\(/);
   assert.match(app,/displayableDrawingIds/);
-  assert.match(app,/setEditPrices\(next\.points\.map\(p=>String\(p\.price\)\)\)/);
+  assert.match(app,/drawingPriceText=\(price:number\)=>formatDrawingEditorPrice\(price,selectedVerifiedMarket\)/);
+  assert.equal((app.match(/setEditPrices\(next\.points\.map\(p=>drawingPriceText\(p\.price\)\)\)/g)??[]).length,2);
 });
 
 
