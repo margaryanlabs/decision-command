@@ -42,10 +42,13 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
  const model:WorldModel={version:"financial-world-v1",cutoffMs,state:"UNAVAILABLE",instruments:[],publications:[],mentions:[],
   rejectedContexts:0,rejectedPublications:0,ambiguousMentions:0,causalAttribution:false,authorizesTrade:false};
  const groups=new Map<string,WorldInstrument[]>(),seenReceipts=new Map<string,Set<string>>();
+ const candidateIdsBySymbol=new Map<string,Set<string>>();
  for(const c of contexts){
   const p=project(c,cutoffMs);
   if(!p){model.rejectedContexts++;continue;}
   const rows=groups.get(p.id)??[];rows.push(p);groups.set(p.id,rows);
+  const candidates=candidateIdsBySymbol.get(p.symbol)??new Set<string>();
+  candidates.add(p.id);candidateIdsBySymbol.set(p.symbol,candidates);
   if(p.observation){const ids=seenReceipts.get(p.observation.evidenceId)??new Set<string>();ids.add(p.id);seenReceipts.set(p.observation.evidenceId,ids);}
  }
  for(const rows of groups.values()){
@@ -74,8 +77,9 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
    publicationUrls.set(n.id,url);
    model.publications.push({id:n.id,sourceId:n.sourceId,url,sourceTimeMs:n.sourceAt,availableMs:n.ingestedAt,timeBasis:n.sourceTimeBasis});
   }
-  // Index only admitted, deduplicated instruments. Multiple matches stay
-  // ambiguous; never pick a venue merely to save a scan.
+  // An excluded conflicting candidate does not make its ticker unique.
+  // Require uniqueness across all structurally valid projected candidates,
+  // then require that the unique instrument survived evidence reconciliation.
   const bySymbol=new Map<string,{instrument:WorldInstrument;count:number}>();
   for(const instrument of model.instruments){
    const match=bySymbol.get(instrument.symbol);
@@ -88,7 +92,7 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
    if(!event||!target||target.kind!=="ASSET"||duplicate.has(edge.to)||edge.to!=="asset:"+target.label||
     edge.evidenceId!==event.sourceId||canonicalUrl(edge.sourceUrl)!==publicationUrls.get(edge.from))continue;
    const match=bySymbol.get(target.label);
-   if(!match||match.count!==1){model.ambiguousMentions++;continue;}
+   if(!match||match.count!==1||candidateIdsBySymbol.get(target.label)?.size!==1){model.ambiguousMentions++;continue;}
    const instrument=match.instrument,pair=JSON.stringify([edge.from,instrument.id]);
    if(seen.has(pair))continue;
    seen.add(pair);model.mentions.push({publicationId:edge.from,instrumentId:instrument.id,relation:"LITERAL_SOURCE_MENTION",status:"SOURCE_TEXT",mapping:"UNIQUE_IN_PROVIDED_CONTEXTS"});

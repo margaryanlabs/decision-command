@@ -247,12 +247,31 @@ def validate_receipt(source, receipt):
     _timestamp(receipt["captured_ms"])
 
 
+def receipt_freshness(source, receipt, *, created_ms, original_cutoff_ms, as_of_ms):
+    """Use the same two-clock policy at archive and response boundaries."""
+    today = _timestamp(as_of_ms).date()
+    original_day = _timestamp(original_cutoff_ms).date()
+    _timestamp(created_ms)
+    if not created_ms <= original_cutoff_ms <= as_of_ms:
+        raise ValueError("invalid snapshot chronology")
+    captured = receipt["captured_ms"]
+    _timestamp(captured)
+    period_day = _period_day(receipt["observation_period"])
+    age = as_of_ms - captured
+    period_age = (today - period_day).days
+    if captured > created_ms or (original_day - period_day).days < 0:
+        return age, period_age, "NOT_AVAILABLE_AT_CUTOFF"
+    if age > MAX_AGE[source][0] * DAY or period_age > MAX_AGE[source][1]:
+        return age, period_age, "STALE"
+    return age, period_age, None
+
+
 def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec=True,
          sources=None, compare_treasury=False, compare_cpi=False):
     """Verify each eligible source once, at both cutoffs when supplied."""
-    today=_timestamp(as_of_ms).date()
+    _timestamp(as_of_ms)
     original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
-    original_day=_timestamp(original).date()
+    _timestamp(original)
     if original>as_of_ms:
         raise ValueError("original cutoff after current cutoff")
     if not isinstance(artifact_id,str) or not re.fullmatch(r"[a-f0-9]{64}",artifact_id):
@@ -280,15 +299,10 @@ def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None, include_sec
             continue
         try:
             validate_receipt(source,r)
-            age=as_of_ms-r["captured_ms"]
-            period_day=_period_day(r["observation_period"])
-            period_age=(today-period_day).days
-            original_period_age=(original_day-period_day).days
-            if r["captured_ms"]>snap["created_ms"] or original_period_age<0:
-                missing[source]="NOT_AVAILABLE_AT_CUTOFF"
-                continue
-            if age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]:
-                missing[source]="STALE"
+            age,period_age,reason=receipt_freshness(
+                source,r,created_ms=snap["created_ms"],original_cutoff_ms=original,as_of_ms=as_of_ms)
+            if reason:
+                missing[source]=reason
                 continue
 
             limit=sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES

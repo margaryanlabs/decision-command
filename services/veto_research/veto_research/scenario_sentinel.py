@@ -7,6 +7,7 @@ import re
 from uuid import UUID
 
 from . import market_brief as mb
+from .watch_terms import validate_active_terms
 
 VERSION="sentinel-watch-v1"
 MAX_ACTIVE=10
@@ -65,6 +66,7 @@ def evaluate(watch, brief):
     """Only a new, contiguous, post-creation close can change a watch."""
     if watch["state"]!="WATCHING":
         return None
+    validate_active_terms(watch,mb.STEP,mb.MAX_TIMESTAMP_MS)
     e,observed,price=validate_observation(brief,watch["symbol"])
     prior=watch["last_observed_ms"]
     if observed<=prior:

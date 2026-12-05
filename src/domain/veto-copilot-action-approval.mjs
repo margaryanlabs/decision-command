@@ -1,6 +1,19 @@
 // COP-006A: local UI navigation only; approval is not execution authority.
 export function parseCopilotAction(value){
- if(!value||typeof value!=="object"||Array.isArray(value))return null;
+ if(!value||typeof value!=="object")return null;
+ // Snapshot only own enumerable data fields. Accessors, hidden fields and
+ // symbols are not part of the serialized action contract.
+ try{
+  const proto=Object.getPrototypeOf(value);
+  if(proto!==Object.prototype&&proto!==null)return null;
+  const descriptors=Object.getOwnPropertyDescriptors(value), snapshot=Object.create(null);
+  for(const key of Reflect.ownKeys(descriptors)){
+   const d=descriptors[key];
+   if(typeof key!=="string"||!d.enumerable||!Object.hasOwn(d,"value"))return null;
+   snapshot[key]=d.value;
+  }
+  value=snapshot;
+ }catch{return null;}
  const exact=(keys)=>Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
  const id=s=>typeof s==="string"&&s.length>0&&s.length<=256&&!/[\u0000-\u001f\u007f]/.test(s);
  const contextKey=value.contextKey;
@@ -14,19 +27,23 @@ export function parseCopilotAction(value){
  }
 }
 export function createCopilotActionApproval(){
- let pending=null;
+ let pending=null, generation=0;
+ const reset=()=>{pending=null;return ++generation;};
+ const valid=(validate,action)=>{
+  try{return typeof validate==="function"&&validate(action)===true;}catch{return false;}
+ };
  return Object.freeze({
   propose(raw,contextKey,validate){
-   pending=null;
+   const revision=reset();
    const action=parseCopilotAction(raw);
-   if(!action||action.contextKey!==contextKey||typeof validate!=="function"||validate(action)!==true)return null;
+   if(!action||action.contextKey!==contextKey||revision!==generation||!valid(validate,action)||revision!==generation)return null;
    pending=Object.freeze({action});return pending;
   },
-  cancel(){pending=null;},
+  cancel(){reset();},
   accept(ticket,contextKey,validate){
    if(!pending||ticket!==pending)return null;
-   const action=pending.action;pending=null;
-   return action.contextKey===contextKey&&typeof validate==="function"&&validate(action)===true?action:null;
+   const action=pending.action, revision=reset();
+   return action.contextKey===contextKey&&valid(validate,action)&&revision===generation?action:null;
   }
  });
 }

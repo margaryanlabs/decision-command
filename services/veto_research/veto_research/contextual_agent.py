@@ -12,7 +12,7 @@ import re
 import math
 
 from . import copilot, market_brief as mb, global_context as gc, scenario_sentinel as sentinel
-from . import cross_market, market_volatility
+from . import cross_market, fx_conversion, market_volatility
 from .market import canonical,digest
 from .objects import configured_objects
 
@@ -89,6 +89,8 @@ def macro_snapshot_source(question):
 
 def macro_snapshot_plan(question):
     """Resolve a bounded list only when every requested metric is supported."""
+    if fx_conversion.request(question) is not None:
+        return ("ecb_fx",),()
     text=re.sub(r"^(?:compare|сравни(?:те)?)\s+","",question.strip(),flags=re.IGNORECASE)
     clauses=re.split(r"\s*,\s*(?:(?:and|и)\s+)?|\s+(?:and|и)\s+",text,maxsplit=3,flags=re.IGNORECASE)
     if len(clauses)>3:
@@ -128,7 +130,7 @@ def dialogue_topic(question):
     """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
     hits=matched_sections(current)
-    if hits or not previous:
+    if hits or not previous or fx_conversion.request(previous) is not None:
         return current,hits
     return previous,matched_sections(previous)
 
@@ -156,6 +158,7 @@ def planner_allowed(question,scope):
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
+            and fx_conversion.request(split_dialogue_question(question)[0]) is None
             and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
             and market_volatility.request(dialogue_topic(question)[0],scope["symbol"]) is None
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])
@@ -370,7 +373,7 @@ def _date(ms):
     return datetime.fromtimestamp(ms/1000,UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatility=None, symbol=None):
+def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatility=None, conversion=None, symbol=None):
     """Server-rendered numeric facts; no provider prose is accepted."""
     out=[]
     for item in evidence:
@@ -381,6 +384,9 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatilit
             continue
         if tool=="market" and volatility is not None:
             out.append(market_volatility.render(data,symbol,volatility,ru))
+            continue
+        if tool=="macro" and conversion is not None:
+            out.append(fx_conversion.render(data,conversion,ru))
             continue
         state=data["state"]
         if state not in ("OBSERVED","HISTORICAL_STALE"):
@@ -455,6 +461,8 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatilit
                 if "supplemental_context" in reasoning:
                     from .reasoning_context import render_cross_market
                     out.extend(render_cross_market(reasoning,ru))
+                from .blind_spots import explain_blind_spots
+                out.append(explain_blind_spots(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
@@ -563,6 +571,8 @@ def checked_result(name,result,scope):
         if result["context"]!=mb.scope(scope["symbol"]):
             raise ValueError("tool scope mismatch")
     elif name=="macro":
+        if "fx_conversion" in result:
+            raise ValueError("conversion requires the active request")
         if not isinstance(result["facts"],dict) or not result["facts"] or not set(result["facts"])<=set(gc.METRICS):
             raise ValueError("invalid macro facts")
         receipt(result["artifact_id"])
@@ -583,8 +593,10 @@ def checked_result(name,result,scope):
                 raise ValueError("inconsistent coverage for requested macro sources")
         for source,row in result["facts"].items():
             gc.validate_receipt(source,row)
-            if row["captured_ms"]>created:
-                raise ValueError("official source postdates the snapshot")
+            _,_,reason=gc.receipt_freshness(source,row,created_ms=created,
+                original_cutoff_ms=original,as_of_ms=cutoff)
+            if reason:
+                raise ValueError("official source not admissible at response cutoff: "+reason)
         for source,calc in (("treasury_yields",gc.treasury_comparison),("bls_cpi",gc.cpi_yoy_comparison)):
             field=MACRO_COMPARISON_FIELDS[source]
             if field in result:
@@ -645,25 +657,18 @@ def deep_research_requested(question,scope):
 
 def deep_research_manifest(evidence,scope,cutoff):
     """Structured receipt over reconciled evidence; not independent validation."""
-    from .agent_evidence import stamp
-    if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
-        raise ValueError("invalid research plan or cutoff")
-    states={item["tool"]:item["payload"]["state"] for item in evidence}
-    observed=sum(state=="OBSERVED" for state in states.values())
-    historical=sum(state=="HISTORICAL_STALE" for state in states.values())
-    unavailable=len(states)-observed-historical
-    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
-                                  "as_of_ms":cutoff,"evidence":evidence}))
-    return {"version":"deep-research-v1","symbol":scope["symbol"],"interval":scope["interval"],
-            "locale":scope["locale"],"as_of_ms":cutoff,"evidence_fingerprint":fingerprint,
-            "status":"COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE",
-            "sections":[{"tool":tool,"state":state} for tool,state in states.items()],
-            "observed":observed,"historical":historical,"unavailable":unavailable}
+    from .research_passport import build_manifest
+    return build_manifest(evidence,scope,cutoff)
 
 
 def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     """Summarize reconciled evidence; section coverage is not source independence."""
-    manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
+    from .research_coverage import macro_coverage_line
+    from .native_council import render as render_native_council
+    from .research_passport import verify_manifest
+    manifest=(deep_research_manifest(evidence,scope,cutoff) if manifest is None
+              else verify_manifest(manifest,evidence,scope,cutoff))
+    macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
     ru=scope["locale"]=="ru"
     states={item["tool"]:item["state"] for item in manifest["sections"]}
     observed,historical,unavailable=(manifest[k] for k in ("observed","historical","unavailable"))
@@ -682,6 +687,8 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
          f"Section coverage: {observed}/4 current, {historical} historical, {unavailable} unavailable."),
         "; ".join((labels[k]+": "+display_states.get(v,"недоступен")) if ru else
                   en_labels[k]+": "+v for k,v in states.items()),
+        macro_coverage_line(macro,gc.SOURCES,MACRO_SOURCE_LABELS,ru),
+        render_native_council(evidence,gc.SOURCES,ru),
         ("Проверка альтернатив: расчёт доступен, но не доказывает прогноз." if current_reasoning else
          "Проверка альтернатив: актуальное рассуждение не подтверждено.") if ru else
         ("Alternative assessment: calculation available, not a proven forecast." if current_reasoning else
@@ -693,12 +700,15 @@ def deep_research_report(evidence,scope,cutoff,*,manifest=None):
     return "\n\n".join(lines)
 
 
-def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
+def answer(question,scope,read_tool,*,planner=None,as_of_ms=None,
+           on_research_progress=None,should_cancel_research=None,on_research_checkpoint=None):
     from .agent_evidence import check_common,reconcile_common
+    from .research_lifecycle import checkpoint
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
     topic,_=dialogue_topic(question)
     comparison=cross_market.comparison_request(topic,scope["symbol"])
     volatility=market_volatility.request(topic,scope["symbol"])
+    conversion=fx_conversion.request(topic)
     deep=deep_research_requested(question,scope)
     sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
     if comparison:
@@ -716,9 +726,14 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
         except Exception:
             mode="RULE_BASED_FALLBACK"
     macro_sources,macro_comparisons=macro_snapshot_plan(topic)
-    requested=comparison or volatility
+    requested=comparison or volatility or conversion
     evidence=[]
+    def progress(phase):
+        if deep:
+            checkpoint(phase,len(evidence),len(sections),on_progress=on_research_progress,
+                       should_cancel=should_cancel_research)
     for name in sections:
+        progress("READING")
         try:
             result=({"state":"UNAVAILABLE"} if requested and requested.reason
                     else checked_result(name,read_tool(name),scope))
@@ -734,12 +749,18 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
                 result=project_pair_comparison(result,comparison)
             elif volatility and not volatility.reason:
                 result=market_volatility.project(result,volatility,cutoff)
+            elif conversion and not conversion.reason:
+                result=fx_conversion.project(result,conversion)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
+        if deep and on_research_checkpoint is not None:
+            from .research_checkpoint import build as build_checkpoint
+            on_research_checkpoint(build_checkpoint(question,scope,cutoff,evidence))
+    progress("RECONCILING")
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru",macro_sources=macro_sources,
-                comparison=comparison,volatility=volatility,symbol=scope["symbol"])
+                comparison=comparison,volatility=volatility,conversion=conversion,symbol=scope["symbol"])
     manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
     if manifest is not None:
         text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text
@@ -748,4 +769,5 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
     if manifest is not None:
         result["research"]=manifest
+    progress("REPORT_READY")
     return result

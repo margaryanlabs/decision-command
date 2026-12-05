@@ -91,10 +91,70 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual(data["context_basis"],"REQUEST_SNAPSHOT")
                         self.assertNotIn("treasury_comparison",data)
                         self.assertNotIn("cpi_comparison",data)
+                        self.assertNotIn("fx_conversion",data)
                         self.assertEqual(data["original_cutoff_ms"],cutoff)
                         self.assertEqual(reply["llm_calls_attempted"],0)
                         self.assertIn(expected,reply["answer"])
                         self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact,receipts[source]["raw_sha256"]])
+
+                for question,locale,source,target,amount,total,operation,expected in (
+                    ("Переведи 1 250,50 EUR в USD","ru","EUR","USD","1250.50","1388.06","MULTIPLY_BY_RATE","1388,06 USD"),
+                    ("How much is 100 USD in EUR?","en","USD","EUR","100.00","90.09","DIVIDE_BY_RATE","90.09 EUR"),
+                    ("Convert 1.50 EUR to USD","en","EUR","USD","1.50","1.66","MULTIPLY_BY_RATE","1.66 USD"),
+                    ("Convert -0.50 EUR to USD","en","EUR","USD","-0.50","-0.56","MULTIPLY_BY_RATE","-0.56 USD"),
+                    ("0 USD to EUR","en","USD","EUR","0.00","0.00","DIVIDE_BY_RATE","0.00 EUR"),
+                    ("Convert 100 euros to US dollars","en","EUR","USD","100.00","111.00","MULTIPLY_BY_RATE","111.00 USD"),
+                    ("Переведи 1 250,50 долларов США в евро","ru","USD","EUR","1250.50","1126.58","DIVIDE_BY_RATE","1126,58 EUR"),
+                ):
+                    with self.subTest(question=question):
+                        reads.reset_mock()
+                        response=ask(question,locale)
+                        self.assertEqual(response.status_code,200)
+                        answer=response.json()
+                        [item]=answer["evidence"]
+                        data=item["payload"]
+                        self.assertEqual(data["requested_sources"],["ecb_fx"])
+                        self.assertEqual(data["facts"],{"ecb_fx":receipts["ecb_fx"]})
+                        self.assertEqual(data["as_of_ms"],cutoff)
+                        self.assertEqual(data["fx_conversion"],{
+                            "version":"ecb-reference-fx-conversion-v1","source_currency":source,"target_currency":target,
+                            "input_amount":amount,"converted_amount":total,"rate_usd_per_eur":"1.11",
+                            "operation":operation,"rounding":"HALF_EVEN_TO_CENTS","observation_period":"2026-11-27",
+                            "evidence_id":receipts["ecb_fx"]["evidence_id"],
+                        })
+                        self.assertEqual(answer["llm_calls_attempted"],0)
+                        self.assertFalse(answer["grants_execution_authority"])
+                        self.assertIn(expected,answer["answer"])
+                        self.assertIn("2026-11-27",answer["answer"])
+                        self.assertEqual([c.args[0] for c in reads.call_args_list],
+                                         [artifact,receipts["ecb_fx"]["raw_sha256"]])
+                        blocked=a.answer("EUR/USD reference rate",SCOPE,lambda _:data,as_of_ms=cutoff)
+                        self.assertEqual(blocked["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+                for question,expected in (
+                    ("Convert 1,000 EUR to USD","up to two decimal places"),
+                    ("Convert 100 GBP to USD","supports EUR and USD"),
+                    ("100 USD to EUR tomorrow","Specify an amount and both currencies"),
+                ):
+                    reads.reset_mock()
+                    reply=ask(question).json()
+                    self.assertEqual(reply["evidence"],[{"tool":"macro","payload":{"state":"UNAVAILABLE"}}])
+                    self.assertIn(expected,reply["answer"])
+                    reads.assert_not_called()
+
+                with patch.dict("os.environ",{"VETO_GLOBAL_CONTEXT_ARTIFACT_ID":one_observation}):
+                    reads.reset_mock()
+                    missing_rate=ask("Convert 100 EUR to USD").json()
+                    self.assertEqual(missing_rate["evidence"][0]["payload"],{"state":"NO_CURRENT_MACRO_CONTEXT"})
+                    self.assertIn("reference rate is unavailable",missing_rate["answer"])
+                    self.assertEqual([c.args[0] for c in reads.call_args_list],[one_observation])
+
+                with patch.object(mb,"now_ms",return_value=STAMP+3*a.gc.DAY):
+                    reads.reset_mock()
+                    stale_rate=ask("Convert 100 EUR to USD").json()
+                    self.assertEqual(stale_rate["evidence"][0]["payload"],{"state":"NO_CURRENT_MACRO_CONTEXT"})
+                    self.assertIn("reference rate is unavailable",stale_rate["answer"])
+                    self.assertEqual([c.args[0] for c in reads.call_args_list],[artifact])
 
                 for question,locale,expected in (
                     ("How has the US Treasury yield curve changed?","en","changed by +40.0 bps"),
@@ -419,6 +479,9 @@ class AgentTests(unittest.TestCase):
                         self.assertEqual((window["start_close"], window["end_close"]), (float(start), float(end)))
                         self.assertAlmostEqual(window["return_pct"], float((end / start - 1) * 100), places=12)
                     self.assertEqual(challenge["reasoning"]["independent_directional_sources"], 1)
+                    self.assertIn("Не оценено в этом рассуждении:" if locale=="ru" else
+                                  "Not evaluated in this reasoning:", reply["answer"])
+                    self.assertIn("стакан заявок" if locale=="ru" else "order book",reply["answer"])
                     self.assertIsNone(challenge["reasoning"]["expected_value"])
                     self.assertFalse(reply["grants_execution_authority"])
 
@@ -702,6 +765,43 @@ class AgentTests(unittest.TestCase):
             self.assertIn("PARTIAL_OR_UNAVAILABLE",out["answer"])
             planner.assert_not_called()
 
+    def test_deep_research_progress_counts_attempts_and_finishes_after_manifest(self):
+        events=[]
+        read=Mock(return_value={"state":"UNAVAILABLE"})
+        out=a.answer("deep research",SCOPE,read,as_of_ms=NOW,on_research_progress=events.append)
+        self.assertEqual([e["phase"] for e in events],["READING"]*4+["RECONCILING","REPORT_READY"])
+        self.assertEqual([e["attempted_sections"] for e in events],[0,1,2,3,4,4])
+        self.assertTrue(events[-1]["coverage_finalized"])
+        self.assertEqual(out["research"]["observed"],0)
+        self.assertEqual(read.call_count,4)
+
+    def test_deep_research_checkpoints_preserve_attempted_prefix(self):
+        from veto_research.research_checkpoint import restore
+        saved=[]
+        read=Mock(return_value={"state":"UNAVAILABLE"})
+        question="deep research"
+        out=a.answer(question,SCOPE,read,as_of_ms=NOW,on_research_checkpoint=saved.append)
+        self.assertEqual([s["attempted_sections"] for s in saved],[1,2,3,4])
+        self.assertEqual(saved[0]["evidence"],out["evidence"][:1])
+        self.assertEqual(restore(saved[1],question,SCOPE,NOW,
+                                 lambda *_:{"state":"UNAVAILABLE"}),out["evidence"][:2])
+        self.assertEqual(out["research"]["observed"],0)
+        a.answer("market overview",SCOPE,read,as_of_ms=NOW,on_research_checkpoint=saved.append)
+        self.assertEqual(len(saved),4)
+
+    def test_deep_research_cancellation_between_reads_or_before_report(self):
+        from veto_research.research_lifecycle import ResearchCancelled
+        for target,count in (("READING",1),("RECONCILING",4)):
+            events=[]
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            def cancelled():
+                return any(e["phase"]==target and e["attempted_sections"]==count for e in events)
+            with self.assertRaisesRegex(ResearchCancelled,"RESEARCH_CANCELLED"):
+                a.answer("deep research",SCOPE,read,as_of_ms=NOW,
+                         on_research_progress=events.append,should_cancel_research=cancelled)
+            self.assertEqual(read.call_count,count)
+            self.assertFalse(any(e["phase"]=="REPORT_READY" for e in events))
+
     def test_core05_private_or_invalid_scope_never_expands(self):
         for question in ("deep research on my portfolio","deep research funding",
                          "deep research Sentinel watch","deep research api_key=secret",
@@ -724,6 +824,30 @@ class AgentTests(unittest.TestCase):
         self.assertIn("not independent-source count",text)
         with self.assertRaises(ValueError):
             a.deep_research_report(evidence[::-1],SCOPE,NOW)
+
+    def test_deep_research_rejects_inconsistent_precomputed_manifest(self):
+        evidence=[{"tool":name,"payload":{"state":"UNAVAILABLE"}} for name in a.PUBLIC_TOOLS]
+        manifest=a.deep_research_manifest(evidence,SCOPE,NOW)
+        for change in ({"observed":4},{"evidence_fingerprint":"a"*64},{"as_of_ms":NOW+1}):
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,"manifest mismatch"):
+                a.deep_research_report(evidence,SCOPE,NOW,manifest={**manifest,**change})
+        self.assertIn("0/4 current",a.deep_research_report(evidence,SCOPE,NOW,manifest=manifest))
+
+    def test_deep_research_discloses_macro_sources_separately_from_sections(self):
+        evidence=[{"tool":name,"payload":{"state":"OBSERVED"}} for name in a.PUBLIC_TOOLS]
+        macro=next(item["payload"] for item in evidence if item["tool"]=="macro")
+        macro.update(facts={"bls_cpi":{}},missing={"ecb_fx":"STALE","treasury_yields":"UNAVAILABLE"})
+        for locale,expected in (("en","Core macro source coverage: 1/3."),
+                                ("ru","Покрытие основных макроисточников: 1/3.")):
+            scope={**SCOPE,"locale":locale}
+            manifest=a.deep_research_manifest(evidence,scope,NOW)
+            self.assertEqual(manifest["observed"],4)
+            self.assertEqual(manifest["status"],"COMPLETE_SECTION_COVERAGE")
+            report=a.deep_research_report(evidence,scope,NOW,manifest=manifest)
+            self.assertIn(expected,report)
+            self.assertIn(a.MACRO_SOURCE_LABELS["ecb_fx"][locale=="en"],report)
+            self.assertIn("макро: ограничено" if locale=="ru" else "macro: limited",report)
+            self.assertIn("не независимые голоса" if locale=="ru" else "not independent model votes",report)
 
     def test_core05_isolates_read_failure_and_includes_coverage(self):
         def read(name):
@@ -926,6 +1050,37 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(a.load_common_observation(session,"actor","SOLUSDT",NOW,store),("verified","store"))
         check.assert_called_once()
         store.assert_called_once()
+
+    def test_macro_response_boundary_rechecks_capture_and_observation_freshness(self):
+        from test_global_context import STAMP, fx
+
+        receipt=a.gc.project("ecb_fx",fx(),STAMP)
+        def reply(row,created,original,cutoff):
+            payload={"state":"OBSERVED","facts":{"ecb_fx":row},"missing":{},
+                     "artifact_id":"a"*64,"snapshot_created_ms":created,
+                     "original_cutoff_ms":original,"as_of_ms":cutoff,
+                     "context_basis":"REQUEST_SNAPSHOT","causal_attribution":False,
+                     "requested_sources":["ecb_fx"]}
+            return a.answer("Convert 100 EUR to USD",SCOPE,lambda _:payload,as_of_ms=cutoff)
+
+        # Exact threshold stays eligible; an extra millisecond does not.
+        edge=STAMP+2*a.gc.DAY
+        self.assertEqual(reply(receipt,STAMP,edge,edge)["evidence"][0]["payload"]["fx_conversion"]["converted_amount"],"111.00")
+        for row,created,cutoff in (
+            (receipt,STAMP,edge+1),
+            (receipt,STAMP-1,STAMP),
+            (receipt,STAMP,STAMP+8*a.gc.DAY),
+        ):
+            with self.subTest(created=created,cutoff=cutoff):
+                self.assertEqual(reply(row,created,cutoff,cutoff)["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
+        # Fresh captures can still contain old or not-yet-available observations.
+        for period in ("2026-11-20","2026-11-29"):
+            row=deepcopy(receipt)
+            row["observation_period"]=period
+            row["evidence_id"]=digest(canonical({k:v for k,v in row.items() if k!="evidence_id"}))
+            with self.subTest(period=period):
+                self.assertEqual(reply(row,STAMP,STAMP,STAMP)["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
 
     def test_macro_approval_required_and_single_join(self):
         observation={"brief":{"context":mb.scope("SOLUSDT"),"evidence":{"id":"a"*64,

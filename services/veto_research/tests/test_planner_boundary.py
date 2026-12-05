@@ -9,7 +9,7 @@ import re
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
-from veto_research import cross_market, market_volatility
+from veto_research import cross_market, fx_conversion, market_volatility
 
 SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
@@ -145,6 +145,53 @@ class PlannerBoundaryTests(unittest.TestCase):
                          "US CPI month-over-month change"):
             with self.subTest(question=question):
                 self.assertEqual(self.env["macro_snapshot_plan"](question),((),()))
+
+    def test_ecb_reference_conversion_is_parsed_before_macro_clause_separators(self):
+        for question,amount,source,target in (
+            ("Convert 1 250.50 EUR to USD","1250.50","EUR","USD"),
+            ("Переведи 1 250,50 EUR в USD","1250.50","EUR","USD"),
+            ("Сколько будет 100 USD в EUR?","100","USD","EUR"),
+            ("How much is 100 EUR in USD?","100","EUR","USD"),
+            ("-0.50 eur into usd","-0.50","EUR","USD"),
+            ("Convert 100 euros to US dollars","100","EUR","USD"),
+            ("How much is 100 U.S. dollars in euros?","100","USD","EUR"),
+            ("Сколько будет 100 евро в долларах США?","100","EUR","USD"),
+            ("Переведи 1 250,50 долларов США в евро","1250.50","USD","EUR"),
+            ("1 US dollar to euro","1","USD","EUR"),
+        ):
+            with self.subTest(question=question):
+                request=fx_conversion.request(question)
+                self.assertEqual((str(request.amount),request.source,request.target),(amount,source,target))
+                self.assertIsNone(request.reason)
+                self.assertEqual(self.env["macro_snapshot_plan"](question),(("ecb_fx",),()))
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for question,reason in (
+            ("Convert 1,000 EUR to USD","INVALID_AMOUNT"),
+            ("Convert 1.234,56 EUR to USD","INVALID_AMOUNT"),
+            ("Convert 1e3 EUR to USD","INVALID_AMOUNT"),
+            ("Convert 100 GBP to USD","UNSUPPORTED_PAIR"),
+            ("Convert 100 GBP to JPY","UNSUPPORTED_PAIR"),
+            ("100 BTC in ETH","UNSUPPORTED_PAIR"),
+            ("Convert 100 EUR to USD at 1.10","INVALID_REQUEST"),
+            ("100 USD in EUR tomorrow","INVALID_REQUEST"),
+            ("Convert 100 dollars to euros","INVALID_REQUEST"),
+            ("Convert 100 euros to dollars","INVALID_REQUEST"),
+            ("Convert 100 euros to US dollars tomorrow","INVALID_REQUEST"),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(fx_conversion.request(question).reason,reason)
+                self.assertEqual(self.env["local_plan"](question),["macro"])
+                self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        for ordinary in ("Convert this PDF to TXT","Сколько изменилась волатильность?","EUR/USD reference rate"):
+            self.assertIsNone(fx_conversion.request(ordinary))
+        for ordinary in ("Convert 100 bps to pct","What is 100 bps in pct?",
+                         "Переведи 100 bps в pct","100 kgm to lbs","100 day in yrx"):
+            with self.subTest(question=ordinary):
+                self.assertIsNone(fx_conversion.request(ordinary))
+                self.assertEqual(self.env["macro_snapshot_plan"](ordinary),((),()))
+        combined="Previous question / Предыдущий вопрос: Convert 100 EUR to USD\nCurrent question / Текущий вопрос: Why?"
+        self.assertEqual(self.env["dialogue_topic"](combined),("Why?",[]))
+        self.assertFalse(self.env["planner_allowed"](combined,SCOPE))
 
     def test_scoped_correlation_stays_local(self):
         for question,expected in (

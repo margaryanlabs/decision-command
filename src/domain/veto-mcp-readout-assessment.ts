@@ -57,6 +57,7 @@ export function assessVetoMcpReadout(
       typeof item["publishedAction"]!=="string"||!ACTIONS.has(item["publishedAction"])||
       ((item["publishedAction"]==="ENTER_LONG"&&item["direction"]!=="long")||
        (item["publishedAction"]==="ENTER_SHORT"&&item["direction"]!=="short"))||
+      item["suppressedDirectionalAction"]===true||stamped(item["expiresAt"])===null||
       !valid(item["asOf"],nowMs,ADMISSION_MAX_AGE_MS,item["expiresAt"])||
       typeof item["modelVersion"]!=="string"||
       typeof item["confidenceOfModelPct"]!=="number"||!Number.isFinite(item["confidenceOfModelPct"])||
@@ -64,11 +65,14 @@ export function assessVetoMcpReadout(
       typeof item["evidenceCoveragePct"]!=="number"||!Number.isFinite(item["evidenceCoveragePct"])||
       item["evidenceCoveragePct"]<0||item["evidenceCoveragePct"]>100)
       return fail("EXPIRED","PUBLIC_MODEL_ADMISSION_INVALID_OR_EXPIRED",stamp);
-    earliestExpiry=Math.min(earliestExpiry,stamped(item["expiresAt"])??0);
+    earliestExpiry=Math.min(earliestExpiry,stamped(item["expiresAt"])??0,
+      (stamped(item["asOf"])??0)+ADMISSION_MAX_AGE_MS);
   }
   const boundedExpire=Math.min(earliestExpiry,checkedMs+30_000,
+    (stamped(heartbeat?.["observedAt"])??0)+HEARTBEAT_MAX_AGE_MS,
     (stamped(safety?.["asOf"])??0)+SAFETY_MAX_AGE_MS,
     (stamped(state?.["asOf"])??0)+SAFETY_MAX_AGE_MS);
+  if(boundedExpire<=nowMs)return fail("EXPIRED","PUBLIC_MODEL_ADMISSION_INVALID_OR_EXPIRED",stamp);
   return {
     verdict:"RECENT",asOf:stamp,expiresAt:new Date(boundedExpire).toISOString(),
     publishedObservationCount:visibleAdmissions.length,

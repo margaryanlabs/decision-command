@@ -1,5 +1,6 @@
 import {summarizePortfolioPerformance,historicalPortfolioTailRisk,comparePortfolioBenchmark,MAX_PORTFOLIO_PERFORMANCE_INPUT} from "./veto-portfolio-performance.ts";
 import {portfolioWhatIf} from "./veto-portfolio-what-if.ts";
+import {summarizeScenarioExposure} from "./veto-portfolio-exposure.ts";
 
 /** Private portfolio projection. The server must independently authenticate
  * actor, check portfolio ownership and verify the immutable archive before
@@ -16,7 +17,7 @@ export type PortfolioResearch={version:"portfolio-research-v1";state:"OBSERVED"|
  currency:string|null;cutoffMs:number|null;receiptId:string|null;
  performance:Omit<Performance,"history">|null;tailRisk:ReturnType<typeof historicalPortfolioTailRisk>|null;
  benchmark:{benchmarkReturn:number;excessReturn:number;matchedDates:number;valuationDates:number;risk:ReturnType<typeof comparePortfolioBenchmark>["risk"]}|null;
- stress:{state:"HYPOTHETICAL";returnPct:number;pnlUsd:number;stressedTotalUsd:number;largestWeightPct:number}|null;
+ stress:{state:"HYPOTHETICAL";returnPct:number;pnlUsd:number;stressedTotalUsd:number;largestWeightPct:number;exposure:ReturnType<typeof summarizeScenarioExposure>}|null;
  correlation:null;authorizesTrade:false};
 const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const id=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_.:-]{1,128}$/.test(v);
@@ -58,8 +59,10 @@ export function researchPortfolio(scope:PortfolioScope,e:Archive|null):Portfolio
   e.stress.positions.every(x=>x&&id(x.instrumentId)&&finite(x.valueUsd)&&x.valueUsd>=0&&finite(x.shockPct)&&x.shockPct>=-100&&x.shockPct<=1000)){
   const rows=e.stress.positions.map(x=>({instrumentId:x.instrumentId,baseUsd:x.valueUsd,proposedUsd:x.valueUsd,shockPct:x.shockPct}));
   const s=portfolioWhatIf(rows)?.base;
-  if(s&&Math.abs(s.total-p.closingValue)<=0.005&&[s.returnPct,s.pnl,s.stressedTotal,s.largestWeightPct].every(Number.isFinite))
-   stress={state:"HYPOTHETICAL",returnPct:s.returnPct,pnlUsd:s.pnl,stressedTotalUsd:s.stressedTotal,largestWeightPct:s.largestWeightPct};
+  // Align with the rebalancing tolerance: half a cent and one basis point of NAV.
+  if(s&&p.closingValue>0&&Math.abs(s.total-p.closingValue)<=Math.min(0.005,p.closingValue*0.0001)&&[s.returnPct,s.pnl,s.stressedTotal,s.largestWeightPct].every(Number.isFinite))
+   stress={state:"HYPOTHETICAL",returnPct:s.returnPct,pnlUsd:s.pnl,stressedTotalUsd:s.stressedTotal,largestWeightPct:s.largestWeightPct,
+    exposure:summarizeScenarioExposure(s.weights,s.impact)};
  }
  return {...blank,state:"OBSERVED",reason:"NONE",receiptId:scope.receiptId,performance,tailRisk:tail,benchmark,stress};
 }
