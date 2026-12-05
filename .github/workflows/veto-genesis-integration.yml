@@ -3,12 +3,22 @@ on:
   pull_request:
     paths:
       - 'services/veto_research/**'
+      - 'docs/veto-ai/sql/UHI_*.sql'
+      - 'docs/veto-ai/qa/**'
       - 'services/helix_execution/**'
       - 'src/components/ai/veto-synapse*'
       - 'src/lib/veto-synapse-evidence.server.ts'
       - 'src/routes/api.veto-synapse.ts'
       - 'src/routes/veto-ai.tsx'
       - 'tests/veto-synapse*.mjs'
+      - 'tests/veto-uhi-pack*.test.mjs'
+      - 'src/domain/veto-uhi-pack-*.ts'
+      - 'src/lib/veto-uhi-pack-*.server.ts'
+      - 'src/domain/veto-charts-payment-protocol.ts'
+      - 'src/domain/veto-charts-commerce.ts'
+      - 'src/domain/veto-charts-public-origin.ts'
+      - 'src/domain/veto-helix-catalog.ts'
+      - 'src/lib/veto-charts-payments.server.ts'
       - '.github/workflows/veto-genesis-integration.yml'
   workflow_dispatch:
 
@@ -22,11 +32,42 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: UHI local cluster identity unit tests
+        run: python -m unittest discover -s docs/veto-ai/qa -p 'test_*isolated_sql*.py' -v
+      - name: UHI isolated PostgreSQL acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use preinstalled native PostgreSQL; no remote DSN, install,
+          # database service, deployment or merchant/provider credentials.
+          pg_bin=""
+          for candidate in /usr/lib/postgresql/*/bin; do
+            if [[ -x "$candidate/initdb" && -x "$candidate/pg_ctl" && -x "$candidate/psql" && -x "$candidate/postgres" ]]; then
+              pg_bin="$candidate"
+            fi
+          done
+          if [[ -z "$pg_bin" ]]; then
+            echo "::error::No preinstalled PostgreSQL server binaries; UHI SQL acceptance blocked"
+            exit 1
+          fi
+          "$pg_bin/postgres" --version
+          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin"
       - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
-      - run: python -m unittest discover -s services/veto_research/tests -v
+      - name: Existing Python discovery
+        if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') }}
+        run: python -m unittest discover -s services/veto_research/tests -v
+      - name: Native Hybrid runner self-tests and full Python discovery
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -m unittest discover -s docs/veto-ai/qa -p test_native_hybrid_regression_runner.py -v
+          python docs/veto-ai/qa/run_native_hybrid_regression.py "$VETO_QA_EXPECTED_SHA" python
   charts:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -34,11 +75,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: UHI purchased-credit regression tests
+        run: node --test tests/veto-uhi-pack*.test.mjs
+      - uses: actions/setup-python@v5
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        with:
+          python-version: '3.12'
+      - name: Native Hybrid Node regression and wire parity
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python docs/veto-ai/qa/run_native_hybrid_regression.py "$VETO_QA_EXPECTED_SHA" node
       - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
       - run: npm run test:charts-live-spot && npm run test:helix && node --test tests/veto-synapse-gateway.test.mjs
       - run: npx playwright install --with-deps chromium
