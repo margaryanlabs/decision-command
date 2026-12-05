@@ -2,7 +2,6 @@
   "schema": "helix-q048a-research-snapshot-v1",
   "classification": "PINNED_RESEARCH_INVENTORY_NOT_CANDIDATE_LOCK",
   "parent": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
-  "tree": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
   "scope": "BINANCE_USDM:BTCUSDT",
   "files": [
     {
@@ -420,5 +419,7 @@
   "candidateLocked": false,
   "sourceAuthenticated": false,
   "paperAuthorized": false,
-  "liveAuthorized": false
+  "liveAuthorized": false,
+  "treeQueryRef": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
+  "gitTreeSha": "cce39614e0f83eeb00326e42d29a856bda53fcb0"
 }
