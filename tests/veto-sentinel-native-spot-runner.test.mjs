@@ -16,7 +16,7 @@ test("manual QA runner bounds process, output and evidence scope",()=>{
  ["PDI",v.state==="OBSERVED_FEATURES"&&v.metrics.aggressorImbalance===.2],
  ["QA only",v.runtimeAdmission==="QA_ONLY"&&!v.tradeAuthorized&&!v.commercialReady],
  ["fixed command",invocation[0]==="python3"&&invocation[1].join(" ")==="-m veto_research.sentinel_spot_archive_cli BTCUSDT "+end],
- ["bounded process",invocation[2].shell===false&&invocation[2].timeout===25000&&invocation[2].maxBuffer===65536],
+ ["bounded process",invocation[2].shell===false&&invocation[2].timeout===25000&&invocation[2].killSignal==="SIGKILL"&&invocation[2].maxBuffer===65536],
  ["default disabled",bad(run({env:{}}))],
  ["source gate",bad(run({env:{...env,VETO_MARKET_BRIEF_SOURCE_APPROVED:"false"}}))],
  ["wrong symbol",bad(run({},"BTCUSDT;other"))],
