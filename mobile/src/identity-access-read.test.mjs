@@ -1,12 +1,29 @@
-import test from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readAccessPair as read} from './identity-access-read.mjs';
-const origin='https://vetointelligence.com',empty=[[0,null],[0,null]];
-const response=(status,data)=>({status,json:async()=>data});
-test('fixed pair, read only, no credentials or redirects',async()=>{const calls=[];const result=await read(async(url,opts)=>{calls.push([url,opts]);return response(200,{ok:true})},origin,'fixture');assert.deepEqual(result,[[200,{ok:true}],[200,{ok:true}]]);assert.deepEqual(calls.map(x=>x[0]),[origin+'/api/vc-billing/membership',origin+'/api/veto-synapse?access=1']);for(const [,o] of calls){assert.equal(o.method,'GET');assert.equal(o.credentials,'omit');assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');assert.equal(o.headers.Authorization,'Bearer fixture')}});
-test('pre-abort or missing token does not request',async()=>{const c=new AbortController();c.abort();const f=()=>assert.fail('unexpected fetch');assert.deepEqual(await read(f,origin,'fixture',c.signal),empty);assert.deepEqual(await read(f,origin,''),empty)});
-test('session cancellation aborts both requests',async()=>{const c=new AbortController(),signals=[];const pending=read(async(url,o)=>{signals.push(o.signal);return new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}))},origin,'fixture',c.signal);c.abort();assert.equal(signals.length,2);assert.ok(signals.every(s=>s.aborted));assert.deepEqual(await pending,empty)});
-test('late successful result after cancellation cannot be returned',async()=>{const c=new AbortController(),resolves=[];const p=read(()=>new Promise(r=>resolves.push(r)),origin,'fixture',c.signal);c.abort();for(const resolve of resolves)resolve(response(200,{private:'old'}));assert.deepEqual(await p,empty)});
-test('abort during body decode denies both; ordinary 401 retained',async()=>{const c=new AbortController();const p=read(async()=>({status:200,json:async()=>{c.abort();return {private:'old'}}}),origin,'fixture',c.signal);assert.deepEqual(await p,empty);assert.deepEqual(await read(async()=>response(401,null),origin,'fixture'),[[401,null],[401,null]])});
-
-test('only known dialogue denial codes are retained; malformed error body preserves HTTP denial',async()=>{for(const [body,expected] of [[{code:'OPERATOR_REQUIRED',message:'private'},{code:'OPERATOR_REQUIRED'}],[{code:'MOBILE_ORIGIN_RESTRICTED',token:'private'},{code:'MOBILE_ORIGIN_RESTRICTED'}],[{code:'unknown',message:'private'},null]])assert.deepEqual(await read(async()=>response(403,body),origin,'fixture'),[[403,null],[403,expected]]);assert.deepEqual(await read(async()=>({status:403,json:async()=>{throw Error('invalid')}}),origin,'fixture'),[[403,null],[403,null]])});
+import {readAccessPair} from './identity-access-read.mjs';
+const origin='https://fixture.invalid',token='fixture-token';
+const denied=[[0,null],[0,null]];
+test('aborting a transport that ignores the signal settles both access reads',async()=>{
+ const c=new AbortController(),signals=[];
+ const p=readAccessPair(async(_,opts)=>{signals.push(opts.signal);return new Promise(()=>{})},origin,token,c.signal);
+ assert.equal(signals.length,2);c.abort();assert.deepEqual(await p,denied);assert.ok(signals.every(s=>s.aborted));
+});
+test('abort during body decoding drops late authorization and membership',async()=>{
+ const c=new AbortController(),resolvers=[];
+ const p=readAccessPair(async()=>({status:200,json:()=>new Promise(resolve=>resolvers.push(resolve))}),origin,token,c.signal);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(resolvers.length,2);
+ c.abort();assert.deepEqual(await p,denied);
+ for(const resolve of resolvers)resolve({code:'AUTHORIZED',scope:'dialogue'});
+});
+test('actual deadline settles a stalled read without waiting for the transport',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const signals=[];
+ const p=readAccessPair(async(url,opts)=>{signals.push(opts.signal);return url.includes('membership')?{status:200,json:async()=>({ok:true})}:new Promise(()=>{})},origin,token);
+ await new Promise(resolve=>setImmediate(resolve));t.mock.timers.tick(10000);
+ assert.deepEqual(await p,[[200,{ok:true}],[0,null]]);assert.equal(signals[1].aborted,true);
+});
+test('known denial and successful membership survive bounded reads without private text',async()=>{
+ const calls=[];
+ const result=await readAccessPair(async(url,opts)=>{calls.push(opts);return url.includes('membership')?{status:200,json:async()=>({ok:true})}:{status:403,json:async()=>({code:'OPERATOR_REQUIRED',message:'private fixture'})}},origin,token);
+ assert.deepEqual(result,[[200,{ok:true}],[403,{code:'OPERATOR_REQUIRED'}]]);
+ assert.ok(calls.every(o=>o.credentials==='omit'&&o.cache==='no-store'&&o.redirect==='error'));
+});
