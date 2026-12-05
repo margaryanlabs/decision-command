@@ -11,7 +11,7 @@ export function runNativeSpotQA(symbol,period,{env=process.env,clock=Date.now,sp
  if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||!Number.isSafeInteger(period)||period<1e12||period%STEP||!Number.isSafeInteger(start)||period>start||start-period>MAX_AGE)return fail("INVALID_REQUEST");
  let child;
  try{
-  child=spawn("python3",["-m","veto_research.sentinel_spot_archive_cli",symbol,String(period)],{cwd,env,encoding:"utf8",timeout:25000,maxBuffer:65536,stdio:["ignore","pipe","pipe"],shell:false});
+  child=spawn("python3",["-m","veto_research.sentinel_spot_archive_cli",symbol,String(period)],{cwd,env,encoding:"utf8",timeout:25000,killSignal:"SIGKILL",maxBuffer:65536,stdio:["ignore","pipe","pipe"],shell:false});
  }catch{return fail("PRODUCER_UNAVAILABLE")}
  if(!child||child.error||child.status!==0||typeof child.stdout!=="string"||!child.stdout.length||Buffer.byteLength(child.stdout)>65536)return fail("PRODUCER_UNAVAILABLE");
  let envelope;
