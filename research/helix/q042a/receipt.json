@@ -1,0 +1,338 @@
+{
+  "classification": "Q042A_INCREMENTAL_EVIDENCE_REGISTRY_NO_ALPHA_ADMISSION",
+  "protocolCommit": "bfa80ac4300b2243c329eaa02f1e0059185a4e7e",
+  "genomeCommit": "a5587012ae3df7cd74d841b76b6022398cab1369",
+  "genomeBlob": "6003f25d113856b41bc0bda92916366e013c90af",
+  "audit": {
+    "counts": {
+      "SCREEN_FAILED": 18,
+      "BLOCKED": 13,
+      "DIAGNOSTIC_ONLY": 15,
+      "UNKNOWN": 0
+    },
+    "economics": [
+      {
+        "id": "Q036F",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 3-day hold",
+        "preCostBps": 24.81262790041456,
+        "net10": 22.677387642148318,
+        "net25": 19.47452725474895,
+        "active": 20,
+        "groups": 15,
+        "classification": "POSITIVE_POOLED_NOT_ADMITTED",
+        "breakEvenCostPerSideBps": 116.20532070972527
+      },
+      {
+        "id": "Q036I",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": 5.373767218113949,
+        "net10": -0.25815054468510495,
+        "net25": -8.706027188883684,
+        "active": 49,
+        "groups": 29,
+        "classification": "COST_ERASES_EDGE",
+        "breakEvenCostPerSideBps": 9.54162941371359
+      },
+      {
+        "id": "Q036J",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": -0.5920574245668874,
+        "net10": -0.7064078958779527,
+        "net25": -0.8779336028445507,
+        "active": 1,
+        "groups": 1,
+        "classification": "NEGATIVE_PRE_COST",
+        "breakEvenCostPerSideBps": null
+      },
+      {
+        "id": "Q036L",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": 0.09532246344546204,
+        "net10": -0.8980161829118071,
+        "net25": -2.3880241524477124,
+        "active": 34,
+        "groups": 25,
+        "classification": "COST_ERASES_EDGE",
+        "breakEvenCostPerSideBps": 0.9596169825368684
+      },
+      {
+        "id": "Q036G",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": 0.8169211259098776,
+        "net10": -0.27926099660328474,
+        "net25": -1.9235341803730275,
+        "active": 44,
+        "groups": 33,
+        "classification": "COST_ERASES_EDGE",
+        "breakEvenCostPerSideBps": 7.452421537736476
+      }
+    ],
+    "authorized": 0
+  },
+  "queue": [
+    {
+      "id": "RECOVERY_COVERAGE",
+      "action": "registry_recovery",
+      "target": "COVERAGE_GAPS",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_MISSING_RESEARCH_EVIDENCE"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q035H",
+      "action": "source_recovery",
+      "target": "Q035H",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q035N",
+      "action": "source_recovery",
+      "target": "Q035N",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q010A",
+      "action": "source_recovery",
+      "target": "Q010A",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q012D",
+      "action": "source_recovery",
+      "target": "Q012D",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q012E",
+      "action": "source_recovery",
+      "target": "Q012E",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q021C",
+      "action": "source_recovery",
+      "target": "Q021C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q024C",
+      "action": "source_recovery",
+      "target": "Q024C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q024D",
+      "action": "source_recovery",
+      "target": "Q024D",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q034B",
+      "action": "source_recovery",
+      "target": "Q034B",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q036K",
+      "action": "source_recovery",
+      "target": "Q036K",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q038E",
+      "action": "source_recovery",
+      "target": "Q038E",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q038F",
+      "action": "source_recovery",
+      "target": "Q038F",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q040C",
+      "action": "source_recovery",
+      "target": "Q040C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    }
+  ],
+  "tests": [
+    {
+      "name": "legacy entries retained",
+      "pass": true
+    },
+    {
+      "name": "legacy economics retained",
+      "pass": true
+    },
+    {
+      "name": "registry count",
+      "pass": true
+    },
+    {
+      "name": "duplicate rejected",
+      "pass": true
+    },
+    {
+      "name": "authority rejected",
+      "pass": true
+    },
+    {
+      "name": "queue coverage",
+      "pass": true
+    },
+    {
+      "name": "prior family alias rejected",
+      "pass": true
+    },
+    {
+      "name": "new candidate blocked",
+      "pass": true
+    },
+    {
+      "name": "execution rejected",
+      "pass": true
+    }
+  ],
+  "frontier": [
+    {
+      "id": "Q042B",
+      "priority": 1,
+      "action": "source and semantic novelty preflight only",
+      "mechanism": "conditional cross-market taker-flow disagreement",
+      "decision": {
+        "id": "Q042B",
+        "status": "BLOCKED_PREREQUISITES",
+        "reasons": [
+          "REGISTRY_INCOMPLETE",
+          "SEMANTIC_NOVELTY_NOT_REVIEWED",
+          "SOURCE_UNVERIFIED",
+          "CAUSAL_AVAILABILITY_UNVERIFIED",
+          "FUNDING_UNVERIFIED",
+          "INSUFFICIENT_SAMPLE_CAPACITY"
+        ],
+        "executionAuthorized": false,
+        "paperAuthorized": false,
+        "holdoutActivated": false
+      },
+      "related": [
+        "Q017C",
+        "Q020A",
+        "Q036G",
+        "Q041C"
+      ],
+      "note": "Do not admit new strategy or query forward outcomes; verify source and prior-family distinction first."
+    },
+    {
+      "priority": 2,
+      "action": "source recovery",
+      "related": [
+        "Q012D",
+        "Q012E"
+      ],
+      "note": "Reuse synchronized capture infrastructure if accessible; no new paid service."
+    },
+    {
+      "priority": 3,
+      "action": "source recovery",
+      "related": [
+        "Q036K",
+        "Q038F"
+      ],
+      "note": "Independent venue/archive access unresolved."
+    }
+  ],
+  "limitations": [
+    "46 entries are selected evidence records, not 46 independent hypotheses; Q025–Q033 unresolved",
+    "Recovery queue has 14 review items, not 14 distinct active tasks; includes historical blocked evidence",
+    "Manual classification and aliases; not automated proof of novelty",
+    "No new market replay; tests executed in JS isolate, native Node/full CI not run"
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

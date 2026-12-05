@@ -1,0 +1,1260 @@
+{
+  "classification": "ARCHIVED_DEVELOPMENT_REPLAY",
+  "window": "2025/H1",
+  "codeBlob": "32b89a21e40769ca004ec1e1895c61d6c7d63e17",
+  "admissionBlob": "6fb79220b8e15dae0cd2273435cd4dcd8d0f83db",
+  "btcBlob": "4f045de405b03f5afbd9dc7d8075d311012ed70e",
+  "blobs": [
+    {
+      "path": "research/helix/q021a/data/BCHUSDT-2025-H1.json",
+      "sha": "482bfda5252db159c18d73e26be2a2152d2f6b70"
+    },
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H2.json",
+      "sha": "51db39caefbc42e0ac464ab1dce606ac15ad2ecb",
+      "warmupOnly": true
+    },
+    {
+      "path": "research/helix/q021a/data/DOGEUSDT-2025-H1.json",
+      "sha": "24a8bbb6a6a5cc0ae660fffa900ab84280b91c14"
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H2.json",
+      "sha": "b43f9eddea823ea6c23581e16268966c0d00ffde",
+      "warmupOnly": true
+    },
+    {
+      "path": "research/helix/q021a/data/NEARUSDT-2025-H1.json",
+      "sha": "f3a6e02c209656db526b70f83e6ea06deb17e165"
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H2.json",
+      "sha": "cb5106c90a90fa6fe4e2ceb8c8fbbf4ab23a0f00",
+      "warmupOnly": true
+    }
+  ],
+  "result": {
+    "window": "2025/H1",
+    "repairs": [
+      {
+        "symbol": "BCHUSDT",
+        "t": 1732838400000
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "t": 1732838400000
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1732838400000
+      }
+    ],
+    "counts": [
+      {
+        "symbol": "BCHUSDT",
+        "days": 178,
+        "reserved": 4,
+        "noOpportunity": 172,
+        "opportunities": 2,
+        "neutral": 1
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "days": 178,
+        "reserved": 4,
+        "noOpportunity": 172,
+        "opportunities": 2,
+        "neutral": 0
+      },
+      {
+        "symbol": "NEARUSDT",
+        "days": 178,
+        "reserved": 6,
+        "noOpportunity": 169,
+        "opportunities": 3,
+        "neutral": 0
+      }
+    ],
+    "events": [
+      {
+        "window": "2025/H1",
+        "symbol": "BCHUSDT",
+        "t": 1738627200000,
+        "exit": 1738886400000,
+        "neutral": true,
+        "directions": {
+          "original": 0,
+          "candidate": -1,
+          "alwaysContinuation": -1,
+          "neutralContinuation": -1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              },
+              "candidate": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "alwaysContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "neutralContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              },
+              "candidate": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "alwaysContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "neutralContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              },
+              "candidate": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "alwaysContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "neutralContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 18.95312588562036,
+                "net": 1023.4752285807971
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              },
+              "candidate": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "alwaysContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "neutralContinuation": {
+                "gross": 1046.8741143796406,
+                "funding": -4.445759913223035,
+                "fee": 47.382814714050895,
+                "net": 995.0455397523665
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "NEARUSDT",
+        "t": 1741132800000,
+        "exit": 1741392000000,
+        "neutral": false,
+        "directions": {
+          "original": -1,
+          "candidate": -1,
+          "alwaysContinuation": -1,
+          "neutralContinuation": -1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "candidate": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "alwaysContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "neutralContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "candidate": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "alwaysContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "neutralContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "candidate": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "alwaysContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "neutralContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 20.466192170818506,
+                "net": -490.7409217549178
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "candidate": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "alwaysContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "neutralContinuation": {
+                "gross": -466.1921708185046,
+                "funding": -4.082558765594661,
+                "fee": 51.16548042704626,
+                "net": -521.4402100111456
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "BCHUSDT",
+        "t": 1741305600000,
+        "exit": 1741564800000,
+        "neutral": false,
+        "directions": {
+          "original": -1,
+          "candidate": -1,
+          "alwaysContinuation": 1,
+          "neutralContinuation": -1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "candidate": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "alwaysContinuation": {
+                "gross": -947.5310987813833,
+                "funding": -6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": -973.453624797943
+              },
+              "neutralContinuation": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "candidate": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "alwaysContinuation": {
+                "gross": -947.5310987813833,
+                "funding": -6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": -1002.0323281497709
+              },
+              "neutralContinuation": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "candidate": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "alwaysContinuation": {
+                "gross": -947.5310987813833,
+                "funding": -6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": -973.453624797943
+              },
+              "neutralContinuation": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 19.052468901218617,
+                "net": 935.3486869955058
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "candidate": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "alwaysContinuation": {
+                "gross": -947.5310987813833,
+                "funding": -6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": -1002.0323281497709
+              },
+              "neutralContinuation": {
+                "gross": 947.5310987813833,
+                "funding": 6.870057115341043,
+                "fee": 47.63117225304654,
+                "net": 906.7699836436778
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "DOGEUSDT",
+        "t": 1744329600000,
+        "exit": 1744588800000,
+        "neutral": false,
+        "directions": {
+          "original": -1,
+          "candidate": -1,
+          "alwaysContinuation": 1,
+          "neutralContinuation": -1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 20.589001824341935,
+                "net": -602.5471725332286
+              },
+              "candidate": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 20.589001824341935,
+                "net": -602.5471725332286
+              },
+              "alwaysContinuation": {
+                "gross": 589.0018243419333,
+                "funding": -7.043653633046651,
+                "fee": 20.589001824341935,
+                "net": 561.3691688845447
+              },
+              "neutralContinuation": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 20.589001824341935,
+                "net": -602.5471725332286
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 51.47250456085484,
+                "net": -633.4306752697415
+              },
+              "candidate": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 51.47250456085484,
+                "net": -633.4306752697415
+              },
+              "alwaysContinuation": {
+                "gross": 589.0018243419333,
+                "funding": -7.043653633046651,
+                "fee": 51.47250456085484,
+                "net": 530.4856661480318
+              },
+              "neutralContinuation": {
+                "gross": -589.0018243419333,
+                "funding": 7.043653633046651,
+                "fee": 51.47250456085484,
+                "net": -633.4306752697415
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 20.589001824341935,
+                "net": -602.9268624866558
+              },
+              "candidate": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 20.589001824341935,
+                "net": -602.9268624866558
+              },
+              "alwaysContinuation": {
+                "gross": 589.0018243419333,
+                "funding": -6.663963679619495,
+                "fee": 20.589001824341935,
+                "net": 561.7488588379719
+              },
+              "neutralContinuation": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 20.589001824341935,
+                "net": -602.9268624866558
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 51.47250456085484,
+                "net": -633.8103652231687
+              },
+              "candidate": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 51.47250456085484,
+                "net": -633.8103652231687
+              },
+              "alwaysContinuation": {
+                "gross": 589.0018243419333,
+                "funding": -6.663963679619495,
+                "fee": 51.47250456085484,
+                "net": 530.8653561014589
+              },
+              "neutralContinuation": {
+                "gross": -589.0018243419333,
+                "funding": 6.663963679619495,
+                "fee": 51.47250456085484,
+                "net": -633.8103652231687
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "DOGEUSDT",
+        "t": 1746835200000,
+        "exit": 1747094400000,
+        "neutral": false,
+        "directions": {
+          "original": 1,
+          "candidate": 1,
+          "alwaysContinuation": 1,
+          "neutralContinuation": 1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 21.251888309536575,
+                "net": 1221.8408917694064
+              },
+              "candidate": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 21.251888309536575,
+                "net": 1221.8408917694064
+              },
+              "alwaysContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 21.251888309536575,
+                "net": 1221.8408917694064
+              },
+              "neutralContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 21.251888309536575,
+                "net": 1221.8408917694064
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 53.12972077384144,
+                "net": 1189.9630593051015
+              },
+              "candidate": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 53.12972077384144,
+                "net": 1189.9630593051015
+              },
+              "alwaysContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 53.12972077384144,
+                "net": 1189.9630593051015
+              },
+              "neutralContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -8.795529457628772,
+                "fee": 53.12972077384144,
+                "net": 1189.9630593051015
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 21.251888309536575,
+                "net": 1222.841002095414
+              },
+              "candidate": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 21.251888309536575,
+                "net": 1222.841002095414
+              },
+              "alwaysContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 21.251888309536575,
+                "net": 1222.841002095414
+              },
+              "neutralContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 21.251888309536575,
+                "net": 1222.841002095414
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 53.12972077384144,
+                "net": 1190.9631696311092
+              },
+              "candidate": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 53.12972077384144,
+                "net": 1190.9631696311092
+              },
+              "alwaysContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 53.12972077384144,
+                "net": 1190.9631696311092
+              },
+              "neutralContinuation": {
+                "gross": 1251.8883095365718,
+                "funding": -7.795419131621267,
+                "fee": 53.12972077384144,
+                "net": 1190.9631696311092
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "NEARUSDT",
+        "t": 1746835200000,
+        "exit": 1747094400000,
+        "neutral": false,
+        "directions": {
+          "original": 1,
+          "candidate": 1,
+          "alwaysContinuation": 1,
+          "neutralContinuation": 1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 949.9190974856775
+              },
+              "candidate": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 949.9190974856775
+              },
+              "alwaysContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 949.9190974856775
+              },
+              "neutralContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 949.9190974856775
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 918.4506383336609
+              },
+              "candidate": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 918.4506383336609
+              },
+              "alwaysContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 918.4506383336609
+              },
+              "neutralContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -8.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 918.4506383336609
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 950.9190974856775
+              },
+              "candidate": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 950.9190974856775
+              },
+              "alwaysContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 950.9190974856775
+              },
+              "neutralContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 20.97897276801103,
+                "net": 950.9190974856775
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 919.4506383336609
+              },
+              "candidate": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 919.4506383336609
+              },
+              "alwaysContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 919.4506383336609
+              },
+              "neutralContinuation": {
+                "gross": 978.9727680110315,
+                "funding": -7.074697757342985,
+                "fee": 52.447431920027576,
+                "net": 919.4506383336609
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      },
+      {
+        "window": "2025/H1",
+        "symbol": "NEARUSDT",
+        "t": 1750809600000,
+        "exit": 1751068800000,
+        "neutral": false,
+        "directions": {
+          "original": -1,
+          "candidate": -1,
+          "alwaysContinuation": 1,
+          "neutralContinuation": -1,
+          "cash": 0
+        },
+        "outcomes": {
+          "actual": {
+            "10": {
+              "original": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 19.643835616438356,
+                "net": 340.3283536268157
+              },
+              "candidate": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 19.643835616438356,
+                "net": 340.3283536268157
+              },
+              "alwaysContinuation": {
+                "gross": -356.16438356164315,
+                "funding": -3.80780568161096,
+                "fee": 19.643835616438356,
+                "net": -379.61602485969246
+              },
+              "neutralContinuation": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 19.643835616438356,
+                "net": 340.3283536268157
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 49.109589041095894,
+                "net": 310.8626002021582
+              },
+              "candidate": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 49.109589041095894,
+                "net": 310.8626002021582
+              },
+              "alwaysContinuation": {
+                "gross": -356.16438356164315,
+                "funding": -3.80780568161096,
+                "fee": 49.109589041095894,
+                "net": -409.08177828435
+              },
+              "neutralContinuation": {
+                "gross": 356.16438356164315,
+                "funding": 3.80780568161096,
+                "fee": 49.109589041095894,
+                "net": 310.8626002021582
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          },
+          "nominal": {
+            "10": {
+              "original": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 19.643835616438356,
+                "net": 339.23114454995
+              },
+              "candidate": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 19.643835616438356,
+                "net": 339.23114454995
+              },
+              "alwaysContinuation": {
+                "gross": -356.16438356164315,
+                "funding": -2.710596604745206,
+                "fee": 19.643835616438356,
+                "net": -378.5188157828267
+              },
+              "neutralContinuation": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 19.643835616438356,
+                "net": 339.23114454995
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            },
+            "25": {
+              "original": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 49.109589041095894,
+                "net": 309.76539112529247
+              },
+              "candidate": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 49.109589041095894,
+                "net": 309.76539112529247
+              },
+              "alwaysContinuation": {
+                "gross": -356.16438356164315,
+                "funding": -2.710596604745206,
+                "fee": 49.109589041095894,
+                "net": -407.98456920748424
+              },
+              "neutralContinuation": {
+                "gross": 356.16438356164315,
+                "funding": 2.710596604745206,
+                "fee": 49.109589041095894,
+                "net": 309.76539112529247
+              },
+              "cash": {
+                "gross": 0,
+                "funding": 0,
+                "fee": 0,
+                "net": 0
+              }
+            }
+          }
+        }
+      }
+    ],
+    "scenarios": [
+      {
+        "clock": "actual",
+        "cost": 10,
+        "all": {
+          "n": 7,
+          "clusters": 5,
+          "additions": 1,
+          "meanBps": {
+            "original": 336.30699079846556,
+            "candidate": 482.51773773857946,
+            "alwaysContinuation": 273.25625932969604,
+            "neutralContinuation": 482.51773773857946,
+            "cash": 0
+          },
+          "deltaOriginalBps": 146.21074694011386,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        },
+        "neutral": {
+          "n": 1,
+          "clusters": 1,
+          "additions": 1,
+          "meanBps": {
+            "original": 0,
+            "candidate": 1023.4752285807971,
+            "alwaysContinuation": 1023.4752285807971,
+            "neutralContinuation": 1023.4752285807971,
+            "cash": 0
+          },
+          "deltaOriginalBps": 1023.4752285807971,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        }
+      },
+      {
+        "clock": "actual",
+        "cost": 25,
+        "all": {
+          "n": 7,
+          "clusters": 5,
+          "additions": 1,
+          "meanBps": {
+            "original": 310.1679137433874,
+            "candidate": 452.3172765651539,
+            "alwaysContinuation": 243.05579815627055,
+            "neutralContinuation": 452.3172765651539,
+            "cash": 0
+          },
+          "deltaOriginalBps": 142.14936282176663,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        },
+        "neutral": {
+          "n": 1,
+          "clusters": 1,
+          "additions": 1,
+          "meanBps": {
+            "original": 0,
+            "candidate": 995.0455397523665,
+            "alwaysContinuation": 995.0455397523665,
+            "neutralContinuation": 995.0455397523665,
+            "cash": 0
+          },
+          "deltaOriginalBps": 995.0455397523665,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        }
+      },
+      {
+        "clock": "nominal",
+        "cost": 10,
+        "all": {
+          "n": 7,
+          "clusters": 5,
+          "additions": 1,
+          "meanBps": {
+            "original": 336.38173526928193,
+            "candidate": 482.5924822093958,
+            "alwaysContinuation": 273.7529749520247,
+            "neutralContinuation": 482.5924822093958,
+            "cash": 0
+          },
+          "deltaOriginalBps": 146.21074694011386,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        },
+        "neutral": {
+          "n": 1,
+          "clusters": 1,
+          "additions": 1,
+          "meanBps": {
+            "original": 0,
+            "candidate": 1023.4752285807971,
+            "alwaysContinuation": 1023.4752285807971,
+            "neutralContinuation": 1023.4752285807971,
+            "cash": 0
+          },
+          "deltaOriginalBps": 1023.4752285807971,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        }
+      },
+      {
+        "clock": "nominal",
+        "cost": 25,
+        "all": {
+          "n": 7,
+          "clusters": 5,
+          "additions": 1,
+          "meanBps": {
+            "original": 310.24265821420374,
+            "candidate": 452.39202103597034,
+            "alwaysContinuation": 243.5525137785992,
+            "neutralContinuation": 452.39202103597034,
+            "cash": 0
+          },
+          "deltaOriginalBps": 142.14936282176663,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        },
+        "neutral": {
+          "n": 1,
+          "clusters": 1,
+          "additions": 1,
+          "meanBps": {
+            "original": 0,
+            "candidate": 995.0455397523665,
+            "alwaysContinuation": 995.0455397523665,
+            "neutralContinuation": 995.0455397523665,
+            "cash": 0
+          },
+          "deltaOriginalBps": 995.0455397523665,
+          "deltaNeutralContinuationBps": 0,
+          "withoutBest3DeltaBps": null
+        }
+      }
+    ]
+  },
+  "error": null,
+  "execution": "JS isolate; exact fetched function bodies, ESM export removed",
+  "holdoutActivated": false,
+  "executionAuthorized": false,
+  "externalSourcesVerified": false
+}

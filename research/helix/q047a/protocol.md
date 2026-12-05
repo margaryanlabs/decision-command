@@ -1,0 +1,5 @@
+# Q047A — isolated Paper QA boundary and integration plan
+
+Parent bc2df28baa8402851cd04e0e17fa2dd31bdbdc76. Existing worker at this research base declares HELIX_FUNDING_LEDGER_VERIFIED=false. Never flip this gate or deploy to make a replay appear operational. Existing worker persists operator halt on insufficient protective exit depth and source/risk/funding failures; existing SQL CAS/portfolio constraints are not proven by a pure simulator test. Q046 alternative candidate is an offline adapter, not a new runtime version.
+
+Q047A: run synthetic tests directly against original simulator and input/recovery contracts; audit worker source for funding gate, no synthetic replay imports, risk-halt and CAS boundaries; test strict replay input validation independently. No production edits or worker invocation. Record every blocker including actual CI status, archive authenticity, full funding atomicity, RLS two-account isolation, persistence/concurrency, actual forward observations, approved model lock. Native CI and isolated database acceptance are separate gates. No synthetic receipt can confer paper/live permission.

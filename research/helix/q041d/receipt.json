@@ -1,0 +1,351 @@
+{
+  "classification": "Q041D_DESCRIPTIVE_ONLY_RELATED_FAMILY_NO_ALPHA_ADMISSION",
+  "protocolCommit": "0e8064facc1de56889df76ae85889ab0e96a1c06",
+  "recoveryCommit": "6d5510abf553a90c86b8dfaa574b6db6037a7552",
+  "rawCompleteCommit": "9bb77c0ed1b58d7e0f5307db8957e937be172923",
+  "codeCommit": "7b2378c534d2f16080c37d9e61b7c0e4cac92569",
+  "windowBlobs": [
+    {
+      "path": "window-20.json",
+      "sha": "d7a1b869431aa4eb24bb2a8dfd011c72384a2237"
+    },
+    {
+      "path": "window-30.json",
+      "sha": "2ae5a203621b429bd5817edf2089f5ce0195f2da"
+    }
+  ],
+  "sourceBlobs": [
+    {
+      "path": "research/helix/q041c/raw-20-BTCUSDT.json",
+      "sha": "d5098a6acb90a1d5241f0cc3ead0078ec9ce4cdd"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-BTCUSDT-mark.json",
+      "sha": "7f2dac30392d74f0ef70562ba6767943c8fa7e9b"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-BTCUSDT-index.json",
+      "sha": "b6253aaaff70aa34bc6efb0bcfefcb42639d03c1"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-ETHUSDT.json",
+      "sha": "603d614255a258577ee04bf3ea3b4b7ba496d456"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-ETHUSDT-mark.json",
+      "sha": "036fdc01a33d217f8871eb235013484953c3d517"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-ETHUSDT-index.json",
+      "sha": "33a85180e2f9928337f5aa581fdf4d304e206a24"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-SOLUSDT.json",
+      "sha": "65ae7a43ee83e09dcd0c52a1f5f56b1a1bb50328"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-SOLUSDT-mark.json",
+      "sha": "b620b17fa97d9391aaae3a53f36cfe587e806a59"
+    },
+    {
+      "path": "research/helix/q041d/raw-20-SOLUSDT-index.json",
+      "sha": "56f5fd08fcf3df35bc5128da9e3c6e6a7f723f13"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-BTCUSDT.json",
+      "sha": "67450943c8e2306fbd6ef277beac2a603a64c38b"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-BTCUSDT-mark.json",
+      "sha": "53f9ebb6ff75ef85cf80c59df4dee1315555c86d"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-BTCUSDT-index.json",
+      "sha": "4c45812a7ed1076364e355ac173e19ade6cb49cd"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-ETHUSDT.json",
+      "sha": "8618f771deb3b06aef3bd595a5eaf89243e13ccf"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-ETHUSDT-mark.json",
+      "sha": "2ed1fd67cd88b40d46eac21ee9f2e81218e5e5a2"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-ETHUSDT-index.json",
+      "sha": "94fde8157d11a6ce2eb53195b1fabf38d8d0a2af"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-SOLUSDT.json",
+      "sha": "7b9f063fe26390d717defa1f1b63e78f9be678ec"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-SOLUSDT-mark.json",
+      "sha": "55b285d7ac8157672220be201c4892d7957ab27e"
+    },
+    {
+      "path": "research/helix/q041d/raw-30-SOLUSDT-index.json",
+      "sha": "892213d055d32e4819a364e2d7a32e0740c2549a"
+    }
+  ],
+  "overall": {
+    "scheduled": 282,
+    "active": 17,
+    "groups": 11,
+    "meanGross": -1.4812780133266206,
+    "meanBasis": -1.4812780133266206,
+    "meanMarkIndex": -5.557756756641308,
+    "meanFollow": 1.4812780133266206,
+    "pairedVsBasis": 0,
+    "pairedVsMarkIndex": 4.076478743314688,
+    "perOpportunity": -0.08929690151259768,
+    "after10": -11.481278013326621,
+    "after20": -21.48127801332662,
+    "positive": 7,
+    "over10": 5,
+    "over20": 3,
+    "trimmed": {
+      "removed": [
+        [
+          1795142100000,
+          83.32550093556804
+        ],
+        [
+          1795170900000,
+          43.066802031792704
+        ],
+        [
+          1795153800000,
+          19.09286495571076
+        ]
+      ],
+      "active": 12,
+      "meanGross": -14.222241179135338,
+      "perOpportunity": -0.6251534584235313
+    }
+  },
+  "windows": [
+    {
+      "day": 20,
+      "scheduled": 141,
+      "active": 11,
+      "groups": 7,
+      "meanGross": 1.305314477662806,
+      "meanBasis": 1.305314477662806,
+      "meanMarkIndex": -4.994698125641711,
+      "meanFollow": -1.305314477662806,
+      "pairedVsBasis": 0,
+      "pairedVsMarkIndex": 6.300012603304517,
+      "perOpportunity": 0.10183304435667281,
+      "after10": -8.694685522337194,
+      "after20": -18.694685522337195,
+      "positive": 5,
+      "over10": 5,
+      "over20": 3,
+      "trimmed": {
+        "removed": [
+          [
+            1795142100000,
+            83.32550093556804
+          ],
+          [
+            1795170900000,
+            43.066802031792704
+          ],
+          [
+            1795153800000,
+            19.09286495571076
+          ]
+        ],
+        "active": 6,
+        "meanGross": -21.85445144479677,
+        "perOpportunity": -0.9933841565816713
+      }
+    },
+    {
+      "day": 30,
+      "scheduled": 141,
+      "active": 6,
+      "groups": 4,
+      "meanGross": -6.590030913473903,
+      "meanBasis": -6.590030913473903,
+      "meanMarkIndex": -6.590030913473903,
+      "meanFollow": 6.590030913473903,
+      "pairedVsBasis": 0,
+      "pairedVsMarkIndex": 0,
+      "perOpportunity": -0.28042684738186824,
+      "after10": -16.590030913473903,
+      "after20": -26.590030913473903,
+      "positive": 2,
+      "over10": 0,
+      "over20": 0,
+      "trimmed": {
+        "removed": [
+          [
+            1796002500000,
+            3.883335276014209
+          ],
+          [
+            1796016900000,
+            2.7113682179171947
+          ]
+        ],
+        "active": 3,
+        "meanGross": -15.378296324924941,
+        "perOpportunity": -0.3417399183316654
+      }
+    }
+  ],
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "scheduled": 94,
+      "active": 3,
+      "groups": 3,
+      "meanGross": 4.498785694986584,
+      "meanBasis": 4.498785694986584,
+      "meanMarkIndex": 4.498785694986584,
+      "meanFollow": -4.498785694986584,
+      "pairedVsBasis": 0,
+      "pairedVsMarkIndex": 0,
+      "perOpportunity": 0.14357826686127395,
+      "after10": -5.501214305013416,
+      "after20": -15.501214305013416,
+      "positive": 2,
+      "over10": 1,
+      "over20": 0,
+      "trimmed": {
+        "removed": [
+          [
+            1795170900000,
+            15.481832842038429
+          ],
+          [
+            1796016900000,
+            2.7113682179171947
+          ]
+        ],
+        "active": 1,
+        "meanGross": -4.696843974995873,
+        "perOpportunity": -0.05105265190212905
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "scheduled": 94,
+      "active": 8,
+      "groups": 8,
+      "meanGross": -0.2590874578546827,
+      "meanBasis": -0.2590874578546827,
+      "meanMarkIndex": -8.921604787398396,
+      "meanFollow": 0.2590874578546827,
+      "pairedVsBasis": 0,
+      "pairedVsMarkIndex": 8.662517329543713,
+      "perOpportunity": -0.022049996413164484,
+      "after10": -10.259087457854683,
+      "after20": -20.259087457854683,
+      "positive": 3,
+      "over10": 3,
+      "over20": 2,
+      "trimmed": {
+        "removed": [
+          [
+            1795142100000,
+            34.65006931817485
+          ],
+          [
+            1795170900000,
+            27.58496918975428
+          ],
+          [
+            1795153800000,
+            19.09286495571076
+          ]
+        ],
+        "active": 5,
+        "meanGross": -16.68012062529547,
+        "perOpportunity": -0.9164901442470038
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "scheduled": 94,
+      "active": 6,
+      "groups": 6,
+      "meanGross": -6.10089727477914,
+      "meanBasis": -6.10089727477914,
+      "meanMarkIndex": -6.10089727477914,
+      "meanFollow": 6.10089727477914,
+      "pairedVsBasis": 0,
+      "pairedVsMarkIndex": 0,
+      "perOpportunity": -0.38941897498590256,
+      "after10": -16.10089727477914,
+      "after20": -26.10089727477914,
+      "positive": 2,
+      "over10": 1,
+      "over20": 1,
+      "trimmed": {
+        "removed": [
+          [
+            1795142100000,
+            48.67543161739319
+          ],
+          [
+            1796002500000,
+            7.031854589732307
+          ]
+        ],
+        "active": 4,
+        "meanGross": -23.078167463950084,
+        "perOpportunity": -1.003398585389134
+      }
+    }
+  ],
+  "capacity": false,
+  "sameBasis": 17,
+  "maxError": 1.6329160246186802e-12,
+  "tests": [
+    {
+      "name": "47 scheduled",
+      "pass": true
+    },
+    {
+      "name": "residual direction",
+      "pass": true
+    },
+    {
+      "name": "basis decomposition",
+      "pass": true
+    },
+    {
+      "name": "matched basis",
+      "pass": true
+    },
+    {
+      "name": "zero mark control",
+      "pass": true
+    },
+    {
+      "name": "invalid grid rejected",
+      "pass": true
+    },
+    {
+      "name": "empty mean",
+      "pass": true
+    },
+    {
+      "name": "trim removes positive group",
+      "pass": true
+    }
+  ],
+  "runtime": "JS isolate; native Node/full CI not run",
+  "limitations": [
+    "original archive incomplete; four same-parameter queries repeated under frozen recovery amendment; missing first responses not comparable",
+    "related basis family; prior exposed dates; no independent price publication timestamps, funding, costs or fills verified",
+    "conditional log mark outcomes not executable PnL"
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

@@ -1,0 +1,78 @@
+{
+  "classification": "Q040C_RUNTIME_READINESS_BLOCKED_FORWARD_WINDOW_WITHDRAWN_PRESTART",
+  "parent": "a4c66146d1d76dbc6bbcf6435d7a0571e4fa169b",
+  "observedAt": "2026-11-30T16:05:36Z",
+  "deadline": "2026-12-01T00:00:00Z",
+  "secondsRemaining": 28464,
+  "forwardDecision": "WITHDRAW proposed Q035C window before start as a conservative research decision; do not query outcomes or activate. No new date selected; register future window only after independently verified prerequisites and owner approval. This is not an assertion that deadline has elapsed.",
+  "readiness": {
+    "nativeResearchCore": "historical 73/73 synthetic",
+    "trustedClockAndCustody": false,
+    "independentFundingCompleteness": false,
+    "durableCapture": false,
+    "nativeNetworkVerified": false,
+    "fullRepoCI": false,
+    "ownerActivation": false
+  },
+  "runtime": {
+    "acceptance": {
+      "service": "srv-dbvngvff3r2c73cqedp0",
+      "deployment": "dep-dc18ls2fngtc73ev47h0",
+      "sha": "f8b6cb1aface9d02d14dbfc5676b0ca3a9d46bc2",
+      "latestGet": {
+        "at": "2026-11-30T16:05:14.995557797Z",
+        "status": 404
+      },
+      "heartbeat": {
+        "at": "2026-11-30T16:04:55.692596039Z",
+        "dispatch": false,
+        "recovery": false
+      }
+    },
+    "productionWorker": {
+      "service": "srv-dc1anhff3r2c73c627g0",
+      "deployment": "dep-dc1b09ks728c739u2f40",
+      "sha": "a8e38ac9bb262d4a9cc14a96f9cc48db1d9dbed3",
+      "observedGet": {
+        "at": "2026-11-30T16:05:20.989130647Z",
+        "status": 200,
+        "state": "READ_ONLY_READY"
+      },
+      "observedScheduler": {
+        "at": "2026-11-30T16:05:23.049830796Z",
+        "state": "IDLE",
+        "note": "Existing log, no POST issued by this turn"
+      }
+    },
+    "charts": {
+      "service": "srv-dbqctpl6e07s73eri20g",
+      "liveDeploy": "dep-dc6krm0u01pc73cn5980",
+      "liveSha": "41b02bcce555714b8ee6d46e09bd39a122a3f38a",
+      "latestFailedDeploy": "dep-dc6ps41ksfps73f7qetg",
+      "latestFailedSha": "9cd66a200ac876df525e294fd52dc2263369d12a",
+      "consecutiveFailedBuildsAfterLive": 7,
+      "routeBlob": "732ba0b20cca5b1ea9087a8e56997257ff8d5239",
+      "routeUnchangedFromQ035M": true
+    }
+  },
+  "findings": [
+    "GET uses separate shadow credential and rejects invalid format, equal live/shadow secret, browser headers or insecure transport with 404; actual failing condition unverified.",
+    "Production GET200 confirms route works for another caller in sampled logs; no global outage established. No secrets inspected; no production token copying.",
+    "Current connector has env write but no read-only env metadata/SSH action; cannot safely repair dedicated credential mismatch here."
+  ],
+  "next": [
+    "Owner-coordinated compare shadow credential presence, format and equality in authorized secret manager without disclosing values; isolated GET acceptance only. No live POST or credential reuse.",
+    "Coordinate Charts failed builds with responsible department; do not redeploy unrelated code.",
+    "Recover original ZIP and official checksum/approved network runner; verify custody/funding before new forward registration."
+  ],
+  "limitations": [
+    "Sampled logs, no direct authenticated probe, no native CI, no external source or DB check. Withdrawal before deadline is conservative decision, not expiration claim.",
+    "No production changes, resources, credentials, orders, collection or outcome queries."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "evaluationWindowQueried": false,
+  "productionChanged": false
+}

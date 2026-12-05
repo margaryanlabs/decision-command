@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import {advanceHelixPaper} from "../../../src/domain/veto-helix-paper-simulator.ts";
+import {advanceMarkedPaper} from "./marked-transition.mjs";
+const t=Date.UTC(2026,11,5,12),D=86400000,M=60000;
+const run={runId:"research_run_001",ownerId:"research_owner_001",symbol:"BTC",status:"RUNNING",initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(t/D),sequence:0,lastTickAt:t-M,lastEntryEvidenceAt:0,lastFundingAt:0,open:null,source:"BINANCE_USDM_CAPTURED_BOOK"};
+const q={at:t,sourceAt:t,bid:99.99,ask:100.01,bidDepthUsd:100000,askDepthUsd:100000};
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+const id="research_decision_001";
+for(const side of ["LONG","SHORT"]){
+ const v={version:"HELIX_RESEARCH_V1",state:"CANDIDATE_"+side,side,reason:"FIXTURE",entryReference:100,invalidation:side==="LONG"?95:105,maximumNotionalUsd:2500,riskBudgetUsd:25,evidenceTime:t-M,paperAuthorized:false,liveAuthorized:false,validatedProfitability:false};
+ const a=advanceHelixPaper(run,q,v,id),b=advanceMarkedPaper(run,q,v,id);
+ assert.equal(b.action,"OPEN");
+ assert.deepEqual(b.next,a.next);
+ assert.deepEqual(b.fill,a.fill);
+ assert.deepEqual({...b,estimatedEquityUsd:a.estimatedEquityUsd},a);
+ assert.ok(b.estimatedEquityUsd<a.estimatedEquityUsd);
+ const p=b.next.open,sign=side==="LONG"?1:-1,exit=(side==="LONG"?q.bid:q.ask)*(1-sign*.0003);
+ near(b.estimatedEquityUsd,b.next.balanceUsd+sign*(exit-p.entry)*p.quantity-exit*p.quantity*.0007);
+ near(a.estimatedEquityUsd,10000-b.fill.feeUsd);
+ const same={...q,at:t+M,sourceAt:t+M};
+ near(b.estimatedEquityUsd,advanceHelixPaper(b.next,same,null,null).estimatedEquityUsd);
+ assert.deepEqual(advanceMarkedPaper(b.next,same,null,null),advanceHelixPaper(b.next,same,null,null));
+ assert.deepEqual(advanceMarkedPaper(b.next,q,v,id),advanceHelixPaper(b.next,q,v,id));
+ const gap={...same,bid:side==="LONG"?89.99:109.99,ask:side==="LONG"?90.01:110.01};
+ const c=advanceMarkedPaper(b.next,gap,null,null);
+ assert.equal(c.action,"CLOSE");
+ assert.deepEqual(c,advanceHelixPaper(b.next,gap,null,null));
+ near(c.next.balanceUsd-10000,c.fill.netPnlUsd);
+ assert.equal(b.liveTradingEligible,false);
+ assert.equal(b.sourceIndependentlyAttested,false);
+ assert.equal(run.open,null);
+}
+assert.deepEqual(advanceMarkedPaper(run,q,null,null),advanceHelixPaper(run,q,null,null));
+assert.deepEqual(advanceMarkedPaper(run,{...q,sourceAt:t-20001},null,null),advanceHelixPaper(run,{...q,sourceAt:t-20001},null,null));
+assert.deepEqual(advanceMarkedPaper({...run,balanceUsd:9800},q,null,null),advanceHelixPaper({...run,balanceUsd:9800},q,null,null));

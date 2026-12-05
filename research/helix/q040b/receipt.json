@@ -1,0 +1,245 @@
+{
+  "classification": "Q040B_QUEUE_REFRESH_COMPLETE_REGISTRY_GAPS_UNRESOLVED",
+  "protocolCommit": "181c01d2a5277d230cfed7423ea97247a56218c7",
+  "codeCommit": "23fe45b5343f8d2a87dd0dcaee2d88da6fabe2ee",
+  "registryBlob": "f1ff1f6805e2b55a408d808ae8876ae0e0c2bf07",
+  "orchestratorBlob": "d16f1f2f6d872bfd23e360500bb74c831b1e9d71",
+  "oldQueue": [
+    {
+      "id": "R01",
+      "action": "registry_recovery",
+      "target": "COVERAGE_GAPS",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_MISSING_RESEARCH_EVIDENCE"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R02",
+      "action": "registry_recovery",
+      "target": "Q036G",
+      "status": "REJECTED",
+      "reasons": [
+        "RECOVERY_NOT_APPLICABLE"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R03",
+      "action": "source_recovery",
+      "target": "Q035H",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R04",
+      "action": "source_recovery",
+      "target": "Q035N",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R05",
+      "action": "source_recovery",
+      "target": "Q036K",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "R06",
+      "action": "source_recovery",
+      "target": "Q021C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    }
+  ],
+  "newQueue": [
+    {
+      "id": "RECOVERY_COVERAGE",
+      "action": "registry_recovery",
+      "target": "COVERAGE_GAPS",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_MISSING_RESEARCH_EVIDENCE"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q035H",
+      "action": "source_recovery",
+      "target": "Q035H",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q035N",
+      "action": "source_recovery",
+      "target": "Q035N",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q021C",
+      "action": "source_recovery",
+      "target": "Q021C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q024C",
+      "action": "source_recovery",
+      "target": "Q024C",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q024D",
+      "action": "source_recovery",
+      "target": "Q024D",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q034B",
+      "action": "source_recovery",
+      "target": "Q034B",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    },
+    {
+      "id": "RECOVERY_Q036K",
+      "action": "source_recovery",
+      "target": "Q036K",
+      "status": "RECOVERY_REVIEW",
+      "reasons": [
+        "RECOVER_WITHOUT_CHANGING_TRADE_PERMISSIONS"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    }
+  ],
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "stale Q036G removed",
+      "passed": true
+    },
+    {
+      "name": "all blocked covered",
+      "passed": true
+    },
+    {
+      "name": "unknown fixture",
+      "passed": true
+    },
+    {
+      "name": "authority flags false",
+      "passed": true
+    },
+    {
+      "name": "duplicate registry rejected",
+      "passed": true,
+      "error": "Error: ENTRY"
+    }
+  ],
+  "search": {
+    "labels": [
+      "Q025",
+      "Q026",
+      "Q027",
+      "Q028",
+      "Q029",
+      "Q030",
+      "Q031",
+      "Q032",
+      "Q033"
+    ],
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "positiveControl": {
+      "query": "Q039F",
+      "count": 0
+    },
+    "branchNamesReturned": 43,
+    "continuationEmpty": true,
+    "absenceProven": false
+  },
+  "limitations": [
+    "JS isolate tests, no native CI. Search index positive control failed; Q025–Q033 not recovered or proven absent.",
+    "Queue is review-only; no external funding/market data, runner, production or permission changes."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

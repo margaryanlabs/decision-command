@@ -1,0 +1,62 @@
+{
+  "originalAuditRef": "b26c3035e8aff91bbb87999ca7413dc2bb426806",
+  "receipts": [
+    {
+      "symbol": "BTCUSDT",
+      "year": 2023,
+      "half": 1,
+      "path": "research/helix/q006b/recovery/BTCUSDT-funding-2023-H1.json",
+      "commit": "72c55365961474b567ea1b2b2666b9af2b95c0e6",
+      "sha256": "fc13eddbcc0f10b7a7619e566bf5a82fba9820c14fefa73d2c7f60051c9f7d11",
+      "rows": 543,
+      "missingMark": 543,
+      "readbackVerified": true
+    },
+    {
+      "symbol": "BTCUSDT",
+      "year": 2023,
+      "half": 2,
+      "path": "research/helix/q006b/recovery/BTCUSDT-funding-2023-H2.json",
+      "commit": "966f1a44b622629138c3e350a35d0660ad85554c",
+      "sha256": "75b536a4bdf3af9afe4182e7e8fea50aa388330e00784d7bf68a682458caf085",
+      "rows": 552,
+      "missingMark": 367,
+      "readbackVerified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2023,
+      "half": 1,
+      "path": "research/helix/q006b/recovery/ETHUSDT-funding-2023-H1.json",
+      "commit": "56b4304e6efb888a9acf030b7be020b8b3081c24",
+      "sha256": "35bf5a48874997ddd32227e8d4ddad40f3898473a58f3e0d9ab31ca5496104d3",
+      "rows": 543,
+      "missingMark": 543,
+      "readbackVerified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2023,
+      "half": 2,
+      "path": "research/helix/q006b/recovery/ETHUSDT-funding-2023-H2.json",
+      "commit": "21ddee2578a6336909a88a021926f6faff48379c",
+      "sha256": "eda7253e368b124ecf80aa79c3f70326ca2d57713a053498a089dbe5b02a22f4",
+      "rows": 552,
+      "missingMark": 367,
+      "readbackVerified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2024,
+      "half": 1,
+      "path": "research/helix/q006b/recovery/ETHUSDT-funding-2024-H1.json",
+      "commit": "df1d1894bd8828f60e9ac19fa40c9354613fa958",
+      "sha256": "3e3cbf5e7d69e0327819bf7a87823182c89a807397c30672462f77c66470be2b",
+      "rows": 546,
+      "missingMark": 0,
+      "readbackVerified": true
+    }
+  ],
+  "allVerified": true,
+  "status": "RECOVERY_PENDING_COMBINED_VALIDATION"
+}

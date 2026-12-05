@@ -1,0 +1,76 @@
+{
+  "classification": "Q043B_CROSS_VENUE_FUNDING_SCHEMA_ONLY",
+  "parent": "931fed1f0b9b82c32a1a399755e9e299c62ac8b4",
+  "codeCommit": "a8c5c10c2a2d1991e940f27e00be9372223c6dbf",
+  "codeBlob": "e0ce428f85c1487c917133ee363b3ba83002ed1b",
+  "checks": [
+    "eight hourly versus one settlement",
+    "quanto USD conversion",
+    "binance funding",
+    "direction symmetry",
+    "wrong quote",
+    "mark substitution rejected",
+    "wrong asset",
+    "missing funding",
+    "missing hour",
+    "future FX rejected",
+    "stale FX rejected",
+    "boundary shift rejected",
+    "no trading or replication authority",
+    "external evidence not assumed"
+  ],
+  "fixture": {
+    "status": "FUNDING_DIAGNOSTIC_ONLY",
+    "asset": "BTC",
+    "results": [
+      {
+        "venue": "BINANCE",
+        "settlement": "USDT",
+        "priceKind": "MARK",
+        "count": 1,
+        "longFundingUsd": -6,
+        "shortFundingUsd": 6
+      },
+      {
+        "venue": "HYPERLIQUID",
+        "settlement": "USDC",
+        "priceKind": "ORACLE",
+        "count": 8,
+        "longFundingUsd": -5.939999999999999,
+        "shortFundingUsd": 5.939999999999999
+      }
+    ],
+    "longFundingDifferenceUsd": 0.060000000000001386,
+    "externalScheduleCompletenessProven": false,
+    "fxProvenanceVerified": false,
+    "fillOrderingProven": false,
+    "executionCostsIncluded": false,
+    "independentReplication": false,
+    "alphaAuthorized": false,
+    "paperAuthorized": false,
+    "liveAuthorized": false
+  },
+  "sourceDocs": [
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/contract-specifications",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/oracle"
+  ],
+  "priorQ036K": {
+    "status": "BLOCKED_EXTERNAL_SOURCE_NOT_ADMITTED",
+    "change": "None; no substitution of Hyperliquid for preregistered Bybit or replay of old outcomes."
+  },
+  "limitations": [
+    "Synthetic fixture only; no real Hyperliquid data, commercial rights, actual funding records or FX obtained.",
+    "USDT quote and USDC settlement explicitly separated; funding reference price differs by venue.",
+    "Binance expected schedule supplied by caller and not independently authenticated; no assumption that every instrument uses 8h intervals.",
+    "Boundary convention (start,end] for diagnostic only, actual fill ordering unverified. Not a complete PnL or arbitrage model.",
+    "Hyperliquid oracle includes external exchange prices; separate venue does not guarantee statistically independent inputs.",
+    "JS isolate only, not native full CI or production integration."
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "newPaidResources": 0,
+  "productionChanged": false
+}

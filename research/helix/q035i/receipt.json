@@ -1,0 +1,39 @@
+{
+  "classification": "Q035I_LOCAL_SYNTHETIC_DECISION_CUSTODY_ONLY",
+  "parent": "f4dc8a045f3a3bf262391ec995037991af2e746b",
+  "node": "v22.16.0",
+  "commands": [
+    "node q035f/integrated.test.mjs",
+    "node --test q035i/journal.test.mjs"
+  ],
+  "baseline": {
+    "passed": 73,
+    "total": 73,
+    "stdoutSha256": "4be6d67197cdb1b212b2cb2886c5f35011cc45e8db97e732d95379e7b12a3101",
+    "fiveSourceBlobsMatched": true
+  },
+  "journal": {
+    "passed": 13,
+    "total": 13,
+    "failed": 0,
+    "skipped": 0,
+    "sourceBlob": "652dc9808e808507791d0b032d32f40d03d537ab",
+    "testBlob": "1be9613c504eabca88f0122a07c2e5edfd0f09a6",
+    "localGitHashesMatchRemote": true
+  },
+  "priorAudit": {
+    "priorLedger": "research/helix/q012f/ledger.mjs",
+    "blob": "46cbcc4d068ff4c7c0f0ce679ba3e519557a0c7c",
+    "reasonNotReused": "60-second microstructure protocol, different universe, schedule and outcomes; retained unchanged."
+  },
+  "limitations": [
+    "Local prototype only; caller clock and local chain do not establish independent time, source authenticity, or immutable storage. Tail deletion requires externally retained checkpoint. No scheduler or as-of completeness checker yet.",
+    "Atomic file publication and fsync implemented; crash/concurrent writer behavior not independently stress-tested. No persistent server storage, authenticated external timestamp, outcome append ledger or funding schedule reconciliation.",
+    "Missed/failed receipt is recorded, not grounds for scientific acceptance. Exact schema allowlist and cross-day input coherence remain to be hardened. No real prospective observation captured or evaluated.",
+    "Proposed December 1 UTC start remains inactive; if prerequisites not met before start, lapse rather than backfill. No changes to old ledger, production, billing, keys, Paper, LIVE or risk authority."
+  ],
+  "holdoutActivated": false,
+  "evaluationWindowQueried": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

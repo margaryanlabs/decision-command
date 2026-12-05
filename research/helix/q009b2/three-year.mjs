@@ -1,0 +1,23 @@
+// Q009B2: never use proxy mark data for exact funding settlement or execution.
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+export function normalize2023(symbol,pages,derived){
+ const start=Date.UTC(2023,0,1),end=Date.UTC(2024,0,1),H4=14400000,H8=28800000;
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||!Array.isArray(pages)||pages.length!==2||derived?.symbol!==symbol||derived.classification!=="PROXY_SENSITIVITY_ONLY"||derived.exactFundingEligible!==false||!Array.isArray(derived.events)||derived.events.length!==1095)throw Error("Invalid proxy provenance");
+ const bars=[];pages.forEach((p,i)=>{const s=Date.UTC(2023,i*6,1),e=Date.UTC(2023,(i+1)*6,1),r=p.klines?.request;if(p.symbol!==symbol||p.year!==2023||p.half!==i+1||p.venue!=="BINANCE"||p.market!=="USD_M_PERPETUAL"||r?.symbol!==symbol||r.interval!=="4h"||r.startTime!==s||r.endTime!==e-1||p.klines.rows.length!==(e-s)/H4)throw Error("Invalid candle provenance");p.klines.rows.forEach((x,j)=>{if(!Array.isArray(x)||x.length!==12||x[0]!==s+j*H4||x[6]!==x[0]+H4-1||x.slice(1,6).some(v=>typeof v!=="string"||!v.trim()))throw Error("Invalid candle");const [open,high,low,close,volume]=x.slice(1,6).map(Number);if(![open,high,low,close,volume].every(Number.isFinite)||Math.min(open,high,low,close)<=0||volume<0||low>Math.min(open,close)||high<Math.max(open,close,low))throw Error("OHLCV");bars.push({t:x[0],open,high,low,close,volume});});});
+ if(bars.length!==2190||bars.some((b,i)=>b.t!==start+i*H4))throw Error("Incomplete candles");
+ let proxies=0;const events=derived.events.map((x,i)=>{const scheduled=start+i*H8;if(!Number.isSafeInteger(x.t)||x.t<scheduled||x.t-scheduled>60000||x.t>=end||!Number.isFinite(x.rate)||Math.abs(x.rate)>.05||!Number.isFinite(x.mark)||x.mark<=0)throw Error("Invalid event");if(x.markSource==="H4_OPEN_PROXY"){if(x.markCandleStart!==scheduled||x.offsetMs!==x.t-scheduled||x.rawMarkPrice!==null)throw Error("Proxy label mismatch");proxies++;}else if(x.markSource==="REPORTED_FUNDING_MARK"){if(typeof x.rawMarkPrice!=="string"||!x.rawMarkPrice.trim()||Number(x.rawMarkPrice)!==x.mark)throw Error("Observed label mismatch");}else throw Error("Unknown mark source");return {...x};});
+ if(proxies!==910)throw Error("Unexpected proxy count");
+ return {symbol,bars,events,classification:"PROXY_SENSITIVITY_ONLY",exactFundingEligible:false};
+}
+export function shiftProxy(events,bps){
+ if(![-25,0,25].includes(bps)||!Array.isArray(events))throw Error("Invalid scenario");
+ return events.map(e=>{if(!["H4_OPEN_PROXY","REPORTED_FUNDING_MARK"].includes(e.markSource)||!Number.isFinite(e.mark)||e.mark<=0)throw Error("Invalid mark");return {...e,mark:e.markSource==="H4_OPEN_PROXY"?e.mark*(1+bps/10000):e.mark};});
+}
+export function compare2023(data,simulateAlpha,simulateCostAware){
+ const bounds=[Date.UTC(2023,0,1),Date.UTC(2023,6,1),Date.UTC(2023,9,1),Date.UTC(2024,0,1)],names=["research","validation","finalDiagnostic"],methods=["cash","crossMomentum","relativeReversal","fundingDispersion","compression","adaptiveTrend"];
+ let baselineMatches=0,scenarioRuns=0;
+ const windows=bounds.slice(0,-1).map((s,i)=>{const end=bounds[i+1],bars=data.map(d=>d.bars.filter(b=>b.t>=s&&b.t<end)),events=data.map(d=>d.events.filter(e=>e.t>=s&&e.t<end));return {name:names[i],start:s,endExclusive:end,costs:[10,25].map(bps=>({bpsPerSide:bps,rows:Object.fromEntries(methods.map(m=>{const a=simulateAlpha(bars,events,m,bps),base=simulateCostAware(bars,events,m,bps,false),guard=simulateCostAware(bars,events,m,bps,true);if(JSON.stringify(a.curve)!==JSON.stringify(base.curve))throw Error("Baseline mismatch");baselineMatches++;const stress=[-25,25].map(shift=>{const {curve,...metrics}=simulateCostAware(bars,events.map(e=>shiftProxy(e,shift)),m,bps,true);return {shiftBps:shift,...metrics};});scenarioRuns+=4;const {curve:bc,...b}=base,{curve:gc,...g}=guard;return [m,{base:b,guard:g,stress,maxAbsReturnVariationPp:Math.max(...stress.map(x=>Math.abs(x.netReturnPct-g.netReturnPct)))}];}))}))};});
+ return {classification:"PROXY_SENSITIVITY_ONLY",baselineMatches,scenarioRuns,windows,liveAuthorized:false,paperAuthorized:false};
+}
+export function load2023(symbol,root="research/helix"){const read=p=>JSON.parse(readFileSync(root+"/"+p,"utf8")),hash=x=>createHash("sha256").update(JSON.stringify(x),"utf8").digest("hex");const pages=[1,2].map(h=>read("q006b/data/"+symbol+"-usdm-4h-2023-H"+h+".json"));const derived=read("q009b1/derived/"+symbol+"-funding-proxy-2023.json");for(const p of pages)if(hash(p.klines.rows)!==p.klines.sha256)throw Error("Candle hash");if(hash(derived.events)!==derived.sha256)throw Error("Proxy hash");return normalize2023(symbol,pages,derived);}

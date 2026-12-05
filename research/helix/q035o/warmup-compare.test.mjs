@@ -1,0 +1,15 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {verifyWarmup} from './warmup-compare.mjs';
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
+const primary=read('../q035g/warmup-source-receipt.json').records,receipt=read('./source-receipt.json');
+const secondary=receipt.secondaryRecords,t=receipt.window.firstPotentialDecision,asOf=receipt.comparisonAsOf;
+const clone=x=>JSON.parse(JSON.stringify(x)),run=(a=primary,b=secondary,time=asOf)=>verifyWarmup(a,b,t,time);
+test('identical endpoint replay',()=>assert.equal(run(primary,clone(primary)).matched,true));
+test('record order invariant',()=>assert.deepEqual(run(primary,[...secondary].reverse()),run()));
+test('one altered close detected',()=>{const v=clone(primary);v[0].bars[0][4]=v[0].bars[0][1];assert.ok(run(primary,v).mismatches.some(x=>x.field===4))});
+for(const [n,mut] of [['missing symbol',a=>a.pop()],['duplicate symbol',a=>a[0]=a[1]],['missing candle',a=>a[0].bars.pop()],['duplicate candle',a=>a[0].bars[1]=a[0].bars[0]],['future candle',a=>a[0].bars[31][0]+=86400000],['invalid quote volume',a=>a[0].bars[0][7]=''],['invalid trade count',a=>a[0].bars[0][8]=.5],['invalid taker volume',a=>a[0].bars[0][9]=Number(a[0].bars[0][5])*2],['invalid OHLC',a=>a[0].bars[0][2]='0']])test(n,()=>{const a=clone(primary);mut(a);assert.throws(()=>run(primary,a))});
+test('reject before inputs closed',()=>assert.throws(()=>run(primary,secondary,t-86400001)));
+test('reject decision time or later',()=>assert.throws(()=>run(primary,secondary,t)));
+test('archived market comparison',()=>{assert.deepEqual(run(),receipt.result);assert.equal(run().matched,true);assert.equal(run().executionAuthorized,false);assert.equal(run().externalSourcesVerified,false)});

@@ -1,0 +1,104 @@
+{
+  "classification": "Q037A_PARTIAL_REGISTRY_AUDITED_NOT_ALPHA",
+  "registryCommit": "6bb09b8df86883d00a1f99fe24cd316dbe6db896",
+  "registryBlob": "d42b350282f16bdb63887295183b32639d260c84",
+  "auditCommit": "3cf8fbeca45cf469f7edbc725408f67dc16d69b8",
+  "testCommit": "b2a0ee3424f578e0283f63fab05fdb54d782ae1b",
+  "result": {
+    "counts": {
+      "SCREEN_FAILED": 17,
+      "BLOCKED": 4,
+      "DIAGNOSTIC_ONLY": 4,
+      "UNKNOWN": 1
+    },
+    "economics": [
+      {
+        "id": "Q036F",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 3-day hold",
+        "preCostBps": 24.81262790041456,
+        "net10": 22.677387642148318,
+        "net25": 19.47452725474895,
+        "active": 20,
+        "groups": 15,
+        "classification": "POSITIVE_POOLED_NOT_ADMITTED",
+        "breakEvenCostPerSideBps": 116.20532070972527
+      },
+      {
+        "id": "Q036I",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": 5.373767218113949,
+        "net10": -0.25815054468510495,
+        "net25": -8.706027188883684,
+        "active": 49,
+        "groups": 29,
+        "classification": "COST_ERASES_EDGE",
+        "breakEvenCostPerSideBps": 9.54162941371359
+      },
+      {
+        "id": "Q036J",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": -0.5920574245668874,
+        "net10": -0.7064078958779527,
+        "net25": -0.8779336028445507,
+        "active": 1,
+        "groups": 1,
+        "classification": "NEGATIVE_PRE_COST",
+        "breakEvenCostPerSideBps": null
+      },
+      {
+        "id": "Q036L",
+        "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+        "preCostBps": 0.09532246344546204,
+        "net10": -0.8980161829118071,
+        "net25": -2.3880241524477124,
+        "active": 34,
+        "groups": 25,
+        "classification": "COST_ERASES_EDGE",
+        "breakEvenCostPerSideBps": 0.9596169825368684
+      }
+    ],
+    "authorized": 0
+  },
+  "negativeTests": [
+    {
+      "name": "duplicate",
+      "passed": true,
+      "error": "Error: ENTRY Q017A"
+    },
+    {
+      "name": "authorization",
+      "passed": true,
+      "error": "Error: ENTRY Q017A"
+    },
+    {
+      "name": "unknown promoted",
+      "passed": true,
+      "error": "Error: CLASSIFICATION"
+    },
+    {
+      "name": "economic mismatch",
+      "passed": true,
+      "error": "Error: RECONCILE Q036F"
+    },
+    {
+      "name": "impossible groups",
+      "passed": true,
+      "error": "Error: ECON_SCOPE"
+    },
+    {
+      "name": "invalid blob",
+      "passed": true,
+      "error": "Error: ENTRY Q017A"
+    }
+  ],
+  "execution": "JS isolate; native Node/CI not run",
+  "scope": "Selected Q017-Q023 and Q035-Q036 receipts; not full inventory. Earlier Q003-Q016 covered by existing Q017A autopsy, not independently re-audited here. Q024-Q034 and unselected Q035 receipts not inventoried.",
+  "limitations": [
+    "Manual reviewed classifications, not inferred truth from model.",
+    "Different holding periods and windows; no cross-strategy leaderboard or pooling.",
+    "Q036G unavailable via connector; do not infer failure.",
+    "No independent validation or trade authority."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false
+}

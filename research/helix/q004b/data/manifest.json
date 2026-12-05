@@ -1,0 +1,174 @@
+{
+  "schema": "helix.futures-capture-manifest.v1",
+  "protocol": "2877b3fe7814cbe57e33c1e3fcdad044e2b8738d",
+  "verifiedReadbackRef": "f9edff4553219c9871707969204976fbee956bf4",
+  "allPageHashesPassed": true,
+  "shaChecks": 24,
+  "completePages": true,
+  "summary": [
+    {
+      "symbol": "BTCUSDT",
+      "klines": 2190,
+      "funding": 1095,
+      "cadenceHours": {
+        "8": 1094
+      },
+      "irregular": [],
+      "firstFromStartMs": 15,
+      "endFromLastMs": 28799999,
+      "ksha": "996c017155c97fe535ad735cebeb9e5592bd1d0e6cc6f4d934b7ef447c8e66fb",
+      "fsha": "18b541d20ffec14ba98addd8565b599320637e4bae027e518f41a9c2768d6572",
+      "fundingCompletenessCertified": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "klines": 2190,
+      "funding": 1095,
+      "cadenceHours": {
+        "8": 1094
+      },
+      "irregular": [],
+      "firstFromStartMs": 15,
+      "endFromLastMs": 28799999,
+      "ksha": "af7b3625ef851ab81db55f6552abc7916a7a701cd5004ae663f0028cbbd0181c",
+      "fsha": "1c6078af9551e9528caf348900912c8276c998d2385eda1d86998ac0068dc87a",
+      "fundingCompletenessCertified": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "klines": 2190,
+      "funding": 1095,
+      "cadenceHours": {
+        "8": 1094
+      },
+      "irregular": [],
+      "firstFromStartMs": 15,
+      "endFromLastMs": 28799999,
+      "ksha": "c745ee58a21940069fb92fa4d50dd69af305164b20ee7f628f1ddf5ef004b62e",
+      "fsha": "f773b08ac395355e1fcd67de7064703b35c61e5d7e7d67a3aab20277270bbf4c",
+      "fundingCompletenessCertified": false
+    }
+  ],
+  "receipts": [
+    {
+      "symbol": "BTCUSDT",
+      "q": 1,
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "ceceb788819dd94e3f96f4c15338c24c0c6db774",
+      "klines": 540,
+      "funding": 270,
+      "ksha": "b1923ce69692b6361243304f84817af54040a7131be8c347bb90b3b2f0c6c3ea",
+      "fsha": "8219c73edc4b11d16ba93a9a67c796970951b29363d05b55ac856bb5e91ca3b2"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "q": 2,
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "a9e7e581c717f25f9ddfbfa2dc13f11bae80e42e",
+      "klines": 546,
+      "funding": 273,
+      "ksha": "062796a9e09ffa7d5b929b44527e583429e0b96ecf83ae48c9f6fa543d13eebd",
+      "fsha": "f5a2780455a2a9edabde825a737ddc020cc30175ea5bb024c57fb28237429f04"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "q": 3,
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "258a49af42037ff5c971c8d089fd4d0a6d7d6fa3",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "3700d47cf3be0f184ec53fe49db105f84735696cc9343e3c4961323ed4eb2bfc",
+      "fsha": "eb8545c6d6ffeeb07a36e5c28a9633df51348d724c32fdb4a2e3eac38c2b206f"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "q": 4,
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "85c2518e56771a819eb5523197c7c0907eb456d1",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "eab1ec7e139ba25660784189460d1818b74e815fc2b1d3f5ddf80e7979db133a",
+      "fsha": "fcba8fa076d8df44314e52cd2f4564db3c8d8bd4c2f177177df862b8d9df1863"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "q": 1,
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "434d660f0e40c949ae31fb5d9af68a4893473584",
+      "klines": 540,
+      "funding": 270,
+      "ksha": "eb4c600aa2fc8ee68382f0b6c12a9d808e75eefedd0c1d62d37776bc7c460c55",
+      "fsha": "ea96e675e0d9d1152cfbcd72fee83de0e6b57c9f9a48b0fbf174418321be76b2"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "q": 2,
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "71a94c30a4fe51e00495da1b53ab4cdf79bc71da",
+      "klines": 546,
+      "funding": 273,
+      "ksha": "4db020f3054bd563ccf65132f46e6056c49ca836db86fe40ab8d259cff5c1996",
+      "fsha": "4e324384e3eef9209bdfdf9c13ffecb7f2d046084aa13d6baa5ad81969f759b4"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "q": 3,
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "fc8c95f9bad0f4f850b8044aee05e9da41ce30ec",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "9ca3923fa4a876c7b4754ecdf000aacc7e80236854d7b10664aa0fd841080e87",
+      "fsha": "9fc6c0f549af1762ab535c1d199ad032388e9b1859b2b33441c4b8d12c42c4b2"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "q": 4,
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "de2b6d22510e8ce36018154e151d47c5f3a9a6b5",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "1c0bbd800e9bdf5dbf864ec80bd130cc2e707324f61f7dc0d499cc8b99a1fc43",
+      "fsha": "0b57c4f4ab30912ea6200589472fde38fe597d83e3a3f5244767f3e041584064"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "q": 1,
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "862f53d5ddf47ff44e0b22e96fb1f966e91714ab",
+      "klines": 540,
+      "funding": 270,
+      "ksha": "858e0014c244850e21885ababe5c27b915e9881b02e31511c3fd77f72e072968",
+      "fsha": "72a2e9f7ec661be3f5b3a94ce3507396d00ae055690d9e2cadc8602f600e5b72"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "q": 2,
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "58cf2deea34d7cdbb4cf676dc8632c6c43cffd9f",
+      "klines": 546,
+      "funding": 273,
+      "ksha": "b094512df917857fe214d55fb78b875ad6229aede4b0e27820a0a993ecdade94",
+      "fsha": "b0cce0d2eb7e3693d084711b53d4847978c139d1e01aa64fc5b8bb9951d648b4"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "q": 3,
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "6dec1c3fc5bd768d28892919166b3c529c8d7a04",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "4957a14a5ae3170ba3b23915a696db2d04037a27f78b0d09209b6dab8c38974c",
+      "fsha": "d2d8bf7d2bba9667c084dd592a1c462f6d11fae440665f2f0361db39f17eab11"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "q": 4,
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "5f9de3c6131adb5e95b5e44da619ef3c4d46a808",
+      "klines": 552,
+      "funding": 276,
+      "ksha": "4e1c9694c259b55f05d68fd3bac13e633dffb20328990bc6f5801af34125765a",
+      "fsha": "db3b0da45ccca63d4ecf7dbc55e2a6b5daf047b7b0afa59187ce0de7ed540138"
+    }
+  ]
+}

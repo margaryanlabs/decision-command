@@ -1,0 +1,243 @@
+{
+  "protocolCommit": "844b0aa65157185fbd400c349f18ea1625bee5b2",
+  "rawCommit": "05632a594ad93776eec56b6fb1a13994d48437f6",
+  "sourceBlobs": [
+    {
+      "path": "q041a/assess.mjs",
+      "sha": "6bc671c76ece1ec7a8d186b332e40d0dc541d6ca"
+    },
+    {
+      "path": "q041b/raw-1.json",
+      "sha": "7080a6d85bd1c87b95ecf17516a12db419a62017"
+    },
+    {
+      "path": "q041b/raw-2.json",
+      "sha": "3b0c6294d1664826938257a2bcc8ec9e292a30bd"
+    },
+    {
+      "path": "q041b/raw-3.json",
+      "sha": "c1d9fcc1edbb098625fa55ac0ef4faa0eb954ee8"
+    },
+    {
+      "path": "q041b/raw-4.json",
+      "sha": "2cb5eb1756a51c1783033db37537f37d5cb5885b"
+    }
+  ],
+  "codeCommit": "c467cbf52369077635587903cc2a08bda84eee41",
+  "summary": {
+    "requested": 12,
+    "valid": 12,
+    "aggregates": 1837,
+    "quote": 12973715.304170005,
+    "hhiVsAbsFirst": 0.27717456706080046,
+    "absImbalanceVsAbsFirst": 0.2853405212283722,
+    "signedImbalanceVsSecond": -0.7247788292073004,
+    "concordant": 2,
+    "nonzero": 10,
+    "absSecondOver10": 0,
+    "absSecondOver20": 0,
+    "maxAbsSecond": 3.9947714535961882
+  },
+  "rows": [
+    {
+      "symbol": "BTCUSDT",
+      "startTime": 1796040060000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 301,
+      "quote": 1837455.2234999996,
+      "firstCount": 135,
+      "secondCount": 166,
+      "firstHHI": 0.066265225811304,
+      "firstTopFive": 0.49518095324324607,
+      "firstImbalance": 0.5438779627675427,
+      "firstBps": 2.7978534242152295,
+      "secondBps": -3.9947714535961882
+    },
+    {
+      "symbol": "ETHUSDT",
+      "startTime": 1796040060000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 162,
+      "quote": 548726.8419500004,
+      "firstCount": 80,
+      "secondCount": 82,
+      "firstHHI": 0.06649878984242197,
+      "firstTopFive": 0.49169011429053583,
+      "firstImbalance": 0.5074646035585927,
+      "firstBps": 3.3261468709755824,
+      "secondBps": -3.3866325101733086
+    },
+    {
+      "symbol": "SOLUSDT",
+      "startTime": 1796040060000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 50,
+      "quote": 131835.7632,
+      "firstCount": 28,
+      "secondCount": 22,
+      "firstHHI": 0.18927869949024878,
+      "firstTopFive": 0.7501766533787699,
+      "firstImbalance": 0.780503164623927,
+      "firstBps": 4.229224000444616,
+      "secondBps": -2.8196813946855226
+    },
+    {
+      "symbol": "BTCUSDT",
+      "startTime": 1796040360000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 217,
+      "quote": 1180808.858000001,
+      "firstCount": 100,
+      "secondCount": 117,
+      "firstHHI": 0.14616199422400208,
+      "firstTopFive": 0.730535060226046,
+      "firstImbalance": -0.3914694268837026,
+      "firstBps": 0.5907965711890846,
+      "secondBps": -1.9244403989289798
+    },
+    {
+      "symbol": "ETHUSDT",
+      "startTime": 1796040360000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 248,
+      "quote": 1154750.4282500015,
+      "firstCount": 81,
+      "secondCount": 167,
+      "firstHHI": 0.08054417530147108,
+      "firstTopFive": 0.5538560398514958,
+      "firstImbalance": 0.3922020235782964,
+      "firstBps": 2.967547767500198,
+      "secondBps": -2.361854248236786
+    },
+    {
+      "symbol": "SOLUSDT",
+      "startTime": 1796040360000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 19,
+      "quote": 310967.02060000005,
+      "firstCount": 12,
+      "secondCount": 7,
+      "firstHHI": 0.3160271266024763,
+      "firstTopFive": 0.9795760652951798,
+      "firstImbalance": 0.9384678698933689,
+      "firstBps": 4.232207159171588,
+      "secondBps": -1.4105367115574297
+    },
+    {
+      "symbol": "BTCUSDT",
+      "startTime": 1796040660000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 272,
+      "quote": 4249857.870700004,
+      "firstCount": 204,
+      "secondCount": 68,
+      "firstHHI": 0.10842503667143333,
+      "firstTopFive": 0.5503707850650651,
+      "firstImbalance": -0.714166210141909,
+      "firstBps": 0.3376154223049505,
+      "secondBps": 0.8439901156880767
+    },
+    {
+      "symbol": "ETHUSDT",
+      "startTime": 1796040660000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 153,
+      "quote": 761798.0812499992,
+      "firstCount": 106,
+      "secondCount": 47,
+      "firstHHI": 0.10478093417422962,
+      "firstTopFive": 0.623083579605881,
+      "firstImbalance": 0.08655315184133516,
+      "firstBps": 1.455136330653418,
+      "secondBps": 0.4243748807084332
+    },
+    {
+      "symbol": "SOLUSDT",
+      "startTime": 1796040660000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 37,
+      "quote": 222096.7473,
+      "firstCount": 15,
+      "secondCount": 22,
+      "firstHHI": 0.24799208130150752,
+      "firstTopFive": 0.849381471340898,
+      "firstImbalance": 0.10638290234656964,
+      "firstBps": 5.633009584242219,
+      "secondBps": 0
+    },
+    {
+      "symbol": "BTCUSDT",
+      "startTime": 1796040960000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 172,
+      "quote": 957021.0212000001,
+      "firstCount": 114,
+      "secondCount": 58,
+      "firstHHI": 0.12726278706688104,
+      "firstTopFive": 0.6418507031459133,
+      "firstImbalance": -0.4000889674004339,
+      "firstBps": -2.124796381674202,
+      "secondBps": 0.3204363331228067
+    },
+    {
+      "symbol": "ETHUSDT",
+      "startTime": 1796040960000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 181,
+      "quote": 1597456.0761199994,
+      "firstCount": 116,
+      "secondCount": 65,
+      "firstHHI": 0.5873061888912652,
+      "firstTopFive": 0.8675209243917315,
+      "firstImbalance": -0.8361180805206916,
+      "firstBps": -5.145948284779284,
+      "secondBps": 0.7266517706254018
+    },
+    {
+      "symbol": "SOLUSDT",
+      "startTime": 1796040960000,
+      "status": "DESCRIPTIVE_ONLY",
+      "count": 25,
+      "quote": 20941.372100000008,
+      "firstCount": 14,
+      "secondCount": 11,
+      "firstHHI": 0.44436735371499064,
+      "firstTopFive": 0.9420546260924476,
+      "firstImbalance": -0.28320703280215176,
+      "firstBps": 0,
+      "secondBps": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "split boundaries",
+      "pass": true
+    },
+    {
+      "name": "log return signs",
+      "pass": true
+    },
+    {
+      "name": "sparse half",
+      "pass": true
+    },
+    {
+      "name": "gap rejected",
+      "pass": true
+    },
+    {
+      "name": "undefined correlation",
+      "pass": true
+    },
+    {
+      "name": "concordance",
+      "pass": true
+    }
+  ],
+  "runtime": "JS isolate, native Node/full CI not run",
+  "scope": "four fixed time groups, dependent symbols, descriptive trade prices only; no causal claim, costs/fills unverified, no alpha admission",
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

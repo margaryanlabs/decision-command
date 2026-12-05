@@ -1,0 +1,1191 @@
+{
+  "classification": "Q040H_CAPACITY_DIAGNOSTIC_RELATED_FAMILY_BLOCKED",
+  "protocolCommit": "93d8a50985ff853a178d59e6de1ac19d3b6d73f3",
+  "codeCommit": "728a5d79beb9a476a6af9c3998d54784b3f292e3",
+  "sourceBlobs": [
+    "532002044857207c8cb8ed1ed00c8419e6bdceb5",
+    "126c04c59ee16a6f7b3aaa973b1e6fa8675188c0",
+    "4f045de405b03f5afbd9dc7d8075d311012ed70e"
+  ],
+  "proposal": {
+    "id": "Q040H",
+    "action": "development",
+    "family": "multi_horizon_regime_conflict",
+    "mechanism": "replace adaptive recovery with continuation only on opposite BTC 7d/23d trends",
+    "features": [
+      "BTC 7d",
+      "BTC 23d",
+      "original shock"
+    ],
+    "universe": [
+      "BCHUSDT",
+      "DOGEUSDT",
+      "NEARUSDT"
+    ],
+    "schedule": "frozen Q021B/C 3-day reservation",
+    "costModel": "actual turnover 10/25bps and funding",
+    "dataset": "exposed 2023-2026 capacity only",
+    "noveltyRationale": "related refinement not established novel",
+    "controls": [
+      "original",
+      "continuation",
+      "recovery",
+      "cash"
+    ],
+    "costsBps": [
+      10,
+      25
+    ],
+    "usesHoldout": false,
+    "fundingBearing": true,
+    "sourceBlob": "532002044857207c8cb8ed1ed00c8419e6bdceb5",
+    "sample": {
+      "capacity": 4,
+      "minimum": 20,
+      "groupCapacity": 4,
+      "minimumGroups": 15
+    }
+  },
+  "decision": {
+    "id": "Q040H",
+    "status": "BLOCKED_PRIOR_EVIDENCE",
+    "reasons": [
+      "KNOWN_FAMILY:Q021C:BLOCKED"
+    ],
+    "executionAuthorized": false,
+    "paperAuthorized": false,
+    "holdoutActivated": false
+  },
+  "result": {
+    "classification": "CAPACITY_ONLY_EXPOSED",
+    "total": {
+      "opportunities": 100,
+      "recovery": 27,
+      "changed": 4,
+      "clusters": 4
+    },
+    "byYear": [
+      {
+        "year": 2023,
+        "opportunities": 33,
+        "recovery": 10,
+        "changed": 2,
+        "clusters": 2
+      },
+      {
+        "year": 2024,
+        "opportunities": 25,
+        "recovery": 4,
+        "changed": 0,
+        "clusters": 0
+      },
+      {
+        "year": 2025,
+        "opportunities": 18,
+        "recovery": 10,
+        "changed": 1,
+        "clusters": 1
+      },
+      {
+        "year": 2026,
+        "opportunities": 24,
+        "recovery": 3,
+        "changed": 1,
+        "clusters": 1
+      }
+    ],
+    "byWindow": [
+      {
+        "window": "2023/H1",
+        "opportunities": 15,
+        "recovery": 3,
+        "changed": 1,
+        "clusters": 1
+      },
+      {
+        "window": "2023/H2",
+        "opportunities": 18,
+        "recovery": 7,
+        "changed": 1,
+        "clusters": 1
+      },
+      {
+        "window": "2024/H1",
+        "opportunities": 11,
+        "recovery": 1,
+        "changed": 0,
+        "clusters": 0
+      },
+      {
+        "window": "2024/H2",
+        "opportunities": 14,
+        "recovery": 3,
+        "changed": 0,
+        "clusters": 0
+      },
+      {
+        "window": "2025/H1",
+        "opportunities": 7,
+        "recovery": 3,
+        "changed": 1,
+        "clusters": 1
+      },
+      {
+        "window": "2025/H2",
+        "opportunities": 11,
+        "recovery": 7,
+        "changed": 0,
+        "clusters": 0
+      },
+      {
+        "window": "2026/W1",
+        "opportunities": 16,
+        "recovery": 2,
+        "changed": 0,
+        "clusters": 0
+      },
+      {
+        "window": "2026/W2",
+        "opportunities": 8,
+        "recovery": 1,
+        "changed": 1,
+        "clusters": 1
+      }
+    ],
+    "rows": [
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "exit": 1673913600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "exit": 1684022400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "exit": 1687737600000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "exit": 1675555200000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "exit": 1680912000000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "exit": 1673222400000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "exit": 1674086400000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "exit": 1676332800000,
+        "choice": "recovery",
+        "conflict": true,
+        "changed": true
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "exit": 1682294400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "exit": 1686355200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "exit": 1686787200000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "exit": 1691798400000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "exit": 1693699200000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "exit": 1696723200000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "exit": 1697846400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "exit": 1702080000000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "exit": 1689638400000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "exit": 1690675200000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "exit": 1697241600000,
+        "choice": "recovery",
+        "conflict": true,
+        "changed": true
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "exit": 1698451200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "exit": 1698796800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "exit": 1699660800000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "exit": 1692662400000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "exit": 1699228800000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "exit": 1699747200000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "exit": 1700956800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "exit": 1702684800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2023,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "exit": 1703462400000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1707782400000,
+        "exit": 1708041600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1709510400000,
+        "exit": 1709769600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1718841600000,
+        "exit": 1719100800000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1719446400000,
+        "exit": 1719705600000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1705881600000,
+        "exit": 1706140800000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1709164800000,
+        "exit": 1709424000000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1709424000000,
+        "exit": 1709683200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1709683200000,
+        "exit": 1709942400000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1708905600000,
+        "exit": 1709164800000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1709510400000,
+        "exit": 1709769600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1709856000000,
+        "exit": 1710115200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1720224000000,
+        "exit": 1720483200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1729036800000,
+        "exit": 1729296000000,
+        "choice": "WAIT",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1733875200000,
+        "exit": 1734134400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1720224000000,
+        "exit": 1720483200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1727481600000,
+        "exit": 1727740800000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1727827200000,
+        "exit": 1728086400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1730246400000,
+        "exit": 1730505600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1731024000000,
+        "exit": 1731283200000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1731369600000,
+        "exit": 1731628800000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1722988800000,
+        "exit": 1723248000000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1727222400000,
+        "exit": 1727481600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1731024000000,
+        "exit": 1731283200000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1731456000000,
+        "exit": 1731715200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2024,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1733875200000,
+        "exit": 1734134400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1738627200000,
+        "exit": 1738886400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1741305600000,
+        "exit": 1741564800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1744329600000,
+        "exit": 1744588800000,
+        "choice": "recovery",
+        "conflict": true,
+        "changed": true
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1746835200000,
+        "exit": 1747094400000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1741132800000,
+        "exit": 1741392000000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1746835200000,
+        "exit": 1747094400000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1750809600000,
+        "exit": 1751068800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1753574400000,
+        "exit": 1753833600000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1760227200000,
+        "exit": 1760486400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1763856000000,
+        "exit": 1764115200000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1753142400000,
+        "exit": 1753401600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1753401600000,
+        "exit": 1753660800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1760227200000,
+        "exit": 1760486400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1753401600000,
+        "exit": 1753660800000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1758326400000,
+        "exit": 1758585600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1758931200000,
+        "exit": 1759190400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1760227200000,
+        "exit": 1760486400000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2025,
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1762646400000,
+        "exit": 1762905600000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "BCHUSDT",
+        "t": 1770422400000,
+        "exit": 1770681600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "BCHUSDT",
+        "t": 1771977600000,
+        "exit": 1772236800000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "BCHUSDT",
+        "t": 1779235200000,
+        "exit": 1779494400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "BCHUSDT",
+        "t": 1780099200000,
+        "exit": 1780358400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "BCHUSDT",
+        "t": 1780617600000,
+        "exit": 1780876800000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "DOGEUSDT",
+        "t": 1767484800000,
+        "exit": 1767744000000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "DOGEUSDT",
+        "t": 1769990400000,
+        "exit": 1770249600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "DOGEUSDT",
+        "t": 1770422400000,
+        "exit": 1770681600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "DOGEUSDT",
+        "t": 1780790400000,
+        "exit": 1781049600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1768435200000,
+        "exit": 1768694400000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1770422400000,
+        "exit": 1770681600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1772150400000,
+        "exit": 1772409600000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1772582400000,
+        "exit": 1772841600000,
+        "choice": "recovery",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1778198400000,
+        "exit": 1778457600000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1779494400000,
+        "exit": 1779753600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1780704000000,
+        "exit": 1780963200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "BCHUSDT",
+        "t": 1787270400000,
+        "exit": 1787529600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "BCHUSDT",
+        "t": 1790208000000,
+        "exit": 1790467200000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "DOGEUSDT",
+        "t": 1787270400000,
+        "exit": 1787529600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "DOGEUSDT",
+        "t": 1790121600000,
+        "exit": 1790380800000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "NEARUSDT",
+        "t": 1787270400000,
+        "exit": 1787529600000,
+        "choice": "WAIT",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "NEARUSDT",
+        "t": 1788652800000,
+        "exit": 1788912000000,
+        "choice": "continuation",
+        "conflict": false,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "NEARUSDT",
+        "t": 1789776000000,
+        "exit": 1790035200000,
+        "choice": "continuation",
+        "conflict": true,
+        "changed": false
+      },
+      {
+        "year": 2026,
+        "id": "W2",
+        "symbol": "NEARUSDT",
+        "t": 1791590400000,
+        "exit": 1791849600000,
+        "choice": "recovery",
+        "conflict": true,
+        "changed": true
+      }
+    ],
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "determinism",
+      "passed": true
+    },
+    {
+      "name": "no authority",
+      "passed": true
+    },
+    {
+      "name": "known-family gate",
+      "passed": true
+    },
+    {
+      "name": "count reconciliation",
+      "passed": true
+    },
+    {
+      "name": "rule mismatch",
+      "passed": true,
+      "error": "Error: RULE"
+    }
+  ],
+  "limitations": [
+    "Previously exposed archives, not independent; no return fields used by capacity function. No new economic replay or predictive inference.",
+    "Known-family alias conservative; missing registry evidence remains. JS isolate not native CI. No evaluation dates selected."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

@@ -1,0 +1,51 @@
+{
+  "classification": "Q035N_ACCEPTANCE_SHADOW_INCIDENT_LOCALIZED_NOT_REPAIRED",
+  "parent": "1ce50586161cb11c92539a64eda597bd695e2473",
+  "incident": {
+    "lastObservedAcceptanceReady": "2026-11-22T09:04:00.554623218Z",
+    "firstObservedAcceptance404": "2026-11-22T09:04:05.632606743Z",
+    "chartsDeployEnded": "2026-11-22T09:04:02.002780Z",
+    "previousDeploy": {
+      "id": "dep-dc1adruq1p3s73flo6jg",
+      "commit": "3648fa52a9c88c5f12617dacccbc9bca57f42893"
+    },
+    "incidentDeploy": {
+      "id": "dep-dc1auglg1s2s73cs2cn0",
+      "commit": "a8e38ac9bb262d4a9cc14a96f9cc48db1d9dbed3",
+      "pr": 889,
+      "envUpdated": false
+    },
+    "workerEventsInHour": 0,
+    "preAndPostRouteBlob": "31ce5c436102895db5b9ea5ee7936b669b230465",
+    "prChangedFiles": [
+      "docs/veto-mainnet-release/HELIX_DUAL_MARKET_LIVE_ROLLOUT_20261122.md",
+      "render-helix-live-spot-futures.yaml",
+      "services/helix_execution/helix_execution/bootstrap.py",
+      "services/helix_execution/tests/test_bootstrap.py"
+    ]
+  },
+  "crossCheck": {
+    "chartsRequest200": "2026-11-22T09:04:12.660570841Z",
+    "chartsRequest404": "2026-11-22T09:04:05.629632654Z",
+    "productionWorkerReadOnlyReady": "2026-11-22T09:04:12.665554804Z",
+    "latestProductionReadOnlyReady": "2026-11-30T09:42:58.510747496Z",
+    "latestProductionHeartbeat": "2026-11-30T09:42:52.707556307Z dispatch_enabled=False recovery_enabled=True reconciled=0",
+    "productionSchedulerObserved": "IDLE",
+    "acceptanceWorker": "srv-dbvngvff3r2c73cqedp0",
+    "productionWorker": "srv-dc1anhff3r2c73c627g0",
+    "chartsService": "srv-dbqctpl6e07s73eri20g"
+  },
+  "finding": "Failure begins immediately after Charts deployment, while separate production worker continues authenticated read-only GET 200. Strong evidence of caller-specific authorization/configuration drift rather than global route outage; exact cause (credential mismatch, request or transport differences) not proven. PR 889 does not change gateway route; deployment timing is association, not causality. No secret inspection endpoint available; environment write action is not a read action.",
+  "recovery": "Do not copy production or live token to acceptance. Use approved secret management and owner-coordinated dedicated research read-only identity or decouple research collection from execution gateway; retain existing denial semantics. No POST test against live service. For read-only internal DB access use dedicated research role, not production worker. Current public source preflight remains historical; research custody and funding completeness remain blocked.",
+  "limitations": [
+    "Historical and sampled logs, not exhaustive uptime or credential audit.",
+    "No live probe, changes or redeploy. Production recovery was already enabled in observed logs; dispatch false in sampled heartbeat does not prove no live activity elsewhere. This turn has not authorized or modified it.",
+    "No new algorithm or native tests run. Holdout not activated. No new evidence of alpha."
+  ],
+  "productionChanged": false,
+  "credentialsChanged": false,
+  "resourcesCreated": false,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

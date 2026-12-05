@@ -1,0 +1,55 @@
+{
+  "classification": "LOCAL_NATIVE_INTEGRATION_SUBSET",
+  "parent": "66cefd7d9d9365dc1317a40ea0899bf3a3b933d8",
+  "testCommit": "84e6b1248745ea0ab8bc9c83bdca26ab2a490049",
+  "node": "v22.16.0",
+  "command": "node --experimental-strip-types --test research/helix/q044{a,c,d}/*.test.mjs research/helix/q047{c,d,e}/*.test.mjs research/helix/q048b/native-core.test.mjs",
+  "pins": {
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044a/crisis-context.test.mjs": "a00c50fb2b4c6fa5620fb137dc0a6a9724fb4b36",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044c/early-regime.test.mjs": "9241a3c77a7b9a2ca284b9446e8990012f8fc67a",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q044d/adaptive-selector.test.mjs": "d749a1fadeb631949e5e1f468a12542843ac3051",
+    "research/helix/q047c/transaction-oracle.mjs": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "research/helix/q047c/transaction-oracle.test.mjs": "347b64040a6b3c6ad3dd566280b7b792f5cd9673",
+    "research/helix/q047d/journal.mjs": "4bb9a549610884d61e13f74197e4b9e778e54943",
+    "research/helix/q047d/journal.test.mjs": "a29c6fd88ded5ea68208d3dc4ec090877d915c5e",
+    "research/helix/q047e/release-gate.mjs": "bc4303b4637fd40446e47f2f688d43aa52044960",
+    "research/helix/q047e/release-gate.test.mjs": "98c2c634843fe52ef7f21d879ea0923295f171fa",
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "research/helix/q048b/native-core.test.mjs": "f10e000857eaef98709ef61bd160d1abf37ce463"
+  },
+  "results": {
+    "files": 7,
+    "passed": 7,
+    "failed": 0,
+    "exitCode": 0,
+    "priorAssertionsRerun": 223,
+    "newAssertions": 58,
+    "nativeAssertions": 281,
+    "historicalDistinctAssertions": 656
+  },
+  "parentCI": [
+    {
+      "id": 47536147875,
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47536143680,
+      "conclusion": "startup_failure"
+    }
+  ],
+  "limitations": [
+    "Synthetic fixtures, not actual trades",
+    "No adaptive authority bridge: raw research output rejected by original simulator",
+    "Full Q044B/E/F, Q045/Q046/Q047A/B suites, original repository test:helix and build not executed natively in this turn",
+    "No worker/database/source authentication or independent prospective validation",
+    "Candidate not locked, GitHub Actions not repaired"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

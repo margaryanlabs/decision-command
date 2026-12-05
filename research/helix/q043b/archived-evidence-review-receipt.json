@@ -1,0 +1,91 @@
+{
+  "classification": "Q043B_ARCHIVED_EVIDENCE_CONSOLIDATION_NO_INDEPENDENT_REPLICATION",
+  "parent": "f7d6a5b628fc3a7dec1b8a26f263748b04a57854",
+  "codeCommit": "6e74d407db341bd7f491cece0865c83e087288dc",
+  "codeBlob": "86c3a8e69f1c96f2f6498fdac075d2c94251476d",
+  "pins": {
+    "concentration": [
+      "research/helix/q043b/concentration-firewall-receipt.json",
+      "697acb6696244b17b38d89aea1347cf922bcd5cb"
+    ],
+    "costs": [
+      "research/helix/q043b/cost-resilience-receipt.json",
+      "6e5bf9d48aa24ee9594f48543fa55282bee50713"
+    ],
+    "regimes": [
+      "research/helix/q043b/regime-coverage-receipt.json",
+      "e1c39efc4dac5bb4ab0cd5e8665c0210413a49ff"
+    ],
+    "registry": [
+      "research/helix/q043a/receipt.json",
+      "5b450bb14d36fc8b6a6d869cf29babcce0f41fed"
+    ],
+    "readiness": [
+      "research/helix/q040c/receipt.json",
+      "9ab64bd55fc26dc868c4cbe0192dae07c9c9b0c5"
+    ],
+    "original": [
+      "research/helix/q036f/receipt.json",
+      "cf3c5bd3bf39f03c843e562dc309db007e6f47a5"
+    ]
+  },
+  "tests": [
+    "archived rejection",
+    "concentration veto",
+    "cost window veto",
+    "independence not inferred",
+    "all permissions false",
+    "missing receipt",
+    "authority conflict",
+    "wrong lineage",
+    "duplicate scenario",
+    "economics disagreement",
+    "coverage mismatch",
+    "missing cost window",
+    "unverified flags cannot promote",
+    "historical gate cannot reverse original rejection"
+  ],
+  "result": {
+    "status": "REJECTED_DEVELOPMENT_RESEARCH_ONLY",
+    "strategy": "Q036F",
+    "checks": {
+      "originalDevelopmentScreen": false,
+      "concentration": false,
+      "costEveryWindow": false,
+      "regimeCoverageDescriptiveOnly": true,
+      "independentReplication": false,
+      "completeRegistry": false,
+      "synchronizedCapture": false,
+      "nativeFullCI": false
+    },
+    "reasons": [
+      "ORIGINAL_REJECTION_RETAINED",
+      "NO_INDEPENDENT_REPLICATION",
+      "REGISTRY_Q025_Q033_UNRESOLVED",
+      "REAL_SYNCHRONIZED_CAPTURE_UNVERIFIED",
+      "FULL_CI_UNVERIFIED",
+      "CONCENTRATION_OR_ROBUSTNESS_FAILED",
+      "COST_STRESS_FAILED_IN_WINDOW"
+    ],
+    "replicationStatus": "NOT_PERFORMED",
+    "historicalScope": {
+      "scheduled": 186,
+      "active": 20,
+      "activeGroups": 15
+    },
+    "alphaAuthorized": false,
+    "paperAuthorized": false,
+    "liveAuthorized": false,
+    "holdoutActivated": false
+  },
+  "limitations": [
+    "Q036F-specific archived receipt adapter, not wired to existing production or research orchestrator; no general strategy admission",
+    "JS isolate tests only; native full CI not run",
+    "Original immutable rejection retained. No new outcomes, independent replication or holdout.",
+    "Receipt blob verification performed by caller before evaluating adapter; adapter itself does not authenticate source."
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

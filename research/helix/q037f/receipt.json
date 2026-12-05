@@ -1,0 +1,445 @@
+{
+  "classification": "Q037F_DIAGNOSTIC_COMPLETE_REJECTION_UNCHANGED",
+  "protocolCommit": "f633e3911bc2b0c62ab1ee2722fa7b10a7e9bcc7",
+  "codeCommit": "8d73eb4b39b95caa0a5c9f6142ac80e199e6e34e",
+  "sourceReceipt": "a12fb76dfebd6ca88bdc32de2454d66968cd5ad6",
+  "rawBlobs": [
+    "820787048fccaf0a95980e84261a0686d63d05e5",
+    "f1ee32ea319e12da76369392bd956d105cb9766e"
+  ],
+  "result": {
+    "classification": "POST_SELECTION_PATH_DIAGNOSTIC_ONLY",
+    "pooled": {
+      "candidate": {
+        "n": 174,
+        "active": 49,
+        "path": [
+          {
+            "hour": 1,
+            "segmentGross": -5.024373619569369,
+            "cumulativeGross": -5.024373619569369,
+            "activeGross": -17.841653261327963,
+            "net10": -10.661371162934131,
+            "net25": -19.116867477981284,
+            "activeNet10": -37.858746578582426
+          },
+          {
+            "hour": 2,
+            "segmentGross": -1.7897658585548388,
+            "cumulativeGross": -6.814139478124207,
+            "activeGross": -24.197148350890043,
+            "net10": -12.451699419406157,
+            "net25": -20.90803933132907,
+            "activeNet10": -44.21623875462595
+          },
+          {
+            "hour": 3,
+            "segmentGross": -2.1102604913266263,
+            "cumulativeGross": -8.924399969450834,
+            "activeGross": -31.690726422131533,
+            "net10": -14.561698165834137,
+            "net25": -23.0176454604091,
+            "activeNet10": -51.70888736439061
+          },
+          {
+            "hour": 4,
+            "segmentGross": 2.5489433689254577,
+            "cumulativeGross": -6.375456600525375,
+            "activeGross": -22.6393764998248,
+            "net10": -12.008556957899145,
+            "net25": -20.458207493959808,
+            "activeNet10": -42.642630830090845
+          },
+          {
+            "hour": 5,
+            "segmentGross": 1.4304177748502869,
+            "cumulativeGross": -4.945038825675087,
+            "activeGross": -17.559933789131943,
+            "net10": -10.57617554010182,
+            "net25": -19.022880611741925,
+            "activeNet10": -37.55621518321871
+          },
+          {
+            "hour": 6,
+            "segmentGross": 10.318806043789035,
+            "cumulativeGross": 5.373767218113948,
+            "activeGross": 19.082357060241367,
+            "net10": -0.25815054468510545,
+            "net25": -8.706027188883686,
+            "activeNet10": -0.9166978525552725
+          }
+        ],
+        "breakEvenPerSide": 9.541629413713592,
+        "trimmedBreakEvenPerSide": null,
+        "trimmedGross": -6.163712924040944,
+        "removedGroups": 3
+      },
+      "priceOnly": {
+        "n": 174,
+        "active": 100,
+        "path": [
+          {
+            "hour": 1,
+            "segmentGross": -3.3451762387604664,
+            "cumulativeGross": -3.3451762387604664,
+            "activeGross": -5.820606655443211,
+            "net10": -14.836139475625306,
+            "net25": -32.072584330922595,
+            "activeNet10": -25.81488268758803
+          },
+          {
+            "hour": 2,
+            "segmentGross": -5.483845971960947,
+            "cumulativeGross": -8.829022210721408,
+            "activeGross": -15.36249864665525,
+            "net10": -20.327766454875526,
+            "net25": -37.57588282110668,
+            "activeNet10": -35.37031363148342
+          },
+          {
+            "hour": 3,
+            "segmentGross": 0.0032465626582187782,
+            "cumulativeGross": -8.825775648063193,
+            "activeGross": -15.356849627629956,
+            "net10": -20.3207679492921,
+            "net25": -37.56325640113546,
+            "activeNet10": -35.358136231768256
+          },
+          {
+            "hour": 4,
+            "segmentGross": 5.051270683775972,
+            "cumulativeGross": -3.774504964287227,
+            "activeGross": -6.567638637859775,
+            "net10": -15.262455654199245,
+            "net25": -32.49438168906729,
+            "activeNet10": -26.556672838306685
+          },
+          {
+            "hour": 5,
+            "segmentGross": 2.5800653280304444,
+            "cumulativeGross": -1.1944396362567788,
+            "activeGross": -2.078324967086795,
+            "net10": -12.684169017416739,
+            "net25": -29.918763089156695,
+            "activeNet10": -22.070454090305123
+          },
+          {
+            "hour": 6,
+            "segmentGross": 14.500590214051778,
+            "cumulativeGross": 13.306150577795012,
+            "activeGross": 23.15270200536332,
+            "net10": 1.812139374157271,
+            "net25": -15.428877431299338,
+            "activeNet10": 3.1531225110336516
+          }
+        ],
+        "breakEvenPerSide": 11.576594403861165,
+        "trimmedBreakEvenPerSide": null,
+        "trimmedGross": -0.2956159292105846,
+        "removedGroups": 3
+      }
+    },
+    "windows": [
+      {
+        "window": "W1",
+        "policies": {
+          "candidate": {
+            "n": 87,
+            "active": 25,
+            "path": [
+              {
+                "hour": 1,
+                "segmentGross": -2.013629663776561,
+                "cumulativeGross": -2.013629663776561,
+                "activeGross": -7.007431229942432,
+                "net10": -7.760683614601655,
+                "net25": -16.381264540839297,
+                "activeNet10": -27.00717897881376
+              },
+              {
+                "hour": 2,
+                "segmentGross": 1.4112450538622356,
+                "cumulativeGross": -0.6023846099143256,
+                "activeGross": -2.0962984425018534,
+                "net10": -6.348578686594773,
+                "net25": -14.967869801615441,
+                "activeNet10": -22.09305382934981
+              },
+              {
+                "hour": 3,
+                "segmentGross": -1.1898980137400366,
+                "cumulativeGross": -1.7922826236543619,
+                "activeGross": -6.237143530317179,
+                "net10": -7.53658498031882,
+                "net25": -16.153038515315508,
+                "activeNet10": -26.227315731509492
+              },
+              {
+                "hour": 4,
+                "segmentGross": 0.12107914218478177,
+                "cumulativeGross": -1.6712034814695809,
+                "activeGross": -5.815788115514141,
+                "net10": -7.414667391746485,
+                "net25": -16.029863257161843,
+                "activeNet10": -25.803042523277767
+              },
+              {
+                "hour": 5,
+                "segmentGross": 0.8632708878507345,
+                "cumulativeGross": -0.8079325936188461,
+                "activeGross": -2.8116054257935845,
+                "net10": -6.5507737232601775,
+                "net25": -15.165035417722178,
+                "activeNet10": -22.796692556945416
+              },
+              {
+                "hour": 6,
+                "segmentGross": 7.935119439570055,
+                "cumulativeGross": 7.127186845951209,
+                "activeGross": 24.802610223910207,
+                "net10": 1.3778932480005137,
+                "net25": -7.24604714892553,
+                "activeNet10": 4.7950685030417874
+              }
+            ],
+            "breakEvenPerSide": 12.396630515602222,
+            "trimmedBreakEvenPerSide": null,
+            "trimmedGross": -3.2071301177993354,
+            "removedGroups": 3
+          },
+          "priceOnly": {
+            "n": 87,
+            "active": 41,
+            "path": [
+              {
+                "hour": 1,
+                "segmentGross": -0.6757077523038396,
+                "cumulativeGross": -0.6757077523038396,
+                "activeGross": -1.4338188890349768,
+                "net10": -10.093869429609473,
+                "net25": -24.22111194556792,
+                "activeNet10": -21.418698545756687
+              },
+              {
+                "hour": 2,
+                "segmentGross": -0.24498276199765726,
+                "cumulativeGross": -0.9206905143014967,
+                "activeGross": -1.953660359615371,
+                "net10": -10.340238098942368,
+                "net25": -24.469559475903676,
+                "activeNet10": -21.94148084409722
+              },
+              {
+                "hour": 3,
+                "segmentGross": -2.759948488861109,
+                "cumulativeGross": -3.680639003162605,
+                "activeGross": -7.810136421345041,
+                "net10": -13.095840769031149,
+                "net25": -27.218643417833967,
+                "activeNet10": -27.78873529038317
+              },
+              {
+                "hour": 4,
+                "segmentGross": 1.716705513996341,
+                "cumulativeGross": -1.9639334891662659,
+                "activeGross": -4.167371062377199,
+                "net10": -11.37663966324288,
+                "net25": -25.495698924357814,
+                "activeNet10": -24.14067440736904
+              },
+              {
+                "hour": 5,
+                "segmentGross": 6.706560773729441,
+                "cumulativeGross": 4.7426272845631745,
+                "activeGross": 10.063623750170638,
+                "net10": -4.6652933566554085,
+                "net25": -18.77717431848329,
+                "activeNet10": -9.899524927537087
+              },
+              {
+                "hour": 6,
+                "segmentGross": 15.931546300216864,
+                "cumulativeGross": 20.674173584780053,
+                "activeGross": 43.86958785063084,
+                "net10": 11.258924604744106,
+                "net25": -2.8639488653098084,
+                "activeNet10": 23.890888795432616
+              }
+            ],
+            "breakEvenPerSide": 21.958180424774206,
+            "trimmedBreakEvenPerSide": 5.660849868057837,
+            "trimmedGross": 4.785958292189117,
+            "removedGroups": 3
+          }
+        }
+      },
+      {
+        "window": "W2",
+        "policies": {
+          "candidate": {
+            "n": 87,
+            "active": 24,
+            "path": [
+              {
+                "hour": 1,
+                "segmentGross": -8.035117575362174,
+                "cumulativeGross": -8.035117575362174,
+                "activeGross": -29.12730121068788,
+                "net10": -13.562058711266607,
+                "net25": -21.85247041512326,
+                "activeNet10": -49.162462828341454
+              },
+              {
+                "hour": 2,
+                "segmentGross": -4.990776770971912,
+                "cumulativeGross": -13.025894346334091,
+                "activeGross": -47.21886700546108,
+                "net10": -18.55482015221754,
+                "net25": -26.848208861042714,
+                "activeNet10": -67.26122305178858
+              },
+              {
+                "hour": 3,
+                "segmentGross": -3.0306229689132156,
+                "cumulativeGross": -16.056517315247305,
+                "activeGross": -58.20487526777148,
+                "net10": -21.58681135134946,
+                "net25": -29.882252405502687,
+                "activeNet10": -78.25219114864178
+              },
+              {
+                "hour": 4,
+                "segmentGross": 4.976807595666134,
+                "cumulativeGross": -11.079709719581167,
+                "activeGross": -40.163947733481734,
+                "net10": -16.60244652405181,
+                "net25": -24.886551730757766,
+                "activeNet10": -60.18386864968782
+              },
+              {
+                "hour": 5,
+                "segmentGross": 1.99756466184984,
+                "cumulativeGross": -9.08214505773133,
+                "activeGross": -32.922775834276074,
+                "net10": -14.601577356943464,
+                "net25": -22.88072580576167,
+                "activeNet10": -52.93071791892006
+              },
+              {
+                "hour": 6,
+                "segmentGross": 12.702492648008018,
+                "cumulativeGross": 3.620347590276686,
+                "activeGross": 13.123760014752987,
+                "net10": -1.894194337370725,
+                "net25": -10.16600722884184,
+                "activeNet10": -6.866454472968878
+              }
+            ],
+            "breakEvenPerSide": 6.565092146867007,
+            "trimmedBreakEvenPerSide": null,
+            "trimmedGross": -14.19181080002204,
+            "removedGroups": 3
+          },
+          "priceOnly": {
+            "n": 87,
+            "active": 59,
+            "path": [
+              {
+                "hour": 1,
+                "segmentGross": -6.0146447252170905,
+                "cumulativeGross": -6.0146447252170905,
+                "activeGross": -8.869052391421812,
+                "net10": -19.578409521641152,
+                "net25": -39.92405671627724,
+                "activeNet10": -28.869858108182715
+              },
+              {
+                "hour": 2,
+                "segmentGross": -10.722709181924232,
+                "cumulativeGross": -16.737353907141323,
+                "activeGross": -24.68050491392026,
+                "net10": -30.315294810808695,
+                "net25": -50.682206166309705,
+                "activeNet10": -44.702214382039934
+              },
+              {
+                "hour": 3,
+                "segmentGross": 2.766441614177547,
+                "cumulativeGross": -13.970912292963776,
+                "activeGross": -20.60117575403133,
+                "net10": -27.545695129553046,
+                "net25": -47.90786938443695,
+                "activeNet10": -40.61822841137483
+              },
+              {
+                "hour": 4,
+                "segmentGross": 8.385835853555601,
+                "cumulativeGross": -5.585076439408183,
+                "activeGross": -8.235621190313761,
+                "net10": -19.148271645155607,
+                "net25": -39.49306445377675,
+                "activeNet10": -28.235587002178605
+              },
+              {
+                "hour": 5,
+                "segmentGross": -1.5464301176685549,
+                "cumulativeGross": -7.131506557076732,
+                "activeGross": -10.51595034687586,
+                "net10": -20.70304467817807,
+                "net25": -41.06035185983008,
+                "activeNet10": -30.528218423754105
+              },
+              {
+                "hour": 6,
+                "segmentGross": 13.069634127886692,
+                "cumulativeGross": 5.938127570809961,
+                "activeGross": 8.75622201119435,
+                "net10": -7.634645856429568,
+                "net25": -27.993805997288867,
+                "activeNet10": -11.257867618802923
+              }
+            ],
+            "breakEvenPerSide": 4.375028878690768,
+            "trimmedBreakEvenPerSide": null,
+            "trimmedGross": -23.476041245147734,
+            "removedGroups": 3
+          }
+        }
+      }
+    ],
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "missing event",
+      "passed": true,
+      "error": "Error: WINDOW"
+    },
+    {
+      "name": "altered final gross",
+      "passed": true,
+      "error": "Error: RECONCILE"
+    },
+    {
+      "name": "bad grid",
+      "passed": true,
+      "error": "Error: BAR"
+    },
+    {
+      "name": "missing funding",
+      "passed": true,
+      "error": "Error: SOURCE"
+    }
+  ],
+  "limitations": [
+    "Archived rejected development signal, no new alpha hypothesis or holdout.",
+    "Path marks hypothetical exit friction for attribution only, not executable shorter-horizon results.",
+    "JS isolate not native CI. No new market requests or source authentication."
+  ],
+  "executionAuthorized": false
+}

@@ -1,0 +1,102 @@
+{
+  "classification": "Q038E_CAPACITY_AND_ARCHIVE_FEASIBILITY_ONLY",
+  "parent": "f91719749243f501c529a870f4034e58c75937dc",
+  "admissionReceiptBlob": "173a1fbb54f7d21a90560b5f28d5b93dc1ed4623",
+  "existing": {
+    "scheduled": 8,
+    "eligible": 4,
+    "requiredPerWindow": 30,
+    "requiredPooled": 60,
+    "decision": {
+      "id": "Q038E",
+      "status": "BLOCKED_PREREQUISITES",
+      "reasons": [
+        "REGISTRY_INCOMPLETE",
+        "SEMANTIC_NOVELTY_NOT_REVIEWED",
+        "SOURCE_UNVERIFIED",
+        "CAUSAL_AVAILABILITY_UNVERIFIED",
+        "INSUFFICIENT_SAMPLE_CAPACITY"
+      ],
+      "executionAuthorized": false,
+      "paperAuthorized": false,
+      "holdoutActivated": false
+    }
+  },
+  "scenarios": [
+    {
+      "days": 3,
+      "scheduledPerWindow": 8,
+      "twoWindows": 16,
+      "necessaryQualificationFraction": 3.75,
+      "capacityPossible": false
+    },
+    {
+      "days": 10,
+      "scheduledPerWindow": 29,
+      "twoWindows": 58,
+      "necessaryQualificationFraction": 1.0344827586206897,
+      "capacityPossible": false
+    },
+    {
+      "days": 11,
+      "scheduledPerWindow": 32,
+      "twoWindows": 64,
+      "necessaryQualificationFraction": 0.9375,
+      "capacityPossible": true
+    },
+    {
+      "days": 15,
+      "scheduledPerWindow": 44,
+      "twoWindows": 88,
+      "necessaryQualificationFraction": 0.6818181818181818,
+      "capacityPossible": true
+    },
+    {
+      "days": 20,
+      "scheduledPerWindow": 59,
+      "twoWindows": 118,
+      "necessaryQualificationFraction": 0.5084745762711864,
+      "capacityPossible": true
+    },
+    {
+      "days": 21,
+      "scheduledPerWindow": 62,
+      "twoWindows": 124,
+      "necessaryQualificationFraction": 0.4838709677419355,
+      "capacityPossible": true
+    },
+    {
+      "days": 30,
+      "scheduledPerWindow": 89,
+      "twoWindows": 178,
+      "necessaryQualificationFraction": 0.33707865168539325,
+      "capacityPossible": true
+    }
+  ],
+  "checks": {
+    "threeDayReconciles": true,
+    "tenDayImpossible": true,
+    "elevenDayTheoreticalOnly": true,
+    "twoFifteenDayTotal": true
+  },
+  "sourceReview": {
+    "restOI": "https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Open-Interest-Statistics",
+    "restRetention": "latest 1 month documented",
+    "archive": "https://github.com/binance/binance-public-data",
+    "metricsPrefix": "https://data.binance.vision/?prefix=data/futures/um/daily/metrics/",
+    "timestampConcern": "https://github.com/binance/binance-public-data/issues/491",
+    "unitsConcern": "https://github.com/binance/binance-public-data/issues/509",
+    "status": "DISCOVERED_NOT_ADMITTED",
+    "note": "Public archive discovery; community reports are unverified warnings, not established source defects. No ZIP or evaluation data acquired."
+  },
+  "next": "Q038F archive preflight: before any economic replay fix already exposed overlap day, verify ZIP and checksum, strict schema/units, timestamp conventions and exact overlap against pinned REST observations; evaluate license/terms, missing data, source revision and custody. Do not assume archive equals live availability or independent venue. No automatic experiment admission. Q025-Q033 remains incomplete.",
+  "limitations": [
+    "Calendar bounds assume UTC midnight windows and internal six-hour warmup, six-hour hold with exit strictly before end; not a forecast of eligible samples.",
+    "No new evaluation windows selected, no return calculations, no actual archive download, no native CI.",
+    "No lower minimum or changes to the frozen proposal. Parallel Q038E already committed; this is a supplemental audit."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
