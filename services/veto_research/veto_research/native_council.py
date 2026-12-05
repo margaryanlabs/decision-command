@@ -17,11 +17,13 @@ def _sections(evidence):
     return sections
 
 
-def _macro_complete(facts, sources):
+def _macro_complete(facts, sources, missing):
     return (isinstance(sources, (list, tuple)) and bool(sources)
             and all(isinstance(source, str) and source for source in sources)
             and len(set(sources)) == len(sources)
-            and all(isinstance(facts.get(source), dict) and bool(facts[source]) for source in sources))
+            and isinstance(missing, dict)
+            and all(source not in missing and isinstance(facts.get(source), dict)
+                    and bool(facts[source]) for source in sources))
 
 
 def review(evidence, macro_sources):
@@ -38,7 +40,7 @@ def review(evidence, macro_sources):
             status = "HISTORICAL_ONLY" if payload.get("state") == "HISTORICAL_STALE" else "UNAVAILABLE"
         elif not isinstance(payload.get(required), dict) or not payload[required]:
             status = "LIMITED"
-        elif tool == "macro" and not _macro_complete(payload[required], macro_sources):
+        elif tool == "macro" and not _macro_complete(payload[required], macro_sources, payload.get("missing", {})):
             status = "LIMITED"
         else:
             status = "AVAILABLE"
