@@ -27,7 +27,7 @@ function contextKey(p){
  if(f?.kind==="OBJECT"&&(!str(f.id)||!stamp(f.confirmedAt)||f.confirmedAt>=p.scope.anchor_close_ms))return null;
  return JSON.stringify([keys.map(k=>p.scope[k]),p.sliceKey,p.source,f?.kind??null,f?.kind==="CANDLE"?f.closeTime:f?.id??null,f?.kind==="OBJECT"?f.confirmedAt:null]);
 }
-function unavailable(reason){return Object.freeze({state:"INSUFFICIENT_DATA",reason,score:null,probability:null,tradeAuthorized:false,remoteAllowed:false,modelVersion:"sentinel-chart-reference-v0.6",indicators:[]})}
+function unavailable(reason){return Object.freeze({state:"INSUFFICIENT_DATA",reason,score:null,probability:null,tradeAuthorized:false,remoteAllowed:false,modelVersion:"sentinel-chart-reference-v0.6",indicators:Object.freeze(catalog.map(c=>Object.freeze({id:c.id,state:"INSUFFICIENT_DATA",score:null,reason})))})}
 const metrics=Object.freeze({
  LCI:Object.freeze({observedQuote:"QUOTE_NOTIONAL",velocityQuotePerSecond:"QUOTE_PER_SECOND",accelerationQuotePerSecondSquared:"QUOTE_PER_SECOND_SQUARED"}),
  LCX:Object.freeze({spreadBps:"BPS",nearTouchBidQuote:"QUOTE_NOTIONAL",nearTouchAskQuote:"QUOTE_NOTIONAL",depthImbalance:"RATIO"}),
