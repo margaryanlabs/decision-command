@@ -20,6 +20,9 @@ test("archive adapters compose chart evidence with period and receipt clocks",()
  const v=run(),bad=x=>x.state==="INSUFFICIENT_DATA",view=projectSentinelChart(projection,v.report,policy,now);
  const cases=[
  ["report",v.state==="RESEARCH_REPORT"],
+ ["source period preserved",view.periodEnd===end],
+ ["expired current kline rights",bad(run({...archives,kline:{...k,grant:{...k.grant,validUntil:now-1}}}))],
+ ["expired current OI rights",run({...archives,oi:{...o,grant:{...o.grant,validUntil:now-1}}}).report.indicators.length===1],
  ["PDI and LVI",v.report.indicators.length===2],
  ["actual ratio",view.indicators.find(x=>x.id==="PDI").values[0].value===.2],
  ["window preserved",view.indicators.find(x=>x.id==="LVI").values[1].value===3600000],
