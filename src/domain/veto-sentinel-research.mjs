@@ -1,5 +1,5 @@
 // Research only. Trusted server adapter must verify source bytes, identity and rights before calling. No IO, auth, execution or calibrated score.
-const profiles={
+const profiles=Object.freeze({
   "CRYPTO_SPOT": [
     "crypto",
     "spot"
@@ -60,7 +60,8 @@ const profiles={
     "portfolio",
     "portfolio"
   ]
-};
+});
+for(const pair of Object.values(profiles))Object.freeze(pair);
 function nonempty(x){return typeof x==="string"&&x.trim().length>0}
 
 function finite(x){return typeof x==="number"&&Number.isFinite(x)}
@@ -98,6 +99,7 @@ function projectLiquidity(e,book,cutoff,maxAgeMs){
 function leverageFeatures(e,input,cutoff,maxAgeMs){
  const a=admit(e,cutoff,maxAgeMs);if(a!=="ADMITTED")return empty(a);
  if(!["CRYPTO_PERPETUAL","CRYPTO_FUTURE"].includes(e.profile))return empty("UNSUPPORTED_LEVERAGE_MODEL");
+ if(e.observationKind!=="OI_VOLUME_WINDOW"||e.sourceId==="HYPERLIQUID_L2"||input?.sourceId!==e.sourceId||input?.observationKind!==e.observationKind)return empty("OBSERVATION_KIND_MISMATCH");
  if(!input||input.evidenceId!==e.evidenceId||input.instrumentId!==e.instrumentId||input.quoteCurrency!==e.quoteCurrency||input.venue!==e.venue||input.oiUnit!=="QUOTE_NOTIONAL"||input.volumeUnit!=="QUOTE_NOTIONAL"||input.oiAt!==e.eventAt||input.volumeEnd!==e.eventAt||!time(input.volumeStart)||input.volumeEnd<=input.volumeStart||!finite(input.oi)||input.oi<0||!pos(input.volume))return empty("INCOMPATIBLE_OI_VOLUME");
  const ratio=input.oi/input.volume;if(!finite(ratio))return empty("NONFINITE_RATIO");
  const funding=input.funding===undefined?null:input.funding;
@@ -108,6 +110,7 @@ function leverageFeatures(e,input,cutoff,maxAgeMs){
 function positioningFeatures(e,flow,cutoff,maxAgeMs){
  const a=admit(e,cutoff,maxAgeMs);if(a!=="ADMITTED")return empty(a);
  if(!["CRYPTO_SPOT","CRYPTO_PERPETUAL","CRYPTO_FUTURE"].includes(e.profile))return empty("UNSUPPORTED_POSITIONING_MODEL");
+ if(e.observationKind!=="AGGRESSOR_FLOW_WINDOW"||e.sourceId==="HYPERLIQUID_L2"||flow?.sourceId!==e.sourceId||flow?.observationKind!==e.observationKind)return empty("OBSERVATION_KIND_MISMATCH");
  if(!flow||flow.instrumentId!==e.instrumentId||flow.venue!==e.venue||flow.evidenceId!==e.evidenceId||flow.quoteCurrency!==e.quoteCurrency||flow.unit!=="QUOTE_NOTIONAL"||flow.method!=="OBSERVED_AGGRESSOR_SIDE"||flow.end!==e.eventAt||!time(flow.start)||flow.start>=flow.end||!finite(flow.buy)||flow.buy<0||!finite(flow.sell)||flow.sell<0||!pos(flow.buy+flow.sell))return empty("FLOW_NOT_VERIFIED");
  return result(e,{aggressorImbalance:(flow.buy-flow.sell)/(flow.buy+flow.sell),windowMs:flow.end-flow.start},"AGGRESSOR_FLOW_NOT_POSITION_INVENTORY");
 }
