@@ -17,14 +17,14 @@ export function composeBinanceChartResearch(projection,archives,policy,now){
  const k=archives.kline,o=archives.oi,cutoff=s.anchor_close_ms,span=intervals[s.timeframe];
  // Most recent candle ending at anchor cannot be known at anchor if its
  // capture was admitted afterward. Only a preceding closed window is allowed.
- if(!k||!match(k.index,s)||!stamp(k.index.eventAt)||k.index.eventAt>cutoff||cutoff-k.index.eventAt>span||!stamp(k.index.observedAt)||!stamp(k.index.admittedAt)||k.index.admittedAt>cutoff)return fail("KLINE_OUTSIDE_CHART_CUTOFF");
+ if(!k||!match(k.index,s)||!stamp(k.index.eventAt)||k.index.eventAt>cutoff||cutoff-k.index.eventAt>span||!stamp(k.index.observedAt)||!stamp(k.index.admittedAt)||k.index.admittedAt>cutoff||now-k.index.eventAt>policy.maxAgeMs||!stamp(k.grant?.validUntil)||k.grant.validUntil<=now)return fail("KLINE_OUTSIDE_CHART_CUTOFF");
  const rows=[],diagnostics=[];
  const p=archivedBinancePositioning(k.raw,k.normalized,k.index,k.grant,cutoff,policy.maxAgeMs);
  if(p.state==="OBSERVED_FEATURES"){
   rows.push({id:"PDI",state:"OBSERVED_FEATURES",modelVersion:p.modelVersion,observedAt:k.index.observedAt,availableAt:p.availableAt,coverage:"PARTIAL",evidenceIds:[p.evidenceId],values:[{name:"aggressorImbalance",unit:"RATIO",value:p.metrics.aggressorImbalance},{name:"windowMs",unit:"MILLISECONDS",value:p.metrics.windowMs}],score:null,tradeAuthorized:false});
   diagnostics.push({id:"PDI",state:"RESEARCH_FEATURE"});
  }else diagnostics.push({id:"PDI",state:"UNAVAILABLE",reason:p.reason});
- if(o&&match(o.index,s)&&o.index.eventAt===k.index.eventAt){
+ if(o&&match(o.index,s)&&o.index.eventAt===k.index.eventAt&&stamp(o.grant?.validUntil)&&o.grant.validUntil>now&&stamp(archives.semanticsApproval?.validUntil)&&archives.semanticsApproval.validUntil>now){
   const l=joinedBinanceLeverage(o.raw,o.index,o.grant,k.raw,k.index,k.grant,archives.semanticsApproval,cutoff,policy.maxAgeMs);
   if(l.state==="OBSERVED_FEATURES"){
    rows.push({id:"LVI",state:"OBSERVED_FEATURES",modelVersion:l.modelVersion,observedAt:Math.max(k.index.observedAt,o.index.observedAt),availableAt:l.availableAt,coverage:"PARTIAL",evidenceIds:[l.evidenceId,...l.constituentEvidenceIds],values:[{name:"oiToTrailingVolume",unit:"RATIO",value:l.metrics.oiToTrailingVolume},{name:"volumeWindowMs",unit:"MILLISECONDS",value:l.metrics.volumeWindowMs}],score:null,tradeAuthorized:false});
@@ -34,7 +34,7 @@ export function composeBinanceChartResearch(projection,archives,policy,now){
  if(!rows.length)return {...fail("NO_ADMITTED_ARCHIVE_FEATURES"),diagnostics};
  // Both components are based on same closed period; actual receipt clocks
  // are distinct from the period end. No current market or score claim.
- const report={version:"sentinel-public-reference-v1",publicOnly:true,tradeAuthorized:false,score:null,probability:null,contextKey:key,scope:{...s},chartSource:projection.source,asOf:Math.max(...rows.map(x=>x.observedAt)),availableAt:Math.max(...rows.map(x=>x.availableAt)),indicators:rows};
+ const report={version:"sentinel-public-reference-v1",publicOnly:true,tradeAuthorized:false,score:null,probability:null,contextKey:key,scope:{...s},chartSource:projection.source,periodEnd:k.index.eventAt,asOf:Math.max(...rows.map(x=>x.observedAt)),availableAt:Math.max(...rows.map(x=>x.availableAt)),indicators:rows};
  const view=projectSentinelChart(projection,report,policy,now);
  if(view.state!=="RESEARCH_REFERENCE")return {...fail(view.reason),diagnostics};
  return {state:"RESEARCH_REPORT",report,diagnostics,periodEnd:k.index.eventAt,receiptBasis:"ARCHIVED_CAPTURE_RECOMPUTATION",providerAuthenticity:"REQUIRES_TRUSTED_CAPTURE",commercialReady:false,tradeAuthorized:false};
