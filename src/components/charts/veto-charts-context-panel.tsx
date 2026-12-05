@@ -31,6 +31,8 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+import {sentinelPreviewEnabled} from "@/domain/veto-sentinel-preview.mjs";
+const VetoSentinelResearchPanel = lazy(() => import("./veto-sentinel-research-panel").then(m => ({default:m.VetoSentinelResearchPanel})));
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
@@ -1526,6 +1528,11 @@ export function VetoChartsContextPanel({
             </details>}
             {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&sentinelPreviewEnabled(import.meta.env)&&copilotProjection?.status==="READY_LOCAL"&&!context.replaying&&copilotProjection.focus===null&&<details className="vcp-action-preview" data-veto-sentinel-preview key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>VETO SENTINEL · {ru?"Исследовательский предпросмотр":"Research preview"}</summary>
+              <Suspense fallback={null}><VetoSentinelResearchPanel projection={copilotProjection} report={null} ru={ru} mode="Smart" requested={["LCX","PDI"]} maxAgeMs={15000}/></Suspense>
+              <small>{ru?"Авторизованный архив ещё не подключён.":"Authorized archive is not connected yet."}</small>
+            </details>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
