@@ -13,6 +13,8 @@ export function runNativeSpotQA(symbol,period,{env=process.env,clock=Date.now,sp
  try{
   child=spawn("python3",["-m","veto_research.sentinel_spot_archive_cli",symbol,String(period)],{cwd,env,encoding:"utf8",timeout:25000,killSignal:"SIGKILL",maxBuffer:65536,stdio:["ignore","pipe","pipe"],shell:false});
  }catch{return fail("PRODUCER_UNAVAILABLE")}
+ if(child&&!child.error&&child.status===4)return fail("NO_COMPLETED_OBSERVATION");
+ if(child&&!child.error&&child.status===5)return fail("RIGHTS_NOT_ADMITTED");
  if(!child||child.error||child.status!==0||typeof child.stdout!=="string"||!child.stdout.length||Buffer.byteLength(child.stdout)>65536)return fail("PRODUCER_UNAVAILABLE");
  let envelope;
  try{envelope=JSON.parse(child.stdout)}catch{return fail("INVALID_PRODUCER_OUTPUT")}
