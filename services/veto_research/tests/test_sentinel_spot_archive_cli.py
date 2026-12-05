@@ -58,6 +58,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result["availabilityBasis"], "INDEX_FINISHED_AT_NOT_COMMIT_VISIBILITY")
         self.assertFalse(result["tradeAuthorized"])
 
+    def test_allowlisted_failure_codes(self):
+        for reason, expected in (("NO_COMPLETED_OBSERVATION",4),("RIGHTS_NOT_ADMITTED",5),("SOURCE_APPROVAL_REQUIRED",5),("unknown private detail",3)):
+            with self.subTest(reason=reason):
+                code, out, load = self.invoke({**ENV, "VETO_SENTINEL_SPOT_QA_GRANT": "{}"},
+                                              ["BTCUSDT", str(END)], cli.ArchiveUnavailable(reason))
+                self.assertEqual((code, out), (expected, ""))
+                load.assert_called_once()
+
     def test_sanitized_failure(self):
         code, out, load = self.invoke({**ENV, "VETO_SENTINEL_SPOT_QA_GRANT": "{}"},
                                       ["BTCUSDT", str(END)], RuntimeError("secret fixture"))
