@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from veto_research import sentinel_spot_archive_cli as cli
-from test_sentinel_spot_archive import ArchiveTests
+import test_sentinel_spot_archive as archive_fixture
 
 END = 1796464800000
 NOW = END + 3000
@@ -17,7 +17,7 @@ ENV = {"VETO_SENTINEL_SPOT_QA_ENABLED": "true",
 
 
 def fixture_envelope():
-    case = ArchiveTests()
+    case = archive_fixture.ArchiveTests()
     case.setUp()
     return case.run_flow()
 
