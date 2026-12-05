@@ -15,6 +15,8 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
   const [share, setShare] = useState(false);
   const [load, setLoad] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
   const bar = episode?.closes[step];
+  const distance = episode && bar ? bar.close - episode.support.price : null;
+  const replayStages = ru ? ["Гипотеза", "Проверка", "Вывод"] : ["Thesis", "Challenge", "Conclusion"];
   const number = (value: number) => new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 2 }).format(value);
   const time = bar ? new Date(bar.closeTime + 1).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "";
   const aiHref = "/veto-ai?symbol=BTC" + (ru ? "&lang=ru" : "");
@@ -25,7 +27,7 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
       const { LANDING_BTC_WAIT_CASE } = await import("@/domain/veto-landing-btc-archive");
       if (!LANDING_BTC_WAIT_CASE) { setLoad("unavailable"); return; }
       setEpisode(LANDING_BTC_WAIT_CASE);
-      selectStep(0);
+      // Preserve the shared chart cutoff when opening the dialogue.
       setLoad("ready");
     } catch {
       setLoad("unavailable");
@@ -56,8 +58,16 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
         </div>
         <p className="genesis-replay-disclosure">{ru ? "Воспроизведение исторического BTC-кейса. Ответы заранее описаны, данные архивные; запросы к AI и списание кредитов не выполняются."
           : "A replay of the historical BTC case. Answers are scripted and data is archived; no AI requests or credits are used."}</p>
+        <ol className="genesis-replay-rail" aria-label={ru ? "Этапы исторического диалога" : "Historical dialogue stages"}>
+          {replayStages.map((label, index) => <li key={label}
+            aria-current={load === "ready" && index === step ? "step" : undefined}
+            data-completed={load === "ready" && index < step}>
+            <span aria-hidden="true">0{index + 1}</span><strong>{label}</strong>
+          </li>)}
+        </ol>
         {load !== "ready" ? <div className="genesis-replay-start">
           <h3>{ru ? "Проверьте гипотезу в три шага." : "Challenge a thesis in three turns."}</h3>
+          <p>{ru ? "Диалог откроется на закрытии, выбранном в Charts. Можно вернуться к началу." : "The dialogue opens at the close selected in Charts. You can return to the beginning."}</p>
           <button type="button" className="genesis-button" disabled={load === "loading"} onClick={() => void beginReplay()}>
             {load === "loading" ? (ru ? "Загрузка архива…" : "Loading archive…") : load === "unavailable" ? (ru ? "Повторить" : "Retry") : (ru ? "Начать диалог" : "Start dialogue")}
           </button>
@@ -70,7 +80,9 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
             <dl className="genesis-replay-facts">
               <div><dt>{ru ? "Закрытие" : "Close"}</dt><dd>{number(bar.close)} USD</dd></div>
               <div><dt>{ru ? "Уровень" : "Support"}</dt><dd>{number(episode.support.price)} USD</dd></div>
+              {distance !== null && <div className="genesis-replay-distance"><dt>{ru ? "Закрытие минус поддержка" : "Close minus support"}</dt><dd>{distance > 0 ? "+" : ""}{number(distance)} USD</dd></div>}
             </dl>
+            <p className="genesis-replay-verdict"><strong>WAIT</strong> {ru ? "Условие подтверждения не выполнено" : "Confirmation condition not met"}</p>
             <details className="genesis-proof" key={step}>
               <summary>{ru ? "Проверить данные" : "Inspect evidence"}</summary>
               <dl>
@@ -85,6 +97,7 @@ export function VetoGenesisAI({ ru, onNavigate, step, selectStep }: Props & { st
               if (step < 2) { selectStep(step === 0 ? 1 : 2); onNavigate("genesis_ai_replay_advance"); }
               else { selectStep(0); onNavigate("genesis_ai_replay_reset"); }
             }}>{step < 2 ? (ru ? "Следующее закрытие" : "Reveal next close") : (ru ? "Начать сначала" : "Replay from start")}</button>
+            {step > 0 && step < 2 && <button type="button" className="genesis-link" onClick={() => { selectStep(0); onNavigate("genesis_ai_replay_reset"); }}>{ru ? "К началу" : "Back to start"}</button>}
             <a className="genesis-link" href="#capabilities" onClick={() => onNavigate("genesis_ai_replay_chart")}>{ru ? "Проверить на графике" : "Verify on chart"}<ArrowUpRight size={15} aria-hidden="true"/></a>
             <button className="genesis-link" type="button" aria-expanded={share}
               onClick={() => { setShare(!share); if (!share) onNavigate("genesis_case_share"); }}>
