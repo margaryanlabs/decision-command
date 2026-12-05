@@ -25,6 +25,7 @@ export function VetoSentinelResearchPanel({projection,report,ru,mode,requested,m
   <header><strong>VETO SENTINEL</strong><small>{tr("Research only","Исследовательский режим")}</small></header>
   <p>{tr("No calibrated risk score or crisis prediction.","Нет откалиброванной оценки риска или прогноза кризиса.")}</p>
   {view.state!=="RESEARCH_REFERENCE"&&<p role="status">{tr("Insufficient admitted evidence","Недостаточно допущенных доказательств")} · {view.reason}</p>}
+  {view.periodEnd!==undefined&&<small>{tr("Source period end","Конец периода источника")}: {new Date(view.periodEnd).toISOString()}</small>}
   {panels.map(row=>{
    const item=catalog.find(x=>x.id===row.id);
    if(!item)return null;
