@@ -58,3 +58,34 @@ def verify_manifest(manifest, evidence, scope, cutoff):
     if not isinstance(manifest, dict) or _canonical(manifest) != _canonical(expected):
         raise ValueError("research manifest mismatch")
     return expected
+
+
+def verify_report(manifest, evidence, answer):
+    """Verify the public Native report's evidence binding, not its prose or source authenticity."""
+    if not isinstance(manifest, dict) or not isinstance(answer, str):
+        raise ValueError("invalid research report")
+    # The public producer uses exactly these scope fields, including mode.
+    scope = {key: manifest.get(key) for key in ("symbol", "interval", "locale")}
+    scope["mode"] = "research"
+    expected = verify_manifest(manifest, evidence, scope, manifest.get("as_of_ms"))
+    if any(row["payload"]["state"] not in ("OBSERVED", "HISTORICAL_STALE")
+           and set(row["payload"]) != {"state"} for row in evidence):
+        raise ValueError("invalid unavailable report evidence")
+    label = "Report evidence fingerprint: " if scope["locale"] == "en" else "Отпечаток данных отчёта: "
+    marker = label + expected["evidence_fingerprint"] + " · " + expected["status"]
+    if marker not in answer.splitlines():
+        raise ValueError("research report marker mismatch")
+    return expected
+
+
+def verify_export(document):
+    """Offline consistency check for a parsed Web v1 export; no signature or source proof."""
+    if (not isinstance(document, dict) or set(document) != {
+            "version", "research", "answer", "evidence", "decision",
+            "quality_claim", "grants_execution_authority"}
+            or document["version"] != "veto-deep-research-export-v1"
+            or document["decision"] != "WAIT"
+            or document["quality_claim"] != "NOT_ESTABLISHED"
+            or document["grants_execution_authority"] is not False):
+        raise ValueError("invalid research export")
+    return verify_report(document["research"], document["evidence"], document["answer"])
