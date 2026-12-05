@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {copilotSheetActive,sheetGeometry,nextSheetSize,sheetControlState,sheetDragTarget,beginSheetDrag,finishSheetDrag} from './copilot-sheet.mjs';
+import {copilotSheetActive,sheetGeometry,nextSheetSize,sheetControlState,sheetDragTarget,beginSheetDrag,finishSheetDrag,sheetKeyTarget} from './copilot-sheet.mjs';
 const pair={active:'charts',secondary:'ai'};
 test('one conversation sheet only on narrow chart/AI pair',()=>{assert.equal(copilotSheetActive('half',false,pair),true);assert.equal(copilotSheetActive('half',true,pair),false);assert.equal(copilotSheetActive('half',false,{active:'ai',secondary:'markets'}),false);assert.equal(copilotSheetActive(null,false,pair),false);assert.equal(copilotSheetActive('half',false,{active:'ai',secondary:'charts'}),true)});
-test('sheet stays within measured main and keyboard viewport',()=>{const bounds={left:12,right:12,bottom:55,height:700};assert.deepEqual(sheetGeometry(bounds,'half'),{left:12,right:12,bottom:55,height:392,effective:'half'});assert.equal(sheetGeometry(bounds,'peek').height,60);assert.equal(sheetGeometry(bounds,'full').height,700);assert.equal(sheetGeometry({...bounds,height:180},'half',true).height,180);assert.equal(sheetGeometry(bounds,'half',true).effective,'full');assert.equal(sheetGeometry({...bounds,height:0},'full'),null)});
+test('sheet stays within measured main and keyboard viewport',()=>{const bounds={left:12,right:12,bottom:55,height:700};assert.deepEqual(sheetGeometry(bounds,'half'),{left:12,right:12,bottom:55,height:392,effective:'half'});assert.equal(sheetGeometry(bounds,'peek').height,84);assert.equal(sheetGeometry(bounds,'full').height,700);assert.equal(sheetGeometry({...bounds,height:180},'half',true).height,180);assert.equal(sheetGeometry(bounds,'half',true).effective,'full');assert.equal(sheetGeometry({...bounds,height:0},'full'),null)});
 test('drag uses deliberate thresholds and bounded stops',()=>{assert.equal(nextSheetSize('half',-35),'half');assert.equal(nextSheetSize('half',-36),'full');assert.equal(nextSheetSize('full',-100),'full');assert.equal(nextSheetSize('half',36),'peek');assert.equal(nextSheetSize('peek',100),'peek')});
 
 test('subpixel viewport cannot expose zero-height sheet',()=>{assert.equal(sheetGeometry({left:0,right:0,bottom:0,height:.5},'full'),null)});
@@ -36,3 +36,6 @@ test('invalid coordinate system never admits a drag',()=>{
  for(const patch of [{id:NaN},{id:-1},{y:Infinity},{rect:{...handle,width:0}},{rect:{...handle,top:NaN}},{preferred:'bad'}])assert.equal(beginSheetDrag({...dragInput,...patch}),null);
  assert.equal(finishSheetDrag(null,dragInput),'half');
 });
+
+test('peek reserves a readable control strip but remains bounded by viewport',()=>{const b={left:0,right:0,bottom:0,height:700};assert.equal(sheetGeometry(b,'peek').height,84);assert.equal(sheetGeometry({...b,height:40},'peek').height,40)});
+test('accessible slider keys select discrete preferred stops and ignore unrelated input',()=>{for(const [key,target] of [['ArrowUp','full'],['ArrowRight','full'],['ArrowDown','peek'],['ArrowLeft','peek'],['Home','peek'],['End','full']])assert.equal(sheetKeyTarget('half',{key}),target);for(const patch of [{key:'Enter'},{isComposing:true},{ctrlKey:true},{altKey:true},{shiftKey:true},{metaKey:true},{defaultPrevented:true}])assert.equal(sheetKeyTarget('half',{key:'ArrowUp',...patch}),null);assert.equal(sheetKeyTarget('peek',{key:'ArrowDown'}),'peek');assert.equal(sheetKeyTarget('full',{key:'ArrowUp'}),'full');assert.equal(sheetKeyTarget(null,{key:'End'}),null)});

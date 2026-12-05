@@ -417,7 +417,7 @@
 .app .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{height:100%;min-height:0;flex:1 1 0}
 .app .pane-slot[data-copilot-sheet=peek]>.ai-workspace{display:none}
 .app .copilot-sheet-bar{flex:0 0 auto;min-width:0;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg)}
-.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:14px;border:0;background:transparent;touch-action:none}
+.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:24px;min-height:24px;border:0;background:transparent;touch-action:none;cursor:ns-resize}
 .app .copilot-sheet-handle>span{height:3px;width:30px;border-radius:4px;background:var(--muted)}
 .app .copilot-sheet-controls{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:44px}
 .app .copilot-sheet-controls strong{font-size:11px;white-space:nowrap}
@@ -899,10 +899,10 @@
 /* Preferred stop and keyboard-effective stop are separate; keep header within Peek. */
 .app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true]){border-style:dashed;border-color:var(--brand-graphic)}
 .app .copilot-sheet-controls>div button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
-.app .copilot-sheet-controls>div button{min-height:40px;min-width:0}
-.app .copilot-sheet-controls>.icon-button{height:40px;width:40px}
+.app .copilot-sheet-controls>div button{min-height:var(--touch-target);min-width:0;font-size:var(--font-caption);line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.app .copilot-sheet-controls>.icon-button{height:var(--touch-target);width:var(--touch-target);min-width:var(--touch-target);min-height:var(--touch-target)}
 .app .copilot-sheet-bar[data-keyboard-expanded=true] .copilot-sheet-controls>strong{border-bottom:1px dashed var(--brand)}
-@media(max-width:360px){.app .copilot-sheet-controls strong{font-size:10px;white-space:normal;min-width:0}.app .copilot-sheet-controls>div button{padding-inline:4px}.app .copilot-sheet-controls>.icon-button{width:36px}}
+@media(max-width:360px){.app .copilot-sheet-controls>div button{padding-inline:4px}}
 
 .app .live-dialogue .bound-chart-draft{display:grid;gap:5px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
 .app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand-graphic)}
@@ -1015,3 +1015,10 @@
 .app .invest-history-row,.app .portfolio-weight-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .app .invest-history-row>strong,.app .portfolio-weight-row>strong{min-width:0;text-align:end;overflow-wrap:anywhere}
 .app .invest-peer-sources{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+
+/* Readable sheet controls and financial metadata; no global font or chart-engine override. */
+.app .copilot-sheet-controls strong{font-size:var(--font-caption);white-space:normal;min-width:0;overflow-wrap:anywhere}
+.app .copilot-sheet-controls>div{flex:0 1 auto}
+.app .copilot-sheet-bar :is([role=slider],button):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.app :is(.financial-answer-card,.membership-credits,.market-research-entry,.research-coverage,.attachment-intake,.point-reference) small,.app .financial-answer-card dt,.app .membership-feature small,.app .membership-policy-tier>header small{font-size:var(--font-caption);line-height:1.45;overflow-wrap:anywhere}
+.app .eye-correlation-labels{font-size:var(--font-caption)}

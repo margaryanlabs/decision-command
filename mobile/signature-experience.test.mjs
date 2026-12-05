@@ -71,3 +71,12 @@ test("market room cards use container-fit tracks and financial values have wrapp
  assert.ok(css.includes(".invest-mobile-filings dd{text-align:end;overflow-wrap:anywhere;min-width:0}"));
  assert.ok(css.includes(".portfolio-weight-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}"));
 });
+
+test("CoPilot exposes bounded accessible slider and explicit touch controls",()=>{
+ const ui=src("copilot-sheet.jsx"),css=src("signature-theme.css");
+ for(const x of ['role="slider"','aria-orientation="vertical"','aria-valuemin={0}','aria-valuemax={2}','aria-valuetext={labels[size]}','sheetKeyTarget(size,e)'])assert.ok(ui.includes(x),x);
+ assert.ok(css.includes(".copilot-sheet-controls>div button{min-height:var(--touch-target)"));
+ assert.ok(css.includes(".copilot-sheet-controls>.icon-button{height:var(--touch-target);width:var(--touch-target);min-width:var(--touch-target);min-height:var(--touch-target)}"));
+ assert.ok(css.includes(".copilot-sheet-bar :is([role=slider],button):focus-visible"));
+ assert.ok(!css.includes(".copilot-sheet-controls>.icon-button{width:36px}"));
+});
