@@ -2,10 +2,13 @@ import hashlib
 import json
 import sys
 import unittest
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import patch, Mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from veto_research.sentinel_spot_archive import project_indexed_flow, read_index, STEP, SOURCE
+from veto_research.sentinel_spot_archive import project_indexed_flow, read_index, STEP, SOURCE, load_indexed_flow, ArchiveUnavailable
 
 
 class ArchiveTests(unittest.TestCase):
@@ -69,6 +72,51 @@ class ArchiveTests(unittest.TestCase):
         self.data[self.raw] = b"tampered"
         with self.assertRaises(ValueError):
             self.run_flow()
+
+    def test_loader_preflight_and_read_only_order(self):
+        calls = []
+        row = self.row
+        class Conn:
+            def execute(inner, sql, args=None):
+                calls.append((sql.strip().split()[0].upper(), args))
+                return inner
+            def fetchone(inner):
+                return row
+        @contextmanager
+        def session():
+            calls.append(("SESSION", None))
+            yield Conn()
+        db = SimpleNamespace(session=session)
+        store_factory = Mock(return_value=self)
+        rebuild = Mock(return_value=self.artifact)
+        modules = {"veto_research.db":db,
+                   "veto_research.objects":SimpleNamespace(configured_objects=store_factory),
+                   "veto_research.market_brief":SimpleNamespace(analyze=rebuild)}
+        def load(grant=None):
+            return load_indexed_flow("BTCUSDT",self.end,self.now,self.now,5000,
+                                     self.grant if grant is None else grant)
+        with patch.dict(sys.modules,modules), patch.dict("os.environ",{"VETO_MARKET_BRIEF_SOURCE_APPROVED":"true"}):
+            with self.assertRaisesRegex(ArchiveUnavailable,"RIGHTS_NOT_ADMITTED"):
+                load({**self.grant,"research":False})
+            self.assertEqual(calls,[])
+            store_factory.assert_not_called()
+            row = None
+            with self.assertRaisesRegex(ArchiveUnavailable,"NO_COMPLETED_OBSERVATION"):
+                load()
+            self.assertEqual(calls,[("SESSION",None),("SET",None),("SELECT",("BTCUSDT",self.end))])
+            store_factory.assert_not_called()
+            row = {**self.row,"available_ms":self.now+1}
+            with self.assertRaises(ValueError):
+                load()
+            store_factory.assert_not_called()
+            row = self.row
+            v = load()
+            self.assertEqual(v["feature"]["buy"],600)
+            store_factory.assert_called_once()
+            rebuild.assert_called_once()
+        with patch.dict("os.environ",{"VETO_MARKET_BRIEF_SOURCE_APPROVED":"false"}):
+            with self.assertRaisesRegex(ArchiveUnavailable,"SOURCE_APPROVAL_REQUIRED"):
+                load()
 
     def test_read_index_is_scoped_select(self):
         class Conn:
