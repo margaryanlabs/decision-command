@@ -47,3 +47,12 @@ export function validBrowserReceipt(kind,r,startedAt,finishedAt){
  if(kind==='interaction')return r.status==='PASS'&&sameCases(r.cases,interactionCases,x=>x?.name)&&r.cases.every(validInteractionCase);
  return false;
 }
+
+// A machine receipt must identify both the exact tracked source and dependency graph.
+// A clean generated lock is not equivalent to a reviewed tracked lock.
+export function releaseInputBlocker({status,lockTracked,lockHash}={}){
+ if(typeof status!=='string'||status.trim())return 'CLEAN_CHECKOUT_REQUIRED';
+ if(lockTracked!==true)return 'TRACKED_MOBILE_LOCK_REQUIRED';
+ if(typeof lockHash!=='string'||!/^[a-f0-9]{64}$/.test(lockHash))return 'MOBILE_LOCK_HASH_REQUIRED';
+ return null;
+}

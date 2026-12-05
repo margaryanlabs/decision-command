@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment,validBrowserReceipt} from './release-acceptance-policy.mjs';
+import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment,validBrowserReceipt,releaseInputBlocker} from './release-acceptance-policy.mjs';
 test('release uses the package Node minimum',()=>{
  for(const x of ['v22.16.0','v22.21.0','v20.99.99','bad','22.21.1-rc.1'])assert.equal(supportedNode(x),false);
  for(const x of ['v22.21.1','v22.22.0','v24.0.0'])assert.equal(supportedNode(x),true);
@@ -42,4 +42,12 @@ test('gesture PASS labels cannot substitute for observed geometry or expected vi
   const cases=interactions.cases.map((x,i)=>i===index?{...x,result}:x);
   assert.equal(validBrowserReceipt('interaction',{...interactions,cases},start,finish),false);
  }
+});
+
+test('release input rejects untracked or changed source and unreviewed dependency lock',()=>{
+ const ready={status:'',lockTracked:true,lockHash:'a'.repeat(64)};
+ assert.equal(releaseInputBlocker(ready),null);
+ for(const status of ['?? mobile/src/hidden.jsx',' M mobile/src/main.jsx',null])assert.equal(releaseInputBlocker({...ready,status}),'CLEAN_CHECKOUT_REQUIRED');
+ assert.equal(releaseInputBlocker({...ready,lockTracked:false}),'TRACKED_MOBILE_LOCK_REQUIRED');
+ for(const lockHash of [null,'a'.repeat(40),'g'.repeat(64)])assert.equal(releaseInputBlocker({...ready,lockHash}),'MOBILE_LOCK_HASH_REQUIRED');
 });
