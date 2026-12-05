@@ -1,0 +1,424 @@
+{
+  "schema": "helix-q048a-research-snapshot-v1",
+  "classification": "PINNED_RESEARCH_INVENTORY_NOT_CANDIDATE_LOCK",
+  "parent": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
+  "tree": "92e296d2e30ce09f16b685f882aaa0a1eb70cdba",
+  "scope": "BINANCE_USDM:BTCUSDT",
+  "files": [
+    {
+      "path": "package-lock.json",
+      "gitBlobSha": "3951fd3c6b16166ef7ec2281bb0ab5105676bc8e",
+      "size": 286157
+    },
+    {
+      "path": "package.json",
+      "gitBlobSha": "ce4561da6c8d99ef914aa2d92dbd309662835a10",
+      "size": 51273
+    },
+    {
+      "path": "research/helix/q004c/risk-exit.mjs",
+      "gitBlobSha": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+      "size": 2931
+    },
+    {
+      "path": "research/helix/q011f/validation.mjs",
+      "gitBlobSha": "8e2ddc789b4cb3ebb10750d50e40ee84616f6c3f",
+      "size": 4029
+    },
+    {
+      "path": "research/helix/q015e/inference.mjs",
+      "gitBlobSha": "8928b776f7b91bbcc12b7a3f6dcd884174d7a04e",
+      "size": 3529
+    },
+    {
+      "path": "research/helix/q043b/cost-resilience.mjs",
+      "gitBlobSha": "04c4db17bf63fee245d528509e8f913417325a74",
+      "size": 2286
+    },
+    {
+      "path": "research/helix/q044a/crisis-context.mjs",
+      "gitBlobSha": "e87973cee580992a153f512414f447dac02111c2",
+      "size": 2647
+    },
+    {
+      "path": "research/helix/q044a/crisis-context.test.mjs",
+      "gitBlobSha": "a00c50fb2b4c6fa5620fb137dc0a6a9724fb4b36",
+      "size": 1732
+    },
+    {
+      "path": "research/helix/q044a/protocol.md",
+      "gitBlobSha": "e5d985afd52dc82815ef8b6ce707a53be05a893f",
+      "size": 2171
+    },
+    {
+      "path": "research/helix/q044a/receipt.json",
+      "gitBlobSha": "c57c657a32eb220d14e3fe9617274b98d85004bd",
+      "size": 44064
+    },
+    {
+      "path": "research/helix/q044b/core_clock_adapter.py",
+      "gitBlobSha": "19e118a3e69cc0a3fd2ac9b95e84d943b852b949",
+      "size": 3625
+    },
+    {
+      "path": "research/helix/q044b/fusion.mjs",
+      "gitBlobSha": "5dffc76cca5f7a13a98bf80abe675df1811f48a7",
+      "size": 3164
+    },
+    {
+      "path": "research/helix/q044b/fusion.test.mjs",
+      "gitBlobSha": "a197da282af138f7b8f8d0f03cab3cef8b70c62b",
+      "size": 3533
+    },
+    {
+      "path": "research/helix/q044b/protocol.md",
+      "gitBlobSha": "f794cc8f588f9a3f46682447c53a13b2c46471d4",
+      "size": 2470
+    },
+    {
+      "path": "research/helix/q044b/test_core_clock_adapter.py",
+      "gitBlobSha": "c3addd226a0c50a72a501c9430ea79177d7a3a72",
+      "size": 1845
+    },
+    {
+      "path": "research/helix/q044c/early-regime.mjs",
+      "gitBlobSha": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+      "size": 2863
+    },
+    {
+      "path": "research/helix/q044c/early-regime.test.mjs",
+      "gitBlobSha": "9241a3c77a7b9a2ca284b9446e8990012f8fc67a",
+      "size": 2110
+    },
+    {
+      "path": "research/helix/q044c/evaluate.mjs",
+      "gitBlobSha": "44aed626cacd5da610a45a73ac49af31bcba73fe",
+      "size": 1556
+    },
+    {
+      "path": "research/helix/q044c/protocol.md",
+      "gitBlobSha": "e444c504eb0ad4a95f502f1510d35cf1c1547d0b",
+      "size": 2009
+    },
+    {
+      "path": "research/helix/q044c/receipt.json",
+      "gitBlobSha": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95",
+      "size": 151651
+    },
+    {
+      "path": "research/helix/q044c/status.md",
+      "gitBlobSha": "d89ef6356eff66483a4a09197903d06fe35e7e04",
+      "size": 1360
+    },
+    {
+      "path": "research/helix/q044d/adaptive-selector.mjs",
+      "gitBlobSha": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+      "size": 2389
+    },
+    {
+      "path": "research/helix/q044d/adaptive-selector.test.mjs",
+      "gitBlobSha": "d749a1fadeb631949e5e1f468a12542843ac3051",
+      "size": 2377
+    },
+    {
+      "path": "research/helix/q044d/protocol.md",
+      "gitBlobSha": "ceabd12b0d0f2b8467148221963002c1e1401241",
+      "size": 2440
+    },
+    {
+      "path": "research/helix/q044d/receipt.json",
+      "gitBlobSha": "dc0df584a806c98117bdeefd70a78c9f41c7d5e6",
+      "size": 18697
+    },
+    {
+      "path": "research/helix/q044d/status.md",
+      "gitBlobSha": "88ff80c8dc1ccd89d4d68c02c1703318c321c6c5",
+      "size": 1715
+    },
+    {
+      "path": "research/helix/q044e/dynamic-stop.mjs",
+      "gitBlobSha": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+      "size": 3993
+    },
+    {
+      "path": "research/helix/q044e/dynamic-stop.test.mjs",
+      "gitBlobSha": "cf0c77c9466396c683b6b8c232af29e9c89ea3bc",
+      "size": 2969
+    },
+    {
+      "path": "research/helix/q044e/protocol.md",
+      "gitBlobSha": "f7837be1264b255592c6eb0f7a1eb757fcdf866f",
+      "size": 2196
+    },
+    {
+      "path": "research/helix/q044e/receipt.json",
+      "gitBlobSha": "5c0f257178d0832080bafa54dbb557563523f8d5",
+      "size": 18454
+    },
+    {
+      "path": "research/helix/q044e/status.md",
+      "gitBlobSha": "6a792aced2c363e86f2d1b82ff59f7b3b825ce1f",
+      "size": 1781
+    },
+    {
+      "path": "research/helix/q044f/execution-cost.mjs",
+      "gitBlobSha": "c99caa54021cb5ea88dd54896a46c9fb3996f35f",
+      "size": 5841
+    },
+    {
+      "path": "research/helix/q044f/execution-cost.test.mjs",
+      "gitBlobSha": "f7a4bee5ad605a7c8e8a45ef451d7c662cf81e41",
+      "size": 2980
+    },
+    {
+      "path": "research/helix/q044f/protocol.md",
+      "gitBlobSha": "3efed0366e39e99e1fe9967af0c51362013a0df8",
+      "size": 2596
+    },
+    {
+      "path": "research/helix/q044f/receipt.json",
+      "gitBlobSha": "780a496abe7b513a63252103f6d5057e3ffda317",
+      "size": 10834
+    },
+    {
+      "path": "research/helix/q044f/status.md",
+      "gitBlobSha": "624bd728afa919c585e48823b0366789c4eaef50",
+      "size": 1943
+    },
+    {
+      "path": "research/helix/q045a/protocol.md",
+      "gitBlobSha": "c223ac491381ed15117845e9b0515d98db8769ae",
+      "size": 3900
+    },
+    {
+      "path": "research/helix/q045a/receipt.json",
+      "gitBlobSha": "5f731ef2273c3c0d4b014ac89013dc4c6a1fe538",
+      "size": 5954
+    },
+    {
+      "path": "research/helix/q045a/status.md",
+      "gitBlobSha": "c2569dd6c465733311a9c31d4bcf5ca5353b9180",
+      "size": 1732
+    },
+    {
+      "path": "research/helix/q045a/validation.mjs",
+      "gitBlobSha": "ea6a66ccfcc49ec2e044b98af0fbf286dbf9353d",
+      "size": 5286
+    },
+    {
+      "path": "research/helix/q045a/validation.test.mjs",
+      "gitBlobSha": "5e7806ae634b6e319a3e3447c1075a307a36a369",
+      "size": 4650
+    },
+    {
+      "path": "research/helix/q046a/protocol.md",
+      "gitBlobSha": "ca99a15b2681e04e15ec86a2ebb432712de0105e",
+      "size": 3027
+    },
+    {
+      "path": "research/helix/q046a/receipt.json",
+      "gitBlobSha": "16f5512a68f9db7f2fc6a216e337f6e7c3e630da",
+      "size": 42850
+    },
+    {
+      "path": "research/helix/q046a/receipt.test.mjs",
+      "gitBlobSha": "5e0340bf596a3c6bf63874eefbb23d39c6fae2e2",
+      "size": 1981
+    },
+    {
+      "path": "research/helix/q046a/replay.mjs",
+      "gitBlobSha": "47eb64e0cae7d6b50f58c58eea66bab19d8ba4bf",
+      "size": 6307
+    },
+    {
+      "path": "research/helix/q046a/status.md",
+      "gitBlobSha": "2fa55c40f748ae4d00097b5055a483cf7009acad",
+      "size": 2560
+    },
+    {
+      "path": "research/helix/q047a/isolated-replay.mjs",
+      "gitBlobSha": "0b25e4fac9d60abf81e7680a6715eea74418d0cb",
+      "size": 1022
+    },
+    {
+      "path": "research/helix/q047a/paper-qa.test.mjs",
+      "gitBlobSha": "bf2a2471bfbb32b70cd147b12e3ee338bc6de890",
+      "size": 6412
+    },
+    {
+      "path": "research/helix/q047a/preflight.mjs",
+      "gitBlobSha": "6287c8e02f2150195668bd578a5d3ae4a2bc0ef7",
+      "size": 3513
+    },
+    {
+      "path": "research/helix/q047a/protocol.md",
+      "gitBlobSha": "61aef442aaed679c4e721bd4d6a3e2f0232d0ada",
+      "size": 1129
+    },
+    {
+      "path": "research/helix/q047a/replay-qa.test.mjs",
+      "gitBlobSha": "41540a92531f3beb5f64a3eb2939173f38e13f09",
+      "size": 1732
+    },
+    {
+      "path": "research/helix/q047a/status.md",
+      "gitBlobSha": "7472ea786df1c26ade7b459926298f6728371af9",
+      "size": 2331
+    },
+    {
+      "path": "research/helix/q047b/qa-funding-null-guard.review.sql",
+      "gitBlobSha": "40599b0aa9338166b32c446cb18a7977a229deb3",
+      "size": 8564
+    },
+    {
+      "path": "research/helix/q047b/receipt.json",
+      "gitBlobSha": "d2e0cf35adf12639c8ff16dfc9d95a26b6aea64d",
+      "size": 2564
+    },
+    {
+      "path": "research/helix/q047b/recovery-audit.mjs",
+      "gitBlobSha": "63a30c031cf4ba70f3d2ec29f4b8ea300a679423",
+      "size": 4856
+    },
+    {
+      "path": "research/helix/q047b/recovery-audit.test.mjs",
+      "gitBlobSha": "9ce3cadc431eb8a97540ff2f992221f8be71e5da",
+      "size": 5246
+    },
+    {
+      "path": "research/helix/q047b/status.md",
+      "gitBlobSha": "1eab88cc65082f44552da3501046512d2e029fc5",
+      "size": 3734
+    },
+    {
+      "path": "research/helix/q047c/protocol.md",
+      "gitBlobSha": "7b55343e105d6ab8ca02a4cdb8f947a4f1fd8afa",
+      "size": 2116
+    },
+    {
+      "path": "research/helix/q047c/receipt.json",
+      "gitBlobSha": "bc258ff33a7ae14727f3cd98d8112c8845ff2969",
+      "size": 1643
+    },
+    {
+      "path": "research/helix/q047c/status.md",
+      "gitBlobSha": "cebaaf68ed783fd7c58e321e4480328f8551e3c0",
+      "size": 3282
+    },
+    {
+      "path": "research/helix/q047c/transaction-oracle.mjs",
+      "gitBlobSha": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+      "size": 5384
+    },
+    {
+      "path": "research/helix/q047c/transaction-oracle.test.mjs",
+      "gitBlobSha": "347b64040a6b3c6ad3dd566280b7b792f5cd9673",
+      "size": 5441
+    },
+    {
+      "path": "research/helix/q047d/journal.mjs",
+      "gitBlobSha": "4bb9a549610884d61e13f74197e4b9e778e54943",
+      "size": 5737
+    },
+    {
+      "path": "research/helix/q047d/journal.test.mjs",
+      "gitBlobSha": "a29c6fd88ded5ea68208d3dc4ec090877d915c5e",
+      "size": 5411
+    },
+    {
+      "path": "research/helix/q047d/protocol.md",
+      "gitBlobSha": "bcaeb1294602c6dbe9b5d954d95eafcf26eae521",
+      "size": 2097
+    },
+    {
+      "path": "research/helix/q047d/receipt.json",
+      "gitBlobSha": "8813b7bc1385730ebc37aad11699ed86675324ec",
+      "size": 1860
+    },
+    {
+      "path": "research/helix/q047d/status.md",
+      "gitBlobSha": "8ed0493777a8e2d597d5bed57ae2e9d17e7ed50f",
+      "size": 2330
+    },
+    {
+      "path": "research/helix/q047e/protocol.md",
+      "gitBlobSha": "7485dc1833be4b9f5e38bf435bc6f933f2553b90",
+      "size": 2128
+    },
+    {
+      "path": "research/helix/q047e/receipt.json",
+      "gitBlobSha": "57a74d22fb18cc3285a98537c9b3d15d809a96f1",
+      "size": 1555
+    },
+    {
+      "path": "research/helix/q047e/release-gate.mjs",
+      "gitBlobSha": "bc4303b4637fd40446e47f2f688d43aa52044960",
+      "size": 5147
+    },
+    {
+      "path": "research/helix/q047e/release-gate.test.mjs",
+      "gitBlobSha": "98c2c634843fe52ef7f21d879ea0923295f171fa",
+      "size": 5707
+    },
+    {
+      "path": "research/helix/q047e/status.md",
+      "gitBlobSha": "b688c4d1e6f2ffcd3648d2ab0e68f82e3dd79753",
+      "size": 3243
+    },
+    {
+      "path": "review/helix/qa-exact-paper-idempotence-v14.sql",
+      "gitBlobSha": "4d8fdbeb26f207baca899f031f4c56b469edcf7c",
+      "size": 18334
+    },
+    {
+      "path": "review/helix/qa-funding-idempotence-v6.sql",
+      "gitBlobSha": "b6cb81bfa662f6a90415d7490024668b91a5ae2a",
+      "size": 8167
+    },
+    {
+      "path": "review/helix/qa-portfolio-entry-budget-v15.sql",
+      "gitBlobSha": "a54199e255a41ca3ec18ec501348fd432c330bc0",
+      "size": 7310
+    },
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "gitBlobSha": "212870287006ed69429cb549ea014971c855a735",
+      "size": 1518
+    },
+    {
+      "path": "src/domain/veto-helix-paper-simulator.ts",
+      "gitBlobSha": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "size": 18131
+    },
+    {
+      "path": "src/domain/veto-helix-research.ts",
+      "gitBlobSha": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "size": 9228
+    },
+    {
+      "path": "supabase/functions/veto-helix-paper-worker/index.ts",
+      "gitBlobSha": "6c6ff90b9567a445abde6f63092285942f40ffc7",
+      "size": 19040
+    }
+  ],
+  "nativeVerifiedSuites": [
+    "research/helix/q047c/transaction-oracle.test.mjs",
+    "research/helix/q047d/journal.test.mjs",
+    "research/helix/q047e/release-gate.test.mjs"
+  ],
+  "externalDependencies": [
+    {
+      "module": "Q044B CORE clock adapter",
+      "commit": "44b86c372feaaef29d5a34b1ce447795db051d1e"
+    },
+    {
+      "module": "Q044B SENTINEL reference",
+      "commit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359"
+    }
+  ],
+  "completeDependencyClosure": false,
+  "candidateLocked": false,
+  "sourceAuthenticated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
