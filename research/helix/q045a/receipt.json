@@ -1,0 +1,204 @@
+{
+  "classification": "VALIDATION_PROTOCOL_AND_READINESS_ONLY",
+  "parent": "b925aabefc93dbb65f9eb7ea998c3ef6ab152882",
+  "protocolCommit": "e908807308ed476d1011a9609f793c9bd5e04a60",
+  "blobs": {
+    "q011f/validation.mjs": "8e2ddc789b4cb3ebb10750d50e40ee84616f6c3f",
+    "q015e/inference.mjs": "8928b776f7b91bbcc12b7a3f6dcd884174d7a04e",
+    "q045a/validation.mjs": "ea6a66ccfcc49ec2e044b98af0fbf286dbf9353d",
+    "q045a/validation.test.mjs": "5e7806ae634b6e319a3e3447c1075a307a36a369",
+    "q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95",
+    "q044d/receipt.json": "dc0df584a806c98117bdeefd70a78c9f41c7d5e6",
+    "q044e/receipt.json": "5c0f257178d0832080bafa54dbb557563523f8d5",
+    "q044f/receipt.json": "780a496abe7b513a63252103f6d5057e3ffda317"
+  },
+  "checks": 26,
+  "method": "JS isolate exact readback functions, imports supplied directly; native Node/full CI not run",
+  "asOf": "2026-12-05",
+  "currentGate": {
+    "status": "WAIT",
+    "reason": "NO_LOCKED_CANDIDATE",
+    "independentValidation": false,
+    "sourceAuthentication": "NOT_ATTESTED",
+    "selectedStrategy": null,
+    "alphaAuthorized": false,
+    "paperAuthorized": false,
+    "liveAuthorized": false
+  },
+  "plannedWindow": {
+    "start": 1798761600000,
+    "end": 1806537600000,
+    "days": 90,
+    "observationPilotStart": 1796515200000
+  },
+  "actualProspectiveDays": 0,
+  "verifiedClosedEvents": 0,
+  "developmentEvidence": [
+    {
+      "stage": "Q044C",
+      "classification": "RETROSPECTIVE_DESCRIPTIVE_NOT_HOLDOUT"
+    },
+    {
+      "stage": "Q044D",
+      "summary": {
+        "checks": 20,
+        "counts": {
+          "DEFENSIVE": 26,
+          "WAIT": 30,
+          "SHORT_RESEARCH": 4
+        },
+        "warnings": 30,
+        "candidateCount": 4,
+        "first": {
+          "mode": "SHORT_RESEARCH",
+          "reason": "ALIGNED_DOWN_BREAK",
+          "cutoff": 1796295600000,
+          "earlyWarning": true,
+          "structural": "BREAK_DOWN",
+          "rawDirection": "DOWN",
+          "stableDirection": "DOWN",
+          "crisisState": "DOWNSIDE_CROWDING_REVIEW",
+          "regimeState": {
+            "cutoff": 1796295600000,
+            "stable": "DOWN",
+            "pending": null,
+            "count": 0,
+            "alphaAuthorized": false,
+            "paperAuthorized": false,
+            "liveAuthorized": false
+          },
+          "executionDecision": "WAIT",
+          "selectedStrategy": null,
+          "alphaAuthorized": false,
+          "paperAuthorized": false,
+          "liveAuthorized": false,
+          "executionPolicyUnchanged": true
+        },
+        "positiveDirection": 3,
+        "oppositeDirection": 1,
+        "flat": 0,
+        "censored": 0,
+        "targetEventsWithoutShort": 24,
+        "reasonCounts": {
+          "DOWNSIDE_REVIEW_WITHOUT_CONFIRMED_ENTRY": 26,
+          "NO_ALIGNED_STRUCTURAL_CANDIDATE": 30,
+          "ALIGNED_DOWN_BREAK": 4
+        }
+      }
+    },
+    {
+      "stage": "Q044E",
+      "summary": {
+        "checks": 35,
+        "candidates": 4,
+        "fixed": {
+          "OPEN_AT_HORIZON": 3,
+          "CENSORED": 1
+        },
+        "dynamic": {
+          "EXIT_PROXY": 2,
+          "OPEN_AT_HORIZON": 1,
+          "CENSORED": 1
+        },
+        "ratchets": 10,
+        "cases": [
+          {
+            "cutoff": 1796295600000,
+            "entry": 52895.9,
+            "initialStop": 55254.66785714286,
+            "fixed": {
+              "state": "OPEN_AT_HORIZON",
+              "stop": 55254.66785714286
+            },
+            "dynamic": {
+              "state": "EXIT_PROXY",
+              "stop": 54223.74285714285,
+              "ratchets": 2,
+              "price": 54240.009979999995,
+              "at": 1796310000000
+            }
+          },
+          {
+            "cutoff": 1796306400000,
+            "entry": 52457,
+            "initialStop": 55267.642857142855,
+            "fixed": {
+              "state": "OPEN_AT_HORIZON",
+              "stop": 55267.642857142855
+            },
+            "dynamic": {
+              "state": "EXIT_PROXY",
+              "stop": 54223.74285714285,
+              "ratchets": 1,
+              "price": 54240.009979999995,
+              "at": 1796310000000
+            }
+          },
+          {
+            "cutoff": 1796418000000,
+            "entry": 48768.3,
+            "initialStop": 51698.567857142865,
+            "fixed": {
+              "state": "OPEN_AT_HORIZON",
+              "stop": 51698.567857142865
+            },
+            "dynamic": {
+              "state": "OPEN_AT_HORIZON",
+              "stop": 47676.53214285715,
+              "ratchets": 5
+            }
+          },
+          {
+            "cutoff": 1796428800000,
+            "entry": 45474.8,
+            "initialStop": 48840.42500000001,
+            "fixed": {
+              "state": "CENSORED",
+              "stop": 48840.42500000001
+            },
+            "dynamic": {
+              "state": "CENSORED",
+              "stop": 47676.53214285715,
+              "ratchets": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "stage": "Q044F",
+      "paired": 1,
+      "total": 4,
+      "averages": [
+        {
+          "name": "BASE",
+          "fixed": 714.5169252635321,
+          "dynamic": 714.5169252635321,
+          "delta": 0
+        },
+        {
+          "name": "WIDE",
+          "fixed": 695.2138233133873,
+          "dynamic": 695.2138233133873,
+          "delta": 0
+        },
+        {
+          "name": "STRESS",
+          "fixed": 662.4257710984186,
+          "dynamic": 662.4257710984186,
+          "delta": 0
+        }
+      ]
+    }
+  ],
+  "blockers": [
+    "Integrated candidate not frozen",
+    "No authenticated point-in-time capture or independently reconciled ledger",
+    "Prospective window not started",
+    "No independent reviewer receipt",
+    "Native build and integrated QA missing"
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
