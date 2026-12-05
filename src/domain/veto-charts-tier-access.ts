@@ -51,8 +51,10 @@ export function resolveChartsOwnerTier(
  ownerId:string,membership:unknown,legacy:unknown,
  nowMs=Date.now(),
 ):VetoChartsTier{
- if(!uuid.test(ownerId)||!Number.isSafeInteger(nowMs)||nowMs<=0)return "FREE";
+ if(typeof ownerId!=="string"||!uuid.test(ownerId)||!Number.isSafeInteger(nowMs)||nowMs<=0)return "FREE";
  const current=isRecord(membership)?membership as MembershipRow:null;
+ // An invalid or foreign current record must not revive a legacy grant.
+ if(membership!=null&&(!current||current.user_id!==ownerId))return "FREE";
  // Existing membership is authoritative, including expiry, downgrade and revocation.
  if(current?.user_id===ownerId){
    const start=typeof current.active_from==="string"?Date.parse(current.active_from):NaN;
@@ -70,7 +72,8 @@ export function decideChartsCapability(input:{
  ownerId:string;membership:unknown;legacy:unknown;
  capability:ChartsServerCapability;nowMs?:number;
 }):ChartsAccessVerdict{
- const needed=CHARTS_CAPABILITY_MIN_PLAN[input.capability];
+ const needed=typeof input.capability==="string"&&Object.hasOwn(CHARTS_CAPABILITY_MIN_PLAN,input.capability)
+  ?CHARTS_CAPABILITY_MIN_PLAN[input.capability]:undefined;
  // Unknown capability names must not evaluate as "no minimum".
  if(!needed||needed==="RESEARCH")return {
   decision:"PLAN_UNAVAILABLE",requiredPlan:"RESEARCH",effectivePlan:"FREE"};

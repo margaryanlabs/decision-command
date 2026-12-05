@@ -16,12 +16,32 @@ export type KnowledgeMemory={version:"financial-knowledge-memory-v1";state:"COMP
 const stamp=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=1e12&&v<=4102444800000;
 const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const text=(v:unknown):v is string=>typeof v==="string"&&v.length>0&&v.length<=1024&&!/[\u0000-\u001f\u007f]/.test(v);
+const date=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+const hour=3600000;
+const filingDuration=(start:string,end:string,frequency:"ANNUAL"|"QUARTER")=>{
+ const days=(Date.parse(end)-Date.parse(start))/86400000+1;
+ return frequency==="ANNUAL"?days>=350&&days<=380:days>=65&&days<=115;
+};
 function validFact(f:Fact,key:string,cutoff:number):boolean{
  if(!f||f.key!==key||!text(f.instrumentId)||!text(f.source)||!hash(f.receiptId)||
   typeof f.value!=="number"||!Number.isFinite(f.value)||!stamp(f.observedMs)||!stamp(f.availableMs)||
   f.observedMs>f.availableMs||f.availableMs>cutoff||!f.period)return false;
  const p=f.period;
- if(p.kind!=="CLOSED_BAR"&&p.kind!=="FILING")return false;
+ if(p.kind==="CLOSED_BAR"){
+  if(!/^spot:binance_us:(BTC|ETH|SOL)USDT$/.test(f.instrumentId)||f.source!=="binance_us_spot_klines"||
+   !["CRYPTO_CLOSE","CRYPTO_RETURN_1H","CRYPTO_RETURN_24H"].includes(f.metric)||
+   f.unit!==(f.metric==="CRYPTO_CLOSE"?"USDT":"PERCENT")||
+   p.endMs!==f.observedMs||f.observedMs%hour!==0||cutoff-f.observedMs>=2*hour||
+   p.hours!==(f.metric==="CRYPTO_RETURN_24H"?24:1)||
+   (f.metric==="CRYPTO_CLOSE"?f.value<=0:f.value<=-100))return false;
+ }else if(p.kind==="FILING"){
+  if(!/^(equity|depositary_receipt):/.test(f.instrumentId)||f.source!=="SEC_EDGAR"||
+   !["SEC_REVENUE","SEC_NET_INCOME","SEC_DILUTED_EPS"].includes(f.metric)||
+   f.unit!==(f.metric==="SEC_DILUTED_EPS"?"USD_PER_SHARE":"USD")||
+   !["ANNUAL","QUARTER"].includes(p.frequency)||!date(p.start)||!date(p.end)||!filingDuration(p.start,p.end,p.frequency)||
+   Date.parse(p.end)+86400000>f.availableMs||
+   typeof p.accession!=="string"||!/^\d{10}-\d{2}-\d{6}$/.test(p.accession))return false;
+ }else return false;
  const logical=JSON.stringify([f.instrumentId,f.metric,f.unit,p.kind,...(p.kind==="CLOSED_BAR"?[p.endMs,p.hours]:[p.frequency,p.start,p.end])]);
  return logical===key&&f.revisionKey===JSON.stringify([key,p.kind==="FILING"?p.accession:null,f.receiptId]);
 }
@@ -31,17 +51,24 @@ function index(a:ArchivedKnowledge){
   s.authorizesTrade!==false||!stamp(s.cutoffMs)||s.cutoffMs>a.completedMs||
   !Array.isArray(s.entries)||s.entries.length>1024)return null;
  const out=new Map<string,{fact:Fact|null;unresolved:boolean}>();
- let count=0;
+ let count=0,conflicts=0,multipleRevisions=0,usable=0;
  for(const e of s.entries){
   if(!e||!text(e.key)||out.has(e.key)||!Array.isArray(e.versions)||
-   (count+=e.versions.length)>1024||!e.versions.every(f=>validFact(f,e.key,s.cutoffMs))||
+   (count+=e.versions.length)>1024||!Array.from(e.versions).every(f=>validFact(f,e.key,s.cutoffMs))||
    new Set(e.versions.map(f=>f.revisionKey)).size!==e.versions.length)return null;
   if(e.state==="OBSERVED"&&e.versions.length===1&&e.selectedRevisionKey===e.versions[0]?.revisionKey){
+   usable++;
    out.set(e.key,{fact:e.versions[0]!,unresolved:false});
   }else if(((e.state==="MULTIPLE_REVISIONS"&&e.versions.length>=2)||e.state==="CONFLICT")&&e.selectedRevisionKey===null){
+   if(e.state==="CONFLICT")conflicts++;else multipleRevisions++;
    out.set(e.key,{fact:null,unresolved:true});
   }else return null;
  }
+ // Reconcile archive summary with the builder's bounded inventory.
+ if(!Number.isSafeInteger(s.rejected)||s.rejected<0||count+s.rejected+2*conflicts>1024||
+  s.conflicts!==conflicts||s.multipleRevisions!==multipleRevisions)return null;
+ const expected=!out.size?"UNAVAILABLE":usable&&!s.rejected&&!conflicts&&!multipleRevisions?"READY":"PARTIAL";
+ if(s.state!==expected)return null;
  return out;
 }
 export function compareKnowledgeMemory(before:ArchivedKnowledge,after:ArchivedKnowledge):KnowledgeMemory{

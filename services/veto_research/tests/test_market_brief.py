@@ -229,7 +229,9 @@ class MarketBriefTests(unittest.TestCase):
             call.assert_not_called()
             quota.return_value=True
             self.assertEqual(client.get("/v1/market-brief?symbol=DOGEUSDT",headers=headers).status_code,422)
-            self.assertEqual(client.get(url,headers=headers).json(),{"mode":"RULE_BASED"})
+            response = client.get(url,headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["mode"], "RULE_BASED")
             self.assertEqual(call.call_count,1)
 
 

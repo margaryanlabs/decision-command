@@ -63,3 +63,27 @@ test("bounded large graph preserves unique matches, ambiguity, URL normalization
  assert.equal(v.mentions.some(m=>m.instrumentId==="equity:XNAS:T0"),false);
  assert.equal(v.authorizesTrade,false);assert.equal(v.causalAttribution,false);
 });
+
+test("quarantined instrument identities cannot make another venue's ticker uniquely mapped",()=>{
+ const a=context();
+ const other=context("equity:XNYS:NVDA","NVDA","b".repeat(64));
+ const conflict={...other,observation:{...other.observation,source:"OTHER"}};
+ for(const contexts of [[a,other,conflict],[conflict,a,other]]){
+  const w=buildFinancialWorld(cutoffMs,contexts,eye);
+  assert.equal(w.instruments.length,1);
+  assert.equal(w.instruments[0].id,a.instrument.id);
+  assert.equal(w.rejectedContexts,2);
+  assert.equal(w.publications.length,1);
+  assert.equal(w.mentions.length,0);
+  assert.equal(w.ambiguousMentions,1);
+  assert.equal(w.state,"PARTIAL");
+ }
+ const shared=context("equity:XNAS:MSFT","MSFT","b".repeat(64));
+ const w=buildFinancialWorld(cutoffMs,[a,other,shared],eye);
+ assert.equal(w.rejectedContexts,2);
+ assert.equal(w.mentions.length,0);
+ assert.equal(w.ambiguousMentions,1);
+ const control=buildFinancialWorld(cutoffMs,[a,a],eye);
+ assert.equal(control.mentions.length,1);
+ assert.equal(control.ambiguousMentions,0);
+});

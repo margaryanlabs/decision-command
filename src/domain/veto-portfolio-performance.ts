@@ -85,9 +85,11 @@ export function summarizePortfolioPerformance(input: string) {
   const history = rows.slice(1).map((row, position) => {
     const previous = rows[position]!;
     if (previous.value === 0 || index === 0) throw Error("RETURN_AFTER_FULL_LOSS");
-    const periodReturn = (row.value - row.externalFlow) / previous.value - 1;
-    index *= 1 + periodReturn;
-    if (!Number.isFinite(index)) throw Error("RETURN_RANGE_EXCEEDED");
+    // Preserve a positive growth factor even when its displayed return rounds to -1.
+    const growthFactor = (row.value - row.externalFlow) / previous.value;
+    const periodReturn = growthFactor - 1;
+    index *= growthFactor;
+    if (!Number.isFinite(index) || (growthFactor > 0 && index === 0)) throw Error("RETURN_RANGE_EXCEEDED");
     peak = Math.max(peak, index);
     maxDrawdown = Math.max(maxDrawdown, 1 - index / peak);
     netFlows += row.externalFlow;
@@ -170,9 +172,12 @@ function benchmarkRisk(portfolio: Performance, levels: ReadonlyMap<number, numbe
 
   trackMonth(portfolioDate(portfolio.openDate), portfolio.openDate, 0);
   let runningLog = 0;
-  for (const { date, timeMs, periodReturn } of portfolio.history) {
-    runningLog += Math.log1p(periodReturn);
+  let previousValue = portfolio.openingValue;
+  for (const { date, timeMs, value, externalFlow } of portfolio.history) {
+    // Use the original factor rather than a rounded return near -100%.
+    runningLog += Math.log((value - externalFlow) / previousValue);
     trackMonth(timeMs, date, runningLog);
+    previousValue = value;
   }
   const lastMonth = [...marks.keys()].at(-1) ?? 0;
   const sample: MonthMark[] = [];

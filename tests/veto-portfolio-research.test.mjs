@@ -33,3 +33,17 @@ test("optional benchmark and stress fail independently without suppressing actua
  for(const stress of [{...archive.stress,date:"2026-11-29"},{...archive.stress,positions:archive.stress.positions.slice(0,1)},{...archive.stress,positions:[{instrumentId:"a",valueUsd:144,shockPct:-110}]}])
   assert.equal(researchPortfolio(scope,{...archive,stress}).stress,null);
 });
+
+test("reconciled stress exposes concentration and gross stress attribution without positions or actor IDs",()=>{
+ const r=researchPortfolio(scope,archive),e=r.stress.exposure;
+ const hhi=(100/144)**2+(44/144)**2;
+ near(e.hhi,hhi);near(e.effectivePositionCount,1/hhi);near(e.topThreeWeightPct,100);
+ near(e.grossLossUsd,24.4);near(e.grossGainUsd,0);near(e.largestLossSharePct,20/24.4*100);
+ assert.equal(e.positivePositionCount,2);assert.equal(e.covarianceRiskAttribution,false);
+ assert.equal(e.basis,"RECONCILED_SCENARIO_POSITIONS");
+ assert.equal(Object.hasOwn(e,"positions"),false);
+ assert.equal(researchPortfolio(scope,{...archive,ownerId:"actor-b"}).stress,null);
+ const mixed={...archive,stress:{...archive.stress,positions:[archive.stress.positions[0],{...archive.stress.positions[1],shockPct:10}]}};
+ const m=researchPortfolio(scope,mixed).stress;
+ near(m.exposure.grossLossUsd,20);near(m.exposure.grossGainUsd,4.4);near(m.pnlUsd,-15.6);
+});

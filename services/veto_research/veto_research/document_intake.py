@@ -38,7 +38,11 @@ def extract_financial_csv(raw):
     if any(ord(c) < 32 and c not in '\r\n' for c in text):
         raise ValueError('CONTROL_CHARACTER')
     # No quoted multiline fields or arbitrary spreadsheet formulas. Exact template.
-    lines = text.splitlines()
+    # Accept only LF and CRLF so source_row maps to actual template records.
+    text = text.replace('\r\n', '\n')
+    if any(c in text for c in ('\r', '\x85', '\u2028', '\u2029')):
+        raise ValueError('LINE_ENDING')
+    lines = text.removesuffix('\n').split('\n')
     if not 2 <= len(lines) <= MAX_ROWS + 1 or any(len(line) > 256 for line in lines):
         raise ValueError('ROW_LIMIT')
     if lines[0] != 'metric,value,unit,period_end':
@@ -77,11 +81,10 @@ def inspect_png(raw):
     offset, count, width, height = 8, 0, None, None
     idat_bytes = 0
     ended = False
-    # Restricted screenshot subset: no ancillary metadata or executable payloads
-    # are interpreted. Reject unknown critical chunks and animation.
+    # Restricted screenshot subset: validate only bounded metadata envelopes.
+    # Reject unknown chunks and animation; never decode the image.
     allowed = {b'IHDR', b'IDAT', b'IEND', b'PLTE', b'tRNS', b'sRGB', b'gAMA', b'cHRM', b'pHYs'}
     seen = set()
-    idat_closed = False
     while offset < len(raw):
         count += 1
         if count > 1024 or len(raw) - offset < 12:
@@ -104,17 +107,20 @@ def inspect_png(raw):
             if depth != 8 or color not in (2, 6) or compression or filtering or interlace:
                 raise ValueError('UNSUPPORTED_PNG')
         elif kind == b'IDAT':
-            if idat_closed:
-                raise ValueError('IDAT_ORDER')
             idat_bytes += length
         elif kind == b'IEND':
             if length or not idat_bytes or end != len(raw):
                 raise ValueError('IEND')
             ended = True
-        elif kind in seen or idat_bytes or kind in (b'PLTE', b'tRNS'):
+        elif kind in seen or b'IDAT' in seen or kind in (b'PLTE', b'tRNS'):
             raise ValueError('UNSUPPORTED_PNG')
-        if idat_bytes and kind != b'IDAT':
-            idat_closed = True
+        else:
+            expected = {b'sRGB': 1, b'gAMA': 4, b'cHRM': 32, b'pHYs': 9}
+            if (length != expected[kind]
+                    or (kind == b'sRGB' and data[0] > 3)
+                    or (kind == b'gAMA' and struct.unpack('>I', data)[0] == 0)
+                    or (kind == b'pHYs' and data[8] > 1)):
+                raise ValueError('INVALID_PNG_METADATA')
         seen.add(kind)
         offset = end
     if not ended:
