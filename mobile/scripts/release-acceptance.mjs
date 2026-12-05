@@ -5,12 +5,15 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {resolve,join} from 'node:path';
 import {acceptanceStages,supportedNode,machineAcceptance,stageEnvironment,validBrowserReceipt,releaseInputBlocker} from './release-acceptance-policy.mjs';
+import {releaseFeatureProfile,releaseFeatureEnvironment} from './release-profile.mjs';
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 const out=join(resolve(cwd,process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-acceptance'),new Date().toISOString().replace(/[:.]/g,'-')+'-'+process.pid);
 mkdirSync(out,{recursive:true});
-const report={schema:1,startedAt:new Date().toISOString(),node:process.version,commit:null,dependencyLockSha256:null,machine:'HOLD',commercial:'HOLD',manual:{authenticatedTwoUserIsolation:'NOT_TESTED',subscriptionEntitlements:'NOT_TESTED',physicalAndroidFold:'NOT_TESTED',physicalIosSafari:'NOT_TESTED',ownerAcceptance:'NOT_TESTED',privateDocumentGateway:'NOT_TESTED'},stages:[]};
+const report={schema:1,startedAt:new Date().toISOString(),node:process.version,commit:null,dependencyLockSha256:null,profile:null,machine:'HOLD',commercial:'HOLD',manual:{authenticatedTwoUserIsolation:'NOT_TESTED',subscriptionEntitlements:'NOT_TESTED',physicalAndroidFold:'NOT_TESTED',physicalIosSafari:'NOT_TESTED',ownerAcceptance:'NOT_TESTED',privateDocumentGateway:'NOT_TESTED'},stages:[]};
 const write=()=>writeFileSync(join(out,'commercial-acceptance.json'),JSON.stringify(report,null,2)+'\n');
 try{
+ report.profile=releaseFeatureProfile(process.env);
+ const releaseEnv=releaseFeatureEnvironment(process.env,report.profile);
  const git=spawnSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8',timeout:10000});
  if(git.status!==0||!/^[a-f0-9]{40}$/.test(git.stdout.trim()))throw Error('CHECKOUT_REQUIRED');
  report.commit=git.stdout.trim();
@@ -31,7 +34,7 @@ try{
   if(blocked){write();continue;}
   const started=Date.now();entry.startedAt=new Date(started).toISOString();entry.state='RUNNING';write();
   const args=stage.script?[process.env.npm_execpath,'run',stage.script]:[stage.file];
-  const result=spawnSync(process.execPath,args,{cwd,env:stageEnvironment(process.env,out,stage.live===true),stdio:'inherit',timeout:stage.live?1800000:600000});
+  const result=spawnSync(process.execPath,args,{cwd,env:stageEnvironment(releaseEnv,out,stage.live===true),stdio:'inherit',timeout:stage.live?1800000:600000});
   entry.finishedAt=new Date().toISOString();entry.durationMs=Date.now()-started;entry.exitCode=result.status;entry.state=result.status===0&&!result.error?'PASS':'BLOCKED';
   if(stage.live&&entry.state==='PASS'){
    // A skipped opt-in run or stale artifacts must not count as current acceptance.
@@ -49,5 +52,5 @@ try{
  if(finalStatus.status!==0||finalHead.status!==0||finalHead.stdout.trim()!==report.commit||finalHash!==report.dependencyLockSha256||finalStatus.stdout.trim())throw Error('RELEASE_INPUT_CHANGED_DURING_QA');
  report.machine=machineAcceptance(report.stages);
 }catch(e){report.blocker=String(e.message??e);}
-finally{report.finishedAt=new Date().toISOString();write();console.log('MOBILE_COMMERCIAL_ACCEPTANCE '+JSON.stringify({commit:report.commit,machine:report.machine,commercial:report.commercial,report:join(out,'commercial-acceptance.json')}));}
+finally{report.finishedAt=new Date().toISOString();write();console.log('MOBILE_COMMERCIAL_ACCEPTANCE '+JSON.stringify({commit:report.commit,machine:report.machine,commercial:report.commercial,scope:report.profile?.scope??'UNKNOWN',report:join(out,'commercial-acceptance.json')}));}
 if(report.machine!=='PASS')process.exitCode=1;
