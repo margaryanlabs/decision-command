@@ -718,3 +718,48 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
   .veto-genesis .genesis-memory-timeline button { grid-template-columns: minmax(0,1fr); }
   .veto-genesis .genesis-memory-timeline button span { grid-column: 1; }
 }
+
+/* Genesis III — cross-device continuity. No claim of native release. */
+.veto-genesis .genesis-mobile-grid {
+  display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  align-items: center; gap: clamp(1.5rem,5vw,5rem);
+}
+.veto-genesis .genesis-mobile-grid header > p:not(.genesis-kicker) {
+  color: var(--genesis-muted); line-height: 1.6; max-width: 55ch; margin-block: 1rem;
+}
+.veto-genesis .genesis-mobile-transfer {
+  min-width: 0; display: grid; gap: 1rem;
+  padding: clamp(1rem,3vw,2.25rem); border: 1px solid var(--genesis-edge);
+  border-top: 2px solid var(--genesis-wine); background: var(--genesis-panel);
+}
+.veto-genesis .genesis-device-record {
+  display: grid; gap: .65rem; min-width: 0;
+  padding: 1.15rem; background: var(--genesis-bg); border: 1px solid var(--genesis-edge);
+}
+.veto-genesis .genesis-device-record span {
+  font: 500 .75rem/1.5 var(--genesis-mono); color: var(--genesis-muted);
+}
+.veto-genesis .genesis-device-record strong {
+  font-size: clamp(1.05rem,2.5vw,1.7rem); overflow-wrap: anywhere;
+}
+.veto-genesis .genesis-mobile-transfer .genesis-button { cursor: pointer; }
+.veto-genesis .genesis-mobile-transfer .genesis-replay-actions button { min-height: 44px; }
+.veto-genesis .genesis-mobile-transfer > [aria-live] { min-height: 1.3em; }
+@media (max-width: 920px) {
+  .veto-genesis .genesis-mobile-grid { grid-template-columns: minmax(0,1fr); }
+}
+.vi-nav .vi-nav-genesis-sections {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem .6rem;
+  border-block: 1px solid var(--vi-line); padding-block: .65rem; margin-block: .6rem;
+}
+.vi-nav .vi-nav-genesis-sections a {
+  display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+  min-height: 44px; padding: .4rem .55rem; color: var(--vi-text); font-size: .8rem;
+  text-decoration: none; overflow-wrap: anywhere;
+}
+.vi-nav .vi-nav-genesis-sections a svg { flex: 0 0 auto; color: var(--vi-muted); }
+.vi-nav .vi-nav-genesis-sections a:hover,
+.vi-nav .vi-nav-genesis-sections a:focus-visible { background: var(--vi-raised); }
+@media (max-width: 360px) {
+  .vi-nav .vi-nav-genesis-sections { grid-template-columns: minmax(0,1fr); }
+}
