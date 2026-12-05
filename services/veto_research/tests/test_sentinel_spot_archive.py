@@ -8,6 +8,7 @@ from unittest.mock import patch, Mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import veto_research
 from veto_research.sentinel_spot_archive import project_indexed_flow, read_index, STEP, SOURCE, load_indexed_flow, ArchiveUnavailable
 
 
@@ -95,7 +96,11 @@ class ArchiveTests(unittest.TestCase):
         def load(grant=None):
             return load_indexed_flow("BTCUSDT",self.end,self.now,self.now,5000,
                                      self.grant if grant is None else grant)
-        with patch.dict(sys.modules,modules), patch.dict("os.environ",{"VETO_MARKET_BRIEF_SOURCE_APPROVED":"true"}):
+        with (patch.dict(sys.modules,modules),
+              patch.object(veto_research,"db",db,create=True),
+              patch.object(veto_research,"market_brief",modules["veto_research.market_brief"],create=True),
+              patch.object(veto_research,"objects",modules["veto_research.objects"],create=True),
+              patch.dict("os.environ",{"VETO_MARKET_BRIEF_SOURCE_APPROVED":"true"})):
             with self.assertRaisesRegex(ArchiveUnavailable,"RIGHTS_NOT_ADMITTED"):
                 load({**self.grant,"research":False})
             self.assertEqual(calls,[])
