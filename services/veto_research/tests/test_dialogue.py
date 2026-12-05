@@ -5,7 +5,7 @@ from veto_research.dialogue import combine, validate_reply
 def valid():
     return {"version":"contextual-agent-v1","decision":"WAIT","grants_execution_authority":False,
             "mode":"RULE_BASED","llm_calls_attempted":0,"quality_claim":"NOT_ESTABLISHED",
-            "answer":"fixture only","evidence":[]}
+            "answer":"fixture only","evidence":[{"tool":"market","payload":{"state":"UNAVAILABLE"}}]}
 
 class DialogueTests(unittest.TestCase):
     def test_plain(self):

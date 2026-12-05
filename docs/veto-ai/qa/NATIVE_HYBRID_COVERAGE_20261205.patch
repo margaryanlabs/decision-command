@@ -1,0 +1,33 @@
+diff --git a/services/veto_research/veto_research/unified_dialogue.py b/services/veto_research/veto_research/unified_dialogue.py
+--- a/services/veto_research/veto_research/unified_dialogue.py
++++ b/services/veto_research/veto_research/unified_dialogue.py
+@@ -107,0 +108,9 @@
++def native_coverage(reply):
++    """Classify a validated Native reply; history is usable but not live coverage."""
++    evidence = reply.get("evidence", [])
++    visible = any(isinstance(item, dict) and isinstance(item.get("payload"), dict)
++                  and item["payload"].get("state") in ("OBSERVED", "HISTORICAL_STALE")
++                  for item in evidence)
++    return Coverage.PARTIAL if visible else Coverage.UNAVAILABLE
++
++
+@@ -126,5 +135,1 @@
+-    evidence = reply.get("evidence", [])
+-    coverage = Coverage.UNAVAILABLE if evidence and all(
+-        isinstance(item, dict) and isinstance(item.get("payload"), dict)
+-        and item["payload"].get("state") == "UNAVAILABLE" for item in evidence
+-    ) else Coverage.PARTIAL
++    coverage = native_coverage(reply)
+diff --git a/services/veto_research/veto_research/unified_runtime.py b/services/veto_research/veto_research/unified_runtime.py
+--- a/services/veto_research/veto_research/unified_runtime.py
++++ b/services/veto_research/veto_research/unified_runtime.py
+@@ -2,1 +2,1 @@
+-from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn
++from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn, native_coverage
+@@ -34,5 +34,1 @@
+-    evidence = reply.get("evidence", [])
+-    coverage = Coverage.UNAVAILABLE if evidence and all(
+-        isinstance(item, dict) and isinstance(item.get("payload"), dict)
+-        and item["payload"].get("state") == "UNAVAILABLE" for item in evidence
+-    ) else Coverage.PARTIAL
++    coverage = native_coverage(reply)

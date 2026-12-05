@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import re
 from . import challenge, financial_reasoning as fr, hypothesis_book as hb
+from .export_boundary import verify_handoff
 
 VERSION = 'model-gateway-plan-v1'
 PROVIDERS = ('OPENAI', 'ANTHROPIC', 'GOOGLE', 'LOCAL')
@@ -60,6 +61,8 @@ def plan(row, symbol, cutoff, objects, *, locale='en', provider='NATIVE', model_
         sha = hb.digest(payload)
         result = {**base, 'state': 'NATIVE_READY', 'native': {'payload': payload, 'payload_hash': sha,
                   'reason_codes': checked['reason_codes'], 'explanation': fr.explain_uncertainty(reasoning, ru=locale=='ru')}}
+        if record.get('candles') is not None:
+            result['native']['calculation_evidence'] = fr.close_return_evidence(brief, record['candles'])
         if provider == 'NATIVE':
             return result
         blocked = {**result, 'state': 'NATIVE_ONLY_EXTERNAL_BLOCKED'}
@@ -75,7 +78,8 @@ def plan(row, symbol, cutoff, objects, *, locale='en', provider='NATIVE', model_
                     'expires_ms': approval.expires_ms, 'max_cost_microusd': approval.max_cost_microusd,
                     'max_output_tokens': approval.max_output_tokens, 'max_calls': 1,
                     'automatic_fallback': False, 'purpose': 'EXPLANATION_ONLY'}
-        return {**result, 'state': 'EXTERNAL_PLAN_ONLY', 'external_plan': external,
-                'plan_hash': hb.digest(external)}
+        handoff = {**result, 'state': 'EXTERNAL_PLAN_ONLY', 'external_plan': external,
+                   'plan_hash': hb.digest(external)}
+        return handoff if verify_handoff(handoff, cutoff, remaining_microusd) is not None else blocked
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError, RecursionError):
         return base

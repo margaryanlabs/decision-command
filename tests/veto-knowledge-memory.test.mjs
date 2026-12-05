@@ -36,3 +36,31 @@ test("reject overlapping archive chronology, future and malformed facts",()=>{
   assert.equal(compareKnowledgeMemory(before,broken).reason,"INVALID_ARCHIVE");
  }
 });
+
+test("archive admission rejects impossible values and incompatible source or bar chronology",()=>{
+ const after=archive(t2,[input(t2,"b",110,t1+2000)],"d");
+ const entry=after.snapshot.entries[0],fact=entry.versions[0];
+ for(const change of [{value:0},{value:-1},{source:"other_venue"},{observedMs:end-3600000}]){
+  const broken={...after,snapshot:{...after.snapshot,entries:[{...entry,versions:[{...fact,...change}]}]}};
+  assert.equal(compareKnowledgeMemory(before,broken).reason,"INVALID_ARCHIVE");
+ }
+ const returns=archive(t2,[input(t2,"b",110,t1+2000,"CRYPTO_RETURN_1H")],"d");
+ const e=returns.snapshot.entries[0],f=e.versions[0];
+ const broken={...returns,snapshot:{...returns.snapshot,entries:[{...e,versions:[{...f,value:-100}]}]}};
+ assert.equal(compareKnowledgeMemory(before,broken).reason,"INVALID_ARCHIVE");
+});
+test("archive admission validates filing metric unit, fiscal period and accession",()=>{
+ const instrumentId="equity:XNAS:NVDA", metric="SEC_REVENUE", unit="USD";
+ const period={kind:"FILING",frequency:"ANNUAL",start:"2025-01-01",end:"2025-12-31",accession:"0001045810-26-000001"};
+ const make=(p=period,metricName=metric,u=unit)=>{
+  const key=JSON.stringify([instrumentId,metricName,u,p.kind,p.frequency,p.start,p.end]);
+  const receiptId="b".repeat(64);
+  const revisionKey=JSON.stringify([key,p.accession,receiptId]);
+  const fact={key,revisionKey,instrumentId,metric:metricName,unit:u,period:p,value:120,receiptId,source:"SEC_EDGAR",observedMs:end,availableMs:end+1000};
+  return {...archive(t2,[],"d"),snapshot:{...archive(t2,[],"d").snapshot,state:"READY",entries:[{key,state:"OBSERVED",selectedRevisionKey:revisionKey,versions:[fact]}]}};
+ };
+ assert.equal(compareKnowledgeMemory(before,make()).state,"COMPARED");
+ for(const invalid of [make({...period,end:"2025-02-30"}),make({...period,accession:"unknown"}),make(period,"SEC_REVENUE","PERCENT"),make(period,"PRICE_PREDICTION")]){
+  assert.equal(compareKnowledgeMemory(before,invalid).reason,"INVALID_ARCHIVE");
+ }
+});

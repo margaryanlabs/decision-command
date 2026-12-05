@@ -35,6 +35,13 @@ class SentinelTests(unittest.TestCase):
         self.assertEqual(s.evaluate(w,observation(price=174))["state"],"CONFIRMED")
         self.assertEqual(s.evaluate(w,observation(price=186))["state"],"INVALIDATED")
 
+    def test_malformed_active_terms_cannot_trigger_a_transition(self):
+        for change in ({"direction":"BUY"},{"confirmation":True},{"confirmation":170},
+                       {"expires_ms":HOUR+3*STEP+1},{"last_observed_ms":float(HOUR)}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                s.evaluate(watch(**change),observation(price=190))
+        self.assertIsNone(s.evaluate(watch(state="CANCELLED",direction="BUY"),observation()))
+
     def test_no_replay_or_terminal_rewrite(self):
         self.assertIsNone(s.evaluate(watch(),observation(0)))
         self.assertIsNone(s.evaluate(watch(state="CANCELLED"),observation(price=200)))
