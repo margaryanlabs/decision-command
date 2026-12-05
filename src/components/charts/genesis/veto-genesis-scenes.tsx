@@ -145,6 +145,59 @@ export function VetoGenesisHelix({ ru, onNavigate }: Props) {
   </section>;
 }
 
+export function VetoGenesisLiving({ ru, onNavigate, step, selectStep }: Props & { step: GenesisClose; selectStep: (step: GenesisClose) => void }) {
+  const [episode, setEpisode] = useState<ReplayCase | null>(null);
+  const [load, setLoad] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const tr = (en: string, translated: string) => ru ? translated : en;
+  const format = new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  async function openRecord() {
+    setLoad("loading");
+    onNavigate("genesis_memory_open");
+    try {
+      const { LANDING_BTC_WAIT_CASE } = await import("@/domain/veto-landing-btc-archive");
+      if (!LANDING_BTC_WAIT_CASE) { setLoad("unavailable"); return; }
+      setEpisode(LANDING_BTC_WAIT_CASE);
+      setLoad("ready");
+    } catch { setLoad("unavailable"); }
+  }
+  const states = [
+    tr("Condition pending", "Ожидание условия"),
+    tr("One close below support", "Одно закрытие ниже уровня"),
+    tr("Sequence reset", "Последовательность прервана"),
+  ];
+  return <section id="veto-living" className="genesis-band genesis-living" aria-labelledby="genesis-living-title">
+    <div className="genesis-shell genesis-living-grid">
+      <header>
+        <p className="genesis-kicker">VETO / LIVING INTELLIGENCE</p>
+        <h2 id="genesis-living-title">{tr("A decision has a history.", "У решения есть история.")}</h2>
+        <p>{tr("Revisit the same hypothesis as new candles close. Keep the evidence and the original rule in view.", "Возвращайтесь к одной гипотезе по мере закрытия новых свечей. Сохраняйте связь с доказательствами и исходным правилом.")}</p>
+        <a className="genesis-link" href={ru ? "/account?view=journal&lang=ru" : "/account?view=journal"} onClick={() => onNavigate("genesis_memory_journal")}>{tr("Open decision journal", "Открыть журнал решений")}<ArrowUpRight size={15} aria-hidden="true"/></a>
+      </header>
+      <div className="genesis-memory-record">
+        <div className="genesis-analysis-brand"><img src="/veto-mark.svg" alt="" width={30} height={30}/><strong>Decision Memory</strong><small>{tr("Archive example", "Архивный пример")}</small></div>
+        <p className="genesis-research-note">{tr("This public replay is not a saved account record or a live alert.", "Публичный сценарий не является сохранённой записью аккаунта или live-оповещением.")}</p>
+        {load !== "ready" ? <div>
+          <button type="button" className="genesis-button" disabled={load === "loading"} onClick={() => void openRecord()}>{load === "loading" ? tr("Loading…", "Загрузка…") : load === "unavailable" ? tr("Retry", "Повторить") : tr("Inspect decision history", "Изучить историю решения")}</button>
+          {load === "unavailable" && <p role="status">{tr("Archive unavailable.", "Архив недоступен.")}</p>}
+        </div> : episode && <>
+          <p className="genesis-memory-rule">{tr("Rule: two consecutive closes below", "Правило: два закрытия подряд ниже")} <strong>{format.format(episode.support.price)} USD</strong></p>
+          <ol className="genesis-memory-timeline" aria-label={tr("Evidence timeline", "Хронология доказательств")}>
+            {episode.closes.map((bar, index) => <li key={bar.closeTime}>
+              <button type="button" aria-pressed={index === step} onClick={() => { selectStep(index as GenesisClose); onNavigate("genesis_memory_close"); }}>
+                <time dateTime={new Date(bar.closeTime + 1).toISOString()}>{new Date(bar.closeTime + 1).toISOString().slice(11,16)} UTC</time>
+                <strong>{index <= step ? format.format(bar.close) + " USD" : tr("Reveal close", "Открыть свечу")}</strong>
+                <span>{index <= step ? states[index] : tr("Not yet revealed", "Данные ещё не открыты")}</span>
+              </button>
+            </li>)}
+          </ol>
+          <p className="genesis-replay-verdict" aria-live="polite"><strong>WAIT</strong> {states[step]}</p>
+          <a className="genesis-link" href="#capabilities" onClick={() => onNavigate("genesis_memory_chart")}>{tr("Verify on the chart", "Проверить на графике")}<ArrowUpRight size={15} aria-hidden="true"/></a>
+        </>}
+      </div>
+    </div>
+  </section>;
+}
+
 export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
   const { locale } = useI18n();
   const method = ru ? ["Источник", "Проверка", "Расчёт", "Вывод"] : ["Source", "Validation", "Calculation", "Conclusion"];
