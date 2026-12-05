@@ -161,3 +161,18 @@ test("Genesis III dialogue preserves the selected chart close and shows the evid
   assert.match(css,/\.genesis-helix \.hkg-scenarios button \{ min-height: 44px; \}/);
   assert.match(css,/\.genesis-replay-distance \{ grid-column: 1 \/ -1; \}/);
 });
+
+test("Genesis III research shows source-backed metrics and transparent hypothetical allocation",()=>{
+  const research=read("src/components/charts/genesis/veto-genesis-research.tsx");
+  const scene=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const css=read("src/components/charts/genesis/veto-genesis.css");
+  assert.match(research,/extendedFinancialRatios\(annual\)\.grossMargin/);
+  assert.match(research,/if \(margin !== null\) readings\.push/);
+  assert.match(research,/scenario\.proposed\.pnl - scenario\.base\.pnl/);
+  assert.match(research,/allocation\.stressedTotal/);
+  assert.match(research,/No figures have been substituted/);
+  assert.match(research,/https:\/\/www\.sec\.gov\/edgar\/browse\/\?CIK=/);
+  assert.match(scene,/genesis-method-rail/);
+  assert.match(scene,/not a runtime status of private research modules/);
+  assert.match(css,/\.genesis-method-rail \{\s*grid-template-columns: repeat\(4,minmax\(0,1fr\)\)/);
+});
