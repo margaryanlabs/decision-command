@@ -590,12 +590,16 @@ def dialogue_delete(request:DialogueId,actor:Actor):
 
 @app.post("/v1/dialogue/ask")
 def dialogue_ask(request:DialogueAsk,actor:Actor):
+    return _run_dialogue_ask(request,actor)
+
+
+def _run_dialogue_ask(request:DialogueAsk,actor:UUID,*,strict_latest=False):
     from . import dialogue
     dialogue_enabled()
     if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
     try:
-        combined,existing,reservation=dialogue.reserve(actor,request)
+        combined,existing,reservation=dialogue.reserve(actor,request,strict_latest=True) if strict_latest else dialogue.reserve(actor,request)
     except dialogue.Conflict:
         raise HTTPException(409,"DIALOGUE_CONFLICT") from None
     except ValueError:
@@ -622,3 +626,57 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
 async def document_intake(request: Request, actor: Actor):
     from .document_gateway import receive_document
     return await receive_document(request, actor, session=db.session, quota=db.quota, env=os.environ)
+
+# UHI-002: opt-in private turn boundary; not a public dialogue or credit grant.
+class UnifiedTurnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, Field(min_length=1, max_length=1600)]
+    intent: Literal["auto", "general", "financial"] = "auto"
+    symbol: Annotated[str, Field(min_length=1, max_length=80)] | None = None
+    locale: Literal["ru", "en"] = "en"
+    conversation_id: UUID | None = None
+    request_id: UUID | None = None
+    consent_to_store: Annotated[bool, Field(strict=True)] = False
+
+
+@app.post("/v1/unified-turn")
+def unified_turn(request: UnifiedTurnRequest, actor: Actor):
+    from . import dialogue, hypothesis_book, unified_dialogue
+    if os.getenv("VETO_UNIFIED_TURN_ENABLED") != "true":
+        raise HTTPException(503, "UNIFIED_TURN_NOT_CONFIGURED")
+    if (contextual_agent.SENSITIVE.search(request.question)
+            or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question)):
+        raise HTTPException(400, "SENSITIVE_INPUT")
+    try:
+        intent = unified_dialogue.Intent(request.intent)
+        if request.consent_to_store or request.request_id is not None:
+            if not request.consent_to_store or request.request_id is None or request.conversation_id is None:
+                raise HTTPException(400, "STORAGE_CONSENT_AND_IDS_REQUIRED")
+            from . import unified_runtime
+            dialogue_enabled()
+            return unified_runtime.persistent_turn(
+                request.question, intent, request.symbol, pilot_symbols=hypothesis_book.SYMBOLS,
+                run_native=lambda symbol, question, previous: _run_dialogue_ask(DialogueAsk(
+                    conversation_id=request.conversation_id, request_id=request.request_id,
+                    symbol=symbol, locale=request.locale, question=question,
+                    include_previous=previous, consent_to_store=True), actor, strict_latest=True),
+                validate_native=dialogue.validate_reply)
+        prior = None
+        if (request.conversation_id is not None and intent is not unified_dialogue.Intent.GENERAL
+                and unified_dialogue.is_followup(request.question)):
+            dialogue_enabled()
+            history = dialogue.read_conversation(actor, request.conversation_id)
+            prior = unified_dialogue.prior_from_history(history["turns"], locale=request.locale,
+                pilot_symbols=hypothesis_book.SYMBOLS, validate_native=dialogue.validate_reply)
+            if prior is not None and (contextual_agent.SENSITIVE.search(prior.question)
+                    or contextual_agent.PRIVATE_PLANNER_TEXT.search(prior.question)):
+                raise HTTPException(400, "SENSITIVE_INPUT")
+        return unified_dialogue.dispatch_turn(
+            request.question, intent, request.symbol,
+            pilot_symbols=hypothesis_book.SYMBOLS,
+            native=lambda symbol, question: contextual_ask(ContextualQuestion(
+                symbol=symbol, locale=request.locale, question=question,
+                external_planner=False), actor),
+            validate_native=dialogue.validate_reply, prior=prior, combine=dialogue.combine)
+    except ValueError:
+        raise HTTPException(400, "UNIFIED_TURN_INVALID") from None

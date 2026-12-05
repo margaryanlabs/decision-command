@@ -218,3 +218,35 @@
 .vai .vai-evidence>summary{min-height:36px;line-height:1.45;overflow-wrap:anywhere}
 @media(max-width:760px),(pointer:coarse){.vai .vai-evidence>summary{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.vai .vai-response[data-vai-response-state=received]>.vai-overview{animation:none!important}}
+
+/* UHI commercial preview: compact, opt-in, uses the existing workspace tokens. */
+.vai .vai-uhi-panel{border-bottom:1px solid var(--vai-border);padding:6px 20px;min-width:0}
+.vai .vai-uhi-toggle{display:flex;justify-content:space-between;align-items:center;text-align:start;width:100%;min-height:44px;background:transparent;border:0;padding:5px 2px;gap:10px}
+.vai .vai-uhi-toggle small{display:block;line-height:1.4;margin-top:2px}
+.vai .vai-uhi-body{display:grid;gap:10px;padding:8px 0 12px;overflow-wrap:anywhere}
+.vai .vai-uhi-wallet-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vai .vai-uhi-wallet-head button{min-height:44px;font-size:12px}
+.vai .vai-uhi-balances,.vai .vai-uhi-modes,.vai .vai-uhi-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vai .vai-uhi-balances>div,.vai .vai-uhi-plan-grid>div{display:grid;gap:5px;border:1px solid var(--vai-border);border-radius:10px;background:var(--vai-panel);padding:10px}
+.vai .vai-uhi-balances strong,.vai .vai-uhi-plan-grid span{font-variant-numeric:tabular-nums;font-size:18px}
+.vai .vai-uhi-modes{margin:0;padding:8px;border:1px solid var(--vai-border);border-radius:10px;font-size:12px;color:var(--vai-muted)}
+.vai .vai-uhi-modes label{display:grid;gap:5px;min-width:0}
+.vai .vai-uhi-modes select{width:100%;min-height:44px;padding:6px;opacity:.7}
+.vai .vai-uhi-plans summary{cursor:pointer;font-size:13px;min-height:44px;padding:12px 0}
+.vai .vai-uhi-plan-grid{margin-top:8px}
+@media(max-width:760px){.vai .vai-uhi-panel{padding:6px 12px}}
+@media(max-width:360px){.vai .vai-uhi-modes{grid-template-columns:minmax(0,1fr)}}
+
+/* UHI-007B — distinct current Charts membership, never an AI grant. */
+.vai .vai-uhi-membership{display:grid;gap:6px;padding:10px 0;border-block:1px solid var(--vai-border);font-size:12px;overflow-wrap:anywhere}
+.vai .vai-uhi-member-term{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.vai .vai-uhi-membership a{color:var(--vai-text);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;justify-self:start}
+
+/* Founder-only report; no new public surface. */
+.vai .vai-uhi-founder{max-width:900px;margin:12px auto;border:1px solid var(--vai-border);border-radius:12px;padding:12px;background:var(--vai-panel)}
+.vai .vai-uhi-founder-body{display:grid;gap:10px;padding-top:10px;overflow-wrap:anywhere}
+.vai .vai-uhi-founder-body>button{justify-self:start;min-height:44px}
+.vai .vai-uhi-founder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0}
+.vai .vai-uhi-founder-grid>div{border:1px solid var(--vai-border);border-radius:8px;padding:8px}
+.vai .vai-uhi-founder-grid dt{font-size:12px;color:var(--vai-muted)}
+.vai .vai-uhi-founder-grid dd{margin:4px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
