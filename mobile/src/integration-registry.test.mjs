@@ -46,3 +46,14 @@ test('every tracked mobile test is registered or has a registered upstream adapt
  }
  for(const path of tracked)assert.ok(listed.includes(path)||Object.hasOwn(exceptions,path),'unregistered test: '+path);
 });
+
+test('J6 source audit preserves every mandatory gate and every MFE requirement without declaring acceptance',()=>{
+ const a=registry.mobileFirstExperience.mobile1Production.j6Audit;
+ assert.match(a.reviewedHead,/^[a-f0-9]{40}$/);assert.equal(a.machine,'HOLD');assert.equal(a.commercial,'HOLD');assert.equal(a.owner,'NOT_ACCEPTED');
+ assert.deepEqual(a.gates.map(x=>x.id),Array.from({length:21},(_,i)=>'G'+String(i+1).padStart(2,'0')));
+ assert.ok(a.gates.every(x=>x.acceptance==='NOT_ACCEPTED'&&x.remaining&&x.owner));
+ assert.deepEqual(a.mfe.map(x=>x.id),registry.mobileFirstExperience.requirements.map(x=>x.id));
+ assert.ok(a.mfe.every(x=>x.remaining&&!['ACCEPTED','COMPLETE','DEPLOYED'].includes(x.state)));
+ assert.equal(a.ci.jobs,0);assert.equal(a.ci.conclusion,'startup_failure');assert.equal(a.fullSuite,'NOT_RUN');assert.equal(a.physical,'NOT_TESTED');
+ assert.equal(a.recordedPreview.state,'PREVIOUSLY_OBSERVED_NOT_RECHECKED');
+});

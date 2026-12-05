@@ -1230,6 +1230,324 @@
       "oauthTests": "REGISTERED_NODE_NOT_RUN"
     },
     "mobile1Production": {
+      "j6Audit": {
+        "reviewedHead": "a7b47223e0db0f8afa39dfa8e8a7e578c877fc58",
+        "comparisonBase": "03a85b97711e01b7c51b3ef4fd4845346db2152f",
+        "commits": 41,
+        "changedPaths": 99,
+        "scope": "MOBILE_ONLY",
+        "ci": {
+          "run": 47456932484,
+          "conclusion": "startup_failure",
+          "jobs": 0,
+          "rootCause": "UNESTABLISHED"
+        },
+        "registeredTestFiles": 121,
+        "changedAdapterPin": {
+          "path": "mobile/src/verified-candle-chart.tsx",
+          "blob": "9cccf619e8d11befbb91247283be064bf58b2e29",
+          "state": "MATCH"
+        },
+        "recordedPreview": {
+          "commit": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
+          "deployment": "dep-dc9b9997lnhs73dfqu7g",
+          "state": "PREVIOUSLY_OBSERVED_NOT_RECHECKED"
+        },
+        "machine": "HOLD",
+        "commercial": "HOLD",
+        "owner": "NOT_ACCEPTED",
+        "fullSuite": "NOT_RUN",
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "gates": [
+          {
+            "id": "G01",
+            "area": "Google sign-in",
+            "sourceState": "CANDIDATE",
+            "owner": "Identity/Global",
+            "remaining": "Real provider callback, redirect allowlist, ordinary account",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G02",
+            "area": "Email sign-in",
+            "sourceState": "CANDIDATE",
+            "owner": "Identity",
+            "remaining": "Real OTP and explicit registration",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G03",
+            "area": "Session re-entry",
+            "sourceState": "PARTIAL",
+            "owner": "Identity",
+            "remaining": "Memory-only renewal; secure cross-restart restoration absent",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G04",
+            "area": "Two ordinary users",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Identity/Global",
+            "remaining": "Distinct real accounts and cross-account denial",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G05",
+            "area": "AI dialogue",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "AI Work/Hybrid",
+            "remaining": "Consumer authorization and actual general dialogue",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G06",
+            "area": "Financial query",
+            "sourceState": "CANDIDATE",
+            "owner": "AI Work/CORE",
+            "remaining": "Real authenticated reply, matching evidence, insufficient-data handling",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G07",
+            "area": "Live chart",
+            "sourceState": "CANDIDATE",
+            "owner": "Charts/Global",
+            "remaining": "Current source receipt, full-height plot and reconnect",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G08",
+            "area": "AutoScale/pan/pinch/zoom",
+            "sourceState": "CANDIDATE",
+            "owner": "Charts/CORE",
+            "remaining": "Actual gesture and scale device regression",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G09",
+            "area": "Multi-Chart and all intervals",
+            "sourceState": "PARTIAL",
+            "owner": "Charts/Global",
+            "remaining": "Independent viewports; extended 8H/12H remains separate",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G10",
+            "area": "CoPilot",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile/AI Work",
+            "remaining": "Exact-object context and real research continuation",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G11",
+            "area": "Save research",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile/AI Work",
+            "remaining": "Authorized consent, archive save/read/delete",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G12",
+            "area": "Synchronization",
+            "sourceState": "PARTIAL",
+            "owner": "Global/AI Work",
+            "remaining": "Cross-device research and owner ledger synchronization",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G13",
+            "area": "Welcome trial",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid",
+            "remaining": "Authoritative once-only credit grant and expiry",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G14",
+            "area": "Credits",
+            "sourceState": "PARTIAL",
+            "owner": "Hybrid",
+            "remaining": "Read-only wallet candidate; actual usage/reset/debit receipts",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G15",
+            "area": "Purchase",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid",
+            "remaining": "Approved checkout, renewal, idempotent payment verification",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G16",
+            "area": "Server rights",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid/Global",
+            "remaining": "Ordinary consumer grants independent of Charts plan",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G17",
+            "area": "Update/offline",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile",
+            "remaining": "Real install, update, cache recovery and multi-window behavior",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G18",
+            "area": "Physical devices",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Mobile",
+            "remaining": "Fold cover/unfolded, Android Chrome, iPhone Safari, tablet",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G19",
+            "area": "Security/RLS",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Identity/Global",
+            "remaining": "Real two-user RLS denial, revoked/expired token and private storage checks",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G20",
+            "area": "Performance",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Mobile/Charts",
+            "remaining": "Measured device frame, memory, network and approved targets",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G21",
+            "area": "Owner acceptance",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Owner",
+            "remaining": "Exact tested RC, all mandatory evidence and explicit approval",
+            "acceptance": "NOT_ACCEPTED"
+          }
+        ],
+        "mfe": [
+          {
+            "id": "MFE-001",
+            "state": "CANDIDATE",
+            "remaining": "Original VETO mark and naming; native brand acceptance pending"
+          },
+          {
+            "id": "MFE-002",
+            "state": "CANDIDATE",
+            "remaining": "Canonical themes, contrast and caption controls; computed screen QA pending"
+          },
+          {
+            "id": "MFE-003",
+            "state": "CANDIDATE",
+            "remaining": "Manifest/icons and install controls; physical install and signed binaries pending"
+          },
+          {
+            "id": "MFE-004",
+            "state": "CANDIDATE",
+            "remaining": "Theme-aware launch shell; cold-start and native QA pending"
+          },
+          {
+            "id": "MFE-005",
+            "state": "CANDIDATE",
+            "remaining": "Distinct bilingual welcome scenes; real first-run and returning-user QA pending"
+          },
+          {
+            "id": "MFE-006",
+            "state": "PARTIAL",
+            "remaining": "OTP/PKCE modal and bounded renewal; real login and durable secure restoration pending"
+          },
+          {
+            "id": "MFE-007",
+            "state": "PARTIAL",
+            "remaining": "Session-only preferences; server persistence not connected"
+          },
+          {
+            "id": "MFE-008",
+            "state": "BLOCKED_SERVER",
+            "remaining": "Hybrid-owned trial eligibility/grant/expiry not activated"
+          },
+          {
+            "id": "MFE-009",
+            "state": "PARTIAL",
+            "remaining": "Unified composer and independent Native First candidate; general engine and live gateway pending"
+          },
+          {
+            "id": "MFE-010",
+            "state": "PARTIAL",
+            "remaining": "Validated first-receipt local measurement; actual onboarding journey pending"
+          },
+          {
+            "id": "MFE-011",
+            "state": "PARTIAL",
+            "remaining": "Evidence, history and route selection; real streaming and model lifecycle pending"
+          },
+          {
+            "id": "MFE-012",
+            "state": "CANDIDATE",
+            "remaining": "Measured adaptive panels and scoped gestures; full device matrix pending"
+          },
+          {
+            "id": "MFE-013",
+            "state": "PARTIAL",
+            "remaining": "Public resume, private session only; cross-device continuation pending"
+          },
+          {
+            "id": "MFE-014",
+            "state": "PARTIAL",
+            "remaining": "Local Activity and bounded private inbox; push delivery and server contract pending"
+          },
+          {
+            "id": "MFE-015",
+            "state": "PARTIAL",
+            "remaining": "Read-only wallet and proposal UI; real AI usage, checkout and renewal pending"
+          },
+          {
+            "id": "MFE-016",
+            "state": "PARTIAL",
+            "remaining": "Scoped access and preferences export; account deletion/export and biometrics pending"
+          },
+          {
+            "id": "MFE-017",
+            "state": "PARTIAL",
+            "remaining": "In-app back, safe areas, touch/keyboard controls; OS lifecycle, deep links and native QA pending"
+          },
+          {
+            "id": "MFE-018",
+            "state": "CANDIDATE",
+            "remaining": "Central naming preserved; full native/product naming verification pending"
+          },
+          {
+            "id": "MFE-019",
+            "state": "PARTIAL",
+            "remaining": "Local diagnostics only; telemetry, retention and conversion not measured"
+          },
+          {
+            "id": "MFE-020",
+            "state": "ACTIVE",
+            "remaining": "No new paid resources or duplicated servers; parallel integration remains gated"
+          },
+          {
+            "id": "MFE-021",
+            "state": "HOLD",
+            "remaining": "All 21 mandatory commercial gates unaccepted"
+          },
+          {
+            "id": "MFE-022",
+            "state": "ACTIVE",
+            "remaining": "R18/R19/R20 continuation; consolidated QA before any release"
+          }
+        ],
+        "limitations": [
+          "Historical chat-only requirements not independently reconstructed",
+          "Source status does not establish end-to-end acceptance",
+          "No server flags, merge, deployment or paid resource changes"
+        ]
+      },
       "state": "HOLD",
       "base": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
       "ownerVideo": {
