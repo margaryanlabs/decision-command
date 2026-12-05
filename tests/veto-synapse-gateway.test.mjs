@@ -569,3 +569,16 @@ test("UHI wallet action is gated and actor-scoped without research forwarding",a
  assert.equal(response.status,200);
  assert.equal((await response.json()).state,"NOT_INITIALIZED");
 });
+
+test("Groq pilot requires operator, server flag and explicit single-turn consent",async()=>{
+ const payload={question:"Explain metaphors",locale:"en",consent_to_external:true};
+ const body={action:"groq_dialogue",payload};
+ const send=async (url,options)=>{assert.equal(new URL(url).pathname,"/v1/groq-dialogue");assert.deepEqual(JSON.parse(options.body),payload);return Response.json({state:"DIALOGUE"});};
+ const reject=()=>assert.fail("unexpected external route");
+ assert.equal((await gateway(reject).POST({request:request("operator",body)})).status,403);
+ const flags={VETO_GROQ_GATEWAY_ENABLED:"true",VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"};
+ assert.equal((await gateway(reject,flags).POST({request:request("visitor",body)})).status,403);
+ assert.equal((await gateway(reject,flags).POST({request:request("operator",{...body,payload:{...payload,consent_to_external:false}})})).status,400);
+ assert.equal((await gateway(reject,flags).POST({request:request("operator",{...body,payload:{...payload,symbol:"BTCUSDT"}})})).status,400);
+ assert.equal((await gateway(send,flags).POST({request:request("operator",body)})).status,200);
+});

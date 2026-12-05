@@ -11,6 +11,7 @@ import {MemoryTimeline} from "./memory-timeline";
 import {PccAiMemoryPanel} from "./pcc-ai-memory-panel";
 import {VetoUhiCommercialPanel} from "./veto-uhi-commercial-panel";
 import {VetoUhiFounderPanel} from "./veto-uhi-founder-panel";
+import {VetoGroqDialogue} from "./veto-groq-dialogue";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
@@ -281,6 +282,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
      <VetoUhiCommercialPanel key={actor.current} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
+    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&<VetoGroqDialogue key={actor.current+":"+locale} ru={ru} accessToken={token.current}/>}
     {access==="authorized"&&<section className="vai-history-tools">
      <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
      <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>

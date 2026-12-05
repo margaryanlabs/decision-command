@@ -303,7 +303,8 @@ async function gateway(request: Request, readOnly: boolean) {
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
       if (action==="unified_turn"&&process.env["VETO_UHI_NATIVE_GATEWAY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
-      if (!isOperator||action==="unified_turn") {
+      if(action==="groq_dialogue"&&(!isOperator||process.env["VETO_GROQ_GATEWAY_ENABLED"]!=="true"))return reply("OPERATOR_REQUIRED",403);
+      if (!isOperator||action==="unified_turn"||action==="groq_dialogue") {
         const admission=publicDialogueAdmission(envelope);
         if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
       }
