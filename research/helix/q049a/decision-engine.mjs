@@ -5,7 +5,7 @@ import {adaptiveObservation} from "../q044d/adaptive-selector.mjs";
 import {causalAtr,ratchetStop} from "../q044e/dynamic-stop.mjs";
 import {fuseReference} from "../q044b/fusion.mjs";
 import {modeledMark} from "../q047a/preflight.mjs";
-const H=3600000,M=60000,SCOPE="BINANCE_USDM:BTCUSDT";
+const H=3600000,M=60000,D=86400000,SCOPE="BINANCE_USDM:BTCUSDT";
 const stamp=x=>Number.isSafeInteger(x)&&x>=1e12&&x<=4102444800000;
 const pos=x=>typeof x==="number"&&Number.isFinite(x)&&x>0;
 const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(x);
@@ -16,16 +16,20 @@ export function planResearchTick(input,helixRiskReference){
  try{
   if(!input||input.classification!=="HYPOTHETICAL_RESEARCH_TICK"||input.scope!==SCOPE||input.sourceAuthenticated!==false||input.actualBook!==false||!stamp(input.now)||input.now%M!==0)return out("INPUT_CLASSIFICATION_VETO");
   const {now,frame,quote,run,rows,crisisInput,context,report,core,control}=input;
-  if(!run||!id(run.runId)||!id(run.ownerId)||run.symbol!=="BTC"||run.source!=="BINANCE_USDM_CAPTURED_BOOK"||!["RUNNING","PAUSED","RISK_HALTED"].includes(run.status)||!Number.isSafeInteger(run.sequence)||run.sequence<0||!Number.isSafeInteger(run.lastTickAt)||run.lastTickAt<0||run.lastTickAt>=now||!pos(run.initialUsd)||!Number.isFinite(run.balanceUsd)||run.balanceUsd<0||!(run.open===null||run.open&&sides.includes(run.open.side)&&id(run.open.decisionId)&&pos(run.open.entry)&&pos(run.open.stop)&&pos(run.open.quantity)&&stamp(run.open.openedAt)&&run.open.openedAt<=run.lastTickAt))return out("RUN_CONTEXT_VETO");
-  const quoteOK=quote&&quote.at===now&&stamp(quote.sourceAt)&&quote.sourceAt<=now&&now-quote.sourceAt<=20000&&pos(quote.bid)&&pos(quote.ask)&&quote.ask>quote.bid&&Number.isFinite(quote.bidDepthUsd)&&quote.bidDepthUsd>=0&&Number.isFinite(quote.askDepthUsd)&&quote.askDepthUsd>=0;
+  if(!run||!id(run.runId)||!id(run.ownerId)||run.symbol!=="BTC"||run.source!=="BINANCE_USDM_CAPTURED_BOOK"||!["RUNNING","PAUSED","RISK_HALTED"].includes(run.status)||!Number.isSafeInteger(run.sequence)||run.sequence<0||!Number.isSafeInteger(run.lastTickAt)||run.lastTickAt<0||run.lastTickAt>=now||!pos(run.initialUsd)||!pos(run.highWaterUsd)||!pos(run.dayStartEquityUsd)||!Number.isSafeInteger(run.dayUtc)||run.dayUtc<0||run.dayUtc>Math.floor(now/D)||!Number.isFinite(run.balanceUsd)||run.balanceUsd<0||!(run.open===null||run.open&&sides.includes(run.open.side)&&id(run.open.decisionId)&&pos(run.open.entry)&&pos(run.open.stop)&&pos(run.open.quantity)&&stamp(run.open.openedAt)&&run.open.openedAt<=run.lastTickAt))return out("RUN_CONTEXT_VETO");
+  const quoteOK=quote&&quote.scope===SCOPE&&quote.at===now&&stamp(quote.sourceAt)&&quote.sourceAt<=now&&now-quote.sourceAt<=20000&&pos(quote.bid)&&pos(quote.ask)&&quote.ask>quote.bid&&Number.isFinite(quote.bidDepthUsd)&&quote.bidDepthUsd>=0&&Number.isFinite(quote.askDepthUsd)&&quote.askDepthUsd>=0;
   if(!quoteOK)return out("BOOK_UNAVAILABLE",{review:run.open?"OPERATOR_PROTECTIVE_REVIEW":"NONE"});
   const mark=modeledMark(run,quote);
   if(mark.status!=="MODELED_MARK")return out("MARK_UNAVAILABLE",{review:run.open?"OPERATOR_PROTECTIVE_REVIEW":"NONE"});
+  const opening=run.dayUtc===Math.floor(now/D)?run.dayStartEquityUsd:mark.equity;
+  const high=Math.max(run.highWaterUsd,mark.equity);
+  const riskHalt=mark.equity<=0||opening<=0||(opening-mark.equity)/opening*100>=1.5||(high-mark.equity)/high*100>=6;
   const p=run.open,ref=p?(p.side==="LONG"?quote.bid:quote.ask):null;
   // Protective review must not depend on strategy, fusion or kill-switch availability.
-  if(p&&(run.status==="RISK_HALTED"||(p.side==="LONG"?ref<=p.stop:ref>=p.stop)||now-p.openedAt>=72*H)){
+  if(p&&(riskHalt||run.status==="RISK_HALTED"||(p.side==="LONG"?ref<=p.stop:ref>=p.stop)||now-p.openedAt>=72*H)){
    return out("PROTECTIVE_REVIEW_PRIORITY",{mark,review:"PROTECTIVE_EXIT_REVIEW",proposal:null});
   }
+  if(riskHalt)return out("CAPITAL_DRAWDOWN_VETO",{mark});
   if(!control||control.scope!==SCOPE||control.ownerId!==run.ownerId||control.runId!==run.runId||control.sequence!==run.sequence||!stamp(control.observedAt)||control.observedAt>now||now-control.observedAt>20000||typeof control.killSwitch!=="boolean"||control.liveDisabled!==true)return out("CONTROL_UNAVAILABLE",{mark});
   if(control.killSwitch||run.status!=="RUNNING")return out(control.killSwitch?"KILL_SWITCH_ACTIVE":"RUN_NOT_ACTIVE",{mark});
   if(!frame||frame.symbol!=="BTC"||frame.instrument!=="PERPETUAL"||frame.asOf!==now||!stamp(frame.observedAt)||frame.observedAt>now||now-frame.observedAt>120000||frame.book?.observedAt!==quote.sourceAt||frame.book?.bid!==quote.bid||frame.book?.ask!==quote.ask||frame.book?.depthUsd!==quote.bidDepthUsd+quote.askDepthUsd||frame.costs?.feeBpsPerSide!==7||frame.costs?.adverseSlippageBpsPerSide!==3)return out("FRAME_QUOTE_OR_COST_MISMATCH",{mark});
@@ -38,6 +42,7 @@ export function planResearchTick(input,helixRiskReference){
   const fusion=fuseReference({context,report,core,cutoff:now,maxAgeMs:20000,helixRiskReference});
   detail.fusion=fusion;
   if(fusion.reason!=="RESEARCH_REFERENCE_ONLY")return out("FUSION_UNAVAILABLE",detail);
+  if(!p&&originalCandidate(original))return out("ORIGINAL_CANDIDATE_REVIEW",{...detail,review:"ENTRY_REVIEW",proposal:{kind:"ORIGINAL_REVIEW",side:original.side,entry:original.entryReference,stop:original.invalidation,riskBudgetUsd:original.riskBudgetUsd,maxNotionalUsd:original.maximumNotionalUsd,evidenceTime:original.evidenceTime}});
   // Rebuild the last three labels instead of accepting caller-provided stable regime.
   const cutoff=now-M;
   if(cutoff%H===0){
@@ -54,7 +59,6 @@ export function planResearchTick(input,helixRiskReference){
    if(stop.state==="RATCHET")return out("STOP_AMEND_RESEARCH_ONLY",{...detail,review:"STOP_AMEND_REVIEW",proposal:{kind:"STOP_REVIEW",oldStop:p.stop,newStop:stop.stop,side:p.side,quantity:p.quantity,reservationRelease:false,mutationAuthorized:false}});
    return out("POSITION_MONITOR_ONLY",{...detail,review:"MONITOR"});
   }
-  if(originalCandidate(original))return out("ORIGINAL_CANDIDATE_REVIEW",{...detail,review:"ENTRY_REVIEW",proposal:{kind:"ORIGINAL_REVIEW",side:original.side,entry:original.entryReference,stop:original.invalidation,riskBudgetUsd:original.riskBudgetUsd,maxNotionalUsd:original.maximumNotionalUsd,evidenceTime:original.evidenceTime}});
   const a=detail.adaptive;
   if(!a||!["LONG_RESEARCH","SHORT_RESEARCH"].includes(a.mode)||!["REGIME_UNCERTAIN","NO_CONFIRMED_ENTRY","ENTRY_REFERENCE_TOO_DISTANT"].includes(original.reason))return out("NO_ADAPTIVE_CANDIDATE",detail);
   const z=causalAtr(rows,cutoff),hs=frame.fourHour,last=hs.at(-1),tail=hs.slice(-14);
