@@ -7,6 +7,8 @@ function checks(){
  const row=(id,assertion="CONFIRMATION",extra={})=>({...req,issuerId:id,lineageId:"lineage",revision:1,issuerType:"PROTOCOL_MAINTAINER",authorityScopeConfirmed:true,assertion,eventAt:800000,receipt:receipt(id),...extra});
  const a=row("a"),run=(rows=[a],r=req,c=cutoff)=>classifyTechnologyEvent(r,rows,c);
  const revision={...a,revision:2,assertion:"RETRACTION",receipt:{...a.receipt,evidenceId:"a2",revisionId:"r2",publishedAt:950000,observedAt:950001,availableAt:950002}};
+ const third={...revision,revision:3,receipt:{...revision.receipt,evidenceId:"a3",revisionId:"r3",publishedAt:970000,observedAt:970001,availableAt:970002}};
+ const duplicateOld={...a,receipt:{...a.receipt,evidenceId:"a-duplicate",revisionId:"r1-other"}};
  const policy={scopeId:"asset:fixture",policyId:"fixture-policy",requiredComponents:[{component:"LCX",maxAgeMs:200000,featureVersion:"v1"},{component:"MCI",maxAgeMs:200000,featureVersion:"v1"}]};
  const feature=(component,extra={})=>({component,scopeId:policy.scopeId,featureVersion:"v1",featureAt:850000,receipt:receipt(component),status:"OBSERVED_FEATURES",sourceCoverage:"PARTIAL",inputEvidenceIds:["input-"+component],values:[{name:"fixture",unit:"BPS",value:5}],...extra});
  const f=feature("LCX"),g=feature("MCI"),s=(rows=[f,g],p=policy,c=cutoff)=>systemicReadiness(p,rows,c);
@@ -26,6 +28,12 @@ function checks(){
  ["future event clock",run([row("a","CONFIRMATION",{eventAt:910000})]).state==="INSUFFICIENT_DATA"],
  ["retraction",run([a,revision]).reason==="RETRACTED_OR_DENIED"],
  ["order independence",run([revision,a]).reason==="RETRACTED_OR_DENIED"],
+ ["hidden duplicate old revision",run([third,a,duplicateOld]).reason==="AMBIGUOUS_REVISION"],
+ ["duplicate old revision alternate order",run([duplicateOld,third,a]).reason==="AMBIGUOUS_REVISION"],
+ ["reused revision id",run([a,{...revision,receipt:{...revision.receipt,revisionId:"r1"}}]).reason==="AMBIGUOUS_REVISION"],
+ ["publication order across old revisions",run([third,a,{...revision,receipt:{...revision.receipt,publishedAt:890000}}]).reason==="AMBIGUOUS_REVISION"],
+ ["admission order",run([third,{...a,receipt:{...a.receipt,availableAt:980000}},revision]).reason==="AMBIGUOUS_REVISION"],
+ ["valid shuffled three revisions",run([third,a,revision]).reason==="RETRACTED_OR_DENIED"],
  ["historical cutoff",run([a,revision],req,930000).classification==="VERIFIED_EVENT"],
  ["conflict",run([a,row("b","DENIAL")]).reason==="CONFLICTING_PRIMARY_EVIDENCE"],
  ["duplicate receipt",run([a,a]).state==="INSUFFICIENT_DATA"],
