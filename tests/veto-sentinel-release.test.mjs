@@ -3,7 +3,7 @@ import {gates,helixRiskReference,releaseReadiness} from "../src/domain/veto-sent
 function checks(){
  const now=1796464800000,scope={instrumentId:"BTC",venue:"fixture",marketType:"perpetual",quoteCurrency:"USD",contractSpecId:"linear"};
  const c={...scope,actorKey:"fixture-a",sessionEpoch:"epoch",strategyVersion:"v1",executionMode:"PAPER"};
- const r={kind:"SENTINEL_RESEARCH_REFERENCE",actorKey:c.actorKey,sessionEpoch:c.sessionEpoch,strategyVersion:c.strategyVersion,scope,tradeAuthorized:false,score:null,probability:null,calibratedRisk:false,publicEvidenceOnly:true,observedAt:now-1000,availableAt:now-500,modelVersion:"v1",coverage:"PARTIAL",evidenceIds:["a".repeat(64)]};
+ const r={kind:"SENTINEL_RESEARCH_REFERENCE",actorKey:c.actorKey,sessionEpoch:c.sessionEpoch,strategyVersion:c.strategyVersion,scope,tradeAuthorized:false,score:null,probability:null,calibratedRisk:false,publicEvidenceOnly:true,eventAt:now-1500,rightsValidUntil:now+100,observedAt:now-1000,availableAt:now-500,modelVersion:"v1",coverage:"PARTIAL",evidenceIds:["a".repeat(64)]};
  const h=(report=r,ctx=c)=>helixRiskReference(ctx,report,now,5000);
  const candidate={commitSha:"a".repeat(40),baseSha:"b".repeat(40),manifestDigest:"c".repeat(64),releaseId:"fixture"};
  const all=gates.map((gate,i)=>({...candidate,gate,receiptId:"r"+i,artifactDigest:"d".repeat(64),issuedAt:now-100,expiresAt:now+100,result:"PASS",verifierId:"fixture",kind:gate==="OWNER_ACCEPTANCE"?"OWNER_REVIEW":["INDEPENDENT_HOLDOUT","CALIBRATION_AND_MODEL_REVIEW","SECURITY_AND_PRIVACY","SOURCE_RIGHTS_AND_RAW_VERIFICATION"].includes(gate)?"INDEPENDENT_REVIEW":"INTEGRATED_QA"}));
@@ -19,6 +19,12 @@ function checks(){
  ["wrong quote",h({...r,scope:{...scope,quoteCurrency:"USDT"}}).reference===null],
  ["strategy change",h(r,{...c,strategyVersion:"v2"}).reference===null],
  ["live mode unavailable",h(r,{...c,executionMode:"LIVE"}).reference===null],
+ ["source event freshness",h({...r,eventAt:now-6000}).reference===null],
+ ["event clock missing",h({...r,eventAt:undefined}).reference===null],
+ ["event after acquisition",h({...r,eventAt:now-999}).reference===null],
+ ["expired research rights",h({...r,rightsValidUntil:now}).reference===null],
+ ["missing rights expiry",h({...r,rightsValidUntil:undefined}).reference===null],
+ ["source clocks retained",h().reference.eventAt===r.eventAt&&h().reference.rightsValidUntil===r.rightsValidUntil],
  ["stale",h({...r,observedAt:now-6000}).reference===null],
  ["future",h({...r,availableAt:now+1}).reference===null],
  ["score refused",h({...r,score:0}).reference===null],
