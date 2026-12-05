@@ -1,0 +1,40 @@
+// Offline end-to-end Python CORE receipt -> JS SENTINEL -> HELIX fusion.
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {fuseReference,UPSTREAM} from "../q044b/fusion.mjs";
+const [coreRoot,sentinel,python="python3"]=process.argv.slice(2);
+if(!coreRoot||!sentinel)throw Error("PINNED_DEPENDENCIES_REQUIRED");
+const {helixRiskReference}=await import(pathToFileURL(resolve(sentinel)).href);
+const adapter=fileURLToPath(new URL("../q044b/",import.meta.url));
+const t=Date.UTC(2026,11,5,12),a="a".repeat(64),b="b".repeat(64);
+const scope={instrumentId:"BTCUSDT",venue:"binance",marketType:"perpetual",quoteCurrency:"USDT",contractSpecId:"linear-v1"};
+const context={...scope,actorKey:"fixture",sessionEpoch:"epoch",strategyVersion:"HELIX_RESEARCH_V1",executionMode:"SHADOW"};
+const row={scope,evidenceId:a,contentSha256:b,sourceId:"fixture",recordId:"r1",revision:"v1",observedAt:t-1000,publishedAt:t-900,acquiredAt:t-800,admittedAt:t-100};
+const report={kind:"SENTINEL_RESEARCH_REFERENCE",actorKey:context.actorKey,sessionEpoch:context.sessionEpoch,strategyVersion:context.strategyVersion,scope,tradeAuthorized:false,score:null,probability:null,calibratedRisk:false,publicEvidenceOnly:true,observedAt:row.observedAt,availableAt:row.admittedAt,modelVersion:"sentinel-fixture",coverage:"PARTIAL",evidenceIds:[a]};
+function core(rows){
+ const p=spawnSync(python,["-I","-B","-S","-c",'import sys,json;sys.path[:0]=sys.argv[1:3];from core_clock_adapter import check_core_clocks;d=json.load(sys.stdin);print(json.dumps(check_core_clocks(d["context"],d["rows"],d["cutoff"])))',adapter,resolve(coreRoot)],{input:JSON.stringify({context,rows,cutoff:t}),encoding:"utf8",timeout:10000,maxBuffer:65536});
+ if(p.error||p.status!==0||p.signal)throw Error("CORE_PROCESS_FAILED");
+ return JSON.parse(p.stdout);
+}
+const fuse=(coreReceipt,r=report)=>fuseReference({context,report:r,core:coreReceipt,cutoff:t,maxAgeMs:2000,helixRiskReference});
+const receipt=core([row]);
+assert.equal(receipt.status,"CORE_CLOCKS_CHECKED");
+assert.equal(receipt.coreCommit,UPSTREAM.core);
+assert.equal(receipt.authenticated,false);
+const good=fuse(receipt);
+assert.equal(good.reason,"RESEARCH_REFERENCE_ONLY");
+assert.equal(good.state,"WAIT");
+assert.equal(good.reference.sourceAuthentication,"NOT_ATTESTED");
+assert.equal(good.alphaAuthorized,false);
+assert.equal(good.paperAuthorized,false);
+assert.equal(good.liveAuthorized,false);
+assert.deepEqual(good.reference.evidenceIds,[a]);
+assert.equal(fuse(core([{...row,publishedAt:null}])).reason,"CORE_CLOCKS_UNAVAILABLE");
+assert.equal(fuse(core([{...row,admittedAt:t+1}])).reason,"CORE_CLOCKS_UNAVAILABLE");
+assert.equal(fuse(core([row,row])).reason,"CORE_CLOCKS_UNAVAILABLE");
+assert.equal(fuse(receipt,{...report,evidenceIds:[b]}).reason,"EVIDENCE_SET_MISMATCH");
+assert.equal(fuse(receipt,{...report,actorKey:"foreign"}).reason,"SENTINEL_REFERENCE_UNAVAILABLE");
+assert.equal(fuse({...receipt,authenticated:true}).reason,"CORE_CLOCKS_UNAVAILABLE");
+console.log("16 cross-language assertions passed; no trading authority");
