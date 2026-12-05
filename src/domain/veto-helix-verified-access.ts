@@ -10,8 +10,8 @@ import { readVerifiedChartsBillingSnapshot } from "./veto-charts-billing-readout
 export type VerifiedHelixDisplayAccess = "HELIX_MEMBER" | "OTHER_PLAN" | "UNVERIFIED";
 
 export function verifiedHelixDisplayAccess(input: unknown, nowMs = Date.now()): VerifiedHelixDisplayAccess {
-  if (!Number.isFinite(nowMs) || nowMs <= 0) return "UNVERIFIED";
-  const data = readVerifiedChartsBillingSnapshot(input);
+  if (!Number.isSafeInteger(nowMs) || nowMs <= 0) return "UNVERIFIED";
+  const data = readVerifiedChartsBillingSnapshot(input,nowMs);
   if (!data) return "UNVERIFIED";
 
   const membership = data.membership;
@@ -26,7 +26,7 @@ export function verifiedHelixDisplayAccess(input: unknown, nowMs = Date.now()): 
     Date.parse(membership.activeUntil) > nowMs
   ) return "HELIX_MEMBER";
 
-  // A valid server response describing a non-HELIX or expired term never
+  // A valid server response describing a non-HELIX plan never
   // unlocks private HELIX controls; other account plans remain separate.
   return "OTHER_PLAN";
 }
