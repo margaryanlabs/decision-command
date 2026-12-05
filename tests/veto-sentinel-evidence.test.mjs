@@ -32,6 +32,14 @@ test("archive byte integrity and binding",()=>{
  ["event before rights",bad(run(raw,normalized,index,{...grant,validFrom:9050}))],
  ["no grant",bad(run(raw,normalized,index,null))],
  ["nonbuffer",bad(run("raw"))],
+ ["foreign index grant",bad(run(raw,normalized,{...index,rightsReceiptId:"other"}))],
+ ["missing index rights",bad(run(raw,normalized,{...index,rightsReceiptId:undefined}))],
+ ["foreign index event clock",bad(run(raw,normalized,{...index,eventAt:8999}))],
+ ["foreign index acquisition clock",bad(run(raw,normalized,{...index,observedAt:9099}))],
+ ["missing index acquisition clock",bad(run(raw,normalized,{...index,observedAt:undefined}))],
+ ["index clock order",bad(run(raw,normalized,{...index,observedAt:8999}))],
+ ["rewritten normalized event despite new hash",bad(run(raw,pack({...e,eventAt:8999}),reindex(pack({...e,eventAt:8999}))))],
+ ["rewritten normalized acquisition despite new hash",bad(run(raw,pack({...e,observedAt:9099}),reindex(pack({...e,observedAt:9099}))))],
  ["verified values only",run().feature.oi===200]
  ];
  for(const [n,v] of cases)if(!v)throw Error(n);
