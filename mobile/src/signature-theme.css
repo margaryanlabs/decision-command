@@ -880,7 +880,7 @@
 .app .live-dialogue .evidence-identity-summary>div{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control)}
 .app .live-dialogue .evidence-identity-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
 .app .live-dialogue .evidence-identity-summary small{font-size:var(--font-caption);overflow-wrap:anywhere}
-.app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id{border-inline-start:2px solid var(--brand);padding-inline-start:8px}
+.app .live-dialogue .evidence-group-notice,.app .live-dialogue .evidence-shared-id{border-inline-start:2px solid var(--brand-graphic);padding-inline-start:8px}
 
 /* One composer, explicitly selected stateless Native route. */
 .app .live-dialogue .native-home-entry{min-height:44px;padding:5px 9px;font-size:12px;white-space:normal;border:1px solid var(--line);border-radius:var(--radius-control);color:var(--fg);background:var(--surface)}
@@ -897,7 +897,7 @@
 .app .mobile-uhi-preview .intelligence-planned p{margin:4px 0 8px;font-size:13px}
 
 /* Preferred stop and keyboard-effective stop are separate; keep header within Peek. */
-.app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true]){border-style:dashed;border-color:var(--brand)}
+.app .copilot-sheet-controls>div button[data-effective=true]:not([aria-pressed=true]){border-style:dashed;border-color:var(--brand-graphic)}
 .app .copilot-sheet-controls>div button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
 .app .copilot-sheet-controls>div button{min-height:40px;min-width:0}
 .app .copilot-sheet-controls>.icon-button{height:40px;width:40px}
@@ -905,7 +905,7 @@
 @media(max-width:360px){.app .copilot-sheet-controls strong{font-size:10px;white-space:normal;min-width:0}.app .copilot-sheet-controls>div button{padding-inline:4px}.app .copilot-sheet-controls>.icon-button{width:36px}}
 
 .app .live-dialogue .bound-chart-draft{display:grid;gap:5px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);min-width:0}
-.app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand)}
+.app .live-dialogue .bound-chart-draft[data-binding-state=STALE]{border-inline-start:3px solid var(--brand-graphic)}
 .app .live-dialogue .bound-chart-draft small{font-size:var(--font-caption);color:var(--muted);overflow-wrap:anywhere}
 .app .live-dialogue .bound-chart-draft button{min-height:44px;justify-self:start;white-space:normal}
 
@@ -913,7 +913,7 @@
 .app .point-reference-detail{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 .app .point-reference-detail small{font-size:var(--font-caption);color:var(--muted);line-height:1.4}
 .app .point-reference-detail .point-reference-price{font-size:16px;font-variant-numeric:tabular-nums}
-.app .point-reference-state{font-size:var(--font-caption);color:var(--muted);border-inline-start:2px solid var(--brand);padding-inline-start:6px}
+.app .point-reference-state{font-size:var(--font-caption);color:var(--muted);border-inline-start:2px solid var(--brand-graphic);padding-inline-start:6px}
 .app .point-reference button{min-height:44px;white-space:normal}
 
 .app .copilot-observer{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--inset)}
@@ -934,10 +934,9 @@
 .app .copilot-research .financial-answer-card,.app .copilot-research .vai-research-card{margin:0}
 
 /* Four research workspaces; bounded market loading on narrow screens. */
-.app .product-markets .market-research-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .product-markets .market-research-entry{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
 .app .product-markets .market-research-entry>button{min-width:0;overflow-wrap:anywhere}
 .app .product-markets .market-cancel{min-height:44px;align-self:flex-start}
-@media(min-width:680px){.app .product-markets .market-research-entry{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 .app .eye-workspace>.eye-watch{min-height:44px;align-self:flex-start}
 .app .eye-workspace .eye-source{gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
@@ -946,7 +945,7 @@
 .app .eye-correlation-scale{display:grid;gap:4px;margin:6px 0;min-width:0}
 .app .eye-correlation-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
 .app .eye-correlation-zero{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
-.app .eye-correlation-value{position:absolute;top:2px;bottom:2px;background:var(--brand)}
+.app .eye-correlation-value{position:absolute;top:2px;bottom:2px;background:var(--brand-graphic)}
 .app .eye-correlation-value[data-direction=positive]{background:var(--fg)}
 .app .eye-correlation-marker{position:absolute;top:0;bottom:0;border-left:2px solid var(--fg)}
 .app .eye-correlation-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
@@ -956,7 +955,7 @@
 .app .eye-path-zero{stroke:var(--muted);stroke-width:1}
 .app .eye-path-grid{stroke:var(--line);stroke-width:1}
 .app .eye-path-line{stroke:var(--fg);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.app .eye-path-line[data-series="1"],.app .eye-path-line[data-series="3"]{stroke:var(--brand)}
+.app .eye-path-line[data-series="1"],.app .eye-path-line[data-series="3"]{stroke:var(--brand-graphic)}
 .app .eye-path-legend{display:flex;flex-wrap:wrap;gap:5px 10px}
 .app .eye-path-legend>span{display:flex;align-items:center;gap:4px;font-size:var(--font-caption)}
 .app .eye-path-legend svg{width:24px;height:10px}
@@ -974,7 +973,7 @@
 .app .invest-history-track{position:relative;height:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
 .app .invest-history-track i{position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
 .app .invest-history-track b{position:absolute;top:2px;bottom:2px;background:var(--fg)}
-.app .invest-history-track b[data-negative=true]{background:var(--brand)}
+.app .invest-history-track b[data-negative=true]{background:var(--brand-graphic)}
 
 .app .invest-peer-mobile{min-width:0;border-top:1px solid var(--line);padding-top:8px}
 .app .invest-peer-mobile summary{cursor:pointer;min-height:44px;align-content:center}
@@ -994,7 +993,7 @@
 .app .portfolio-allocation-metrics>div{display:grid;gap:3px;overflow-wrap:anywhere}
 .app .portfolio-weight-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-variant-numeric:tabular-nums}
 .app .portfolio-weight-track{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);height:8px;border-radius:4px;overflow:hidden}
-.app .portfolio-weight-track i{display:block;background:var(--brand);height:100%}
+.app .portfolio-weight-track i{display:block;background:var(--brand-graphic);height:100%}
 
 .app .portfolio-stress{margin-top:12px}
 .app .portfolio-stress-position{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border-top:1px solid var(--line);padding-top:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -1009,3 +1008,10 @@
 .app .pcc-memory-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
 .app .pcc-memory-filters select{min-height:44px;width:100%;min-width:0}
 .app .pcc-memory-outcome{display:grid;gap:4px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+
+/* Allow translated labels and large monetary values to wrap within the actual pane. */
+.app .invest-mobile-filings dl>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.app .invest-mobile-filings dd{text-align:end;overflow-wrap:anywhere;min-width:0}
+.app .invest-history-row,.app .portfolio-weight-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.app .invest-history-row>strong,.app .portfolio-weight-row>strong{min-width:0;text-align:end;overflow-wrap:anywhere}
+.app .invest-peer-sources{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}

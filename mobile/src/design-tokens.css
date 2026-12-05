@@ -11,6 +11,8 @@
  --line:#303036;
  --accent:var(--platinum);
  --brand:var(--burgundy);
+ /* Accessible burgundy for information-bearing graphics, not a brand replacement. */
+ --brand-graphic:#A95364;
  --brand-mark:var(--burgundy);
  --on-brand:var(--platinum);
  --brand-border:#8E3949;
@@ -43,6 +45,7 @@
  --muted:#56565E;
  --line:#D6D6DB;
  --accent:var(--burgundy);
+ --brand-graphic:var(--burgundy);
  --inset:#F0F0F2;
  --success:#176A46;
  --danger:#9E2929;
