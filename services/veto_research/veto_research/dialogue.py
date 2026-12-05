@@ -44,7 +44,9 @@ def validate_reply(reply):
                 or not isinstance(row["tool"], str) or row["tool"] not in EVIDENCE_TOOLS
                 or row["tool"] in seen or not isinstance(row["payload"], dict)
                 or not isinstance(row["payload"].get("state"), str)
-                or row["payload"]["state"] not in EVIDENCE_STATES):
+                or row["payload"]["state"] not in EVIDENCE_STATES
+                or (row["payload"]["state"] not in ("OBSERVED", "HISTORICAL_STALE")
+                    and set(row["payload"]) != {"state"})):
             raise ValueError("INVALID_REPLY")
         seen.add(row["tool"])
     return reply
