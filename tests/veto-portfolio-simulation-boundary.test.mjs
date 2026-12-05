@@ -10,7 +10,7 @@ test("malformed runtime positions fail closed without throwing",()=>{
 
 test("small portfolios cannot disguise external flows as rebalances",()=>{
   assert.equal(portfolioRebalance([row(.0001,.004)],0),null);
-  assert.equal(portfolioRebalance([row(100,100.004)],0)?.capital,100);
+  assert.equal(portfolioRebalance([row(100,100.004)],0),null);
   assert.equal(portfolioRebalance([row(.01,.01)],0)?.capital,.01);
 });
 
