@@ -11,7 +11,7 @@ create table uhi_private.merchant_payment_bindings (
  payment_id text not null check(payment_id ~ '^[1-9][0-9]{0,31}$'),
  product text not null check(product in ('CHARTS','UHI_PACK')),
  order_id text not null check(char_length(order_id) between 1 and 200),
- actor uuid not null,
+ actor uuid not null check(actor<>'00000000-0000-0000-0000-000000000000'::uuid),
  created_at timestamptz not null default clock_timestamp(),
  primary key(provider,payment_id),
  unique(product,order_id),
@@ -86,7 +86,8 @@ create table uhi_private.pack_orders (
  price_cents integer not null,
  policy_revision text not null check(policy_revision='uhi-pack-20261204-v1'),
  pay_currency text not null check(pay_currency in ('usdttrc20','usdterc20','btc','eth')),
- quote_units numeric(50,0) not null check(quote_units>0),
+ -- Unconstrained numeric plus exact integer check avoids typmod rounding.
+ quote_units numeric not null check(quote_units>0 and quote_units<1e50::numeric and quote_units=trunc(quote_units)),
  created_at timestamptz not null default clock_timestamp(),
  foreign key(provider,payment_id,product,order_id,actor)
  references uhi_private.merchant_payment_bindings(provider,payment_id,product,order_id,actor),
