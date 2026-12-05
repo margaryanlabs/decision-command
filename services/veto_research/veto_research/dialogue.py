@@ -51,6 +51,9 @@ def validate_reply(reply):
                     and set(row["payload"]) != {"state"})):
             raise ValueError("INVALID_REPLY")
         seen.add(row["tool"])
+    if "research" in reply:
+        from .research_passport import verify_report
+        verify_report(reply["research"], reply["evidence"], reply["answer"])
     return reply
 
 
