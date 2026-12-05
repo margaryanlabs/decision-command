@@ -50,7 +50,9 @@ test("normal charts remain batched; legacy DOM is created only when selected",()
   assert.match(canvas,/rendererMode==="batch"\?v79BatchCandlePaths/);
   assert.match(canvas,/data-v81-legacy="true"/);
   assert.match(canvas,/rx="\.45" fill=\{ink\}/);
-  assert.match(canvas,/height=\{\(c.volume\/g.maxVolume\)\*40\}/);
+  assert.match(canvas,/height=\{\(c.volume\/g.maxVolume\)\*g.volumeHeight\}/);
+  assert.match(canvas,/y=\{g.volumeBottom-\(c.volume\/g.maxVolume\)\*g.volumeHeight\}/);
+  assert.match(canvas,/v79BatchCandlePaths\(g.rows,g,g.bar,g.volumeBottom,g.volumeHeight,g.maxVolume\)/);
   assert.match(app,/rendererMode=\{perfProbe\?rendererMode:"batch"\}/);
   assert.match(app,/v81RequestedRenderer\(/);
   assert.match(app,/perfProbe&&<VetoChartsV79PerfHud key=\{key\} ru=\{ru\}/);
