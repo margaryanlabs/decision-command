@@ -14,7 +14,7 @@ test('foreign issuer, wrong source, future filing, invalid duration and fabricat
 });
 test('fixed public route and cancellation before decode',async()=>{
  const v=await readInvestFilings(async(url,opt)=>{assert.equal(url,'https://vetointelligence.com/api/charts-invest-filings?symbol=AAPL');assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');return {status:200,text:async()=>JSON.stringify(raw)}},'AAPL',null,()=>now);assert.equal(v.symbol,'AAPL');
- const signal={aborted:false};assert.equal(await readInvestFilings(async()=>({status:200,text:async()=>{signal.aborted=true;return JSON.stringify(raw)}}),'AAPL',signal,()=>now),null);
+ const controller=new AbortController();assert.equal(await readInvestFilings(async()=>({status:200,text:async()=>{controller.abort();return JSON.stringify(raw)}}),'AAPL',controller.signal,()=>now),null);
  assert.equal(await readInvestFilings(()=>{throw Error('unexpected')},'TSLA'),null);
 });
 

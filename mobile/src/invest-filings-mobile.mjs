@@ -1,3 +1,4 @@
+import {settleOnAbort} from "./abortable-request.mjs";
 // Mobile admission for existing public Invest server, not direct SEC provider access.
 export const SEC_MOBILE_ISSUERS=Object.freeze({AAPL:320193,MSFT:789019,NVDA:1045810});
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -35,10 +36,13 @@ export function decodeInvestFilings(raw,symbol,now=Date.now()){
 export async function readInvestFilings(fetcher,symbol,signal,clock=Date.now){
  if(!admittedInvestSymbol(symbol)||signal?.aborted)return null;
  try{
+ const admitted=await settleOnAbort(signal,async()=>{
  const r=await fetcher('https://vetointelligence.com/api/charts-invest-filings?symbol='+symbol,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',headers:{Accept:'application/json'},signal});
  if(signal?.aborted||r.status!==200)return null;
  const body=await r.text();if(signal?.aborted||typeof body!=='string'||body.length>300000)return null;
  return decodeInvestFilings(JSON.parse(body),symbol,clock());
+ });
+ return signal?.aborted?null:admitted;
  }catch{return null}
 }
 
