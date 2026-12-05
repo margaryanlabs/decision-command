@@ -198,6 +198,60 @@ export function VetoGenesisLiving({ ru, onNavigate, step, selectStep }: Props & 
   </section>;
 }
 
+export function VetoGenesisMobile({ ru, onNavigate, step }: Props & { step: GenesisClose }) {
+  const tr = (en: string, translated: string) => ru ? translated : en;
+  const [feedback, setFeedback] = useState<{ href: string; kind: "copied" | "shared" | "manual" } | null>(null);
+  const caseHref = `/?case=${step}&lang=${ru ? "ru" : "en"}#capabilities`;
+  async function transfer(preferShare: boolean) {
+    const url = new URL(caseHref, window.location.origin).href;
+    onNavigate(preferShare ? "genesis_mobile_share" : "genesis_mobile_copy");
+    if (preferShare && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "VETO Intelligence", url });
+        setFeedback({ href: caseHref, kind: "shared" });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      setFeedback({ href: caseHref, kind: "copied" });
+    } catch {
+      setFeedback({ href: caseHref, kind: "manual" });
+    }
+  }
+  const activeFeedback = feedback?.href === caseHref ? feedback.kind : null;
+  return <section id="veto-mobile-showcase" className="genesis-band genesis-mobile" aria-labelledby="genesis-mobile-title">
+    <div className="genesis-shell genesis-mobile-grid">
+      <header>
+        <p className="genesis-kicker">VETO / DEVICE CONTINUITY</p>
+        <h2 id="genesis-mobile-title">{tr("Take the evidence with you.", "Доказательства всегда с вами.")}</h2>
+        <p>{tr("Open the same public market case on your phone, tablet or desktop. The link keeps the selected close and language.", "Откройте тот же публичный рыночный кейс на телефоне, планшете или компьютере. Ссылка сохраняет выбранное закрытие и язык.")}</p>
+        <p className="genesis-research-note">{tr("Browser-based continuity. A native mobile release and signed-in synchronization require separate verification.", "Продолжение в браузере. Релиз мобильного приложения и синхронизация аккаунта требуют отдельной проверки.")}</p>
+      </header>
+      <div className="genesis-mobile-transfer">
+        <div className="genesis-analysis-brand"><img src="/veto-mark.svg" width={30} height={30} alt=""/><strong>VETO Intelligence</strong><small>{tr("Public market case", "Публичный кейс")}</small></div>
+        <div className="genesis-device-record">
+          <span>BTC-PERP / 4H</span>
+          <strong>{tr("Selected close", "Выбранное закрытие")} · 0{step + 1} / 03</strong>
+          <span>{ru ? "RU" : "EN"} · {tr("Historical replay", "Исторический сценарий")}</span>
+        </div>
+        <div className="genesis-replay-actions">
+          <button type="button" className="genesis-button" onClick={() => void transfer(true)}>{tr("Share this case", "Поделиться кейсом")}<Link2 size={15} aria-hidden="true"/></button>
+          <button type="button" className="genesis-link" onClick={() => void transfer(false)}>{tr("Copy link", "Копировать ссылку")}</button>
+          <a className="genesis-link" href={caseHref}>{tr("Open case", "Открыть кейс")}<ArrowUpRight size={15} aria-hidden="true"/></a>
+        </div>
+        <div aria-live="polite" className="genesis-research-note">
+          {activeFeedback === "copied" ? tr("Link copied.", "Ссылка скопирована.") : activeFeedback === "shared" ? tr("Share completed.", "Ссылка передана.") : activeFeedback === "manual" ? tr("Select and copy the link below.", "Выделите и скопируйте ссылку ниже.") : ""}
+        </div>
+        {activeFeedback === "manual" && <label className="genesis-share">{tr("Case link", "Ссылка на кейс")}<input readOnly value={new URL(caseHref, window.location.origin).href} onFocus={event => event.currentTarget.select()}/></label>}
+      </div>
+    </div>
+  </section>;
+}
+
 export function VetoGenesisTechnology({ ru }: Pick<Props, "ru">) {
   const { locale } = useI18n();
   const method = ru ? ["Источник", "Проверка", "Расчёт", "Вывод"] : ["Source", "Validation", "Calculation", "Conclusion"];
