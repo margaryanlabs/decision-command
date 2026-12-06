@@ -593,3 +593,15 @@ test("VETO Personality voice uses the shared local-only engine and explicit cons
  assert.ok(source.includes("epoch.current===scope&&voiceAllowed()"));
  assert.ok(!source.includes("MediaRecorder")&&!source.includes("dangerouslySetInnerHTML"));
 });
+
+test("mobile owner receives consumer scope, never operator tools; provider assertion is server owned",async()=>{
+ const env={VETO_MOBILE_PREVIEW_CORS_ENABLED:"true",VETO_MOBILE_OWNER_DIALOGUE_ENABLED:"true",VETO_GROQ_GATEWAY_ENABLED:"true"};
+ const calls=[];const g=gateway((url,init)=>{calls.push({path:url.pathname,headers:init.headers});return Response.json({state:"DIALOGUE"})},env);
+ const mobile=(auth,body,path="/api/veto-synapse")=>{const r=request(auth,body,path);r.headers.set("Origin","https://veto-mobile-pwa-preview.onrender.com");r.headers.set("X-Veto-Owner-Dialogue","foreign");return r};
+ const access="/api/veto-synapse?access=1";
+ assert.deepEqual(await (await g.GET({request:mobile("operator",null,access)})).json(),{code:"AUTHORIZED",scope:"dialogue"});
+ assert.equal((await g.GET({request:mobile("visitor",null,access)})).status,403);
+ assert.equal((await g.POST({request:mobile("operator",{action:"sentinel_create",payload:{}})})).status,403);
+ assert.equal((await g.POST({request:mobile("operator",{action:"groq_dialogue",payload:{question:"Hello",locale:"en",consent_to_external:true}})})).status,200);
+ assert.equal(calls.length,1);assert.equal(calls[0].headers["X-Veto-Owner-Dialogue"],owner);
+});
