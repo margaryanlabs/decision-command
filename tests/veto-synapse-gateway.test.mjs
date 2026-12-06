@@ -605,3 +605,13 @@ test("mobile owner receives consumer scope, never operator tools; provider asser
  assert.equal((await g.POST({request:mobile("operator",{action:"groq_dialogue",payload:{question:"Hello",locale:"en",consent_to_external:true}})})).status,200);
  assert.equal(calls.length,1);assert.equal(calls[0].headers["X-Veto-Owner-Dialogue"],owner);
 });
+
+test("general Web dialogue retains bounded local transcript and sends only the current consented question",()=>{
+ const source=readFileSync(new URL("../src/components/ai/veto-groq-dialogue.tsx",import.meta.url),"utf8");
+ assert.ok(source.includes("setTurns(old=>[...old.slice(-19),{id,question:submitted,receipt:result}])"));
+ assert.ok(source.includes("setTurns([]);sequence.current=0"));
+ assert.ok(source.includes("turns.slice(0,-1).map"));
+ assert.ok(source.includes("lastTurn.question"));
+ assert.ok(source.includes('payload:{question:submitted,locale:ru?"ru":"en",consent_to_external:true}'));
+ assert.ok(!source.includes("setAnswer(null)"));
+});
