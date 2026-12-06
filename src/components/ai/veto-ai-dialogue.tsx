@@ -107,6 +107,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
  },[]);
  const [asset,setAsset]=useState(initialAsset),[draft,setDraft]=useState(""),[turns,setTurns]=useState<Turn[]>([]);
  const [deep,setDeep]=useState(false);
+ const [dialogueMode,setDialogueMode]=useState<"general"|"research">("general");
  const [followTurn,setFollowTurn]=useState<number|null>(null),[access,setAccess]=useState<Access>("checking"),[busy,setBusy]=useState(false);
  const [showSynapse,setShowSynapse]=useState(false),[retry,setRetry]=useState(0);
  const [operatorAccess,setOperatorAccess]=useState(false);
@@ -282,7 +283,8 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
      <VetoUhiCommercialPanel key={actor.current} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
-    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&<VetoGroqDialogue key={actor.current+":"+locale} ru={ru} accessToken={token.current}/>}
+    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&<div className="vai-research-mode" role="group" aria-label={tr("Intelligence mode","Режим интеллекта")}><button type="button" disabled={busy} aria-pressed={dialogueMode==="general"} onClick={()=>setDialogueMode("general")}>{tr("General dialogue","Общий диалог")}</button><button type="button" disabled={busy} aria-pressed={dialogueMode==="research"} onClick={()=>setDialogueMode("research")}>{tr("Financial research","Финансовый анализ")}</button></div>}
+    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&dialogueMode==="general"?<VetoGroqDialogue key={actor.current+":"+locale} ru={ru} accessToken={token.current}/>:<>
     {access==="authorized"&&<section className="vai-history-tools">
      <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
      <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>
@@ -322,7 +324,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
      <div className="vai-input"><textarea ref={composerInput} aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError||archiveUncertain))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
      <small className="vai-composer-count">{draft.length}/1600</small>
      <small>{access==="authorized"?tr("Verified research · no trading signals","Проверяемые исследования · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
-    </form>}
+    </form>}</>}
    </section>
   </div>}
  </Root>;

@@ -13,6 +13,7 @@ export function mobileEnvelope(action,payload,unifiedEnabled=false){
   const {question,intent,symbol,locale}=payload,request=prepareUnifiedPreview({question,intent,symbol,locale});
   return request&&request.payload.question===question&&request.payload.symbol===symbol?request:null;
  }
+ if(action==="groq_dialogue"&&exact(payload,["question","locale","consent_to_external"])&&typeof payload.question==="string"&&payload.question.trim().length>0&&payload.question.length<=1000&&["ru","en"].includes(payload.locale)&&payload.consent_to_external===true)return {action,payload:{question:payload.question.trim(),locale:payload.locale,consent_to_external:true}};
  if(action==="financial_plan"&&exact(payload,["task","symbols"])){const plan=planPayload(payload.task,payload.symbols);return plan?{action,payload:plan}:null;}
  if(["dialogue_list","uhi_wallet"].includes(action)&&exact(payload,[]))return {action,payload:{}};
  if(["dialogue_read","dialogue_delete"].includes(action)&&exact(payload,["conversation_id"])&&uuid(payload.conversation_id))return {action,payload:{conversation_id:payload.conversation_id}};

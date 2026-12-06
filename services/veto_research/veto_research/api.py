@@ -648,10 +648,15 @@ class GroqDialogueRequest(BaseModel):
     consent_to_external: Annotated[bool, Field(strict=True)]
 
 @app.post("/v1/groq-dialogue")
-def groq_dialogue(request: GroqDialogueRequest, actor: Actor):
+def groq_dialogue(request: GroqDialogueRequest, actor: Actor,
+                  x_veto_owner_dialogue: Annotated[str | None, Header()] = None):
     from . import groq_dialogue as pilot
     allowed={v.strip().lower() for v in os.getenv("VETO_GROQ_PILOT_ACTOR_IDS","").split(",") if v.strip()}
-    if str(actor).lower() not in allowed:
+    # The authenticated private gateway asserts verified owner admission only.
+    asserted = (os.getenv("VETO_GROQ_TRUST_OWNER_GATEWAY")=="true"
+                and x_veto_owner_dialogue is not None
+                and compare_digest(x_veto_owner_dialogue.lower().encode(),str(actor).lower().encode()))
+    if str(actor).lower() not in allowed and not asserted:
         raise HTTPException(403,"OPERATOR_REQUIRED")
     def reserve():
         with db.session(actor) as conn:

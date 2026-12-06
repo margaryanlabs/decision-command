@@ -56,3 +56,5 @@ test('cancel during denial decoding discards diagnostic',async()=>{
  const result=await postMobileAi(async()=>({status:403,json:async()=>{c.abort();return {code:'OPERATOR_REQUIRED'}}}),'token','contextual_ask',ask,c.signal);
  assert.deepEqual(result,{state:'cancelled'});
 });
+
+test("general chat sends only explicitly consented question and locale",()=>{const p={question:"Hello",locale:"en",consent_to_external:true};assert.deepEqual(mobileEnvelope("groq_dialogue",p),{action:"groq_dialogue",payload:p});for(const bad of [{...p,consent_to_external:false},{...p,actor:"foreign"},{...p,question:"x".repeat(1001)}])assert.equal(mobileEnvelope("groq_dialogue",bad),null)});

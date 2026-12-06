@@ -84,3 +84,9 @@ class GroqDialogueTests(unittest.TestCase):
         self.response.status_code=429
         self.assertEqual(self.run_question()["state"],"UNAVAILABLE")
         self.client.stream.assert_called_once()
+
+    def test_markdown_markers_removed(self):
+        self.response.iter_bytes.return_value=[json.dumps({"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"# Heading\n**Clear** answer\n* Item"}}]}).encode()]
+        r=self.run_question()
+        self.assertEqual(r["state"],"DIALOGUE")
+        self.assertEqual(r["answer"],"Heading\nClear answer\n• Item")

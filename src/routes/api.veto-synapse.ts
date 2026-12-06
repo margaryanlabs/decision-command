@@ -95,8 +95,11 @@ async function gateway(request: Request, readOnly: boolean) {
     const user = await verifyVetoChartsUser(request);
     if (!user) return reply("AUTH_REQUIRED", 401);
     const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
-    const isOperator = !isMobilePreview(request) && operatorEnabled && operators.includes(user.id.toLowerCase());
-    if (!isOperator && !publicEnabled) return reply("OPERATOR_REQUIRED", 403);
+    const verifiedOwner = operatorEnabled && operators.includes(user.id.toLowerCase());
+    const isOperator = !isMobilePreview(request) && verifiedOwner;
+    const mobileOwner = isMobilePreview(request) && verifiedOwner && process.env["VETO_MOBILE_OWNER_DIALOGUE_ENABLED"]==="true";
+    if (!isOperator && !mobileOwner && !publicEnabled) return reply("OPERATOR_REQUIRED", 403);
+    let ownerDialogue = false;
     let origin:URL;
     try { origin=new URL(endpoint); } catch { return reply("INVALID_RESEARCH_ORIGIN",503); }
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
@@ -303,7 +306,10 @@ async function gateway(request: Request, readOnly: boolean) {
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
       if (action==="unified_turn"&&process.env["VETO_UHI_NATIVE_GATEWAY_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
-      if(action==="groq_dialogue"&&(!isOperator||process.env["VETO_GROQ_GATEWAY_ENABLED"]!=="true"))return reply("OPERATOR_REQUIRED",403);
+      if(action==="groq_dialogue"){
+        if((!isOperator&&!mobileOwner)||process.env["VETO_GROQ_GATEWAY_ENABLED"]!=="true")return reply("OPERATOR_REQUIRED",403);
+        ownerDialogue=true;
+      }
       if (!isOperator||action==="unified_turn"||action==="groq_dialogue") {
         const admission=publicDialogueAdmission(envelope);
         if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
@@ -327,7 +333,7 @@ async function gateway(request: Request, readOnly: boolean) {
     }
     const response = await fetch(new URL(path, origin), {
       method:readOnly ? "GET" : "POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"X-Veto-Actor":user.id},
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"X-Veto-Actor":user.id,...(ownerDialogue?{"X-Veto-Owner-Dialogue":user.id}:{})},
       ...(body !== undefined ? {body} : {}),
       redirect:"error",
       signal:AbortSignal.timeout(readOnly ? (view === "hypothesis_outcome" ? 30000 : view === "market_brief" ? 12000 : 8000) : 65000),

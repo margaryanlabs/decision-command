@@ -41,7 +41,7 @@ export function VetoGroqDialogue({ru,accessToken}:{ru:boolean;accessToken:string
   return text.split(/\n\s*\n/).filter(Boolean).map((block,index)=><div className="vai-personality-paragraph" key={index}>{block.split("\n").map((line,i)=>{
    const title=/^#{1,3}\s+(.+)$/.exec(line);
    const bullet=/^[-•]\s+(.+)$/.exec(line);
-   const value=title?.[1]??bullet?.[1]??line;
+   const value=(title?.[1]??bullet?.[1]??line).replace(/\*/g,"");
    const parts=value.split(/(\*\*[^*\n]+\*\*)/g).map((part,j)=>part.startsWith("**")&&part.endsWith("**")?<strong key={j}>{part.slice(2,-2)}</strong>:part);
    return title?<h4 key={i}>{parts}</h4>:bullet?<p key={i} className="vai-personality-bullet"><span aria-hidden="true">•</span>{parts}</p>:<p key={i}>{parts}</p>
   })}</div>)
@@ -60,7 +60,7 @@ export function VetoGroqDialogue({ru,accessToken}:{ru:boolean;accessToken:string
   }catch{if(epoch.current===scope&&!c.signal.aborted)setStatus(t("Dialogue unavailable. Native research remains available.","Диалог недоступен. Native остаётся доступным."))}
   finally{if(pending.current===c){pending.current=null;setBusy(false)}}
  }
- return <details ref={panel} className="vai-personality" data-veto-groq-pilot onToggle={e=>{if(!e.currentTarget.open){engine.current?.stop();setConsent(false);pending.current?.abort();pending.current=null;setBusy(false)}}}>
+ return <details ref={panel} className="vai-personality" open data-veto-groq-pilot onToggle={e=>{if(!e.currentTarget.open){engine.current?.stop();setConsent(false);pending.current?.abort();pending.current=null;setBusy(false)}}}>
  <summary><span className="vai-personality-mark"><img src="/veto-mark.svg" width={25} height={25} alt=""/></span><span><strong>VETO AI</strong><small>{t("General intelligence · Pilot","Общий интеллект · Пилот")}</small></span><span className="vai-personality-tag">PERSONALITY</span></summary>
  <div className="vai-personality-body">
  <p className="vai-personality-note">{t("General dialogue via Groq or Cloudflare Workers AI. No financial evidence, private account context or saved history.","Общий диалог через Groq или Cloudflare Workers AI. Без финансовых доказательств, приватного контекста и сохранения истории.")}</p>
