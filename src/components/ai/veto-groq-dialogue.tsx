@@ -9,16 +9,16 @@ function decode(x:unknown):Receipt|null{
  if(Object.keys(v).length!==10||v["version"]!=="veto-groq-dialogue-v1"||v["state"]!=="DIALOGUE"||typeof v["answer"]!=="string"||!v["answer"].trim()||v["answer"].length>4000||!((v["provider"]==="groq"&&["openai/gpt-oss-20b","openai/gpt-oss-120b"].includes(String(v["model"]))&&v["external_calls"]===1)||(v["provider"]==="cloudflare"&&v["model"]==="@cf/zai-org/glm-4.7-flash"&&(v["external_calls"]===1||v["external_calls"]===2)))||v["personality"]!=="veto-personality-v1"||v["verified_evidence"]!==false||v["grants_execution_authority"]!==false||v["history_saved"]!==false)return null;
  return v as Receipt;
 }
-export function VetoGroqDialogue({ru,accessToken}:{ru:boolean;accessToken:string}){
+export function VetoGroqDialogue({ru,accessToken,onResearch}:{ru:boolean;accessToken:string;onResearch:(question:string)=>void}){
  const t=(en:string,r:string)=>ru?r:en;
  const [question,setQuestion]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[turns,setTurns]=useState<LocalTurn[]>([]),[status,setStatus]=useState("");
  const lastTurn=turns[turns.length-1],answer=lastTurn?.receipt??null;
  const sequence=useRef(0),latest=useRef<HTMLDivElement|null>(null);
  const pending=useRef<AbortController|null>(null),epoch=useRef(0);
  const [voiceStatus,setVoiceStatus]=useState<VoiceStatus>({state:"idle",id:null});
- const engine=useRef<DeviceVoice|null>(null),panel=useRef<HTMLDetailsElement|null>(null),composer=useRef<HTMLTextAreaElement|null>(null);
+ const engine=useRef<DeviceVoice|null>(null),panel=useRef<HTMLElement|null>(null),composer=useRef<HTMLTextAreaElement|null>(null);
  const draft=useRef(question);draft.current=question;
- const voiceAllowed=()=>!!panel.current?.open&&!pending.current&&document.visibilityState!=="hidden";
+ const voiceAllowed=()=>!!panel.current?.isConnected&&!pending.current&&document.visibilityState!=="hidden";
  useLayoutEffect(()=>{
   const current=++epoch.current;
   pending.current?.abort();pending.current=null;setBusy(false);setTurns([]);sequence.current=0;setQuestion("");setConsent(false);setStatus("");setVoiceStatus({state:"idle",id:null});
@@ -60,28 +60,30 @@ export function VetoGroqDialogue({ru,accessToken}:{ru:boolean;accessToken:string
    const result=res.ok?decode(raw):null;
    if(result){const id=++sequence.current;setTurns(old=>[...old.slice(-19),{id,question:submitted,receipt:result}]);setQuestion("");return}
    const state=raw&&typeof raw==="object"?(raw as Record<string,unknown>)["state"]:null;
-   setStatus(state==="NATIVE_REQUIRED"?t("Switch to Financial research for this question.","Переключитесь в режим «Финансовый анализ» для этого вопроса."):state==="LIMITED"?t("Pilot request limit reached.","Лимит пилота исчерпан."):t("Dialogue unavailable or request rejected. Native research remains available.","Диалог недоступен или запрос отклонён. Native остаётся доступным."));
+   if(state==="NATIVE_REQUIRED"){onResearch(submitted);return;}
+   setStatus(state==="NATIVE_REQUIRED"?t("Switch to Financial research for this question.","Переключитесь в режим «Финансовый анализ» для этого вопроса."):state==="LIMITED"?t("Daily request limit reached.","Дневной лимит запросов исчерпан."):t("Dialogue unavailable or request rejected. Native research remains available.","Диалог недоступен или запрос отклонён. Native остаётся доступным."));
   }catch{if(epoch.current===scope&&!c.signal.aborted)setStatus(t("Dialogue unavailable. Native research remains available.","Диалог недоступен. Native остаётся доступным."))}
   finally{if(pending.current===c){pending.current=null;setBusy(false)}}
  }
- return <details ref={panel} className="vai-personality" open data-veto-groq-pilot onToggle={e=>{if(!e.currentTarget.open){engine.current?.stop();setConsent(false);pending.current?.abort();pending.current=null;setBusy(false)}}}>
- <summary><span className="vai-personality-mark"><img src="/veto-mark.svg" width={25} height={25} alt=""/></span><span><strong>VETO AI</strong><small>{t("General intelligence · Pilot","Общий интеллект · Пилот")}</small></span><span className="vai-personality-tag">PERSONALITY</span></summary>
+ return <section ref={panel} className="vai-personality atlas-conversation" data-veto-groq-pilot>
+ <style>{`.atlas-conversation{display:flex;flex-direction:column;min-height:min(70vh,640px);border:0!important;background:transparent!important;box-shadow:none!important;width:100%;max-width:780px;margin:0 auto;padding:clamp(12px,3vw,28px)!important;box-sizing:border-box}.atlas-conversation .vai-personality-body{display:flex;flex-direction:column;flex:1;gap:18px;padding:0!important}.atlas-welcome{display:grid;justify-items:center;text-align:center;gap:12px;margin:auto 0;padding:40px 12px}.atlas-welcome h1{font-size:clamp(28px,5vw,44px);font-weight:500;letter-spacing:-.045em;margin:0}.atlas-welcome p{opacity:.7;margin:0;max-width:34ch}.atlas-conversation .vai-personality-answer{border:0!important;box-shadow:none!important;background:transparent!important;padding:12px 0!important}.atlas-conversation .vai-personality-text{font-size:15px;line-height:1.75;overflow-wrap:anywhere}.atlas-conversation .vai-personality-form{margin-top:auto;position:sticky;bottom:0;background:var(--vai-bg,inherit)}.atlas-conversation .vai-personality-compose{border-radius:20px;padding:10px}.atlas-conversation .vai-personality-consent{font-size:12px;opacity:.8}.atlas-conversation .atlas-details{font-size:12px;opacity:.7}.atlas-conversation .atlas-details summary{cursor:pointer}.atlas-conversation .vai-personality-send{background:#681A2B;color:#fff}.atlas-conversation .atlas-question{align-self:flex-end;border:1px solid currentColor;border-color:rgba(128,128,128,.25);border-radius:18px;padding:10px 15px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 0 auto}.atlas-conversation .vai-personality-note{font-size:13px}`}</style>
+
  <div className="vai-personality-body">
- <p className="vai-personality-note">{t("General dialogue via Groq or Cloudflare Workers AI. No financial evidence or private account context. Previous messages are visible only in this session and are not sent to the provider.","Общий диалог через Groq или Cloudflare Workers AI. Без финансовых доказательств и приватного контекста. Предыдущие сообщения видны только в этой сессии и не отправляются провайдеру.")}</p>
+ {!turns.length&&!busy&&<div className="atlas-welcome"><img src="/veto-mark.svg" alt="" width={64} height={64}/><h1>{t("What would you like to explore?","Что исследуем сегодня?")}</h1><p>{t("A clearer perspective begins with a question.","Большие решения начинаются с вопроса.")}</p></div>}
  {busy&&<div className="vai-personality-wait" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span>{t("Preparing your answer…","Готовлю ответ…")}</div>}
- {turns.slice(0,-1).map(turn=><div key={turn.id} className="vai-personality-paragraph"><p style={{textAlign:"right",overflowWrap:"anywhere"}}><strong>{t("You","Вы")}</strong> · {turn.question}</p><article className="vai-personality-answer"><div className="vai-personality-answer-head"><img src="/veto-mark.svg" width={23} height={23} alt=""/><strong>VETO AI</strong><small>{turn.receipt.provider==="groq"?"Groq":"Cloudflare Workers AI"}</small></div><div className="vai-personality-text">{formatAnswer(turn.receipt.answer)}</div></article></div>)}
- {lastTurn&&<p style={{textAlign:"right",overflowWrap:"anywhere"}}><strong>{t("You","Вы")}</strong> · {lastTurn.question}</p>}
- {answer&&<article className="vai-personality-answer"><div className="vai-personality-answer-head"><img src="/veto-mark.svg" width={23} height={23} alt=""/><strong>VETO AI</strong><small>{answer.provider==="groq"?"Groq":"Cloudflare Workers AI"}</small></div><div className="vai-personality-text">{formatAnswer(answer.answer)}</div><div className="vai-personality-actions">
+ {turns.slice(0,-1).map(turn=><div key={turn.id} className="vai-personality-paragraph"><p className="atlas-question">{turn.question}</p><article className="vai-personality-answer"><div className="vai-personality-answer-head"><img src="/veto-mark.svg" width={23} height={23} alt=""/><strong>ATLAS</strong></div><div className="vai-personality-text">{formatAnswer(turn.receipt.answer)}</div></article></div>)}
+ {lastTurn&&<p className="atlas-question">{lastTurn.question}</p>}
+ {answer&&<article className="vai-personality-answer"><div className="vai-personality-answer-head"><img src="/veto-mark.svg" width={23} height={23} alt=""/><strong>ATLAS</strong></div><div className="vai-personality-text">{formatAnswer(answer.answer)}</div><div className="vai-personality-actions">
  <button type="button" disabled={busy||listening} onClick={()=>speaking?engine.current?.stop():speak()}>{speaking?<Square size={15}/>:<Volume2 size={15}/>} {speaking?t("Stop audio","Остановить звук"):t("Read aloud","Озвучить")}</button>
  <button type="button" onClick={async()=>{const scope=epoch.current;try{await navigator.clipboard.writeText(answer.answer);if(scope===epoch.current)setStatus(t("Copied","Скопировано"))}catch{if(scope===epoch.current)setStatus(t("Copy unavailable","Копирование недоступно"))}}}><Copy size={15}/> {t("Copy","Копировать")}</button>
- </div><small>{t("Model-generated · not verified research · no execution authority","Ответ модели · не проверенное исследование · без права исполнения")}</small></article>}
+ </div><details className="atlas-details"><summary>{t("About this answer","Об ответе")}</summary><p>{answer.provider==="groq"?"Groq":"Cloudflare Workers AI"} · {t("Model-generated, not verified financial research.","Ответ модели, не проверенное финансовое исследование.")}</p></details></article>}
  <div ref={latest}/>
  {status&&<p role="status" className="vai-personality-note">{status}</p>}
  <form onSubmit={e=>void submit(e)} className="vai-personality-form">
- <div className="vai-personality-compose"><textarea ref={composer} aria-label={t("General question","Общий вопрос")} placeholder={t("Ask VETO AI…","Спроси VETO AI…")} value={question} maxLength={1000} disabled={busy} onChange={e=>edit(e.target.value)}/>
+ <div className="vai-personality-compose"><textarea ref={composer} aria-label={t("General question","Общий вопрос")} placeholder={t("Ask ATLAS…","Спроси ATLAS…")} value={question} maxLength={1000} disabled={busy} onChange={e=>edit(e.target.value)}/>
  <div className="vai-personality-controls"><button type="button" aria-label={listening?t("Stop microphone","Остановить микрофон"):t("Dictate","Диктовать")} aria-pressed={listening} disabled={busy} onClick={()=>listening?engine.current?.stop():listen()}>{listening?<Square size={19}/>:<Mic size={19}/>}</button><small>{question.length}/1000</small>
- {busy?<button type="button" aria-label={t("Stop waiting","Остановить ожидание")} onClick={()=>{pending.current?.abort();pending.current=null;setBusy(false);setStatus(t("Waiting stopped; provider completion unknown.","Ожидание остановлено; завершение у провайдера неизвестно."))}}><Square size={18}/></button>:<button type="submit" className="vai-personality-send" aria-label={t("Ask VETO","Спросить VETO")} disabled={!consent||busy||listening||!question.trim()}><ArrowUp size={21}/></button>}</div></div>
+ {busy?<button type="button" aria-label={t("Stop waiting","Остановить ожидание")} onClick={()=>{pending.current?.abort();pending.current=null;setBusy(false);setStatus(t("Waiting stopped.","Ожидание остановлено."))}}><Square size={18}/></button>:<button type="submit" className="vai-personality-send" aria-label={t("Ask VETO","Спросить VETO")} disabled={!consent||busy||listening||!question.trim()}><ArrowUp size={21}/></button>}</div></div>
  <label className="vai-personality-consent"><input type="checkbox" checked={consent} disabled={busy||listening} onChange={e=>setConsent(e.target.checked)}/><span>{t("Send this question to Groq or Cloudflare if needed. No audio is uploaded.","Разрешаю отправить этот вопрос в Groq или при необходимости Cloudflare. Аудио не отправляется.")}</span></label>
  {voiceNotice&&<small role="status">{voiceNotice}</small>}
- </form></div></details>;
+ </form></div></section>;
 }
