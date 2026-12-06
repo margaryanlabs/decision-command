@@ -42,6 +42,7 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    const evidence=modes.locator("[data-veto-point-evidence]");
    await panel.waitFor({state:"visible"});
    assert.equal(await panel.getAttribute("data-v46-tab"),"ask","Point & Ask opened the wrong tab");
+   await panel.locator('details[data-vsi-tool-group="ai"][open]').waitFor({state:"visible"});
    await modes.waitFor({state:"visible"});
    await evidence.waitFor({state:"visible"});
    assert.equal(await modes.getAttribute("data-veto-copilot-mode"),"FOLLOW");
@@ -66,7 +67,10 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
      assert.equal(await sizes.locator('button[aria-pressed="true"]').count(),1);
     }
    }
-   const actionQuestion=panel.getByRole("button",{name:label("Enable Fibonacci","Включи Fibonacci"),exact:true});
+   const quick=panel.locator('details[data-vsi-tool-group="quick"]');
+   await quick.locator("summary").click();
+   assert.equal(await quick.getAttribute("open"),"");
+   const actionQuestion=quick.getByRole("button",{name:label("Enable Fibonacci","Включи Fibonacci"),exact:true});
    await actionQuestion.click();
    const action=panel.locator(".v10-transcript [data-veto-copilot-action]").last();
    await action.getByRole("button",{name:/Preview|Предпросмотр/}).click();

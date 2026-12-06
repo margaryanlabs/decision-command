@@ -11,7 +11,7 @@ function cells(line){
 function tableAt(lines,i){
  const columns=cells(lines[i]??''),rule=cells(lines[i+1]??'');
  if(!columns||!rule||columns.length!==rule.length||!rule.every(v=>/^:?-{3,}:?$/.test(v)))return null;
- return columns;
+ return {columns,alignment:rule.map(v=>v.startsWith(':')&&v.endsWith(':')?'center':v.endsWith(':')?'end':'start')};
 }
 export function answerBlocks(value){
  if(typeof value!=='string'||!value.trim())return [];
@@ -27,14 +27,15 @@ export function answerBlocks(value){
    out.push({kind:'paragraph',text:lines.slice(i).join('\n')});break;
   }
   const h=header.exec(line);if(h){out.push({kind:'heading',level:h[1].length,text:h[2]});i++;continue}
-  const columns=tableAt(lines,i);
-  if(columns){
+  const table=tableAt(lines,i);
+  if(table){
+   const {columns,alignment}=table;
    const rows=[];let j=i+2;
    while(j<lines.length&&lines[j].trim()){
     const row=cells(lines[j]);if(!row||row.length!==columns.length)break;
     rows.push(row);j++;
    }
-   if(rows.length){out.push({kind:'table',columns,rows});i=j;continue}
+   if(rows.length){out.push({kind:'table',columns,alignment,rows});i=j;continue}
   }
   const b=bullet.exec(line);
   if(b){
@@ -47,4 +48,22 @@ export function answerBlocks(value){
   out.push({kind:'paragraph',text:lines.slice(i,j).join('\n')});i=j;
  }
  return out;
+}
+
+// Conservative inline subset: only paired bold and literal code; never HTML, links or math interpretation.
+// Code spans are kept literal, including receipt-like text. Unmatched delimiters remain text.
+export function answerInline(value){
+ if(typeof value!=='string'||!value)return [];
+ const result=[];let cursor=0;
+ const pattern=/\x60([^\x60\n]+)\x60|\*\*([^*\n]+)\*\*/g;
+ for(const m of value.matchAll(pattern)){
+  const start=m.index,end=start+m[0].length;
+  // Do not partially consume escaped or nested delimiters.
+  if(value[start-1]==='\\'||value[start-1]===m[0][0]||value[end]===m[0][0])continue;
+  if(start>cursor)result.push({kind:'text',text:value.slice(cursor,start)});
+  result.push({kind:m[1]!==undefined?'code':'strong',text:m[1]??m[2]});
+  cursor=end;
+ }
+ if(cursor<value.length)result.push({kind:'text',text:value.slice(cursor)});
+ return result;
 }

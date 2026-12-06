@@ -8,11 +8,12 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse
 
-from .document_intake import MAX_CSV, MAX_PNG, extract_financial_csv, inspect_png
+from .document_intake import MAX_CSV, MAX_PNG, extract_financial_csv
+from .png_stream import validate_png_stream
 
 _SLOTS = BoundedSemaphore(2)
 _FORMATS = {'text/csv': (MAX_CSV, extract_financial_csv),
-            'image/png': (MAX_PNG, inspect_png)}
+            'image/png': (MAX_PNG, validate_png_stream)}
 
 
 def _allowed(actor, env):

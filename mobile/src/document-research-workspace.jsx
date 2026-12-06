@@ -1,0 +1,22 @@
+import React,{useState} from 'react';
+import {documentWorkspaceRows} from './document-workspace.mjs';
+import {reconcileDocumentComposition} from './financial-composition-readout.mjs';
+const metricNames={REVENUE:['Revenue','Выручка'],NET_INCOME:['Net income','Чистая прибыль'],FREE_CASH_FLOW:['Free cash flow','Свободный денежный поток'],DILUTED_EPS:['Diluted EPS','Разводнённая EPS'],CLOSE:['Close','Закрытие'],RETURN:['Return','Доходность']};
+const reasons={PERIOD_MISMATCH:['Different reporting period','Другой отчётный период'],METRIC_OR_UNIT_UNSUPPORTED:['Unsupported metric or unit','Неподдерживаемая метрика или единица'],AMBIGUOUS_SOURCE:['Ambiguous source','Неоднозначный источник'],NO_MATCHING_FILING:['No matching filing','Нет совпадающей отчётности'],MISSING_OR_AMBIGUOUS_METRIC:['Missing or ambiguous metric','Метрика отсутствует или неоднозначна'],SOURCE_PRECISION_UNSUPPORTED:['Unsupported source precision','Точность источника не поддерживается']};
+export function DocumentResearchWorkspace({inspection,ru,privateComparison=null}){
+ const [metric,setMetric]=useState('all'),[period,setPeriod]=useState('all');
+ const t=(en,r)=>ru?r:en,name=m=>metricNames[m]?.[ru?1:0]??m;
+ const view=documentWorkspaceRows(inspection,{metric,period});
+ if(!view)return null;
+ // An operator host may provide receipts after authorized transport. The public
+ // attachment entry does not pass this prop and never invokes a server.
+ const comparison=privateComparison&&inspection.expectation?reconcileDocumentComposition({...privateComparison,expected:inspection.expectation,localRows:inspection.observations}):null;
+ const comparisonRows=new Map(comparison?.rows.map(row=>[row.sourceRow,row])??[]);
+ return <details className="document-research-workspace"><summary>{t('Document research','Исследование документа')} · {view.total}</summary>
+ <small>{t('User supplied · unverified · issuer and reporting basis unknown','Данные пользователя · не проверены · компания и база отчётности неизвестны')}</small>
+ <div className="document-research-filters"><label>{t('Metric','Показатель')}<select value={view.selectedMetric} onChange={e=>setMetric(e.target.value)}><option value="all">{t('All','Все')}</option>{view.metrics.map(m=><option key={m} value={m}>{name(m)}</option>)}</select></label><label>{t('Period end','Конец периода')}<select value={view.selectedPeriod} onChange={e=>setPeriod(e.target.value)}><option value="all">{t('All','Все')}</option>{view.periods.map(d=><option key={d}>{d}</option>)}</select></label></div>
+ <small>{view.rows.length} / {view.total} · {t('Exact supplied decimal values','Точные исходные десятичные значения')}</small>
+ {comparison?<p className="privacy-note">{comparison.instrumentId} · {comparison.periodStart} — {comparison.periodEnd}. {t('Conditional comparison only. Issuer binding is user-confirmed, not verified. SEC data is server-adapter reported.','Только условное сравнение. Компания указана пользователем, но не подтверждена. Данные SEC предоставлены серверным адаптером.')}</p>:<small>{t('Independent-source comparison unavailable. No AI analysis or upload.','Сопоставление с независимым источником недоступно. Нет AI-анализа или загрузки.')}</small>}
+ {view.rows.length===0?<small>{t('No matching rows','Нет подходящих строк')}</small>:<div className="answer-table-scroll document-research-table" tabIndex={0} role="region" aria-label={t('Financial document rows','Строки финансового документа')}><table><thead><tr><th scope="col">{t('Row','Строка')}</th><th scope="col">{t('Metric','Показатель')}</th><th scope="col">{t('Period end','Конец периода')}</th><th scope="col">{t('Value','Значение')}</th><th scope="col">{t('Unit','Единица')}</th>{comparison&&<><th scope="col">SEC EDGAR</th><th scope="col">{t('Comparison','Сопоставление')}</th></>}</tr></thead><tbody>{view.rows.map(row=>{const match=comparisonRows.get(row.source_row);return <tr key={row.source_row}><td>{row.source_row}</td><td>{name(row.metric)}</td><td>{row.period_end}</td><td>{row.value_decimal}</td><td>{row.unit}</td>{comparison&&<><td>{match?.sourceValue??'—'}</td><td>{match?.state==='NUMERIC_MATCH'?t('Numeric match','Числовое совпадение'):match?.state==='NUMERIC_DIFFERENCE'?t('Numeric difference','Числовое расхождение'):reasons[match?.reason]?.[ru?1:0]??t('Not comparable','Несопоставимо')}{match?.sourceReceiptId&&<details><summary>{t('Source record','Запись источника')}</summary><small>SEC · {match.accession}</small><code>{match.sourceReceiptId}</code></details>}</td></>}</tr>})}</tbody></table></div>}
+ </details>
+}

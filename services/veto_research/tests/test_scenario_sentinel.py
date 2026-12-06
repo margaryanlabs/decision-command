@@ -35,6 +35,13 @@ class SentinelTests(unittest.TestCase):
         self.assertEqual(s.evaluate(w,observation(price=174))["state"],"CONFIRMED")
         self.assertEqual(s.evaluate(w,observation(price=186))["state"],"INVALIDATED")
 
+    def test_malformed_active_terms_cannot_trigger_a_transition(self):
+        for change in ({"direction":"BUY"},{"confirmation":True},{"confirmation":170},
+                       {"expires_ms":HOUR+3*STEP+1},{"last_observed_ms":float(HOUR)}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                s.evaluate(watch(**change),observation(price=190))
+        self.assertIsNone(s.evaluate(watch(state="CANCELLED",direction="BUY"),observation()))
+
     def test_no_replay_or_terminal_rewrite(self):
         self.assertIsNone(s.evaluate(watch(),observation(0)))
         self.assertIsNone(s.evaluate(watch(state="CANCELLED"),observation(price=200)))
@@ -42,7 +49,12 @@ class SentinelTests(unittest.TestCase):
 
     def test_missing_and_pre_creation_observations(self):
         self.assertEqual(s.evaluate(watch(),observation(2,190))["state"],"DATA_GAP")
-        self.assertEqual(s.evaluate(watch(created_ms=HOUR+STEP),observation(price=190))["state"],"DATA_GAP")
+        # A watch cannot have been created at or beyond its anchor's next close.
+        for created in (HOUR+STEP,HOUR+STEP+1):
+            with self.subTest(created=created), self.assertRaisesRegex(ValueError,"invalid active watch chronology"):
+                s.evaluate(watch(created_ms=created),observation(price=190))
+        # A legitimate watch created immediately before the close is prospective.
+        self.assertEqual(s.evaluate(watch(created_ms=HOUR+STEP-1),observation(price=190))["state"],"CONFIRMED")
 
     def test_expiry_and_evidence_scope(self):
         self.assertEqual(s.evaluate(watch(last_observed_ms=HOUR+2*STEP),observation(3))["state"],"EXPIRED")

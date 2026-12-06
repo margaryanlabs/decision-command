@@ -17,10 +17,13 @@ function measure(positions: readonly WhatIfPosition[], amount: "baseUsd" | "prop
   const weights = positions.map(position => position[amount] / total * 100);
   const impact = positions.map(position => position[amount] * (position.shockPct / 100));
   const pnl = impact.reduce((sum, value) => sum + value, 0);
-  const returnPct=pnl/total*100;
-  if (!Number.isFinite(pnl) || !Number.isFinite(total + pnl) || !Number.isFinite(returnPct)) return null;
+  // Sum surviving position values directly; total + pnl can erase small residuals.
+  const stressedTotal = positions.reduce((sum, position) =>
+    sum + position[amount] * ((100 + position.shockPct) / 100), 0);
+  const returnPct = pnl / total * 100;
+  if (![pnl, stressedTotal, returnPct].every(Number.isFinite)) return null;
   return {
-    total, weights, impact, pnl, stressedTotal: total + pnl,
+    total, weights, impact, pnl, stressedTotal,
     returnPct,
     largestWeightPct: Math.max(...weights),
   };
@@ -42,6 +45,7 @@ export function portfolioWhatIf(positions: readonly WhatIfPosition[]) {
 /** Self-financing hypothetical allocation changes, without execution or share rounding.
  * Assumes same USD mark time, no cash flow and fees proportional to absolute traded notional.
  * Target amounts must represent allocations of the original capital, not post-fee wealth.
+ * Any accepted floating-point residual is included in the cash requirement.
  */
 export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps: number) {
   const scenarios=portfolioWhatIf(positions);
@@ -61,5 +65,5 @@ export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps:
   const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*(feeBps/10000);
   if(![buys,sells,grossTradedUsd,feeUsd].every(Number.isFinite)||feeUsd>capital)return null;
   return {capital,changes,buys,sells,grossTradedUsd,oneWayTurnoverPct:Math.max(buys,sells)/capital*100,
-    feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:feeUsd};
+    feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:Math.max(0,buys-sells+feeUsd)};
 }

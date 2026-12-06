@@ -1,0 +1,14 @@
+.app .native-home{width:min(100% - 24px,680px);max-height:calc(100dvh - 24px);padding:16px;border:1px solid var(--line);border-radius:var(--radius-surface);color:var(--fg);background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.app .native-home::backdrop{background:#0A0A0CB3}
+.native-home>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.native-home h2{margin:4px 0;font-size:20px;letter-spacing:-.025em}
+.native-home header small{font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.native-home-body{display:grid;gap:12px;min-width:0}
+.native-home form,.native-home form label{display:grid;gap:8px;margin-top:12px}
+.native-home form textarea{width:100%;min-height:60px;font-size:16px}
+.native-home form>div{display:flex;flex-wrap:wrap;gap:8px}
+.native-home form button,.native-home-entry{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-control);color:var(--fg);background:var(--surface)}
+.native-home form button.primary{background:var(--brand);color:var(--on-brand);border-color:var(--brand-border)}
+.native-home-question{overflow-wrap:anywhere;font-weight:600}
+.native-home-entry{font-size:12px;white-space:normal}
+@media(max-width:420px){.app .native-home{width:calc(100% - 12px);padding:12px}}

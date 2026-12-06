@@ -1,4 +1,6 @@
 // Read-only diagnostic. No user token, OTP, POST or mutation is sent.
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {origin,acceptsPreflight,deniesAnonymous,deniesForeignOrigin,deniesOutOfScope,preflightDiagnostic} from './api-preflight-contract.mjs';
 const canonical='https://vetointelligence.com';
 const renderOrigin='https://veto-charts-live.onrender.com';
@@ -34,3 +36,16 @@ const ready=await runGate(canonical,'canonical');
 // Optional origin comparison is read-only and cannot replace canonical release acceptance.
 const renderReady=compareRender?await runGate(renderOrigin,'render'):true;
 if(strict&&(!ready||!renderReady))process.exitCode=1;
+
+// Public EYE must pass its own source and CORS check when explicitly enabled for release.
+if(strict&&process.env.VITE_MOBILE_EYE_ENABLED==='true'){
+ const eye=spawnSync(process.execPath,['--experimental-strip-types',fileURLToPath(new URL('./eye-release-probe.mjs',import.meta.url))],{stdio:'inherit',timeout:35000});
+ if(eye.status!==0||eye.error)process.exitCode=1;
+}
+
+// New Invest candidate is default-off. If explicitly enabled in the release environment,
+// require the same actual public response decoder and cross-origin admission for every seed issuer.
+if(strict&&process.env.VITE_MOBILE_INVEST_FILINGS_ENABLED==='true'){
+ const invest=spawnSync(process.execPath,[fileURLToPath(new URL('./invest-release-probe.mjs',import.meta.url))],{stdio:'inherit',timeout:85000});
+ if(invest.status!==0||invest.error)process.exitCode=1;
+}

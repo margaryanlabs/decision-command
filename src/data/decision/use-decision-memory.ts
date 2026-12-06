@@ -1,48 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
-import type { ConsolidatedLedgerEvent } from "@/domain/consolidated-ledger";
-import { loadDecisionMemory, reconcileDecisionMemory, saveDecisionMemory, type DecisionMemoryRecord } from "@/domain/decision-memory";
-import { loadDecisionMemoryFromCloud } from "@/lib/decision-memory-cloud";
+import {useEffect,useMemo,useSyncExternalStore} from "react";
+import type {ConsolidatedLedgerEvent} from "@/domain/consolidated-ledger";
+import {loadDecisionMemory,reconcileDecisionMemory,saveDecisionMemory,currentDecisionMemoryScope,decisionMemoryRevision,subscribeDecisionMemory,type DecisionMemoryRecord} from "@/domain/decision-memory";
 
-function mergeDecisionMemory(local: DecisionMemoryRecord[], cloud: DecisionMemoryRecord[]) {
-  const byId = new Map<string, DecisionMemoryRecord>();
-  for (const record of [...local, ...cloud]) {
-    const previous = byId.get(record.id);
-    if (!previous) { byId.set(record.id, record); continue; }
-    const previousFreshness = previous.closedAt ?? previous.executedAt ?? previous.createdAt;
-    const nextFreshness = record.closedAt ?? record.executedAt ?? record.createdAt;
-    byId.set(record.id, nextFreshness >= previousFreshness ? record : previous);
-  }
-  return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt).slice(-500);
-}
-
-export function useDecisionMemory(events: ConsolidatedLedgerEvent[]) {
-  const [records, setRecords] = useState<DecisionMemoryRecord[]>(() => loadDecisionMemory());
-  const [cloudState, setCloudState] = useState<"LOCAL" | "SYNCING" | "SYNCED" | "UNAVAILABLE">("LOCAL");
-
-  useEffect(() => {
-    let cancelled = false;
-    setCloudState("SYNCING");
-    void loadDecisionMemoryFromCloud()
-      .then((cloud) => {
-        if (cancelled) return;
-        const merged = mergeDecisionMemory(loadDecisionMemory(), cloud);
-        saveDecisionMemory(merged);
-        setRecords(merged);
-        setCloudState(cloud.length ? "SYNCED" : "LOCAL");
-      })
-      .catch(() => { if (!cancelled) setCloudState("UNAVAILABLE"); });
-    return () => { cancelled = true; };
-  }, []);
-
-  const reconciled = useMemo(() => reconcileDecisionMemory(records, events), [records, events]);
-
-  useEffect(() => {
-    const before = JSON.stringify(records);
-    const after = JSON.stringify(reconciled);
-    if (before === after) return;
-    saveDecisionMemory(reconciled);
-    setRecords(reconciled);
-  }, [records, reconciled]);
-
-  return { records: reconciled, cloudState };
+type Scope=ReturnType<typeof currentDecisionMemoryScope>;
+type CloudState="LOCAL"|"SYNCING"|"SYNCED"|"UNAVAILABLE";
+export function useDecisionMemory(events:ConsolidatedLedgerEvent[],eventScope:Scope=null):{records:DecisionMemoryRecord[];cloudState:CloudState}{
+ const revision=useSyncExternalStore(subscribeDecisionMemory,decisionMemoryRevision,()=>0);
+ const scope=currentDecisionMemoryScope();
+ const records=useMemo(()=>loadDecisionMemory(scope),[scope,revision]);
+ // Ledger events from an unscoped or previous owner must not alter this journal.
+ const reconciled=useMemo(()=>scope&&eventScope===scope?reconcileDecisionMemory(records,events):records,[scope,eventScope,records,events]);
+ useEffect(()=>{
+  if(!scope||eventScope!==scope||scope!==currentDecisionMemoryScope())return;
+  if(JSON.stringify(records)!==JSON.stringify(reconciled))saveDecisionMemory(reconciled,scope);
+ },[scope,eventScope,records,reconciled]);
+ const cloudState = "LOCAL" as const;
+ return {records:reconciled,cloudState:scope?cloudState:"UNAVAILABLE"};
 }

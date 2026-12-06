@@ -867,7 +867,7 @@ export function VetoChartsExperience() {
         ...old,
         [key]: { ...(old[key] ?? initialView(defaultCount, designRecovery ? 0.04 : 0.22)), ...patch },
       })),
-    [key, defaultCount],
+    [key, defaultCount, designRecovery],
   );
   const onViewport = useCallback((viewport: ChartViewport) => {
     // Touch sensors emit redundant pinch/pan frames. Avoid invalidating the
@@ -877,7 +877,7 @@ export function VetoChartsExperience() {
       if(sameChartViewport(current.viewport,viewport))return old;
       return {...old,[key]:{...current,viewport}};
     });
-  },[key,defaultCount]);
+  },[key,defaultCount,designRecovery]);
 
   useEffect(() => {
     setDefaultCount(designRecovery?(window.innerWidth<600?28:window.innerWidth<=900?48:76):(window.matchMedia("(max-width:700px)").matches?40:120));
@@ -929,7 +929,7 @@ export function VetoChartsExperience() {
                 endTime: Number.isFinite(v.viewport.endTime) ? v.viewport.endTime : null,
                 futureBars: Number.isFinite(v.viewport.futureBars)
                   ? Math.max(0, Math.min(48, Math.round(v.viewport.futureBars!)))
-                  : Math.round(Math.max(20, Math.min(240, v.viewport.count)) * 0.22),
+                  : 0, // Missing futureBars is the canonical zero-margin viewport.
               },
             };
           }
@@ -1440,7 +1440,7 @@ export function VetoChartsExperience() {
     }
     if (designRecovery && !researchOnlySelected && !researchActive && next==="scenarios") {
       setSpace("charts");setTab("overview");setPanelOpen(false);setMoreOpen(false);
-      setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("half");
+      setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("half");setDecisionChapter("scenarios");
       setLensOpen(false);setLensExpanded(false);setFocus(false);setTimelineOpen(false);
       return;
     }
@@ -1889,7 +1889,7 @@ export function VetoChartsExperience() {
         viewport: {
           ...view.viewport,
           endTime: null,
-          futureBars: view.viewport.futureBars ?? Math.round(view.viewport.count * 0.22),
+          futureBars: view.viewport.futureBars ?? 0,
         },
       }),
     });
@@ -2114,6 +2114,7 @@ export function VetoChartsExperience() {
     <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} marketPicker={designRecovery?researchMarketPicker:undefined} rendererLab={nativePreview} {...(designRecovery?{section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart",onSectionChange:(section:"chart"|"intelligence"|"decisions")=>{setDesignSection(section);setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);},timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
+  const candleInspectionBlocked=designActive&&(designSection!=="chart"||designDesktop!==null||assetOpen||quickOpen||moreOpen||toolsExpanded||panelOpen||chartMoreOpen||chartModeOpen||timeframeOpen||lensOpen);
   const liveWorkspaceVisible=!designActive||(professionalDockSpace==="mobile"?designSection==="live":designDesktop==="live");
   const primaryResearchScope=designActive&&workspace.size>1&&activeWorkspacePane!==0&&!replay&&!focus;
   const primaryScopeNotice=primaryResearchScope?<p className="vcd-primary-scope" role="note">{ru?"Анализ и риск относятся к основному графику: ":"Analysis and risk refer to primary chart: "}{selectedVerifiedMarket?selectedVerifiedMarket.base+"/"+selectedVerifiedMarket.quote:symbol} · {selectedVerifiedMarket?.venue??"—"} · {interval.toUpperCase()}</p>:null;
@@ -3154,6 +3155,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   recoveryLayout={designActive}
+                  inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}
@@ -3227,8 +3229,8 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>}
               </div></div>
-            {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
-              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid}:{})}
+            {!replay && (!focus||designActive) && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace} hidden={focus}
+              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid,inspectionBlocked:candleInspectionBlocked}:{})}
               drawingAccess={{histories,setHistories,ready:storageReady&&!storageError&&!replay,magnet}}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
@@ -3267,7 +3269,7 @@ export function VetoChartsExperience() {
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios&&!liveSourceUntrusted}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
-              {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario}:{})}
+              {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario,onTrackOpened:()=>setDecisionChapter("watch")}:{})}
               {...(memberExperienceEnabled && marketCapabilities.paperBot ? { onPaper: (candidate: ChartScenario) => {
                 const receipt = professionalPreview?buildProfessionalChartPaperReviewReceipt(context,candidate,marketCapabilities.paperBot&&!liveSourceUntrusted):buildChartPaperReviewReceipt(context, candidate);
                 if (!receipt) return;
@@ -3324,7 +3326,7 @@ export function VetoChartsExperience() {
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
-              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
+              onWatch={() => { openTab("scenarios"); if(designActive)setDecisionChapter("watch"); setWatchFocusNonce(n => n + 1); }}
               onFollowScenario={followDecisionScenario}
               onScenario={showScenarioOnChart}
             />}
@@ -3441,7 +3443,17 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-workspace-shortcut onClick={()=>{designNavigate("chart");chooseSettingsCategory("workspace");setToolsExpanded(true);}}>{ru?"Настройки рабочей области":"Workspace settings"} <ChevronRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
                   <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
-                  <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
+                  <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Дополнительные действия":"More actions"} <MoreHorizontal size={15}/></button>
+                  </div></section>
+                  <section aria-labelledby="vcd-more-products-title"><h3 id="vcd-more-products-title">{ru?"Экосистема VETO":"VETO ecosystem"}</h3><div className="vcd-section-actions">
+                    <Link className="vcd-section-action" to="/veto-ai">VETO AI <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/eye">VETO Eye <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
+                    <Link className="vcd-section-action" to="/portfolio">{ru?"Портфель":"Portfolio"} <ArrowUpRight size={15}/></Link>
+                  </div></section>
+                  <section aria-labelledby="vcd-more-account-title"><h3 id="vcd-more-account-title">{ru?"Аккаунт и поддержка":"Account & support"}</h3><div className="vcd-section-actions">
+                    {memberExperienceEnabled?<Link className="vcd-section-action" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-vcd-account-route><UserRound size={15}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}<ArrowUpRight size={15}/></Link>:<a className="vcd-section-action" href="/auth?next=%2Fveto-charts" data-vcd-account-route>{labels.signIn}<ArrowUpRight size={15}/></a>}
+                    <Link className="vcd-section-action" to="/support">{ru?"Помощь и поддержка":"Help & support"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                 </div>}
             {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{ru?"Виртуальная торговля":"Paper Workspace"}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
@@ -3934,6 +3946,7 @@ export function VetoChartsExperience() {
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
             copilotStrategyReview={copilotReview}
+            sentinelMode={v60VisualMode(view.mode)==="clean"?"Clean":v60VisualMode(view.mode)==="smart"?"Smart":"Pro"}
             copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
@@ -4121,24 +4134,24 @@ export function VetoChartsExperience() {
             <Crosshair size={17} />
             {ru ? "Доказательства" : "Evidence"}
           </button>
-          <button type="button" onClick={() => chooseSpace("radar")}>
+          {!designActive&&<button type="button" onClick={() => chooseSpace("radar")}>
             <Radar size={17} />
             {ru ? "Радар рынка" : "Market Radar"}
-          </button>
-          <button type="button" onClick={() => chooseSpace("research")}>
+          </button>}
+          {!designActive&&<button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
-          </button>
+          </button>}
           {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="v45-more-legal"
             href={accountAssetHref(symbol, interval) ?? "/account"}>
             <Globe2 size={17} aria-hidden="true"/>{ru ? "Анализ рынка в кабинете" : "Asset intelligence"}
           </a>}
-          {memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
-            <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
+          {!designActive&&memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"}>
+            <UserRound size={17}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}
           </Link>}
-          <Link className="v45-more-legal" to="/support">
+          {!designActive&&<Link className="v45-more-legal" to="/support">
             <BookOpen size={17}/>{ru ? "VETO Assist и поддержка" : "VETO Assist & support"}
-          </Link>
+          </Link>}
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
             <Search size={17}/>

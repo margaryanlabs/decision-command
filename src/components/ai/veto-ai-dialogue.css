@@ -227,3 +227,63 @@
 @media(prefers-reduced-motion:reduce){.vai :is(button,select):not(:disabled){transition:none!important}}
 
 .vai .vai-overview{border-radius:var(--veto-ds-research-panel-radius,12px)}
+
+/* UHI commercial preview: compact, opt-in, uses the existing workspace tokens. */
+.vai .vai-uhi-panel{border-bottom:1px solid var(--vai-border);padding:6px 20px;min-width:0}
+.vai .vai-uhi-toggle{display:flex;justify-content:space-between;align-items:center;text-align:start;width:100%;min-height:44px;background:transparent;border:0;padding:5px 2px;gap:10px}
+.vai .vai-uhi-toggle small{display:block;line-height:1.4;margin-top:2px}
+.vai .vai-uhi-body{display:grid;gap:10px;padding:8px 0 12px;overflow-wrap:anywhere}
+.vai .vai-uhi-wallet-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vai .vai-uhi-wallet-head button{min-height:44px;font-size:12px}
+.vai .vai-uhi-balances,.vai .vai-uhi-modes,.vai .vai-uhi-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vai .vai-uhi-balances>div,.vai .vai-uhi-plan-grid>div{display:grid;gap:5px;border:1px solid var(--vai-border);border-radius:10px;background:var(--vai-panel);padding:10px}
+.vai .vai-uhi-balances strong,.vai .vai-uhi-plan-grid span{font-variant-numeric:tabular-nums;font-size:18px}
+.vai .vai-uhi-modes{margin:0;padding:8px;border:1px solid var(--vai-border);border-radius:10px;font-size:12px;color:var(--vai-muted)}
+.vai .vai-uhi-modes label{display:grid;gap:5px;min-width:0}
+.vai .vai-uhi-modes select{width:100%;min-height:44px;padding:6px;opacity:.7}
+.vai .vai-uhi-plans summary{cursor:pointer;font-size:13px;min-height:44px;padding:12px 0}
+.vai .vai-uhi-plan-grid{margin-top:8px}
+@media(max-width:760px){.vai .vai-uhi-panel{padding:6px 12px}}
+@media(max-width:360px){.vai .vai-uhi-modes{grid-template-columns:minmax(0,1fr)}}
+
+/* UHI-007B — distinct current Charts membership, never an AI grant. */
+.vai .vai-uhi-membership{display:grid;gap:6px;padding:10px 0;border-block:1px solid var(--vai-border);font-size:12px;overflow-wrap:anywhere}
+.vai .vai-uhi-member-term{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.vai .vai-uhi-membership a{color:var(--vai-text);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;justify-self:start}
+
+/* Founder-only report; no new public surface. */
+.vai .vai-uhi-founder{max-width:900px;margin:12px auto;border:1px solid var(--vai-border);border-radius:12px;padding:12px;background:var(--vai-panel)}
+.vai .vai-uhi-founder-body{display:grid;gap:10px;padding-top:10px;overflow-wrap:anywhere}
+.vai .vai-uhi-founder-body>button{justify-self:start;min-height:44px}
+.vai .vai-uhi-founder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0}
+.vai .vai-uhi-founder-grid>div{border:1px solid var(--vai-border);border-radius:8px;padding:8px}
+.vai .vai-uhi-founder-grid dt{font-size:12px;color:var(--vai-muted)}
+.vai .vai-uhi-founder-grid dd{margin:4px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* VETO Personality: shared workspace palette, compact responsive composer. */
+.vai .vai-personality{margin:10px 16px;border:1px solid var(--vai-border);border-radius:14px;background:var(--vai-panel);min-width:0;overflow:hidden}
+.vai .vai-personality>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;cursor:pointer;list-style:none}
+.vai .vai-personality>summary::-webkit-details-marker{display:none}
+.vai .vai-personality>summary>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.vai .vai-personality-mark{display:grid;place-items:center;min-width:34px;height:34px;border:1px solid var(--vai-border);border-radius:10px}
+.vai .vai-personality-tag{font-size:10px;letter-spacing:.12em;color:var(--vai-muted)}
+.vai .vai-personality-body{padding:0 14px 14px;display:grid;gap:12px;min-width:0}
+.vai .vai-personality-note,.vai .vai-personality-consent{font-size:12px;line-height:1.55;color:var(--vai-muted);overflow-wrap:anywhere}
+.vai .vai-personality-answer{padding:14px;border-top:2px solid #681a2b;border-radius:8px;background:var(--vai-bg);overflow-wrap:anywhere}
+.vai .vai-personality-answer-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.vai .vai-personality-answer-head small{margin-inline-start:auto}
+.vai .vai-personality-text{display:grid;gap:12px;font-size:14px;line-height:1.65}
+.vai .vai-personality-text p,.vai .vai-personality-text h4{margin:0}
+.vai .vai-personality-text h4{font-size:14px;font-weight:650;margin-bottom:4px}
+.vai .vai-personality-bullet{display:flex;gap:8px}
+.vai .vai-personality-actions,.vai .vai-personality-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vai .vai-personality-actions{margin-block:12px}
+.vai .vai-personality-actions button,.vai .vai-personality-controls button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px}
+.vai .vai-personality-compose{border:1px solid var(--vai-border);border-radius:12px;padding:8px;display:grid;gap:6px}
+.vai .vai-personality-compose textarea{width:100%;box-sizing:border-box;min-height:72px;resize:vertical;font:inherit;padding:8px;max-height:220px;background:transparent;color:var(--vai-text)}
+.vai .vai-personality-controls small{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.vai .vai-personality-controls .vai-personality-send:not(:disabled){background:#681a2b;color:white;border-color:#681a2b}
+.vai .vai-personality-consent{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
+.vai .vai-personality-consent input{flex:none;margin-top:3px}
+.vai .vai-personality-wait{display:flex;align-items:center;gap:8px;color:var(--vai-muted);font-size:13px}
+@media(max-width:430px){.vai .vai-personality{margin:8px}.vai .vai-personality-body{padding:0 10px 10px}.vai .vai-personality-tag{display:none}.vai .vai-personality-compose textarea{font-size:16px}}

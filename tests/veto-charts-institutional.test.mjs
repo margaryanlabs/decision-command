@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import { buildChartIntelligence, chartContextKey, chartSliceKey, isCurrentChartAction } from "../src/domain/chart-intelligence.ts";
-import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
+import { buildChartScenarios, challengeChartScenario, scenarioChallengeLabel } from "../src/domain/chart-scenarios.ts";
 import { buildScenarioResearch } from "../src/domain/chart-scenario-research.ts";
 import { askChartEvidence, runChartTool } from "../src/domain/chart-analyst-tools.ts";
 import { chartWindow, chartFutureBars, zoomChartViewportAt } from "../src/domain/chart-viewport.ts";
@@ -105,13 +105,20 @@ test("Ask VETO scopes answers to the selected scenario and cites its exact evide
   const context = { ...c, activeScenarioId: active.id };
   const reply = askChartEvidence("What invalidates the current scenario?", context, false);
   assert.equal(reply.tool, "get_scenarios");
-  assert.equal(reply.evidence.length, 1);
+  const challenge = challengeChartScenario(context,active);
+  assert.notEqual(challenge.state,"UNAVAILABLE");
+  assert.equal(reply.evidence.length, 1 + challenge.issues.length);
+  assert.deepEqual(reply.evidence.slice(1),challenge.issues.map(issue=>"Scenario challenge: "+scenarioChallengeLabel(issue,false)));
   assert.ok(reply.evidence[0].includes(String(active.trigger)));
   assert.ok(reply.evidence[0].includes(String(active.invalidation)));
   assert.deepEqual(new Set(reply.evidenceIds), new Set([active.evidenceObjectId, active.opposingEvidenceObjectId]));
   const alternative = askChartEvidence("What are alternative scenarios?", context, false);
-  assert.equal(alternative.evidence.length, 1);
-  assert.ok(alternative.evidence[0].includes(String(scenarios.find((s) => s.id !== active.id).trigger)));
+  const other=scenarios.find((s) => s.id !== active.id);
+  const otherChallenge=challengeChartScenario(context,other);
+  assert.notEqual(otherChallenge.state,"UNAVAILABLE");
+  assert.equal(alternative.evidence.length, 1 + otherChallenge.issues.length);
+  assert.ok(alternative.evidence[0].includes(String(other.trigger)));
+  assert.deepEqual(alternative.evidence.slice(1),otherChallenge.issues.map(issue=>"Scenario challenge: "+scenarioChallengeLabel(issue,false)));
 });
 
 test("Ask distinguishes visible history from full-slice analysis and refuses invented hourly data", () => {

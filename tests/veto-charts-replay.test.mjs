@@ -1,3 +1,4 @@
+import {takeArchiveRequest} from "../src/domain/veto-archive-request-scope.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -321,7 +322,7 @@ test("Ask VETO rejects future archive before network and hides stale live turns 
     "historical guard must run before the authenticated archive fetch");
   assert.match(source, /if \(replayGuard\) \{[\s\S]*?return;\s*\}/,
     "guarded replay question must return before any server request");
-  assert.match(source, /const visibleTurns = turns\.filter\(\(turn\) => turn\.answer\.contextKey === key\)/,
+  assert.match(source, /const visibleTurns = turns\.filter\(\(turn\) => [^\n]*turn\.answer\.contextKey === key[^\n]*turn\.archiveOwner===copilotOwnerKey/,
     "a late response from any other chart context must remain invisible in live and replay");
   assert.match(source, /visibleTurns\.map\(/,
     "Replay transcript must render the filtered answers, not the full live archive");
@@ -345,7 +346,7 @@ test("Ask draft clears before paint when Replay cursor changes and parent retire
     new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
   const experience = readFileSync(
     new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
-  assert.match(panel, /const activeSliceKey = chartSliceKey\(context\)/);
+  assert.match(panel, /const \{contextKey:key,sliceKey:activeSliceKey\} = chartContextKeys\(context\)/);
   assert.match(panel, /useLayoutEffect\(\(\) => \{[\s\S]*?isHistoricalAskSeedCurrent\(historicalAskSeed, context\.replaying, activeSliceKey\)/,
     "a stale historical draft must be invalidated before the next paint");
   assert.match(panel, /\}, \[historicalAskSeed, context\.replaying, activeSliceKey\]\);/,
@@ -361,18 +362,18 @@ test("an in-flight server archive lookup is aborted when the chart context chang
   const source = readFileSync(
     new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
   assert.match(source, /const pendingArchiveControllers = useRef<Set<AbortController>>\(new Set\(\)\)/);
-  assert.match(source, /useLayoutEffect\(\(\) => \{[\s\S]*?return \(\) => \{[\s\S]*?controller\.abort\(\)[\s\S]*?pendingArchiveControllers\.current\.clear\(\)[\s\S]*?\};\s*\}, \[key\]\)/,
+  assert.match(source, /useLayoutEffect\(\(\) => \{[\s\S]*?return \(\) => \{[\s\S]*?pendingArchiveControllers\.current\.clear\(\)[\s\S]*?controller\.abort\(\)[\s\S]*?\};\s*\}, \[key,copilotOwnerKey,open,space,tab\]\)/,
     "outstanding receipts must be canceled on context changes before paint");
   assert.match(source, /const controller = new AbortController\(\);[\s\S]*?pendingArchiveControllers\.current\.add\(controller\)/);
   assert.match(source, /signal: controller\.signal/,
     "browser transport must actually receive the cancellation signal");
-  assert.match(source, /const before = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\);\s*if \(before\.error \|\| !before\.data\.user \|\| controller\.signal\.aborted\) return;/,
+  assert.match(source, /const before = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\);\s*if \(before\.error \|\| !before\.data\.user \|\| before\.data\.user\.id!==copilotOwnerKey \|\| controller\.signal\.aborted\) return;/,
     "a canceled or unverified owner lookup must not start a session lookup");
   assert.match(source, /const session = await Promise\.race\(\[client\.auth\.getSession\(\), canceled\]\);\s*if \(controller\.signal\.aborted \|\| session\.error \|\|\s*session\.data\.session\?\.user\.id !== before\.data\.user\.id\) return;/,
     "a canceled or mismatched session must not start a new server request");
   assert.match(source, /const raw: unknown = await Promise\.race\(\[response\.json\(\), canceled\]\);\s*const after = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\);\s*if \(controller\.signal\.aborted \|\| after\.error \|\|\s*after\.data\.user\?\.id !== before\.data\.user\.id\) return;/,
     "a canceled response or changed owner must not be turned into matching market history");
-  assert.match(source, /activeContextKeyRef\.current !== key \|\|\s*\(controller\.signal\.aborted && !timedOut\)\s*\? old\.filter\(\(entry\) => entry\.answer !== pending\)/,
+  assert.match(source, /activeContextKeyRef\.current !== key \|\| !mayPublish\s*\? old\.filter\(\(entry\) => entry\.answer !== pending\)/,
     "a canceled lookup must retire its old loading row");
 });
 
@@ -381,9 +382,9 @@ test("Ask VETO retires a timed-out archive when the market changes before its fi
   const source = readFileSync(
     new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
   assert.match(source, /const activeContextKeyRef = useRef<string \| null>\(null\)/);
-  assert.match(source, /activeContextKeyRef\.current = key;[\s\S]*?activeContextKeyRef\.current = null;/,
+  assert.match(source, /activeContextKeyRef\.current = active\?key:null;[\s\S]*?activeContextKeyRef\.current = null;/,
     "mounted context key must be retired before pending replies settle");
-  assert.match(source, /const visibleTurns = turns\.filter\(\(turn\) => turn\.answer\.contextKey === key\)/,
+  assert.match(source, /const visibleTurns = turns\.filter\(\(turn\) => [^\n]*turn\.answer\.contextKey === key[^\n]*turn\.archiveOwner===copilotOwnerKey/,
     "live and replay must not render old chart evidence");
 
   // Execute the exact real React state updater (not a paraphrased mock).
@@ -394,17 +395,21 @@ test("Ask VETO retires a timed-out archive when the market changes before its fi
   assert.ok(end > start, "archive resolution callback must be complete");
   const updater = source.slice(start, end + 3);
   const update = new Function(
-    "setTurns", "activeContextKeyRef", "key", "controller", "timedOut", "pending", "answer",
+    "setTurns", "activeContextKeyRef", "key", "mayPublish", "timedOut", "archiveReceived", "pending", "answer",
     updater,
   );
   const pending = { contextKey: "BTC:1h:old", conclusion: "Checking server receipts…" };
   const completed = { contextKey: "BTC:1h:old", conclusion: "Archive request timed out." };
   const retained = { contextKey: "ETH:1h:new", conclusion: "ETH snapshot" };
-  const settle = (activeKey, timedOut, aborted) => {
+  const settle = (activeKey, timedOut, aborted, registered=true) => {
     let rows = [{ question: "BTC history", answer: pending },
       { question: "ETH evidence", answer: retained }];
+    const controller = new AbortController();
+    const registry = new Set(registered?[controller]:[]);
+    if(aborted)controller.abort();
+    const mayPublish = takeArchiveRequest(registry,controller,timedOut);
     update((fn) => { rows = fn(rows); }, { current: activeKey },
-      "BTC:1h:old", { signal: { aborted } }, timedOut, pending, completed);
+      "BTC:1h:old", mayPublish, timedOut, !timedOut, pending, completed);
     return rows;
   };
   assert.deepEqual(settle("ETH:1h:new", true, true), [
@@ -417,11 +422,14 @@ test("Ask VETO retires a timed-out archive when the market changes before its fi
     { question: "ETH evidence", answer: retained },
   ], "ordinary navigation abort must also retire the loading row");
   assert.deepEqual(settle("BTC:1h:old", true, true), [
-    { question: "BTC history", answer: completed },
+    { question: "BTC history", answer: completed, phase:"UNAVAILABLE" },
     { question: "ETH evidence", answer: retained },
   ], "a real timeout with no chart change should show a clearly unverified answer");
+  assert.deepEqual(settle("BTC:1h:old", true, true, false), [
+    { question: "ETH evidence", answer: retained },
+  ], "retired request cannot publish after owner change or A-B-A navigation");
   assert.deepEqual(settle("BTC:1h:old", false, false), [
-    { question: "BTC history", answer: completed },
+    { question: "BTC history", answer: completed, phase:"RECEIVED" },
     { question: "ETH evidence", answer: retained },
   ], "successful matching-context resolution updates its own pending turn only");
 });
@@ -444,7 +452,8 @@ test("server archive timeout releases loading state without treating a timeout a
     "stalled JSON decoding must finish on deadline");
   assert.match(source, /window\.clearTimeout\(deadline\)/,
     "a successful or failed archive request must clean up its deadline timer");
-  assert.match(source, /activeContextKeyRef\.current !== key \|\|\s*\(controller\.signal\.aborted && !timedOut\)\s*\? old\.filter/,
+  assert.match(source, /const mayPublish=takeArchiveRequest\(pendingArchiveControllers\.current,controller,timedOut\)/);
+  assert.match(source, /activeContextKeyRef\.current !== key \|\| !mayPublish\s*\? old\.filter/,
     "navigation cancellation must retire stale rows; timeout must display a failure");
   assert.match(source, /"Archive request timed out\."/,
     "timeout must not be misrepresented as a verified archived observation");

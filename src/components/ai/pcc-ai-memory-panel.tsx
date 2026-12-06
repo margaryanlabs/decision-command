@@ -22,10 +22,14 @@ function decode(input:unknown,symbol:string):Summary|null{
 export function PccAiMemoryPanel({asset,accessToken,ru}:{asset:Asset;accessToken:string;ru:boolean}){
  const [summary,setSummary]=useState<Summary|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const active=useRef<AbortController|null>(null);
+ const scopeKey=asset+":"+accessToken;
+ const renderedScope=useRef(scopeKey);renderedScope.current=scopeKey;
+ const [summaryScope,setSummaryScope]=useState<string|null>(null);
  const symbol=asset==="BTCUSDT"?"BTC":asset==="ETHUSDT"?"ETH":"SOL";
  const tr=(en:string,rus:string)=>ru?rus:en;
- function clear(){active.current?.abort();active.current=null;setSummary(null);setBusy(false);setError(false);}
+ function clear(){active.current?.abort();active.current=null;setSummary(null);setSummaryScope(null);setBusy(false);setError(false);}
  useEffect(()=>{
+  clear();
   const client=vetoChartsSupabase();
   const sub=client?.auth.onAuthStateChange(()=>clear());
   return()=>{active.current?.abort();active.current=null;sub?.data.subscription.unsubscribe();};
@@ -33,7 +37,7 @@ export function PccAiMemoryPanel({asset,accessToken,ru}:{asset:Asset;accessToken
  async function readOnce(){
   if(active.current)return;
   const controller=new AbortController();active.current=controller;setBusy(true);setError(false);setSummary(null);
-  const current=()=>active.current===controller&&!controller.signal.aborted;
+  const current=()=>active.current===controller&&!controller.signal.aborted&&renderedScope.current===scopeKey;
   const timer=setTimeout(()=>{controller.abort();if(active.current===controller){active.current=null;setBusy(false);setError(true);}},20000);
   try{
    const client=vetoChartsSupabase();
@@ -48,8 +52,10 @@ export function PccAiMemoryPanel({asset,accessToken,ru}:{asset:Asset;accessToken
    if(!response.ok)throw Error("UNAVAILABLE");
    const result=decode(await response.json(),symbol);
    const after=await client?.auth.getUser();
-   if(!current()||!result||after?.error||after?.data.user?.id!==owner)throw Error("UNVERIFIED");
-   setSummary(result);
+   const afterSession=await client?.auth.getSession();
+   if(!current()||!result||after?.error||after?.data.user?.id!==owner||afterSession?.error||
+      afterSession?.data.session?.user.id!==owner||afterSession.data.session.access_token!==accessToken)throw Error("UNVERIFIED");
+   setSummaryScope(scopeKey);setSummary(result);
   }catch{if(current())setError(true);}
   finally{clearTimeout(timer);if(active.current===controller){active.current=null;setBusy(false);}}
  }
@@ -59,7 +65,7 @@ export function PccAiMemoryPanel({asset,accessToken,ru}:{asset:Asset;accessToken
   <button type="button" disabled={busy} onClick={()=>void readOnce()}>{busy?tr("Checking…","Проверяем…"):tr("Read my history once","Прочитать мою историю один раз")}</button>
   {(summary||busy)&&<button type="button" onClick={clear}>{tr("Clear","Очистить")}</button>}
   {error&&<p role="status">{tr("Personal memory unavailable or access not confirmed.","Личная память недоступна или доступ не подтверждён.")}</p>}
-  {summary&&<div role="status">
+  {summary&&summaryScope===scopeKey&&<div role="status">
    <p>{tr("Records","Записей")}: {summary.receipts} · {tr("Pending","Ожидают")}: {summary.pending} · {tr("Assessed","Оценены")}: {summary.assessed} · {tr("Insufficient evidence","Недостаточно данных")}: {summary.censored} · {tr("Invalidated","Отменены")}: {summary.invalidated}</p>
    <small>{summary.asOf} · {tr("Selected asset within latest 20 records. Not a forecast, return or trading recommendation.","Выбранный актив в последних 20 записях. Не прогноз, доходность или торговая рекомендация.")}</small>
   </div>}

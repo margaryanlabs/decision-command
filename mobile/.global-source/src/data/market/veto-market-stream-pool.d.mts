@@ -1,0 +1,1 @@
+export function createMarketStreamPool<State>(port:{schedule:(callback:()=>void,delay:number)=>number;cancel:(id:number)=>void;idleMs?:number;maxIdle?:number}):Readonly<{subscribe:(key:string,open:(publish:(state:State)=>void)=>()=>void,listener:(state:State)=>void)=>()=>void}>;

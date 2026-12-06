@@ -17,6 +17,15 @@ def stamp(value):
     return type(value) is int and 10**12 <= value <= 4102444800000
 
 
+def finite_price(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return value > 0 and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
         separators=(",", ":"), allow_nan=False).encode()).hexdigest()
@@ -66,6 +75,15 @@ def evaluate_path(book, observations, *, published_ms, as_of_ms):
             or expiry != origin+HORIZON*STEP or not origin <= known <= published_ms <= as_of_ms
             or not isinstance(observations,list) or len(observations)>HORIZON):
         raise ValueError("invalid scenario evaluation envelope")
+    # A matching digest establishes content identity, not financial validity.
+    scope, low, high = book.get("scope"), book.get("low"), book.get("high")
+    if (origin % STEP or not identity(book.get("evidence_id"))
+            or not isinstance(scope, dict) or scope.get("instrument") not in SYMBOLS
+            or scope != {"instrument":scope["instrument"],"venue":"binance_us","market_type":"spot","quote":"USDT","timeframe":"1h"}
+            or book.get("primary_direction") not in ("UP", "DOWN", "FLAT")
+            or not all(finite_price(v) for v in (low, high))
+            or not 0 < low <= high):
+        raise ValueError("invalid scenario financial semantics")
     def result(state, winner=None, evidence=None):
         return {"book_id":book["book_id"],"state":state,"winner":winner,"evaluated_evidence_id":evidence,
                 "as_of_ms":as_of_ms,"decision":"WAIT","grants_execution_authority":False}
@@ -76,8 +94,8 @@ def evaluate_path(book, observations, *, published_ms, as_of_ms):
     for row in observations:
         t, available, price, eid = (row[k] for k in ("observed_ms","available_ms","close","evidence_id"))
         if (row["scope"] != book["scope"] or not stamp(t) or not stamp(available)
-                or not origin<t<=expiry or not t<=available<=as_of_ms or not identity(eid) or eid in seen
-                or type(price) not in (int,float) or not math.isfinite(price) or price<=0):
+                or t % STEP or not origin<t<=expiry or not t<=available<=as_of_ms or not identity(eid) or eid in seen
+                or not finite_price(price)):
             raise ValueError("invalid path observation")
         if t != expected:
             return result("INCONCLUSIVE_GAP")

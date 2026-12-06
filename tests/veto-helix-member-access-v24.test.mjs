@@ -25,7 +25,10 @@ test("billing snapshot helper recognizes only a verified active HELIX monthly te
   // The billing parser rejects contradictory snapshots (active=true with revoked status).
   // A verified inactive account is represented by FREE and a null membership.
   assert.equal(verifiedHelixDisplayAccess(paid("HELIX","revoked"),NOW),"UNVERIFIED");
-  assert.equal(verifiedHelixDisplayAccess(paid("HELIX","active","2026-11-22T23:59:59Z"),NOW),"OTHER_PLAN");
+  // An expired term claimed as active is contradictory, not a verified other plan.
+  assert.equal(verifiedHelixDisplayAccess(paid("HELIX","active","2026-11-22T23:59:59Z"),NOW),"UNVERIFIED");
+  assert.equal(verifiedHelixDisplayAccess(paid(),Date.parse(future)),"UNVERIFIED");
+  assert.equal(verifiedHelixDisplayAccess(paid(),NOW+0.5),"UNVERIFIED");
 });
 
 test("client-side claims and invalid payment snapshots do not unlock HELIX",()=>{

@@ -12,3 +12,11 @@ export function decisionAiAssetHref(symbol: unknown, locale: "en" | "ru" = "en")
 export function decisionAiNavigationAvailable(productSite:boolean,reviewBuild:unknown):boolean {
   return productSite && reviewBuild !== "true";
 }
+
+/** Preserve only an admitted public pilot asset on an authentication return.
+ * Do not copy location.search, conversation IDs, or an arbitrary redirect.
+ */
+export function dialogueAuthReturnPath(asset:unknown,locale:"en"|"ru"):string{
+ const symbol=asset==="BTCUSDT"?"BTC":asset==="ETHUSDT"?"ETH":asset==="SOLUSDT"?"SOL":null;
+ return decisionAiAssetHref(symbol,locale)??"/veto-ai";
+}

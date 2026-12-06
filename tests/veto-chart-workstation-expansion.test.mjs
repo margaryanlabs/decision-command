@@ -413,7 +413,7 @@ test("shared layer switches retain presentation and retire hidden object selecti
  assert.deepEqual(toggleV60Layer(source,"levels","levels",null),{mode:"intelligence",layers:["structure"],selectedId:null});
  assert.deepEqual(toggleV60Layer(source,"ema","levels",null),{mode:"intelligence",layers:["levels","structure","ema"],selectedId:"selected-zone"});
  assert.equal(toggleV60Layer(source,"fibonacci","levels","fib").selectedId,"fib");
- assert.equal(toggleV60Layer(source,"fibonacci","levels",null).selectedId,null);
+ assert.equal(toggleV60Layer(source,"fibonacci","levels",null).selectedId,"selected-zone");
  assert.deepEqual(toggleV60Layer({mode:"clean",layers:[],selectedId:null},"pivots",null,null),{mode:"intelligence",layers:["pivots"],selectedId:null});
  assert.deepEqual(source.layers,["levels","structure"]);
  const {readFileSync}=await import("node:fs");
@@ -612,7 +612,7 @@ test("decision cockpit routes evidence to visible Intelligence and preserves act
  assert.match(experience,/setDesignSection\("intelligence"\);setDesignDesktop\("intelligence"\);setDesignSize\("half"\);setToolsExpanded\(false\)/);
  assert.match(cockpit,/data-cockpit-horizon[^>]*>.*item\.horizonBars/);
  assert.match(cockpit,/aria-pressed=\{currentTrack\?\.scenario\.id===item\.id\}/);
- assert.match(cockpit,/if\(currentTrack\?\.scenario\.id===item\.id\)return;/);
+ assert.match(cockpit,/if\(currentTrack\?\.scenario\.id===item\.id\)\{onTrackOpened\?\.\(\);return;\}/);
  assert.match(cockpit,/data-trade-authorized="false"/);
 });
 
@@ -624,7 +624,7 @@ test("Decision Cockpit Watch setup reuses exact-slice admission without replacin
  assert.match(experience,/const followDecisionScenario = \(candidate: ChartScenario\) => \{\s*if\(replaying\|\|!ready\|\|candidate.state!=="CONDITIONAL"\|\|candidate.contextKey!==chartSliceKey\(context\)\)return;/);
  assert.match(experience,/onFollowScenario=\{followDecisionScenario\}/);
  assert.match(experience,/onWatch=\{followDecisionScenario\}/);
- assert.match(experience,/designActive&&ready&&!replaying\?\{onWatch:followDecisionScenario\}/);
+ assert.match(experience,/designActive&&ready&&!replaying\?\{onWatch:followDecisionScenario,onTrackOpened:\(\)=>setDecisionChapter\("watch"\)\}/);
  assert.match(cockpit,/recoveryLayout&&onWatch&&!context.replaying&&<button type="button" data-cockpit-watch-setup/);
  assert.match(cockpit,/data-trade-authorized="false"/);
 });
@@ -723,7 +723,7 @@ test("final interaction keeps decision authority, embedded market readout and li
  assert.match(flow,/cvdStatus==="OBSERVED"&&cvdDelta!==null/);
  assert.match(live,/!current\?"PAUSED":live\?"LIVE"/);
  assert.match(live,/Displayed orders are not future executions\. Not a trading signal\./);
- assert.match(futures,/enabled && data\?\.instrumentId === symbol/);
+ assert.match(futures,/active && data\?\.instrumentId === symbol/);
 });
 
 
@@ -758,7 +758,7 @@ test("premium catalog separates verified coverage from filtered pages and mobile
  assert.match(shell,/if\(designRecovery\)\{setDesignSection\("chart"\);setDesignDesktop\(null\);setLensOpen\(false\);setLensExpanded\(false\);\}/);
  assert.match(shell,/if\(!designActive\)setPanelOpen\(false\)/);
  assert.match(timeframes,/title=\{intervalHint\(tf\)\}/);
- assert.match(css,/\.v43-market-search:focus-within\{border-color:transparent;outline:2px solid var\(--v19-accent\)/);
+ assert.match(css,/\.v43-market-search:focus-within\{border-color:transparent;outline:2px solid var\(--vcd-focus,var\(--v19-text\)\)/);
 });
 
 
@@ -788,7 +788,8 @@ test("premium Settings and More preserve focus, explicit renderer support and sh
  const moreEscape=shell.indexOf("if(moreOpen){event.preventDefault();setMoreOpen(false);");
  const railEscape=shell.indexOf("if(designRecovery&&!railHidden&&railExpanded");
  assert.ok(moreEscape>=0&&railEscape>moreEscape);
- assert.ok(shell.includes('event.preventDefault();setDesignSection("chart");setDesignDesktop(null);setTimelineOpen(false);'));
+ assert.ok(shell.includes("closePanel();setTimelineOpen(false);setHelixPanelOpen(false);setHelixMarker(null);setPositionPlanKey(null);"));
+ assert.ok(shell.includes("const section=designDesktop??designSection;"));
  assert.ok(shell.includes("checked={showPriceGrid} disabled={nativePrimaryActive}"));
  assert.ok(shell.includes("checked={showTimeGrid} disabled={nativePrimaryActive}"));
  assert.ok(shell.includes("data-vcd-more-directory aria-expanded={moreOpen}"));
@@ -862,7 +863,7 @@ test("owner chart polish deduplicates zone salience and preserves observed geome
  assert.ok(priority.includes('zoneKeys.get(x.kind+":"+x.price)!==x.id'));
  assert.ok(priority.includes('if(duplicate)roles.set(x.id,"hidden")'));
  assert.ok(canvas.includes('display={recoveryLayout&&visualRole==="hidden"?"none":undefined}'));
- assert.ok(priority.includes('if(primary.size<budget)'));
+ assert.ok(priority.includes('if(!primary.has(x.id)&&primary.size<budget)'));
  assert.ok(canvas.includes('return chartVisualPriority(plottedObjects.map'));
  assert.ok(canvas.includes('evidenceGeometryInView(shape,view)'));
  assert.ok(canvas.includes('return plottedObjects.map((object)'));
@@ -916,7 +917,9 @@ test("owner localization keeps Russian chart destinations and independent future
  assert.ok(panel.includes('ask: "Спросить VETO"'));
  assert.ok(panel.includes('ask: "Ask VETO"'));
  assert.ok(futures.includes('ru?"СТАВКА ФИНАНСИРОВАНИЯ":"DISPLAYED FUNDING"'));
- assert.ok(futures.includes('enabled && data?.instrumentId === symbol'));
+ assert.ok(futures.includes('active && data?.instrumentId === symbol'));
+ assert.ok(futures.includes('const active=enabled&&'));
+ assert.ok(futures.includes('navigator.onLine'));
  assert.ok(futures.includes('Три отдельных источника; не синхронный поток'));
 });
 
@@ -1127,7 +1130,8 @@ test("AutoCharts visual priority preserves selected evidence, distinct families 
  assert.equal(selectedDuplicate.roles.get("s2"),"primary");
  assert.equal(selectedDuplicate.roles.get("s1"),"hidden");
  assert.equal(roles.get("candidate"),"context");assert.equal(roles.get("outside"),"hidden");
- assert.equal(chartVisualPriority(items,"outside","dense").roles.get("outside"),"primary");
+ assert.equal(chartVisualPriority(items,"outside","dense").roles.get("outside"),"hidden");
+ assert.deepEqual(chartVisualPriority(items,"outside","dense").primary,primary);
  assert.equal(chartVisualPriority(items,"s2","dense").zones.get(100),"s2");
  assert.deepEqual(chartVisualPriority([...items].reverse(),null,"dense").primary,primary);
  assert.equal(JSON.stringify(items),before);

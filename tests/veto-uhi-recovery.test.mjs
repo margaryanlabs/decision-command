@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {recoveryRequest,recoveryView,recoverForOwner} from '../src/domain/veto-uhi-recovery.ts';
+const actor='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+const req={conversation_id:'33333333-3333-4333-8333-333333333333',request_id:'44444444-4444-4444-8444-444444444444'};
+const deps=(id=actor,value={locale:'ru',answer:'Ответ'})=>({verify:async()=>({id}),read:async(...args)=>{assert.deepEqual(args,[actor,req.conversation_id,req.request_id]);return value;}});
+test('exact request rejects actor, hash and model injection',()=>{assert.deepEqual(recoveryRequest(req),req);for(const x of [{...req,actor},{...req,authorization_sha256:'a'.repeat(64)},{...req,model:'x'},{...req,request_id:'invalid'},null,[]])assert.equal(recoveryRequest(x),null);});
+test('disabled does not call dependencies',async()=>{assert.equal((await recoverForOwner(false,actor,req,{verify:async()=>assert.fail(),read:async()=>assert.fail()})).status,404);});
+test('wrong owner cannot query database',async()=>{assert.equal((await recoverForOwner(true,actor,req,{verify:async()=>({id:other}),read:async()=>assert.fail()})).status,401);});
+test('verified owner reads exact request only',async()=>{const r=await recoverForOwner(true,actor,req,deps());assert.equal(r.status,200);assert.deepEqual(r.body,{version:'uhi-recovery-v1',state:'RECOVERED',locale:'ru',answer:'Ответ',source:'EXTERNAL_GENERAL',financialEvidence:false,executionAuthority:false});});
+test('missing answer is not zero-cost or new execution',async()=>{assert.deepEqual((await recoverForOwner(true,actor,req,deps(actor,null))).body,{version:'uhi-recovery-v1',state:'NOT_AVAILABLE',executionAuthority:false});});
+test('bad database data fails closed',async()=>{for(const x of [{locale:'en',answer:'',actor},{locale:'xx',answer:'ok'},{locale:'en',answer:'x'.repeat(100001)},{locale:'en',answer:'x\u0000'},{locale:'en',answer:'ok',receipt:'secret'}]){assert.equal(recoveryView(x),null);assert.equal((await recoverForOwner(true,actor,req,deps(actor,x))).status,503);}});
+test('database failure exposes no raw details',async()=>{const r=await recoverForOwner(true,actor,req,{verify:async()=>({id:actor}),read:async()=>{throw Error('secret');}});assert.deepEqual(r,{status:503,body:{code:'RECOVERY_UNAVAILABLE'}});});

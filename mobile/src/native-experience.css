@@ -1,0 +1,4 @@
+.app>header .native-back{flex:none;min-width:44px;min-height:44px;margin-left:-6px}
+.app>header .brand{gap:6px}
+@media(max-width:380px){.app>header:has(.native-back) .brand span{display:none}.app>header:has(.native-back) .brand svg{width:28px;height:28px}.app>header:has(.native-back) .brand strong{font-size:14px;letter-spacing:.12em}.app>header:has(.native-back) .controls{gap:0}}
+@media(prefers-reduced-motion:reduce){.app .native-back{transition:none;transform:none}}

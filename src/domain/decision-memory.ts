@@ -45,41 +45,67 @@ export type DecisionBaseline = {
   confidence: "INSUFFICIENT" | "EARLY" | "ESTABLISHED";
 };
 
-const STORAGE_KEY = "veto:decision-memory:v1";
+// v1 is deliberately quarantined in place: no verified owner exists.
+const OWNER_STORAGE_PREFIX = "veto:decision-memory:v2:institutional:";
+type MemoryScope = Readonly<{owner:string;key:string}>;
+let activeScope:MemoryScope|null=null;
+let revision=0;
+const listeners=new Set<()=>void>();
+function publishMemoryChange(){revision++;for(const listener of listeners)listener();}
+export function subscribeDecisionMemory(listener:()=>void){
+ listeners.add(listener);return()=>{listeners.delete(listener);};
+}
+export function decisionMemoryRevision(){return revision;}
+export function currentDecisionMemoryScope(){return activeScope;}
+/** Browser-only binding by the existing verified institutional identity bridge.
+ * A new handle invalidates every pending operation from the previous session. */
+export function bindDecisionMemoryOwner(owner:unknown){
+ if(typeof window==="undefined")return null;
+ activeScope=typeof owner==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner)
+  ?Object.freeze({owner,key:OWNER_STORAGE_PREFIX+owner}):null;
+ publishMemoryChange();return activeScope;
+}
+export function notifyDecisionMemoryStorage(key:string|null){
+ if(activeScope&&(key===null||key===activeScope.key))publishMemoryChange();
+}
 const norm = (s?: string) =>
   (s ?? "")
     .toUpperCase()
     .replace(/[-_/](USD|USDT|USDC|PERP)$/g, "")
     .replace(/(USD|USDT|USDC)$/g, "");
 
-export function loadDecisionMemory(): DecisionMemoryRecord[] {
-  if (typeof window === "undefined") return [];
+export function loadDecisionMemory(scope:MemoryScope|null=activeScope): DecisionMemoryRecord[] {
+  if (typeof window === "undefined" || !scope || scope!==activeScope) return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(scope.key);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.slice(-500) : [];
   } catch {
     return [];
   }
 }
 
-export function saveDecisionMemory(records: DecisionMemoryRecord[]) {
-  const next = records.slice(-500);
-  if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  void import("@/lib/decision-memory-cloud")
-    .then(({ mirrorDecisionMemoryToCloud }) => mirrorDecisionMemoryToCloud(next))
-    .catch(() => undefined);
+/** Bulk writes require the exact captured owner handle; legacy unscoped
+ * callers cannot overwrite another account following an auth transition. */
+export function saveDecisionMemory(records: DecisionMemoryRecord[],scope:MemoryScope|null=null):boolean {
+  if(typeof window==="undefined"||!scope||scope!==activeScope)return false;
+  try{
+   window.localStorage.setItem(scope.key, JSON.stringify(records.slice(-500)));
+   publishMemoryChange();return true;
+  }catch{return false;}
 }
 
 export function rememberDecision(
   record: Omit<DecisionMemoryRecord, "outcome"> & { outcome?: DecisionOutcome },
 ) {
-  const records = loadDecisionMemory();
+  const scope=activeScope;
+  if(!scope)throw Error("DECISION_MEMORY_OWNER_REQUIRED");
+  const records = loadDecisionMemory(scope);
   const next: DecisionMemoryRecord = { ...record, outcome: record.outcome ?? "OPEN" };
   const index = records.findIndex((item) => item.id === next.id);
   if (index >= 0) records[index] = next;
   else records.push(next);
-  saveDecisionMemory(records);
+  if(!saveDecisionMemory(records,scope))throw Error("DECISION_MEMORY_WRITE_UNAVAILABLE");
   return next;
 }
 

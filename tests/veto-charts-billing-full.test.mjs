@@ -33,7 +33,19 @@ test("Charts account uses RLS membership truth, and revoked billing suppresses l
  assert.match(account,/\.eq\("user_id",user\.id\)/);
  assert.match(account,/select\("user_id,plan_code,status,active_from,active_until"\)/);
  assert.match(account,/const plan=billing\.error\?"FREE":resolveChartsOwnerTier\(user.id,billing.data,entitlement.data\)/);
- assert.match(engine,/resolveChartsOwnerTier\(userId,membership,legacy\.data\)/);
+ // Both independently verified membership sources use one evaluation timestamp.
+ assert.match(engine,/if\(legacy\.error\|\|\(legacy\.data!==null&&legacy\.data\?\.user_id!==userId\)\)throw Error\("LEGACY_MEMBERSHIP_UNAVAILABLE"\)/);
+ assert.match(engine,/if\(membership!==null&&membership\.user_id!==userId\)throw Error\("BILLING_ACCOUNT_UNAVAILABLE"\)/);
+ assert.match(engine,/const stars=await readChartsStarsAccess\(client,userId\);/);
+ assert.match(engine,/const nowMs=Date\.now\(\);/);
+ assert.match(engine,/const webTier=resolveChartsOwnerTier\(userId,membership,legacy\.data,nowMs\);/);
+ assert.match(engine,/stars!==null&&resolveChartsOwnerTier\(userId,stars,null,nowMs\)!=="FREE"&&preferChartsStarsAccess\(webTier,/);
+ assert.match(engine,/const tier=starsChosen&&stars\?stars\.plan_code:webTier;/);
+ const starsAccess=read("src/lib/veto-charts-stars-access.server.ts");
+ assert.match(starsAccess,/process\.env\["VETO_TELEGRAM_STARS_ENTITLEMENTS"\]!=="true"\)return null/);
+ assert.match(starsAccess,/\.eq\("user_id",ownerId\)\.maybeSingle\(\)/);
+ assert.match(starsAccess,/data\.user_id!==ownerId/);
+ assert.match(starsAccess,/resolveChartsOwnerTier\(ownerId,data,null\)==="FREE"\)return null/);
 });
 
 test("browser-supplied amounts, IPN urls, wallets and user ID are not used at checkout",()=>{

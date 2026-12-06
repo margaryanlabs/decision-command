@@ -108,3 +108,115 @@ test("Professional navigation closes conflicting surfaces without mutating chart
  assert.ok(source.includes("const section=designDesktop??designSection"));
  assert.ok(!source.includes('[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]'));
 });
+
+test("Mobile settings index overrides category-specific important display rules",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const selector='[data-vcd-review="true"][data-theme] [data-vcd-tools="true"][data-vcd-settings-category][data-vcd-settings-detail="false"] :is([data-vcd-settings-page],.v10-drawing-toolbar){display:none!important}';
+ const mobile=css.indexOf(selector);
+ assert.ok(mobile>=0,"mobile index must hide every detail page with sufficient specificity");
+ assert.ok(css.lastIndexOf("@media(max-width:900px){",mobile)>css.indexOf('[data-vcd-settings-category="appearance"] .vcd-settings-page[data-vcd-settings-page="appearance"]'));
+ assert.ok(css.includes('[data-vcd-settings-detail="true"] .vcd-settings-tabs{display:none}'));
+});
+
+test("Ordinary zoom preserves proportional future margin without changing observed candle identities",async()=>{
+ const {chartFutureBars,chartWindow,panChartViewport,zoomChartViewport,zoomChartViewportAt}=await import("../src/domain/chart-viewport.ts");
+ const rows=Array.from({length:240},(_,i)=>({closeTime:(i+1)*3600000}));
+ const start={count:80,endTime:null,futureBars:16};
+ const near=zoomChartViewport(rows,start,.5);
+ assert.equal(near.count,40);
+ assert.equal(chartFutureBars(near,rows),8);
+ assert.equal(chartWindow(rows,near).rows.at(-1),rows.at(-1));
+ const far=zoomChartViewport(rows,near,2);
+ assert.equal(far.count,80);assert.equal(chartFutureBars(far,rows),16);
+ const zero=panChartViewport(rows,start,-16);
+ assert.equal(chartFutureBars(zero,rows),0);
+ assert.equal(chartFutureBars(zoomChartViewport(rows,zero,.5),rows),0);
+ const historical={count:80,endTime:rows[150].closeTime,futureBars:16};
+ const history=zoomChartViewport(rows,historical,.5);
+ assert.equal(chartFutureBars(history,rows),0);
+ assert.equal(history.endTime,historical.endTime);
+ const anchored=zoomChartViewportAt(rows,start,.5,.5,.5);
+ assert.equal(anchored.count,40);
+ assert.ok(chartWindow(rows,anchored).rows.length>0);
+});
+test("Hydration and scenario selection preserve canonical zero future margin",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ assert.ok(source.includes(": 0, // Missing futureBars is the canonical zero-margin viewport."));
+ assert.ok(source.includes("futureBars: view.viewport.futureBars ?? 0,"));
+ assert.ok(source.includes("[key, defaultCount, designRecovery]"));
+ assert.ok(source.includes("[key,defaultCount,designRecovery]"));
+});
+
+test("Global sections and inactive panes close candle details without discarding the selected candle",()=>{
+ const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const secondary=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const line=source.split("\n").find(line=>line.includes("const candleInspectionBlocked="));
+ const names=["designActive","designSection","designDesktop","assetOpen","quickOpen","moreOpen","toolsExpanded","panelOpen","chartMoreOpen","chartModeOpen","timeframeOpen","lensOpen"];
+ const decide=new Function(...names,line+";return candleInspectionBlocked");
+ const defaults=[true,"chart",null,...Array(9).fill(false)];
+ assert.equal(decide(...defaults),false);
+ for(let i=1;i<names.length;i++){
+  const next=[...defaults];next[i]=i===1?"live":i===2?"more":true;
+  assert.equal(decide(...next),true,names[i]);
+  next[0]=false;assert.equal(decide(...next),false,names[i]);
+ }
+ assert.ok(canvas.includes("if(inspectionBlocked)setCandleDetailsOpen(false)"));
+ assert.ok(canvas.includes("candleDetailsOpen && !inspectionBlocked &&"));
+ assert.ok(canvas.includes('event.stopPropagation();closeCandleInspector();'));
+ assert.ok(!canvas.includes('!recoveryLayout&&<div className="v20-candle-time">'));
+ assert.ok(source.includes("inspectionBlocked:candleInspectionBlocked"));
+ assert.ok(secondary.includes("inspectionBlocked={inspectionBlocked||activePane!==paneIndex}"));
+});
+test("Compact phone drawing controls reserve only header space, expanded rail stays in flow",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const recovery=css.slice(css.indexOf("/* Owner recovery: compact rail shares"));
+ assert.ok(recovery.includes("position:static;inset:auto;display:flex;flex-direction:row"));
+ assert.ok(recovery.includes("overflow-x:auto;overflow-y:hidden"));
+ assert.ok(recovery.includes("min-height:48px;padding-inline-start:48px"));
+ assert.ok(recovery.includes('[data-vcd-pane-inactive="false"]'));
+ assert.ok(recovery.includes(":not(.is-focused)"));
+});
+
+test("Primary fullscreen retains secondary pane identity while hiding interaction surfaces",()=>{
+ const primary=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+ const comparison=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const expression=primary.match(/\{(!replay && \(!focus\|\|designActive\) && workspace\.size > 1) && <ChartWorkspaceComparison workspace=\{workspace\} hidden=\{focus\}/);
+ assert.ok(expression);
+ const mounted=new Function("replay","focus","designActive","workspace","return "+expression[1]);
+ for(const size of [1,2,4])for(const focus of [true,false])for(const replay of [true,false])for(const design of [true,false])
+  assert.equal(mounted(replay,focus,design,{size}),!replay&&size>1&&(!focus||design));
+ assert.ok(comparison.includes('className="vc-chart-comparison-grid" hidden={hidden}'));
+ assert.ok(comparison.includes("inspectionBlocked:inspectionBlocked||hidden"));
+ assert.ok(css.includes('.vc-chart-comparison-grid[hidden]{display:none!important}'));
+ const effect=canvas.slice(canvas.indexOf("// Hidden or overlaid workspaces"),canvas.indexOf("const clip ="));
+ assert.ok(effect.includes("if(!inspectionBlocked)return;"));
+ assert.ok(effect.includes("abortPointerGesture()"));
+ assert.ok(!effect.includes("updatePriceRange")&&!effect.includes("onViewport("));
+});
+test("Explicit secondary latest commands release only an inherited linked cutoff",()=>{
+ const comparison=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+ const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
+ const command=comparison.match(/onReturnToLatest=\{\(\)=>\{(if\(linked&&endTime!==null\)onLinkedLatest\(\);)\}\}/);
+ assert.ok(command);
+ const run=new Function("linked","endTime","onLinkedLatest",command[1]);
+ for(const linked of [true,false])for(const end of [null,3600000,7200000]){
+  let calls=0;run(linked,end,()=>calls++);assert.equal(calls,linked&&end!==null?1:0);
+ }
+ assert.equal((canvas.match(/onReturnToLatest\?\.\(\);/g)||[]).length,2);
+ assert.ok(comparison.includes("onLinkedLatest={onLatest}"));
+});
+
+test("Extended intervals inherit the premium plot styling without enabling terminal execution",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-chart-design-recovery.css",import.meta.url),"utf8");
+ const research=readFileSync(new URL("../src/components/charts/veto-extended-timeframe-research.tsx",import.meta.url),"utf8");
+ const shared=':is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme]';
+ for(const selector of [" .vcd-plot-context{"," .vcd-ohlcv summary {"," .vcd-ohlcv[hidden] {",' .v10-chart[data-vcd-plot="true"]'," .vcd-autoanalysis-actions{"," .v20-candle-inspector{box-sizing:border-box;position:fixed;"])assert.ok(css.includes(shared+selector),selector);
+ assert.ok(research.includes('data-vcd-research-identity'));
+ assert.ok(research.includes('data-research-trade-authorized="false"'));
+ assert.ok(research.includes('inspectionBlocked={professionalShell&&(section!=="chart"||settingsOpen||!!timeframeOpen)}'));
+ assert.ok(research.includes('openCandle={null} liveMidPrice={null} interval={interval}'));
+ assert.ok(research.includes('settingsTrigger.current?.focus({preventScroll:true})'));
+});

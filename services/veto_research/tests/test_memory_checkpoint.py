@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import unittest
 
 from veto_research.memory_checkpoint import validate
@@ -11,9 +13,11 @@ CONTEXT={"instrument":"BTCUSDT"}
 
 
 def fixture(flat=False):
-    fresh={"id":"a"*64,"origin_evidence_id":"b"*64,"origin_ms":HOUR,"known_at_ms":HOUR+100,
+    fresh={"origin_evidence_id":"b"*64,"origin_ms":HOUR,"known_at_ms":HOUR+100,
            "expires_ms":HOUR+24*STEP,"direction":"FLAT" if flat else "UP","origin_close":100,
            "confirmation":None if flat else 110,"invalidation":None if flat else 90}
+    fresh["id"]=hashlib.sha256(json.dumps(fresh,sort_keys=True,ensure_ascii=False,
+        separators=(",",":"),allow_nan=False).encode()).hexdigest()
     outcome={"hypothesis_id":fresh["id"],"origin_evidence_id":fresh["origin_evidence_id"],
              "origin_ms":HOUR,"expires_ms":fresh["expires_ms"],"direction":"FLAT","status":"NO_DIRECTION",
              "evaluation_evidence_id":fresh["origin_evidence_id"],"evaluated_ms":HOUR,"observed_close":100,"return_pct":0}

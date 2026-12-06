@@ -1,0 +1,4 @@
+export type OfficialRequest={kind:"FX_REFERENCE";symbol:string}|{kind:"TREASURY_CURVE"};
+export type OfficialRights={allowed:boolean;reviewId:string|null;expiresMs:number|null};
+export type OfficialReference={state:"CURRENT_REFERENCE";modelVersion:string;scope:Record<string,string>;source:string;referenceDate:string;captureMs:number;sourcePublicationAt:null;eventAt:null;availableAt:null;receiptId:string;rightsReviewId:string;receiptBasis:"NORMALIZED_CAPTURE";archiveState:"NOT_PERSISTED";values:{name:string;unit:string;value:number}[];coverage:"PARTIAL";historicalReplay:false;executableQuote:false;causalClaim:false;score:null;commercialReady:false;tradeAuthorized:false}|{state:"INSUFFICIENT_DATA";reason:string;score:null;commercialReady:false;tradeAuthorized:false};
+export function projectOfficialReference(context:unknown,request:OfficialRequest,rights:OfficialRights,now:number):OfficialReference;

@@ -50,6 +50,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   const [confirmForget,setConfirmForget]=useState(false);
   const [error, setError] = useState<LedgerError | null>(null);
   const performance = useMemo(() => report ? convertLedgerToPerformance(report.valuations) : null, [report]);
+  const draftDirty=csv!==committed;
 
   const hasListing = eventType !== "DEPOSIT" && eventType !== "WITHDRAWAL" && eventType !== "FEE";
   const hasPrice = eventType === "BUY" || eventType === "SELL" || eventType === "MARK";
@@ -77,6 +78,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
 
   function addEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(draftDirty)return;
     const fields = new FormData(event.currentTarget);
     const value = (key: string) => String(fields.get(key) ?? "").trim();
     const line = [
@@ -87,6 +89,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   }
 
   function save() {
+    if(draftDirty||!report)return;
     setNotice("");
     setError(null);
     try {
@@ -98,6 +101,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   }
 
   function restore() {
+    if(draftDirty)return;
     setNotice("");
     setError(null);
     try {
@@ -125,7 +129,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
   }
 
   async function openPerformance() {
-    if (performance?.status !== "ready") return;
+    if (draftDirty||performance?.status !== "ready") return;
     setNotice("");
     setError(null);
     try {
@@ -176,16 +180,16 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
 
     <div className="veto-portfolio-ledger__controls">
       <label className="veto-portfolio-ledger__field">{tr("Base currency", "Базовая валюта")}
-        <select value={base} disabled={report !== null} onChange={event => {
+        <select value={base} disabled={report !== null||draftDirty} onChange={event => {
           const next = event.target.value as LedgerCurrency;
           setBase(next); setCashCurrency(next);
         }}>{LEDGER_CURRENCIES.map(code => <option key={code}>{code}</option>)}</select>
       </label>
-      <button type="button" disabled={!report} onClick={save}>{tr("Save on this device", "Сохранить на устройстве")}</button>
-      <button type="button" onClick={restore}>{tr("Restore saved ledger", "Загрузить сохранённый журнал")}</button>
+      <button type="button" disabled={!report||draftDirty} onClick={save}>{tr("Save on this device", "Сохранить на устройстве")}</button>
+      <button type="button" disabled={draftDirty} onClick={restore}>{tr("Restore saved ledger", "Загрузить сохранённый журнал")}</button>
       <button type="button" aria-expanded={confirmForget} onClick={()=>setConfirmForget(v=>!v)}>{tr("Remove saved copy","Удалить сохранённую копию")}</button>
       {confirmForget&&<div role="group" aria-label={tr("Confirm browser storage removal","Подтверждение удаления копии")}><small>{tr("Remove only the saved copy from this browser?","Удалить только сохранённую копию в этом браузере?")}</small><button type="button" onClick={forgetSaved}>{tr("Remove copy","Удалить копию")}</button><button type="button" onClick={()=>setConfirmForget(false)}>{tr("Cancel","Отмена")}</button></div>}
-      {report && <button type="button" onClick={() => {
+      {report && <button type="button" disabled={draftDirty} onClick={() => {
         setCommitted(LEDGER_HEADER); setCsv(LEDGER_HEADER); setReport(null); setError(null);
         setNotice(tr("Started a blank ledger. Your saved copy is still available.", "Открыт пустой журнал. Сохранённая копия доступна."));
       }}>{tr("Start blank", "Новый журнал")}</button>}
@@ -232,9 +236,13 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
           {currency} → {base} · {tr("FX rate", "Курс")}
           <input name="fx" inputMode="decimal" maxLength={21} required key={currency + base} />
         </label>}
-        <button type="submit">{tr("Add event", "Добавить операцию")}</button>
+        <button type="submit" disabled={draftDirty}>{tr("Add event", "Добавить операцию")}</button>
       </form>
 
+      {draftDirty&&<div className="veto-ledger-draft-warning" role="status" data-ledger-draft="unvalidated">
+        <p>{tr("CSV has unvalidated edits. The report below shows only the last validated ledger. Validate or discard the draft before saving, adding events or analyzing returns.","В CSV есть непроверенные правки. Отчёт ниже относится только к последней проверенной версии журнала. Проверьте или отмените черновик перед сохранением, добавлением операций или анализом доходности.")}</p>
+        <button type="button" onClick={()=>{setCsv(committed);setError(null);setNotice("");}}>{tr("Discard CSV edits","Отменить правки CSV")}</button>
+      </div>}
       <details>
         <summary>{tr("Import or edit CSV", "Импорт или правка CSV")}</summary>
         <form className="veto-portfolio-ledger__import" onSubmit={event => { event.preventDefault(); apply(csv); }}>
@@ -253,8 +261,10 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
       </details>
     </section>
 
-    {report && <section className="veto-portfolio-ledger__panel" aria-labelledby="portfolio-ledger-result">
+    {report && <section className="veto-portfolio-ledger__panel" data-ledger-report={draftDirty?"previous-validated":"validated"} aria-labelledby="portfolio-ledger-result">
       <h2 id="portfolio-ledger-result">{tr("Reconciled ledger", "Сверенный журнал")} · <time dateTime={report.asOf}>{report.asOf}</time></h2>
+      <p>{tr("Historical user-entered valuations, not live quotes.","Исторические оценки, введённые пользователем, а не текущие котировки.")}</p>
+      <div className="veto-ledger-coverage" data-ledger-coverage={report.missingMarks>0?"partial":"complete"}><strong>{report.positions.length-report.missingMarks}/{report.positions.length}</strong> {tr("open positions valued on the report date","открытых позиций оценено на дату отчёта")}</div>
       <dl className="veto-portfolio-ledger__metrics">
         {([
           [tr("Cash", "Остаток"), report.cash],
@@ -271,7 +281,7 @@ export function PortfolioLedger({ overview = false }: { overview?: boolean }) {
         {" "}{report.missingMarks} {tr("open positions.", "открытых позиций.")}</p>}
       {performance?.status === "ready" &&
         <div className="veto-portfolio-ledger__controls">
-          <button type="button" onClick={openPerformance}>{tr("Analyze ledger returns", "Рассчитать доходность по журналу")}</button>
+          <button type="button" disabled={draftDirty} onClick={openPerformance}>{tr("Analyze ledger returns", "Рассчитать доходность по журналу")}</button>
           <small>{tr("Save the ledger on this device if you want to reopen it after leaving.",
             "Сохраните журнал на устройстве, если хотите открыть его снова после перехода.")}</small>
         </div>}

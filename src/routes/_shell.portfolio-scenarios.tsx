@@ -63,6 +63,7 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
       </nav>
       <h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>
       <p>{tr("Compare two hypothetical USD allocations against the same price shocks.", "Сравните два гипотетических портфеля в USD при одинаковых изменениях цен.")}</p>
+      <p className="veto-portfolio-input-policy" role="note">{tr("An empty allocation means zero for that scenario; enter a price shock explicitly for each instrument. These are hypothetical inputs, not imported holdings or live valuations.","Пустая сумма означает нулевую долю в соответствующем сценарии; изменение цены нужно указать явно для каждого инструмента. Это гипотетические значения, а не импортированные позиции или текущие оценки.")}</p>
     </header>
     {rows.map((row, i) => {
       const identity = lookup.get(row.symbol)!;
@@ -76,7 +77,7 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
         <div className="veto-portfolio-what-if__inputs">{inputs.map(input =>
           <label key={input.id}>{ru ? input.ru : input.en}
             <input type="number" inputMode="decimal" step="any" min={input.id === "shockPct" ? "-100" : "0"}
-              value={row[input.id]} onChange={event => setRows(rows.map((previous, index) =>
+              placeholder={input.id==="shockPct"?tr("Required","Обязательно"):"0"} value={row[input.id]} onChange={event => setRows(rows.map((previous, index) =>
                 i === index ? { ...previous, [input.id]: event.target.value } : previous))}/>
           </label>)}</div>
         {result && <div className="veto-portfolio-what-if__weights">

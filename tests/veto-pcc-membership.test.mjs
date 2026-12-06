@@ -19,10 +19,12 @@ test("release catalogue holds Research and HELIX without changing commercial pri
 test("readout rejects revoked, inconsistent, reversed paid terms but preserves a valid HELIX",()=>{
  const paid={ok:true,ready:true,recurring:false,paymentsReady:false,tier:"PRO",active:true,
  membership:{tier:"HELIX",cycle:"monthly",status:"active",activeFrom:"2026-11-01T00:00:00Z",activeUntil:"2026-12-01T00:00:00Z",cancelAtPeriodEnd:false},orders:[],notifications:[]};
- assert.ok(readVerifiedChartsBillingSnapshot(paid));
+ const now=Date.parse("2026-11-15T00:00:00Z");
+ assert.ok(readVerifiedChartsBillingSnapshot(paid,now));
+ assert.equal(readVerifiedChartsBillingSnapshot(paid,Date.parse(paid.membership.activeUntil)),null);
  for(const changes of [{status:"revoked"},{cancelAtPeriodEnd:true},{activeUntil:"2026-10-01T00:00:00Z"}])
- assert.equal(readVerifiedChartsBillingSnapshot({...paid,membership:{...paid.membership,...changes}}),null);
- assert.ok(readVerifiedChartsBillingSnapshot({...paid,membership:{...paid.membership,status:"cancel_at_period_end",cancelAtPeriodEnd:true}}));
+ assert.equal(readVerifiedChartsBillingSnapshot({...paid,membership:{...paid.membership,...changes}},now),null);
+ assert.ok(readVerifiedChartsBillingSnapshot({...paid,membership:{...paid.membership,status:"cancel_at_period_end",cancelAtPeriodEnd:true}},now));
 });
 test("dashboard discards stale owner response, fallback does not imply Free membership",()=>{
  const dash=read("src/components/charts/veto-charts-billing-dashboard.tsx");

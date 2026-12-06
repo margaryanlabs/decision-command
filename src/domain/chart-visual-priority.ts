@@ -95,3 +95,14 @@ export function evidenceLifecycleLabel(kind:string,state:string,ru:boolean):stri
  if(kind==="swing"&&state==="CONFIRMED")return ru?"Опорная точка подтверждена":"Confirmed pivot";
  return null;
 }
+
+/** A badge budget belongs to visible geometry, not the most recent object
+ * elsewhere in the loaded history. Preserve legacy ordering by omitting roles. */
+export function latestVisibleStructureId(items:readonly {id:string;kind:string;confirmedAt:number}[],roles?:ReadonlyMap<string,EvidenceVisualRole>):string|undefined{
+ return items.filter(o=>o.kind==="structure_event"&&Number.isSafeInteger(o.confirmedAt)&&(!roles||(roles.has(o.id)&&roles.get(o.id)!=="hidden")))
+  .sort((a,b)=>b.confirmedAt-a.confirmedAt||a.id.localeCompare(b.id))[0]?.id;
+}
+/** A partially visible band does not make its actual price visible. */
+export function evidencePriceLabelInView(price:number,low:number,high:number):boolean{
+ return [price,low,high].every(Number.isFinite)&&high>low&&price>=low&&price<=high;
+}

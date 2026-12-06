@@ -59,7 +59,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    document.body.style.overflow="hidden";
    return()=>{if(dialog.open)dialog.close();document.body.style.overflow=before;};
  },[modalSettings,settingsOpen]);
- const closeSettings=()=>{onSettingsOpenChange?.(false);};
+ const closeSettings=()=>{onSettingsOpenChange?.(false);requestAnimationFrame(()=>settingsTrigger.current?.focus({preventScroll:true}));};
  const sectionChange=(next:"chart"|"intelligence"|"decisions")=>{onSectionChange?.(next);};
  const unifiedSections=professionalShell&&!!onSectionChange;
  const panelNav=useRef<HTMLElement>(null);
@@ -171,7 +171,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   </div>);
  return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-vcd-research-professional={professionalShell?"true":undefined} data-research-trade-authorized="false">
   <header className="vcp-extended-header" data-vcd-research-header={professionalShell?"true":undefined}>
-   {marketPicker?<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{marketPicker}</div><small>{ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>:<div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>}
+   {marketPicker?<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{marketPicker}</div><small data-vcd-research-identity>{market.base}/{market.quote} · {market.venue} · {interval.toUpperCase()}</small><small>{ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>:<div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>}
    <button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button>
   </header>
   <details className="vcp-extended-admission" open={unifiedSections?undefined:true}><summary>{ru?"Закрытые свечи · ограничения":"Closed bars · limitations"}</summary><p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. LIVE, торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. LIVE, trading scenarios and orders are not available yet."}</p></details>
@@ -198,7 +198,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={selectDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
-  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
+  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} inspectionBlocked={professionalShell&&(section!=="chart"||settingsOpen||!!timeframeOpen)} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={selectChartEvidence} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
     onDrawingTool={selectDrawingTool} onUndoDrawing={undoDrawing} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{if(modalSettings){const menu=settingsDialog.current?.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu)menu.open=true;onSettingsOpenChange?.(true);return;}const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing} onTranslateDrawing={translateDrawing}

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eyeProbes,eyeResponseAdmitted as admit,eyeReleaseEvidence as evidence} from './eye-release-contract.mjs';
+const origin='https://veto-mobile-pwa-preview.onrender.com';
+const response=(status=200,headers={})=>({status,headers:new Headers({'content-type':'application/json','access-control-allow-origin':origin,...headers})});
+test('public JSON response admits exact origin or wildcard without credentials',()=>{assert.equal(admit(response(),origin),true);assert.equal(admit(response(200,{'access-control-allow-origin':'*'}),origin),true)});
+test('missing or foreign origin, cookie or credential grant rejected',()=>{for(const h of [{'access-control-allow-origin':''},{'access-control-allow-origin':'https://other.invalid'},{'set-cookie':'fixture=1'},{'access-control-allow-credentials':'true'}])assert.equal(admit(response(200,h),origin),false)});
+test('redirect, error, and non JSON responses rejected',()=>{for(const s of [302,429,503])assert.equal(admit(response(s),origin),false);assert.equal(admit(response(200,{'content-type':'text/html'}),origin),false)});
+test('fixed paths and exact canonical verifier arguments',()=>{assert.deepEqual(eyeProbes.map(x=>x.id),['historical','relationship']);const h=(v,s,t)=>{assert.equal(s,'BTC');assert.equal(t,123);return v};const r=(v,b,p,t)=>{assert.equal(b,'BTC');assert.equal(p,'ETH');assert.equal(t,123);return v};assert.equal(evidence('historical',{status:'OBSERVED'},123,h,r),true);assert.equal(evidence('relationship',{status:'OBSERVED'},123,h,r),true)});
+test('partial, unavailable, invalid or unknown result cannot pass release',()=>{const v=x=>x;for(const status of ['PARTIAL','UNAVAILABLE','INSUFFICIENT_HISTORY'])assert.equal(evidence('historical',{status},123,v,v),false);assert.equal(evidence('relationship',{},123,()=>null,()=>null),false);assert.equal(evidence('unknown',{status:'OBSERVED'},123,v,v),false);assert.equal(evidence('historical',{},123,()=>{throw Error('bad')},v),false)});

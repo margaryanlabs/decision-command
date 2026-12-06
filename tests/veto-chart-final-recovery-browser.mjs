@@ -176,7 +176,7 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt,fixtureOnly
        await page.waitForFunction(({selector,theme})=>document.querySelector(selector)?.getAttribute("data-theme")===theme,{selector:rootSelector,theme});
       }
       const geometry=await plotOf(page).evaluate(node=>({innerWidth,scrollWidth:document.documentElement.scrollWidth,plotWidth:node.getBoundingClientRect().width,bars:Number(node.getAttribute("data-bars")),bullColor:getComputedStyle(node).getPropertyValue("--v19-ink-bull").trim().toUpperCase()}));
-      assert.ok(geometry.scrollWidth<=geometry.innerWidth+1,JSON.stringify(geometry));assert.ok(geometry.plotWidth>=Math.min(240,width*.65));assert.ok(geometry.bars>0);assert.equal(geometry.bullColor,theme==="dark"?"#00B894":"#087E63");
+      assert.ok(geometry.scrollWidth<=geometry.innerWidth+1,JSON.stringify(geometry));assert.ok(geometry.plotWidth>=Math.min(240,width*.65));assert.ok(geometry.bars>0);assert.equal(geometry.bullColor,theme==="dark"?"#00B894":"#08765C");
       assert.equal(await page.locator(".v10-canvas-foot [data-vcd-highlight-mode],.v10-canvas-foot [data-vcd-reveal-action]").count(),0);
       const panel=await appearance(page);const control=panel.locator("[data-vcd-highlight-settings] [role=group]");assert.equal(await control.getAttribute("aria-label"),lang==="ru"?"Интенсивность подсветки":"Highlight intensity");
       assert.equal(await control.locator("button").count(),4);await closeSettings(page);

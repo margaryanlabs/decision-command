@@ -98,7 +98,13 @@ function Invest() {
     const timeout = setTimeout(()=>{controller.abort();setState({symbol,attempt,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
     const query = new URLSearchParams({ symbol });
     void fetch("/api/charts-invest-filings?" + query, { signal: controller.signal })
-      .then(async response => {if(!response.ok)throw Error("SEC_SOURCE_UNAVAILABLE");return await response.json() as Result;})
+      .then(async response => {
+        const payload:unknown=await response.json();
+        if(!payload||typeof payload!=="object"||!("ok" in payload))throw Error("SEC_SOURCE_UNAVAILABLE");
+        if(payload.ok===false&&"code" in payload&&typeof payload.code==="string"&&((response.status===404&&payload.code==="INVEST_ISSUER_UNSUPPORTED")||(response.status===503&&["SEC_SOURCE_BUSY","SEC_ACCESS_NOT_CONFIGURED","SEC_DIRECTORY_UNAVAILABLE","SEC_SOURCE_UNAVAILABLE"].includes(payload.code))))return {ok:false,code:payload.code} as Result;
+        if(!response.ok||payload.ok!==true)throw Error("SEC_SOURCE_UNAVAILABLE");
+        return payload as Result;
+      })
       .then(result => {
         if(!result||typeof result!=="object"||typeof result.ok!=="boolean"||(result.ok&&(result.issuer?.symbol!==symbol||!Array.isArray(result.statements)||!Array.isArray(result.quarters))))throw Error("SEC_SOURCE_UNAVAILABLE");
         if (!controller.signal.aborted) setState({ symbol, attempt, result });
@@ -179,7 +185,11 @@ function Invest() {
         ? title("Company not listed in the SEC ticker directory.", "Компании нет в справочнике тикеров SEC.")
         : result.code === "SEC_SOURCE_BUSY"
           ? title("Several filings are loading. Try again shortly.", "Сейчас загружаются другие отчёты. Повторите через несколько секунд.")
-          : title("SEC financial statements are unavailable for this issuer.", "Для этого эмитента отчётность SEC недоступна.")}</p>
+          : result.code === "SEC_ACCESS_NOT_CONFIGURED"
+            ? title("SEC data access is not configured on this service.", "Доступ к данным SEC не настроен на этом сервисе.")
+            : result.code === "SEC_DIRECTORY_UNAVAILABLE"
+              ? title("SEC issuer directory is temporarily unavailable.", "Справочник эмитентов SEC временно недоступен.")
+              : title("SEC financial statements are unavailable for this issuer.", "Для этого эмитента отчётность SEC недоступна.")}</p>
       {result.code !== "INVEST_ISSUER_UNSUPPORTED" && <button type="button" onClick={() => {
         setState(null);
         setAttempt(value => value + 1);
@@ -201,6 +211,13 @@ function Invest() {
         : title("SEC EDGAR has no matching reported periods for this view.", "В SEC EDGAR нет подходящих отчётных периодов.")}
     </p>}
     {statement ? <>
+      <div className="veto-invest-period-receipt" data-invest-period-receipt aria-label={title("Selected filing scope","Контекст выбранной отчётности")}>
+        <div><small>{title("Issuer","Эмитент")}</small><strong>{issuer?.symbol??symbol} · CIK {issuer?.cik??"—"}</strong></div>
+        <div><small>{title("Period end","Конец периода")}</small><strong>{statement.end} · {view==="annual"?title("Annual","Год"):view==="quarterly"?title("Quarter","Квартал"):"TTM"}</strong></div>
+        <div><small>{title("Filed on","Дата подачи")}</small><strong>{statement.filed}</strong></div>
+        <a href={statement.filingUrl} target="_blank" rel="noopener noreferrer">{trailing?.method === "annual-plus-comparative-ytd"?title("Interim SEC filing dated","Промежуточный отчёт SEC от"):title("SEC filing dated","Отчёт SEC от")} {statement.filed} ↗</a>
+      </div>
+      <p className="veto-invest-filings__method">{title("A filing date is not a live quote. Earlier fiscal periods may be restated in later filings; this view is not a point-in-time backtest.","Дата подачи отчёта — не время рыночной котировки. Более ранние периоды могут уточняться в следующих отчётах; этот экран не является историческим тестом на данных, известных в тот момент.")}</p>
       <div className="veto-invest-filings__period">
         {view !== "trailing" && <label>{title("Fiscal period end", "Конец финансового периода")}
           <select value={statement.end} onChange={event => setSelection({ symbol, view, end: event.target.value })}>
@@ -209,11 +226,6 @@ function Invest() {
         </label>}
         <div>
           <p>{title("Fiscal period", "Финансовый период")} {statement.start}–{statement.end}</p>
-          <a href={statement.filingUrl} target="_blank" rel="noreferrer">
-            {trailing?.method === "annual-plus-comparative-ytd"
-              ? title("Interim SEC filing dated", "Промежуточный отчёт SEC от")
-              : title("SEC filing dated", "Отчёт SEC от")} {statement.filed}
-          </a>
           {trailing?.method === "annual-plus-comparative-ytd" && <p>
             <a href={trailing.annual.filingUrl} target="_blank" rel="noreferrer">
               {title("Annual SEC filing dated", "Годовой отчёт SEC от")} {trailing.annual.filed}

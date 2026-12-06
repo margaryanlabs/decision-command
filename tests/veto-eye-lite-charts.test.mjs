@@ -8,7 +8,11 @@ test("VETO Eye remains a public independent Charts route",()=>{
   const route=read("src/routes/eye-lite.tsx");
   const page=read("src/components/charts/veto-eye-lite.tsx");
   assert.match(route,/createFileRoute\("\/eye-lite"\)/);
-  assert.match(page,/<VetoWorldEye[^>]*publicMode liteMode\s+context=\{liveContext\}/);
+  const globe=page.match(/<VetoWorldEye\b[\s\S]*?\/>/)?.[0];
+  assert.ok(globe,"Public globe must mount");
+  assert.match(globe,/\bpublicMode\s+liteMode\b/);
+  assert.match(globe,/\bcontext=\{liveContext\}/);
+  assert.match(globe,/\bworkspaceVisible=\{workspace==="world"\}/);
   assert.match(page,/<h1>VETO EYE<\/h1>/);
   assert.doesNotMatch(page,/service_role|serviceRole|getSession\(|placeOrder\(|createOrder\(/i);
 });

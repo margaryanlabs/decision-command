@@ -14,7 +14,8 @@ const isDate=(v:unknown):v is string=>typeof v==='string'&&v.length<=80&&Number.
 const isText=(v:unknown):v is string=>typeof v==='string'&&v.length<=512;
 
 /** A malformed account payload is not proof of FREE or of a paid term. */
-export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsBillingSnapshot|null{
+export function readVerifiedChartsBillingSnapshot(input:unknown,nowMs=Date.now()):VerifiedChartsBillingSnapshot|null{
+ if(!Number.isSafeInteger(nowMs)||nowMs<=0)return null;
  const payload=asObject(input);
  if(!payload||payload['ok']!==true||payload['ready']!==true||typeof payload['recurring']!=='boolean'||
   typeof payload['active']!=='boolean'||!Array.isArray(payload['orders'])||
@@ -31,14 +32,15 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
    !isText(m['status'])||!isDate(m['activeFrom'])||!isDate(m['activeUntil'])||
    typeof m['cancelAtPeriodEnd']!=='boolean')return null;
   if(m['tier']==='HELIX'&&m['cycle']!=='monthly')return null;
-  if(Date.parse(m['activeUntil'])<=Date.parse(m['activeFrom']))return null;
+  const from=Date.parse(m['activeFrom']),until=Date.parse(m['activeUntil']);
+  if(until<=from||from>nowMs||until<=nowMs)return null;
   if(m['cycle']!=='legacy'&&((m['status']!=='active'&&m['status']!=='cancel_at_period_end')||
      m['cancelAtPeriodEnd']!==(m['status']==='cancel_at_period_end')))return null;
   if(m['cycle']==='legacy'&&m['cancelAtPeriodEnd']!==false)return null;
   // Legacy grants are Pro-only, not an alternate way to buy HELIX.
   if((m['cycle']==='legacy'||m['status']==='legacy')&&
      !(tier==='PRO'&&m['cycle']==='legacy'&&m['status']==='legacy'))return null;
-  if(m['cycle']==='stars'&&((tier!=='PLUS'&&tier!=='PRO')||
+  if(m['cycle']==='stars'&&(m['tier']!==tier||(tier!=='PLUS'&&tier!=='PRO')||
     (m['status']!=='active'&&m['status']!=='cancel_at_period_end')||
     m['cancelAtPeriodEnd']!==(m['status']==='cancel_at_period_end')))return null;
   membership={tier:m['tier'] as string,cycle:m['cycle'],status:m['status'],

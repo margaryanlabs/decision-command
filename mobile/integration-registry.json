@@ -1,0 +1,1612 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-03",
+  "baseline": {
+    "mobile": "4d7a4a1c969bed83249818cee7c65492f52820b9",
+    "preview": "https://veto-mobile-pwa-preview.onrender.com",
+    "state": "LIVE_PREVIEW_NOT_OWNER_ACCEPTED"
+  },
+  "policy": {
+    "nativePresentation": true,
+    "oneServerIdentity": true,
+    "oneServerWallet": true,
+    "providerCallsFromClient": false,
+    "unverifiedPayments": false,
+    "productionApprovalRequired": true
+  },
+  "sources": [
+    {
+      "id": "charts-base",
+      "department": "VETO Charts",
+      "revision": "6c9e3d3665e25968b3d7259a1e8e38e7c5195022",
+      "state": "PREVIEW_INTEGRATED",
+      "gates": [
+        "live candles",
+        "device rendering",
+        "latest upstream migration"
+      ]
+    },
+    {
+      "id": "global-autoscale",
+      "department": "VETO Global",
+      "revision": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
+          "sha": "d7d52e9bfaf4953c5ceddd1695d3a1a8d3725190"
+        }
+      ],
+      "gates": [
+        "real source",
+        "physical device"
+      ],
+      "verification": {
+        "isolated": "PASS",
+        "build": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "previousVerification": {
+        "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
+        "files": [
+          {
+            "path": "mobile/.global-source/src/domain/chart-price-viewport.ts",
+            "sha": "2c5352e9365208bcb3be39c406ead5514120e2b0"
+          }
+        ],
+        "verification": {
+          "deployment": "dep-dc8ok3gm7kps73e0qku0",
+          "browserCombinations": 280,
+          "apiPreflight": 13,
+          "authenticatedAcceptance": "NOT_TESTED",
+          "realCatalog": "UNAVAILABLE"
+        }
+      }
+    },
+    {
+      "id": "global-rendering",
+      "department": "VETO Global",
+      "revision": "f98c7953f7f5a6482e1f664498fca5483dbfe5f1",
+      "state": "REVIEW_REQUIRED",
+      "gates": [
+        "renderer and controller delta review",
+        "Smart Highlight",
+        "axes",
+        "drawings",
+        "replay",
+        "performance"
+      ]
+    },
+    {
+      "id": "native-ai",
+      "department": "VETO AI Work",
+      "revision": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+      "pr": 1045,
+      "state": "SERVER_CANDIDATE",
+      "gates": [
+        "hosted contract",
+        "ordinary users",
+        "evidence decoding"
+      ]
+    },
+    {
+      "id": "hybrid",
+      "department": "VETO Hybrid",
+      "revision": "49cf261fc7ac6b8ab8eda988d79d47acf64720dc",
+      "pr": 1044,
+      "state": "SERVER_CANDIDATE",
+      "gates": [
+        "public authenticated shared contract",
+        "general dialogue",
+        "mode/depth entitlement",
+        "stream/cancel/retry/edit",
+        "history"
+      ]
+    },
+    {
+      "id": "credits",
+      "department": "VETO Hybrid",
+      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
+      "pr": 1044,
+      "state": "BLOCKED_SERVER",
+      "gates": [
+        "server wallet and ledger",
+        "welcome grant",
+        "payment and entitlement",
+        "shared balance",
+        "renewal",
+        "credit packs"
+      ]
+    },
+    {
+      "id": "core",
+      "department": "VETO CORE",
+      "revision": null,
+      "state": "REVIEW_REQUIRED",
+      "gates": [
+        "verify latest shared service contract",
+        "no duplicated kernel"
+      ]
+    },
+    {
+      "id": "eye",
+      "department": "VETO EYE",
+      "revision": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "state": "PARTIAL_PINNED",
+      "gates": [
+        "current macro admission",
+        "latest EYE upstream",
+        "real sources"
+      ]
+    },
+    {
+      "id": "invest",
+      "department": "VETO Invest",
+      "revision": null,
+      "state": "PARTIAL_UNVERIFIED_REVISION",
+      "gates": [
+        "verify latest source",
+        "real multi-asset valuation"
+      ]
+    },
+    {
+      "id": "portfolio",
+      "department": "VETO Portfolio",
+      "revision": null,
+      "state": "PARTIAL_UNVERIFIED_REVISION",
+      "gates": [
+        "verify latest source",
+        "shared ledger and history"
+      ]
+    },
+    {
+      "id": "copilot",
+      "department": "VETO CoPilot",
+      "revision": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "state": "PARTIAL_PINNED",
+      "gates": [
+        "latest context/watch/guardian",
+        "cross-device memory",
+        "authenticated actions"
+      ]
+    },
+    {
+      "id": "multimodal",
+      "department": "VETO AI Work",
+      "revision": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+      "state": "BLOCKED_SERVER",
+      "gates": [
+        "voice conversation",
+        "authorized image/PDF analysis",
+        "consent and retention",
+        "no unsafe handlers"
+      ]
+    },
+    {
+      "id": "global-visual-priority",
+      "department": "VETO Global",
+      "revision": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
+          "sha": "70652ba49e7108021763a346f74f390441f7261f"
+        }
+      ],
+      "gates": [
+        "real source",
+        "physical device"
+      ],
+      "verification": {
+        "isolated": "PASS",
+        "build": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "previousVerification": {
+        "revision": "a0bcca590ab6279fa0dfee782e11229c4d483696",
+        "files": [
+          {
+            "path": "mobile/.global-source/src/domain/chart-visual-priority.ts",
+            "sha": "8ce32eb5c8823b4ea6a1a4647dff7ac7c2974bce"
+          }
+        ],
+        "verification": {
+          "deployment": "dep-dc8onjuk1f9s73fh4qbg",
+          "browserCombinations": 280,
+          "apiPreflight": 13,
+          "realCatalog": "UNAVAILABLE"
+        }
+      }
+    },
+    {
+      "id": "global-multichart-performance",
+      "department": "VETO Global",
+      "revision": "5a6a504309f25a7abb7feed35f2d9e7a92a23ab2",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-workspace.ts",
+          "sha": "f0ee7386acc4d2af7c611d3127b97cf263d62c68"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/chart-mini-plot-range.ts",
+          "sha": "ee9b68a50529e7346f963f525eb0c119f8d75027"
+        }
+      ],
+      "gates": [
+        "real source",
+        "physical performance"
+      ],
+      "verification": {
+        "deployment": "dep-dc8opv8m7kps73e19l0g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": "UNAVAILABLE"
+      }
+    },
+    {
+      "id": "global-fold-layout-frames",
+      "department": "VETO Global",
+      "revision": "21edd7b8c22c148fedd8e6598767e297f9d6aa0e",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-gesture-frames.ts",
+          "sha": "96cd0fa2ad640e39f474bc02d36be4a5fc316da3"
+        }
+      ],
+      "gates": [
+        "real Fold device",
+        "IME and orientation"
+      ],
+      "verification": {
+        "deployment": "dep-dc8osl40916s738toi40",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": "UNAVAILABLE"
+      }
+    },
+    {
+      "id": "global-market-stream-pool",
+      "department": "VETO Global",
+      "revision": "9390c07aded2ca3ac042ed74c5a832980eb9796c",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/data/market/veto-market-stream-pool.mjs",
+          "sha": "00c2a4978889a66e698b42360a4990619fad9794"
+        },
+        {
+          "path": "mobile/.global-source/src/data/market/veto-market-stream-pool.d.mts",
+          "sha": "827dccdef607c83e28ecabdd235f0c4b284cfc92"
+        },
+        {
+          "path": "mobile/.global-source/src/data/market/veto-multivenue-market-stream.ts",
+          "sha": "12cb3b4eded31cf29c69c62d7867c110577e9d9a"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs",
+          "sha": "f65260a3b3486fcf03625c53a6ed4cd137e91357"
+        }
+      ],
+      "gates": [
+        "real candles",
+        "network and device battery"
+      ],
+      "notes": "Bounded idle pool, exact instrument identity; no new vendor or server. Catalog smoke remains diagnostic and must not imply real-data acceptance.",
+      "verification": {
+        "deployment": "dep-dc8ov740916s738tvi30",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "RECEIVED",
+          "count": 723,
+          "coverageComplete": false,
+          "hlPerp": "ready",
+          "hlSpot": "ready",
+          "hip3": "partial",
+          "elapsedMs": 1448
+        }
+      }
+    },
+    {
+      "id": "global-native-analysis",
+      "department": "VETO Global",
+      "revision": "bad15a9c8f24f1bfcc8a601eee1bf40156030e94",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/auto-chart-analysis.ts",
+          "sha": "72ceac94601c0762c82b46b6752573f9e818950e"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-charts-structure.ts",
+          "sha": "c6108cedab9e062dda7f592966f69a5d7712b8ee"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/chart-renderer-evidence.ts",
+          "sha": "fd967cbfe9ee5a780e57683b04d1e38e3357f06e"
+        }
+      ],
+      "gates": [
+        "live candles",
+        "visual evidence audit",
+        "physical device"
+      ],
+      "notes": "Canonical analytical core and renderer evidence projection only; failed-break output not yet surfaced in Mobile UI.",
+      "verification": {
+        "deployment": "dep-dc8pj8d9fdbs738jh21g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "UNAVAILABLE",
+          "hlPerp": "rate-limited",
+          "hlSpot": "rate-limited",
+          "hip3": "rate-limited"
+        }
+      }
+    },
+    {
+      "id": "global-drawing-draft",
+      "department": "VETO Global",
+      "revision": "77978eb503b38040e7be01239ac19e260993f3d8",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/chart-drawings.ts",
+          "sha": "e93987c005bb4a5baea6865264e0252b11120f33"
+        }
+      ],
+      "gates": [
+        "physical drawing gestures",
+        "replay",
+        "authorized point ask"
+      ],
+      "notes": "Draft scoped to original tool and permissions; point reference local only; no exact-object server query.",
+      "verification": {
+        "deployment": "dep-dc8q5bu1egvs73d7jqp0",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "realCatalog": {
+          "state": "RECEIVED",
+          "count": 1,
+          "coverageComplete": false,
+          "hlPerp": "rate-limited",
+          "hlSpot": "rate-limited",
+          "hip3": "partial"
+        }
+      }
+    },
+    {
+      "id": "uhi-wallet-mobile-read",
+      "department": "VETO Hybrid",
+      "revision": "6fd337175e1c3d8c96d8f1e91772e2363d999f07",
+      "pr": 1044,
+      "state": "PREVIEW_INTEGRATED_DISABLED",
+      "gates": [
+        "server wallet SQL/RLS",
+        "authenticated two-account read",
+        "server and mobile flags approved"
+      ],
+      "notes": "Canonical uhi_wallet action, read-only exact versioned envelope. No client balance, grant, payments or spend. Feature flag VITE_MOBILE_UHI_WALLET_READ_ENABLED defaults off.",
+      "verification": {
+        "deployment": "dep-dc8qlf3m8hqs73c75h0g",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "uhi-mode-depth-preview",
+      "department": "VETO Hybrid",
+      "revision": "49cf261fc7ac6b8ab8eda988d79d47acf64720dc",
+      "pr": 1044,
+      "state": "PREVIEW_INTEGRATED_DISABLED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-uhi-wallet-view.ts",
+          "sha": "dd1fea1d108b971624876f3f9eecd06a56a68888"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-uhi-wallet.ts",
+          "sha": "75b55666f9446edfd0b6b31e20fc6220a77a3a64"
+        }
+      ],
+      "gates": [
+        "authenticated server capabilities",
+        "general dialogue",
+        "streaming",
+        "execution admission"
+      ],
+      "notes": "Use exact Hybrid model/depth labels; controls disabled and no selection transmitted. Default-off feature flag VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED.",
+      "verification": {
+        "deployment": "dep-dc8qtnu7bikc73c6uekg",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "mobile-local-multimodal",
+      "department": "VETO Mobile",
+      "revision": "4d7a4a1c969bed83249818cee7c65492f52820b9",
+      "state": "PREVIEW_INTEGRATED",
+      "gates": [
+        "physical camera",
+        "local speech compatibility",
+        "authorized attachment UI"
+      ],
+      "notes": "Camera capture hint and cancellation for existing local-only intake. No upload, OCR or AI analysis. Native server public document/voice contract still blocked.",
+      "verification": {
+        "deployment": "dep-dc8r93vlk1mc7395hnr0",
+        "browserCombinations": 280,
+        "apiPreflight": 13,
+        "authenticatedAcceptance": "NOT_TESTED",
+        "realCatalog": "RATE_LIMITED"
+      }
+    },
+    {
+      "id": "global-copilot-belief-revision",
+      "department": "VETO CoPilot",
+      "revision": "98c10b66b75b0378226ddc8637e50b0b334937ad",
+      "state": "PREVIEW_INTEGRATED",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-decision-report.mjs",
+          "sha": "dd29426f605fb9761f64048887b8904ee846db97"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-research-session.mjs",
+          "sha": "919761d26b6d92d24c55150f9841b35bd8427868"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-decision-report.d.mts",
+          "sha": "004bbefa985eacba6055779e01f417d79061c333"
+        },
+        {
+          "path": "mobile/.global-source/src/components/charts/veto-copilot-decision-report.tsx",
+          "sha": "bacba2971197c5bb21a91d1b23d60c31dcd46677"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-intelligence-display.mjs",
+          "sha": "af56cf45040930841f5a3e256a55be2a7d170180"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-intelligence-display.d.mts",
+          "sha": "dddf5ba261a384a4f52b5fd5b5468bad114819b0"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-decision-report.test.mjs",
+          "sha": "b2b5541c81bb23214afae981e0c8b57465b6d308"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-research-session.test.mjs",
+          "sha": "04c899c23a1ee5b5cce607ebe44bf22b1f754b29"
+        }
+      ],
+      "gates": [
+        "unit",
+        "compile",
+        "browser",
+        "real market checkpoints",
+        "authorized owner isolation",
+        "server memory integration"
+      ],
+      "notes": "Original Global checkpoint identity and local report revision timeline. Same-close corrections not new evidence. Unsigned local only, no outcome validation or server memory persistence.",
+      "verification": {
+        "deployment": "dep-dc8rad0m7kps739mas90",
+        "status": "live",
+        "authenticatedAcceptance": "NOT_TESTED"
+      }
+    },
+    {
+      "id": "global-intelligence-fusion",
+      "department": "VETO EYE",
+      "revision": "7221b329e003d933f3739522d15c3742cb8e2adf",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.mjs",
+          "sha": "fbcc0e59032a9a1bddbd3350c2cab5a6acda0a08"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/veto-copilot-eye-context.d.mts",
+          "sha": "e33ed378b0e545e186a1506bb53132cef81413e1"
+        },
+        {
+          "path": "mobile/.global-source/tests/veto-copilot-eye-context.test.mjs",
+          "sha": "d0342cdccba75bcad1ed64e3eb9695d0c497ef85"
+        },
+        {
+          "path": "mobile/.global-source/src/domain/eye-council-summary.ts",
+          "sha": "7cebceeef9abd7b351b539bf6991ac6ad0c96651"
+        }
+      ],
+      "gates": [
+        "offline compile",
+        "upstream regression tests",
+        "live chart slice",
+        "authorized EYE retained context",
+        "physical design acceptance"
+      ],
+      "notes": "AC/AA local projection mounted in Decisions evidence. MA remains explicitly unavailable; no fake market data, new transport, private API, or automatic deploy. R19 continues with Invest/Portfolio and remaining CoPilot review."
+    },
+    {
+      "id": "global-portfolio-scenario-scope",
+      "department": "VETO Portfolio",
+      "revision": "7221b329e003d933f3739522d15c3742cb8e2adf",
+      "state": "CANDIDATE",
+      "files": [
+        {
+          "path": "mobile/.global-source/src/domain/veto-portfolio-what-if.ts",
+          "sha": "9ff613082c2267ba93a46ca27ed07fdcd5f11302"
+        }
+      ],
+      "gates": [
+        "offline compile",
+        "scenario math regression",
+        "physical navigation",
+        "real portfolio ledger separate acceptance"
+      ],
+      "notes": "Shared public instrument scope for Invest / Instrument → hypothetical Portfolio. Only public symbol crosses; no balances or execution. Existing valuation engine retained; SEC and real portfolio not connected."
+    }
+  ],
+  "acceptance": [
+    "two ordinary accounts",
+    "real market and candles",
+    "Fold 5 cover/unfolded",
+    "iPhone Safari",
+    "Android Chrome",
+    "tablet",
+    "desktop",
+    "portrait/landscape",
+    "RU/EN",
+    "dark/light",
+    "IME safe areas",
+    "performance",
+    "PWA install/cache update",
+    "real screenshots",
+    "owner sign-off"
+  ],
+  "ownerAcceptance": {
+    "state": "BLOCKED_OWNER_SCREENSHOT",
+    "branch": "fix/mobile-owner-acceptance-20261203",
+    "releasePolicy": "No intermediate deployments. Owner sign-off and ordinary-account end-to-end acceptance required.",
+    "required": [
+      "positive price axis and visible candles after gestures",
+      "chart occupies available viewport without blank evidence panel",
+      "physical Fold cover and unfolded",
+      "iPhone Safari and installed PWA safe areas keyboard and orientation",
+      "VETO ID email OTP and registration",
+      "two ordinary accounts complete real AI question and receive verified answer",
+      "premium signature mark and motion, RU/EN dark/light",
+      "server unified intelligence and credits only when admitted"
+    ],
+    "notes": "Browser guest QA does not prove authenticated AI or physical device acceptance. Real market provider rate-limits remain a separate gate."
+  },
+  "r19Acceptance": {
+    "reviewedRevision": "a169e3899a6057e80324729bd141dd7d1a730c83",
+    "state": "HOLD",
+    "isolatedNodeTests": {
+      "passed": 45,
+      "total": 45,
+      "node": "22.16.0",
+      "scope": "R19C3–R19C6A helper and transport contracts only"
+    },
+    "sourceReview": {
+      "marketReturn24h": "MATCH",
+      "financialMemoryProjectionFields": "MATCH",
+      "publicEyeCors": "NOT_TESTED"
+    },
+    "blockers": [
+      "GitHub DNS unavailable in local container",
+      "Node 22.16.0 below project minimum 22.21.1",
+      "full checkout and dependencies unavailable",
+      "real EYE API/CORS",
+      "full staging, build and browser",
+      "two-account and entitlement tests",
+      "physical Fold/Android/iOS and owner acceptance"
+    ],
+    "releaseGate": "qa:eye:release; strict API gate when process VITE_MOBILE_EYE_ENABLED=true",
+    "deployment": "NOT_DEPLOYED",
+    "visualSourceAudit": {
+      "state": "SOURCE_CHANGES_ONLY",
+      "scope": "R19 research cards, controls, evidence wrapping, focus and reduced motion",
+      "staticAssertions": 5,
+      "browser": "NOT_TESTED",
+      "physical": "NOT_TESTED"
+    },
+    "resourcePolicy": {
+      "state": "ISOLATED_TESTS_PASS",
+      "testedAtRevision": "1fcd3835e67aa6f50cf8cb3a86de4aee5809dcdb",
+      "scope": "foreground preview reachability and EYE freshness clock",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "browser": "NOT_TESTED",
+      "battery": "NOT_MEASURED",
+      "memory": "NOT_MEASURED"
+    },
+    "identitySecurity": {
+      "state": "ISOLATED_TRANSPORT_TESTS_PASS",
+      "reviewedRevision": "f7de1094eb108a554a3e75dfe5959183053eb0db",
+      "scope": "cancel membership/AI access reads on session invalidation",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "controllerSuite": "NOT_RUN",
+      "twoAccount": "NOT_TESTED",
+      "serverRls": "NOT_TESTED",
+      "walletMutation": "DISABLED",
+      "privateDocumentGateway": "NOT_TESTED"
+    },
+    "activitySecurity": {
+      "state": "ISOLATED_TESTS_PASS",
+      "scope": "owner checks and inbox cancellation",
+      "tests": {
+        "passed": 5,
+        "total": 5,
+        "node": "22.16.0"
+      },
+      "liveAccounts": "NOT_TESTED",
+      "sdkOwnerCheckCancellation": "NOT_SUPPORTED_BY_THIS_ADAPTER"
+    },
+    "reconciliation": {
+      "state": "HOLD",
+      "reviewedRevision": "7e21ccf577ac2c91aa59fc73d23a9b204ae0c941",
+      "testRegistration": {
+        "registered": 108,
+        "tracked": 109,
+        "unregisteredOriginals": [
+          "mobile/.global-source/tests/veto-qre-market-stream-pool.test.mjs"
+        ],
+        "missing": 0,
+        "duplicates": 0
+      },
+      "upstreamCandidates": [
+        {
+          "pr": 1044,
+          "head": "247d67e20bb2b6e33fb08f927d3ede37cc5249c3",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1045,
+          "head": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1038,
+          "head": "b9a7ec0f5cbb2c712f93ec5efcb3b4d4ed449207",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        },
+        {
+          "pr": 1018,
+          "head": "23eaebb2e16b695c8ee4e82dadd4cf401490ed67",
+          "state": "open",
+          "draft": true,
+          "merged": false,
+          "admission": "REVIEW_ONLY_NOT_MERGED_BY_MOBILE"
+        }
+      ],
+      "adapterInventoryRepair": "mobile/src/research-visuals.tsx",
+      "reviewedRegistryBlobMismatches": 0,
+      "fullSuite": "NOT_RUN",
+      "ownerAcceptance": "NOT_TESTED"
+    }
+  },
+  "r20": {
+    "state": "HOLD",
+    "hybridNativePreview": {
+      "pr": 1044,
+      "reviewedRevision": "964f826755ce3d1e297a9a1aab3929e475482b03",
+      "requestValidator": "a0190caeb6122c31d6004c9f7b99e767f2eb247e",
+      "adapter": "INACTIVE",
+      "tests": {
+        "passed": 6,
+        "total": 6,
+        "node": "22.16.0",
+        "scope": "isolated request and response boundary with injected synthetic reply verifier"
+      },
+      "flagsChanged": false,
+      "liveContract": "NOT_TESTED",
+      "generalEngine": "GAP",
+      "wallet": "UNCHANGED"
+    }
+  },
+  "mobileFirstExperience": {
+    "directive": "CEO Mobile Signature First Experience, Onboarding & Customer Activation Addendum, 2026-12-04",
+    "reviewedRevision": "38529b8914870da648b88e6b67a47fbc831ceb3e",
+    "state": "HOLD",
+    "commercialConfiguration": "PROPOSED_SERVER_OWNED_NOT_ACTIVATED",
+    "trial": {
+      "days": 7,
+      "welcomeCredits": 100,
+      "noCardRequired": true,
+      "afterTrial": "FREE",
+      "plans": [
+        [
+          "FREE",
+          0,
+          50
+        ],
+        [
+          "PLUS",
+          19,
+          3000
+        ],
+        [
+          "PRO",
+          49,
+          9000
+        ],
+        [
+          "RESEARCH",
+          199,
+          35000
+        ]
+      ],
+      "authority": "Hybrid only; no client grant or pricing authority"
+    },
+    "requirements": [
+      {
+        "id": "MFE-001",
+        "area": "Product identity",
+        "state": "SOURCE_PRESENT",
+        "remaining": "Verify PWA and native naming, original philosophy"
+      },
+      {
+        "id": "MFE-002",
+        "area": "Signature design",
+        "state": "PARTIAL",
+        "remaining": "Full screen contrast, typography, motion and physical touch"
+      },
+      {
+        "id": "MFE-003",
+        "area": "App icon and installation",
+        "state": "PARTIAL",
+        "remaining": "Adaptive Android, Apple touch, maskable, shortcuts, real installs"
+      },
+      {
+        "id": "MFE-004",
+        "area": "Signature splash",
+        "state": "CANDIDATE_IMPLEMENTED",
+        "remaining": "Static theme-aware launch shell until first React commit; real cold/offline/native startup and browser recovery verification pending"
+      },
+      {
+        "id": "MFE-005",
+        "area": "First launch",
+        "state": "CANDIDATE_IMPLEMENTED",
+        "remaining": "Guest onboarding scenes, skip, one-time device marker; browser/physical acceptance"
+      },
+      {
+        "id": "MFE-006",
+        "area": "VETO ID and guest",
+        "state": "PARTIAL",
+        "remaining": "Existing gated OTP, guest and website registration; native registration, secure restoration/recovery, OAuth"
+      },
+      {
+        "id": "MFE-007",
+        "area": "Optional personalization",
+        "state": "PARTIAL",
+        "remaining": "Optional owner-session profile in You; save/skip/edit/delete and limited suggestion ordering; no persisted or server preferences; registration trigger pending"
+      },
+      {
+        "id": "MFE-008",
+        "area": "Welcome trial",
+        "state": "BLOCKED_HYBRID",
+        "remaining": "Server eligibility, once-only grant, expiry, no card, free fallback"
+      },
+      {
+        "id": "MFE-009",
+        "area": "AI-first home",
+        "state": "PARTIAL",
+        "remaining": "Existing AI home plus default-off independent Native First research surface; no general engine, active model selector or real gateway acceptance; return workspace pending"
+      },
+      {
+        "id": "MFE-010",
+        "area": "First intelligence",
+        "state": "PARTIAL",
+        "remaining": "Session-only time-to-first observed validated crypto receipt measured after identity verification; no telemetry or overall activation/retention claim; broader general research and saved continuation pending"
+      },
+      {
+        "id": "MFE-011",
+        "area": "Signature AI",
+        "state": "PARTIAL",
+        "remaining": "Existing evidence/history/retry and gated device features; real streaming/progress and Hybrid models"
+      },
+      {
+        "id": "MFE-012",
+        "area": "Navigation",
+        "state": "PARTIAL",
+        "remaining": "Existing five tabs and dual workspace; device verification"
+      },
+      {
+        "id": "MFE-013",
+        "area": "Return experience",
+        "state": "PARTIAL",
+        "remaining": "Device-local public top-level workspace resume and optional always-AI startup; authorized session summary and explicit saved history entry. No private state persisted; server brief, watchlist, account session restoration and cross-device resume pending."
+      },
+      {
+        "id": "MFE-014",
+        "area": "Notifications",
+        "state": "PARTIAL",
+        "remaining": "Unified Activity category controls, page-scoped unread counts, cancellable owner-only price inbox and exact Observer market handoff. Server push, delivery frequency, lifecycle and commercial/security notification contracts pending."
+      },
+      {
+        "id": "MFE-015",
+        "area": "Premium upgrade",
+        "state": "PARTIAL",
+        "remaining": "Default-off comparison preview of proposed CEO AI plans and trial, read-only server wallet, explicit separation from Charts. No current AI entitlement, 80% usage warning, reset, packs, checkout or renewal until authoritative Hybrid lifecycle and usage contract."
+      },
+      {
+        "id": "MFE-016",
+        "area": "Account/privacy",
+        "state": "PARTIAL",
+        "remaining": "Preferences-only explicit JSON export, optional current verified session preferences, confirmed interface reset, existing privacy/support routes. Full server account export/deletion, biometric access, secure persistence and remote session management remain unavailable."
+      },
+      {
+        "id": "MFE-017",
+        "area": "Native details",
+        "state": "PARTIAL",
+        "remaining": "Existing safe areas, viewport and Fold layout; added explicit keyboard dismiss, contextual in-app back/Escape, capability-checked public Web Share. OS hardware back, native haptic/share fallback, deep links, pull refresh and physical acceptance remain pending."
+      },
+      {
+        "id": "MFE-018",
+        "area": "Brand naming",
+        "state": "PARTIAL",
+        "remaining": "Central public display naming config used by app header, welcome, markets, research rooms, Charts link and public share; manifest/static launch already match. EYE and HELIX unchanged; native and complete product naming audit pending."
+      },
+      {
+        "id": "MFE-019",
+        "area": "Customer journey analytics",
+        "state": "PARTIAL",
+        "remaining": "Default-off in-memory observed launch, prior welcome marker, completion, browser install event, verified session, first observed receipt time and validated saved history opening. No telemetry, durable identity, cohort or revenue/retention metrics; existing analytics transport not confirmed."
+      },
+      {
+        "id": "MFE-020",
+        "area": "Development coordination",
+        "state": "ACTIVE",
+        "remaining": "No duplicated servers, no web landing, no new paid resources"
+      },
+      {
+        "id": "MFE-021",
+        "area": "Final acceptance",
+        "state": "HOLD",
+        "remaining": "All listed journeys, devices, themes, languages and real performance"
+      },
+      {
+        "id": "MFE-022",
+        "area": "Immediate execution",
+        "state": "ACTIVE",
+        "remaining": "Preserve R18/R19/R20, consolidated existing Preview only after QA"
+      }
+    ],
+    "acceptance": {
+      "devices": [
+        "Fold 5 cover",
+        "Fold 5 unfolded",
+        "Android Chrome",
+        "iPhone Safari",
+        "Tablet",
+        "Desktop PWA"
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "languages": [
+        "ru",
+        "en"
+      ],
+      "browser": "NOT_RUN",
+      "physical": "NOT_TESTED",
+      "owner": "NOT_ACCEPTED",
+      "integratedQa": {
+        "state": "HOLD",
+        "reviewedHead": "0e39eab06cdd7799e52ce2d6049c1c6bf652c293",
+        "ci": {
+          "run": 47314177011,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "sourceCorrections": [
+          "STABLE_HEADER_SELECTORS",
+          "KEYBOARD_POINTER_FOCUS",
+          "PERSONAL_EDIT_CANCEL",
+          "STALE_EXPORT_PREVIEW",
+          "COLD_START_RESOURCE_FILTER"
+        ],
+        "isolatedGroups": {
+          "native": 15,
+          "personal": 9
+        },
+        "fullNode": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "production": "UNCHANGED"
+      },
+      "integratedQaB": {
+        "state": "HOLD",
+        "reviewedHead": "8a4e4b4159fbe0ad45c643bb9f5cf389637801da",
+        "ci": {
+          "run": 47316466690,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "corrections": [
+          "MARKET_SELECTION_AND_SNAPSHOT_SCOPE",
+          "FOREGROUND_WATCH_ADMISSION",
+          "STRICT_DRAFT_INPUT_AND_EPOCH",
+          "EYE_AND_POINT_HANDOFF_ADMISSION"
+        ],
+        "isolatedGroups": {
+          "bridge": 5,
+          "continuity": 12,
+          "observer": 7
+        },
+        "fullBuild": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "integratedQaC": {
+        "state": "HOLD",
+        "reviewedHead": "f7f08137fd1db20430285783885dfb81d2e4f56c",
+        "global": "79f3ea74baca4b8ace1d8d93c1d6dd58a7be1fe1",
+        "exactBlobs": {
+          "priceViewport": "d7d52e9bfaf4953c5ceddd1695d3a1a8d3725190",
+          "visualPriority": "70652ba49e7108021763a346f74f390441f7261f"
+        },
+        "unchanged": [
+          "chart-gesture-frames.ts",
+          "chart-mini-plot-range.ts"
+        ],
+        "isolatedGroups": 9,
+        "build": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "integratedQaD": {
+        "state": "HOLD",
+        "reviewedHead": "62678ac17b94ee79e74ae29bac166735e491d633",
+        "ci": {
+          "run": 47320200984,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "SCOPED_CANDLE_INSPECTOR_FOCUS_AND_ESCAPE",
+          "COMPACT_INSPECTOR_SCROLL",
+          "HIDDEN_DRAWING_RAIL_UNPIN",
+          "PANE_WIDTH_ESCAPE"
+        ],
+        "checks": {
+          "isolated": 1,
+          "pinnedInspectorAnchors": 4,
+          "liveBrowser": "NOT_RUN",
+          "timeframeAndMultichart": "NOT_RUN"
+        }
+      },
+      "integratedQaE": {
+        "state": "HOLD",
+        "reviewedHead": "67852d21280c9eccff8f95aed3af6d4d2b6c5eee",
+        "ci": {
+          "run": 47321272267,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "SECONDARY_SCOPE_SAFE_PATCH",
+          "RETIRED_CURSOR_CLEANUP",
+          "ACTIVE_CONTEXT_INVALIDATION"
+        ],
+        "isolatedGroups": 8,
+        "primary8h": "EXTENDED_RESEARCH_NOT_UNIFIED",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "performance": "NOT_MEASURED"
+      },
+      "integratedQaF": {
+        "state": "HOLD",
+        "reviewedHead": "6f45ba557707dbfb1e7cbe3de14ce93deaa23e4d",
+        "ci": {
+          "run": 47322205990,
+          "conclusion": "startup_failure"
+        },
+        "corrections": [
+          "EXTENDED_RESEARCH_SESSION_ARCHIVE",
+          "EXTENDED_RESEARCH_OFFSCREEN_UNMOUNT",
+          "EXTENDED_RESEARCH_MOBILE_PRESENTATION"
+        ],
+        "isolatedGroups": 3,
+        "pinnedAnchors": 8,
+        "primary8h": "READ_ONLY_EXTENDED_RESEARCH_MOBILE_ADAPTER",
+        "fullUnifiedTerminal": "NOT_IMPLEMENTED",
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED"
+      },
+      "consolidatedQa": {
+        "state": "HOLD",
+        "reviewedHead": "90806261882c7a5e78c377ef80a1c7689372f743",
+        "ci": {
+          "run": 47323173884,
+          "conclusion": "startup_failure",
+          "jobs": 0
+        },
+        "upstreamReviewed": [
+          {
+            "pr": 1044,
+            "head": "a09a92470bb52cf122c95b619682ae82c554dddd",
+            "draft": true,
+            "state": "open"
+          },
+          {
+            "pr": 1045,
+            "head": "82cc3222d08cbf7146a420a2ea50daf675a21fa5",
+            "draft": true,
+            "state": "open"
+          },
+          {
+            "pr": 1038,
+            "head": "8b276cb5ee5d6469d4606e6222cafb47145168b8",
+            "draft": true,
+            "state": "open"
+          }
+        ],
+        "upstreamMerged": false,
+        "stageScriptSyntax": "PASS",
+        "isolatedReleasePolicyGroups": 6,
+        "fullBuild": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "production": "UNCHANGED"
+      },
+      "consolidatedQaB": {
+        "state": "HOLD",
+        "reviewedHead": "a46b03dc2881e99a477f3dfa334f4ec937aa09d5",
+        "ci": {
+          "run": 47323672704,
+          "conclusion": "startup_failure"
+        },
+        "stageTransformReplay": {
+          "state": "PASS",
+          "sourceFiles": 15,
+          "writes": 56,
+          "mode": "VIRTUAL_FILESYSTEM_TEXT_TRANSFORMS",
+          "treeAndBlobGuards": "BYPASSED_FOR_REPLAY",
+          "unreadCopyContents": "NOT_FETCHED",
+          "fullStage": "NOT_RUN"
+        },
+        "localCheckout": "GITHUB_DNS_UNAVAILABLE",
+        "localNode": "22.16.0_BELOW_MINIMUM",
+        "isolatedReleasePolicyGroups": 7,
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "production": "UNCHANGED"
+      },
+      "ownerVideo20261204": {
+        "state": "REJECTED",
+        "liveCommit": "85aa4018c2e9ca97d593a04e477b6edeb1b804df",
+        "failedCandidate": "2b996e08eace9568e10bdc03d7ef077379e8ad5b",
+        "deploy": "dep-dc9a6el9el5s73b47na0",
+        "viteBuild": "PASS",
+        "browser": "BLOCKED_LOCAL_DRAFT_EXIT",
+        "sourceCorrection": "EXPLICIT_BACK_TO_AI_IN_BROWSER_TEST",
+        "ownerFindings": [
+          "CANDLE_GEOMETRY_AND_HEIGHT",
+          "MULTICHART_DENSITY",
+          "AI_DISABLED",
+          "IDENTITY_NOT_FULLY_INTEGRATED",
+          "PERSONAL_AND_SETTINGS_HIERARCHY"
+        ],
+        "remaining": "Run full candidate QA again; separately audit original web auth contract, secure mobile OAuth and server entitlement. No enable flags or production changes."
+      },
+      "renderRecovery": {
+        "priorDeploy": "dep-dc9b6ep7lnhs73dfkdm0",
+        "previousBuild": "FAILED_BROWSER_AMBIGUOUS_BACK",
+        "correction": "THREE_SCOPED_RESEARCH_BACK_SELECTORS",
+        "priorGuestQa": [
+          "AI",
+          "VETO_ID",
+          "SHEET",
+          "CHART_FOCUS",
+          "COPILOT_LAYOUT",
+          "MULTICHART",
+          "OBSERVER"
+        ],
+        "ownerAcceptance": "NOT_TESTED"
+      }
+    },
+    "continuation": [
+      "R18",
+      "R19",
+      "R20"
+    ],
+    "naming": {
+      "eye": "VETO EYE",
+      "atlas": "PROPOSED_NOT_APPROVED"
+    },
+    "splash": {
+      "state": "CANDIDATE_IMPLEMENTED",
+      "completion": "FIRST_REACT_COMMIT",
+      "recovery": "SCRIPT_ERROR_OR_15S_WATCHDOG_NO_MINIMUM_DELAY",
+      "staticCache": "REGISTERED",
+      "browser": "NOT_RUN",
+      "native": "NOT_TESTED"
+    },
+    "personalization": {
+      "state": "SESSION_ONLY_CANDIDATE",
+      "scope": "VERIFIED_IDENTITY_EPOCH",
+      "storage": "NONE",
+      "server": "NOT_INTEGRATED",
+      "firstValue": "MONOTONIC_SESSION_OBSERVED_RECEIPT_ONLY",
+      "analytics": "NOT_SENT",
+      "browser": "NOT_RUN"
+    },
+    "hybridNativeTransport": {
+      "state": "DEFAULT_OFF_CANDIDATE",
+      "upstream": "713ad54380b0c0e839827d83197ceb83c15c92c7",
+      "clientFlag": "VITE_MOBILE_UHI_NATIVE_ENABLED",
+      "serverFlag": "VETO_UHI_NATIVE_GATEWAY_ENABLED",
+      "action": "unified_turn",
+      "history": "STATELESS_ONLY",
+      "live": "NOT_TESTED",
+      "ui": "DEFAULT_OFF_INDEPENDENT_NATIVE_HOME_CANDIDATE"
+    },
+    "returnExperience": {
+      "state": "PARTIAL",
+      "storage": "PUBLIC_TAB_ENUM_AND_OPT_OUT_ONLY",
+      "private": "SESSION_ONLY",
+      "history": "EXISTING_EXPLICIT_SERVER_READ",
+      "browser": "NOT_RUN"
+    },
+    "notifications": {
+      "state": "PARTIAL",
+      "session": "EXISTING_OBSERVER_WATCH_RESEARCH_EYE",
+      "account": "EXISTING_READ_ONLY_PRICE_ALERTS",
+      "unread": "PAGE_ONLY",
+      "push": "NOT_CONNECTED",
+      "commercial": "AWAITING_HYBRID",
+      "browser": "NOT_RUN"
+    },
+    "premium": {
+      "state": "DEFAULT_OFF_PROPOSAL_UI",
+      "upstream": "713ad54380b0c0e839827d83197ceb83c15c92c7",
+      "clientFlag": "VITE_MOBILE_UHI_COMMERCIAL_PREVIEW_ENABLED",
+      "wallet": "EXISTING_READ_ONLY",
+      "usage": "NOT_REPORTED",
+      "authority": "NONE",
+      "checkout": "NOT_CONNECTED",
+      "browser": "NOT_RUN"
+    },
+    "accountPrivacy": {
+      "state": "PARTIAL",
+      "export": "ALLOWLISTED_PREFERENCES_ONLY",
+      "reset": "INTERFACE_ONLY",
+      "serverAccountDeletion": "NOT_CONNECTED",
+      "biometrics": "NOT_CONNECTED",
+      "browser": "NOT_RUN"
+    },
+    "nativeDetails": {
+      "state": "PARTIAL",
+      "back": "IN_APP_ONLY",
+      "share": "WEB_SHARE_PUBLIC_URL_ONLY",
+      "hardwareBack": "NOT_CONNECTED",
+      "haptics": "NOT_CONNECTED",
+      "browser": "NOT_RUN",
+      "physical": "NOT_TESTED"
+    },
+    "journey": {
+      "state": "DEFAULT_OFF_LOCAL_DIAGNOSTICS",
+      "clientFlag": "VITE_MOBILE_JOURNEY_DIAGNOSTICS_ENABLED",
+      "transport": "NONE",
+      "storage": "MEMORY_ONLY",
+      "retention": "NOT_MEASURED",
+      "commerce": "NOT_MEASURED",
+      "browser": "NOT_RUN"
+    },
+    "identityRecovery": {
+      "state": "CANDIDATE",
+      "project": "zomtqhwbkzvgbaxfzxvs",
+      "registration": "EXPLICIT_FLAG_OTP",
+      "google": "PKCE_CANDIDATE_EXACT_RENDER_ORIGIN",
+      "session": "MEMORY_ONLY_PKCE_VERIFIER_SESSION_STORAGE",
+      "serverEntitlement": "UNCHANGED",
+      "isolatedGroups": 1,
+      "realAuth": "NOT_TESTED",
+      "callbackAllowlist": "NOT_VERIFIED",
+      "googleRealSignIn": "NOT_TESTED",
+      "oauthTests": "REGISTERED_NODE_NOT_RUN"
+    },
+    "mobile1Production": {
+      "j6Audit": {
+        "reviewedHead": "a7b47223e0db0f8afa39dfa8e8a7e578c877fc58",
+        "comparisonBase": "03a85b97711e01b7c51b3ef4fd4845346db2152f",
+        "commits": 41,
+        "changedPaths": 99,
+        "scope": "MOBILE_ONLY",
+        "ci": {
+          "run": 47456932484,
+          "conclusion": "startup_failure",
+          "jobs": 0,
+          "rootCause": "UNESTABLISHED"
+        },
+        "registeredTestFiles": 121,
+        "changedAdapterPin": {
+          "path": "mobile/src/verified-candle-chart.tsx",
+          "blob": "9cccf619e8d11befbb91247283be064bf58b2e29",
+          "state": "MATCH"
+        },
+        "recordedPreview": {
+          "commit": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
+          "deployment": "dep-dc9b9997lnhs73dfqu7g",
+          "state": "PREVIOUSLY_OBSERVED_NOT_RECHECKED"
+        },
+        "machine": "HOLD",
+        "commercial": "HOLD",
+        "owner": "NOT_ACCEPTED",
+        "fullSuite": "NOT_RUN",
+        "build": "NOT_RUN",
+        "browser": "NOT_RUN",
+        "physical": "NOT_TESTED",
+        "gates": [
+          {
+            "id": "G01",
+            "area": "Google sign-in",
+            "sourceState": "CANDIDATE",
+            "owner": "Identity/Global",
+            "remaining": "Real provider callback, redirect allowlist, ordinary account",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G02",
+            "area": "Email sign-in",
+            "sourceState": "CANDIDATE",
+            "owner": "Identity",
+            "remaining": "Real OTP and explicit registration",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G03",
+            "area": "Session re-entry",
+            "sourceState": "PARTIAL",
+            "owner": "Identity",
+            "remaining": "Memory-only renewal; secure cross-restart restoration absent",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G04",
+            "area": "Two ordinary users",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Identity/Global",
+            "remaining": "Distinct real accounts and cross-account denial",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G05",
+            "area": "AI dialogue",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "AI Work/Hybrid",
+            "remaining": "Consumer authorization and actual general dialogue",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G06",
+            "area": "Financial query",
+            "sourceState": "CANDIDATE",
+            "owner": "AI Work/CORE",
+            "remaining": "Real authenticated reply, matching evidence, insufficient-data handling",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G07",
+            "area": "Live chart",
+            "sourceState": "CANDIDATE",
+            "owner": "Charts/Global",
+            "remaining": "Current source receipt, full-height plot and reconnect",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G08",
+            "area": "AutoScale/pan/pinch/zoom",
+            "sourceState": "CANDIDATE",
+            "owner": "Charts/CORE",
+            "remaining": "Actual gesture and scale device regression",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G09",
+            "area": "Multi-Chart and all intervals",
+            "sourceState": "PARTIAL",
+            "owner": "Charts/Global",
+            "remaining": "Independent viewports; extended 8H/12H remains separate",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G10",
+            "area": "CoPilot",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile/AI Work",
+            "remaining": "Exact-object context and real research continuation",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G11",
+            "area": "Save research",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile/AI Work",
+            "remaining": "Authorized consent, archive save/read/delete",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G12",
+            "area": "Synchronization",
+            "sourceState": "PARTIAL",
+            "owner": "Global/AI Work",
+            "remaining": "Cross-device research and owner ledger synchronization",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G13",
+            "area": "Welcome trial",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid",
+            "remaining": "Authoritative once-only credit grant and expiry",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G14",
+            "area": "Credits",
+            "sourceState": "PARTIAL",
+            "owner": "Hybrid",
+            "remaining": "Read-only wallet candidate; actual usage/reset/debit receipts",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G15",
+            "area": "Purchase",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid",
+            "remaining": "Approved checkout, renewal, idempotent payment verification",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G16",
+            "area": "Server rights",
+            "sourceState": "BLOCKED_SERVER",
+            "owner": "Hybrid/Global",
+            "remaining": "Ordinary consumer grants independent of Charts plan",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G17",
+            "area": "Update/offline",
+            "sourceState": "CANDIDATE",
+            "owner": "Mobile",
+            "remaining": "Real install, update, cache recovery and multi-window behavior",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G18",
+            "area": "Physical devices",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Mobile",
+            "remaining": "Fold cover/unfolded, Android Chrome, iPhone Safari, tablet",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G19",
+            "area": "Security/RLS",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Identity/Global",
+            "remaining": "Real two-user RLS denial, revoked/expired token and private storage checks",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G20",
+            "area": "Performance",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Mobile/Charts",
+            "remaining": "Measured device frame, memory, network and approved targets",
+            "acceptance": "NOT_ACCEPTED"
+          },
+          {
+            "id": "G21",
+            "area": "Owner acceptance",
+            "sourceState": "BLOCKED_QA",
+            "owner": "Owner",
+            "remaining": "Exact tested RC, all mandatory evidence and explicit approval",
+            "acceptance": "NOT_ACCEPTED"
+          }
+        ],
+        "mfe": [
+          {
+            "id": "MFE-001",
+            "state": "CANDIDATE",
+            "remaining": "Original VETO mark and naming; native brand acceptance pending"
+          },
+          {
+            "id": "MFE-002",
+            "state": "CANDIDATE",
+            "remaining": "Canonical themes, contrast and caption controls; computed screen QA pending"
+          },
+          {
+            "id": "MFE-003",
+            "state": "CANDIDATE",
+            "remaining": "Manifest/icons and install controls; physical install and signed binaries pending"
+          },
+          {
+            "id": "MFE-004",
+            "state": "CANDIDATE",
+            "remaining": "Theme-aware launch shell; cold-start and native QA pending"
+          },
+          {
+            "id": "MFE-005",
+            "state": "CANDIDATE",
+            "remaining": "Distinct bilingual welcome scenes; real first-run and returning-user QA pending"
+          },
+          {
+            "id": "MFE-006",
+            "state": "PARTIAL",
+            "remaining": "OTP/PKCE modal and bounded renewal; real login and durable secure restoration pending"
+          },
+          {
+            "id": "MFE-007",
+            "state": "PARTIAL",
+            "remaining": "Session-only preferences; server persistence not connected"
+          },
+          {
+            "id": "MFE-008",
+            "state": "BLOCKED_SERVER",
+            "remaining": "Hybrid-owned trial eligibility/grant/expiry not activated"
+          },
+          {
+            "id": "MFE-009",
+            "state": "PARTIAL",
+            "remaining": "Unified composer and independent Native First candidate; general engine and live gateway pending"
+          },
+          {
+            "id": "MFE-010",
+            "state": "PARTIAL",
+            "remaining": "Validated first-receipt local measurement; actual onboarding journey pending"
+          },
+          {
+            "id": "MFE-011",
+            "state": "PARTIAL",
+            "remaining": "Evidence, history and route selection; real streaming and model lifecycle pending"
+          },
+          {
+            "id": "MFE-012",
+            "state": "CANDIDATE",
+            "remaining": "Measured adaptive panels and scoped gestures; full device matrix pending"
+          },
+          {
+            "id": "MFE-013",
+            "state": "PARTIAL",
+            "remaining": "Public resume, private session only; cross-device continuation pending"
+          },
+          {
+            "id": "MFE-014",
+            "state": "PARTIAL",
+            "remaining": "Local Activity and bounded private inbox; push delivery and server contract pending"
+          },
+          {
+            "id": "MFE-015",
+            "state": "PARTIAL",
+            "remaining": "Read-only wallet and proposal UI; real AI usage, checkout and renewal pending"
+          },
+          {
+            "id": "MFE-016",
+            "state": "PARTIAL",
+            "remaining": "Scoped access and preferences export; account deletion/export and biometrics pending"
+          },
+          {
+            "id": "MFE-017",
+            "state": "PARTIAL",
+            "remaining": "In-app back, safe areas, touch/keyboard controls; OS lifecycle, deep links and native QA pending"
+          },
+          {
+            "id": "MFE-018",
+            "state": "CANDIDATE",
+            "remaining": "Central naming preserved; full native/product naming verification pending"
+          },
+          {
+            "id": "MFE-019",
+            "state": "PARTIAL",
+            "remaining": "Local diagnostics only; telemetry, retention and conversion not measured"
+          },
+          {
+            "id": "MFE-020",
+            "state": "ACTIVE",
+            "remaining": "No new paid resources or duplicated servers; parallel integration remains gated"
+          },
+          {
+            "id": "MFE-021",
+            "state": "HOLD",
+            "remaining": "All 21 mandatory commercial gates unaccepted"
+          },
+          {
+            "id": "MFE-022",
+            "state": "ACTIVE",
+            "remaining": "R18/R19/R20 continuation; consolidated QA before any release"
+          }
+        ],
+        "limitations": [
+          "Historical chat-only requirements not independently reconstructed",
+          "Source status does not establish end-to-end acceptance",
+          "No server flags, merge, deployment or paid resource changes"
+        ]
+      },
+      "state": "HOLD",
+      "base": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
+      "ownerVideo": {
+        "name": "1000070485.mp4",
+        "durationSeconds": 97.444744,
+        "review": "49_SAMPLED_FRAMES_2S",
+        "guestAccountOnly": true
+      },
+      "liveDeploy": "dep-dc9b9997lnhs73dfqu7g",
+      "implementedCandidate": [
+        "CHART_VISIBLE_HISTORY_GUARD",
+        "EXPLICIT_AUTOSCALE_RESTORE",
+        "STANDALONE_IDENTITY_MODAL",
+        "ORIGINAL_GOOGLE_MARK"
+      ],
+      "test": {
+        "isolatedChartGroups": 2,
+        "browser": "NOT_RUN"
+      },
+      "domain": "app.vetointelligence.com",
+      "domainState": "PLANNED_NOT_SWITCHED",
+      "commercial": "HOLD",
+      "p0b": {
+        "state": "CANDIDATE",
+        "base": "95c73353acb2efb13c0e8c2e1a1d067e9c70029a",
+        "ai": "ALLOWLISTED_DENIAL_DIAGNOSTIC_ONLY",
+        "consumerEntitlement": "SERVER_BLOCKED_NOT_ACTIVATED",
+        "officialOrigin": "CLIENT_EXACT_DEFAULT_OFF_SERVER_CORS_AND_REDIRECT_PENDING",
+        "oauthCancellation": "CANDIDATE",
+        "session": "MEMORY_ONLY_RESTORATION_PENDING",
+        "isolatedGroups": 2,
+        "nodeBrowser": "NOT_RUN",
+        "deployment": "NONE"
+      },
+      "p0c": {
+        "state": "CANDIDATE",
+        "base": "5cf8e8165a83f32ba6d8038f199c8c7e6dbe4dc9",
+        "chart": "SINGLE_COMMAND_SURFACE_ASK_VETO",
+        "extendedResearch": "ASK_ACTION_NOT_CONNECTED",
+        "session": "EXPLICIT_MEMORY_ONLY_RENEWAL",
+        "persistentRestoration": "NOT_IMPLEMENTED",
+        "isolatedGroups": 3,
+        "browser": "NOT_RUN",
+        "commercial": "HOLD"
+      },
+      "p0d": {
+        "state": "CANDIDATE",
+        "base": "5c1eb2a1413269df8e93978634637b64b2f8ec55",
+        "extendedAsk": "INDEPENDENT_UNSENT_REFERENCE_ONLY",
+        "guest": "NO_DRAFT_REPLACEMENT_NO_SEND",
+        "unsupported": "INDEPENDENT_NO_SYMBOL",
+        "chartReceipt": "NOT_VERIFIED_EXTENDED",
+        "isolatedGroups": 2,
+        "stageScriptSyntax": "PASS",
+        "browser": "NOT_RUN",
+        "persistentRestoration": "NOT_IMPLEMENTED",
+        "serverAI": "BLOCKED",
+        "commercial": "HOLD"
+      }
+    }
+  }
+}

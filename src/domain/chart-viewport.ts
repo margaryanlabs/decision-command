@@ -79,7 +79,12 @@ export function zoomChartViewport(
   factor: number,
 ): ChartViewport {
   if (!Number.isFinite(factor) || factor <= 0) return view;
-  return clampChartViewport({ ...view, count: view.count * factor }, rows);
+  const before=clampChartViewport(view,rows);
+  const next=clampChartViewport({...before,count:before.count*factor},rows);
+  // Preserve the user's proportional empty-time allocation under ordinary zoom.
+  // The anchored pinch solver independently derives its required future slots.
+  const future=Math.round(chartFutureBars(before,rows)*next.count/before.count);
+  return clampChartViewport({...next,futureBars:future},rows);
 }
 
 /**

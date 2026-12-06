@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {captureRoomReturn as capture,restoreRoomReturn as restore} from './room-return.mjs';
+import {copilotSheetActive} from './copilot-sheet.mjs';
+const state={active:'ai',secondary:'charts',leftPane:'charts',drafts:{ai:'private'}};
+test('restore focus, pane order, and CoPilot sheet without draft data',()=>{const s=capture(state,'half','epoch1');assert.deepEqual(restore(s,'epoch1','ai'),{scope:'epoch1',layout:{active:'ai',secondary:'charts',leftPane:'charts'},sheet:'half'});assert.ok(!JSON.stringify(s).includes('private'))});
+test('same stored layout adapts to folded and unfolded screen',()=>{const s=capture(state,'peek','epoch1');assert.equal(copilotSheetActive(s.sheet,false,s.layout),true);assert.equal(copilotSheetActive(s.sheet,true,s.layout),false)});
+test('identity change or unrelated origin denies restoration',()=>{const s=capture(state,'full','epoch1');assert.equal(restore(s,'epoch2','ai'),null);assert.equal(restore(s,'epoch1','you'),null);assert.equal(restore(null,'epoch1','ai'),null)});
+test('invalid secondary and left pane normalized; unrelated sheet not restored',()=>{assert.deepEqual(capture({active:'markets',secondary:'markets',leftPane:'charts'},'half','epoch1').layout,{active:'markets',secondary:null,leftPane:'markets'});assert.equal(capture({active:'markets',secondary:'ai'},'full','epoch1').sheet,null)});
+test('invalid root, scope or sheet cannot introduce another workspace',()=>{assert.equal(capture({active:'unknown'},'half','epoch1'),null);assert.equal(capture(state,'half',''),null);assert.equal(capture(state,'invalid','epoch1').sheet,null)});

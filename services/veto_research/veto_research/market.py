@@ -11,7 +11,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-import duckdb
 import httpx
 
 INTERVALS = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
@@ -27,6 +26,10 @@ def digest(data: bytes) -> str:
 
 def canonical(value: object) -> bytes:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+
+
+def close_return_pct(start_close: float, end_close: float) -> float:
+    return 100 * (end_close / start_close - 1)
 
 
 def instrument(symbol: str, market: str, interval: str) -> None:
@@ -161,6 +164,7 @@ def fetch_binance_funding(client: httpx.Client, *, symbol: str, start_ms: int, s
 
 
 def make_snapshot(*, symbol, market, interval, klines, funding, sources, funding_step_ms=None):
+    import duckdb
     instrument(symbol, market, interval)
     bars = normalize_klines(klines, interval)
     settled = normalize_funding(funding, bars, market, expected_step_ms=funding_step_ms)
@@ -188,6 +192,7 @@ def make_snapshot(*, symbol, market, interval, klines, funding, sources, funding
 
 
 def read_snapshot(files):
+    import duckdb
     with TemporaryDirectory() as temp, duckdb.connect() as engine:
         def query(name, order):
             path = Path(temp) / f"{name}.parquet"

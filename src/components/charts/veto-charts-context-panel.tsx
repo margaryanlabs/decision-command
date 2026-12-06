@@ -34,6 +34,8 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+import {sentinelPreviewEnabled} from "@/domain/veto-sentinel-preview.mjs";
+const VetoSentinelResearchPanel = lazy(() => import("./veto-sentinel-research-panel").then(m => ({default:m.VetoSentinelResearchPanel})));
 import {answerIntelligenceFusion,isFusionQuestion} from "@/domain/veto-copilot-eye-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
@@ -104,6 +106,7 @@ export function VetoChartsContextPanel({
   context,
   copilotProjection,
   copilotStrategyReview=false,
+  sentinelMode="Clean",
   copilotPointNonce=0,
   copilotOwnerKey="guest",
   tradeNow,
@@ -139,6 +142,7 @@ export function VetoChartsContextPanel({
   context: ChartContext;
   copilotProjection?: CopilotProjection;
   copilotStrategyReview?:boolean;
+  sentinelMode?:"Clean"|"Smart"|"Pro";
   copilotPointNonce?: number;
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
@@ -172,6 +176,14 @@ export function VetoChartsContextPanel({
   }, ru);
   // The object review clock affects labels only, never candle admission,
   // trading or Time Machine. It ticks only while inspecting Evidence.
+  const copilotModesDetails=useRef<HTMLDetailsElement|null>(null);
+  const copilotPointReady=copilotProjection?.status==="READY_LOCAL"&&copilotProjection.focus?.kind==="CANDLE";
+  // An explicit Point & Ask selection must reveal its evidence, not leave it
+  // inside a collapsed group. Ordinary Ask stays collapsible.
+  useEffect(()=>{
+    if(open&&space==="charts"&&tab==="ask"&&copilotPointNonce>0&&copilotPointReady&&copilotModesDetails.current)
+      copilotModesDetails.current.open=true;
+  },[open,space,tab,copilotPointNonce,copilotPointReady,copilotOwnerKey]);
   const [reviewClock, setReviewClock] = useState(0);
   useEffect(() => {
     if (!open || space !== "charts" || context.replaying) return;
@@ -362,6 +374,7 @@ export function VetoChartsContextPanel({
     answer?.scrollIntoView({block:"nearest",behavior:"auto"});
   },[turns,open,space,tab]);
   const ready = context.result.status === "READY";
+  const briefBehindLatest=!context.replaying&&context.visibleWindow?.lastCloseTime!=null&&context.result.lastCloseTime!=null&&context.visibleWindow.lastCloseTime<context.result.lastCloseTime;
   const volatility = ready ? context.result.volatility : null;
   const volumeActivity = ready ? context.result.volumeActivity : null;
   const priceVolume = ready ? context.result.priceVolume : null;
@@ -1250,8 +1263,15 @@ export function VetoChartsContextPanel({
                       ? "Направление EMA20 / EMA50 согласуется с движением за 20 закрытых свечей. Это описание наблюдений."
                       : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
               </p>
-              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
+              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{context.symbol} · {context.interval.toUpperCase()}</small><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
+              {recoveryLayout&&briefBehindLatest&&<p className="vcd-brief-scope" data-vcd-brief-scope="latest-not-visible" role="note">{ru?"Обзор относится к последнему закрытию, а не к исторической области на графике.":"This brief describes the latest close, not the historical window visible on the chart."}</p>}
             </div>
+            {recoveryLayout&&<nav className="vcd-intelligence-path" data-vcd-intelligence-path aria-label={ru?"Инструменты анализа":"Intelligence workflow"}>
+              <button type="button" data-vcd-intelligence-step="aa" aria-current="page" onClick={()=>setTab("overview")}><small>01 · AA</small><strong>{ru?"Автоанализ":"AutoAnalysis"}</strong><span>{ru?"Обзор рынка":"Market brief"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ac" onClick={()=>setTab("structure")}><small>02 · AC</small><strong>AutoCharts</strong><span>{ru?"Уровни и структура":"Levels & structure"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ma" onClick={()=>setTab("context")}><small>03 · MA</small><strong>{ru?"Контекст рынка":"Market context"}</strong><span>{ru?"Доп. исследования":"Further research"}</span></button>
+              <button type="button" data-vcd-intelligence-step="ai" onClick={()=>setTab("ask")}><small>04 · AI</small><strong>Ask VETO</strong><span>{ru?"Вопрос по срезу":"Ask about this slice"}</span></button>
+            </nav>}
             {recoveryLayout&&<div className="vcd-brief-next"><strong>{ru?"Что изменит вывод":"What changes the conclusion"}</strong><p>{ru?"Новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"A newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p></div>}
             {recoveryLayout&&<details className="vcd-market-brief-guide"><summary>{ru?"Условия и торговые ограничения":"Conditions and trading limitations"}</summary>            <VetoChartsTradeGuide ru={ru} now={tradeNow}
               onScenarios={() => setTab("scenarios")}/></details>}
@@ -1298,7 +1318,7 @@ export function VetoChartsContextPanel({
             <div className="v10-section-label">
               {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
             </div>
-            {(["resistance_zone", "support_zone"] as const).map((kind) => {
+            {(!recoveryLayout||ready)&&(["resistance_zone", "support_zone"] as const).map((kind) => {
               const obj = context.objects
                 .filter((o) => o.kind === kind)
                 .sort(
@@ -1308,13 +1328,14 @@ export function VetoChartsContextPanel({
                 )[0];
               return obj ? row(obj) : null;
             })}
+            {recoveryLayout&&!ready&&<p className="v10-note" role="status">{ru?"Границы скрыты до подтверждения источника.":"Boundaries withheld until the source is verified."}</p>}
             <div className="v10-section-label">{ru ? "ПОСЛЕДНЕЕ СОБЫТИЕ" : "LATEST EVENT"}</div>
-            {context.objects
+            {(!recoveryLayout||ready)&&context.objects
               .filter((o) => o.kind === "structure_event")
               .sort((a, b) => b.confirmedAt - a.confirmedAt)
               .slice(0, 1)
               .map(row)}
-            {!context.objects.some((o) => o.kind === "structure_event") && (
+            {(!recoveryLayout||ready)&&!context.objects.some((o) => o.kind === "structure_event") && (
               <p className="v10-note">
                 {ru
                   ? "Подтверждённый BOS в доступном срезе не найден."
@@ -1696,13 +1717,18 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            {open&&copilotProjection&&<details className="vsi-tool-group" data-vsi-tool-group="ai">
+            {open&&copilotProjection&&<details ref={copilotModesDetails} className="vsi-tool-group" data-vsi-tool-group="ai">
               <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
               <div className="vsi-tool-content">
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={copilotOwnerKey+":"+(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
               </div>
             </details>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&sentinelMode!=="Clean"&&sentinelPreviewEnabled(import.meta.env)&&copilotProjection?.status==="READY_LOCAL"&&!context.replaying&&copilotProjection.focus===null&&<details className="vcp-action-preview" data-veto-sentinel-preview key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>VETO SENTINEL · {ru?"Исследовательский предпросмотр":"Research preview"}</summary>
+              <Suspense fallback={null}><VetoSentinelResearchPanel projection={copilotProjection} report={null} ru={ru} mode={sentinelMode} requested={["LCX","PDI","LVI","SRI"]} maxAgeMs={15000}/></Suspense>
+              <small>{ru?"Авторизованный архив ещё не подключён.":"Authorized archive is not connected yet."}</small>
+            </details>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}

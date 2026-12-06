@@ -4,10 +4,14 @@ import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
+import {dialogueAuthReturnPath} from "@/domain/veto-pcc-ai-handoff";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
 import {PccAiMemoryPanel} from "./pcc-ai-memory-panel";
+import {VetoUhiCommercialPanel} from "./veto-uhi-commercial-panel";
+import {VetoUhiFounderPanel} from "./veto-uhi-founder-panel";
+import {VetoGroqDialogue} from "./veto-groq-dialogue";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
@@ -103,6 +107,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
  },[]);
  const [asset,setAsset]=useState(initialAsset),[draft,setDraft]=useState(""),[turns,setTurns]=useState<Turn[]>([]);
  const [deep,setDeep]=useState(false);
+ const [dialogueMode,setDialogueMode]=useState<"general"|"research">("general");
  const [followTurn,setFollowTurn]=useState<number|null>(null),[access,setAccess]=useState<Access>("checking"),[busy,setBusy]=useState(false);
  const [showSynapse,setShowSynapse]=useState(false),[retry,setRetry]=useState(0);
  const [operatorAccess,setOperatorAccess]=useState(false);
@@ -131,7 +136,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
     if(error)throw error;
     setLoginCode("");
    }else{
-    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+"/veto-ai"}});
+    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+dialogueAuthReturnPath(asset,locale)}});
     loginRetryAt.current=Date.now()+60000;
     if(error)throw error;
     setLoginSent(true);
@@ -265,7 +270,8 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setVetoAppearancePreference(theme==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
-  {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{typeof restrictedWorkspace==="function"?restrictedWorkspace(asset):restrictedWorkspace}</section>:
+  {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{actor.current&&token.current&&import.meta.env["VITE_VETO_UHI_FOUNDER_PREVIEW_ENABLED"]==="true"&&<VetoUhiFounderPanel key={actor.current} ru={ru} accessToken={token.current}/>}
+   {typeof restrictedWorkspace==="function"?restrictedWorkspace(asset):restrictedWorkspace}</section>:
   <div className="vai-layout">
    <aside className="vai-side"><button type="button" onClick={reset} disabled={busy||access!=="authorized"}>＋ {tr("New conversation","Новый диалог")}</button>
     <p>{save?tr("Saved conversation","Сохранённый диалог"):tr("Current session","Текущая сессия")}</p><p>{tr("Session-only unless you opt in to storage.","Без сохранения — только текущая сессия.")}</p>
@@ -273,8 +279,12 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
     <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollowTurn(null);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · {tr("Research","Исследование")}</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    {access==="authorized"&&actor.current&&token.current&&import.meta.env["VITE_VETO_UHI_COMMERCIAL_PREVIEW_ENABLED"]==="true"&&
+     <VetoUhiCommercialPanel key={actor.current} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
+    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&<div className="vai-research-mode" role="group" aria-label={tr("Intelligence mode","Режим интеллекта")}><button type="button" disabled={busy} aria-pressed={dialogueMode==="general"} onClick={()=>setDialogueMode("general")}>{tr("General dialogue","Общий диалог")}</button><button type="button" disabled={busy} aria-pressed={dialogueMode==="research"} onClick={()=>setDialogueMode("research")}>{tr("Financial research","Финансовый анализ")}</button></div>}
+    {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_GROQ_PILOT_ENABLED"]==="true"&&dialogueMode==="general"?<VetoGroqDialogue key={actor.current+":"+locale} ru={ru} accessToken={token.current}/>:<>
     {access==="authorized"&&<section className="vai-history-tools">
      <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
      <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>
@@ -314,7 +324,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
      <div className="vai-input"><textarea ref={composerInput} aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError||archiveUncertain))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
      <small className="vai-composer-count">{draft.length}/1600</small>
      <small>{access==="authorized"?tr("Verified research · no trading signals","Проверяемые исследования · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
-    </form>}
+    </form>}</>}
    </section>
   </div>}
  </Root>;
