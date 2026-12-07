@@ -19,6 +19,7 @@ type Props = {
   helix: boolean;
   lastSymbol: string | null;
   lastInterval: string | null;
+  onClearResume?: () => boolean;
   favoriteSymbols: readonly string[];
   onSection: (section: ChartsAccountTab) => void;
   children: ReactNode;
@@ -26,9 +27,10 @@ type Props = {
 };
 
 export function VetoChartsMemberCommand({
-  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteSymbols, onSection, children, decisionBrief,
+  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, onClearResume, favoriteSymbols, onSection, children, decisionBrief,
 }: Props) {
   const [marketBriefOpen, setMarketBriefOpen] = useState(true);
+  const [clearFailed,setClearFailed] = useState(false);
   const favoriteCount = favoriteSymbols.length;
   const href = (path:string) => localizedPublicHref(path,ru?"ru":"en");
   const marketHref = lastSymbol ? chartLinkForMarketContext(lastSymbol, null) : null;
@@ -54,10 +56,13 @@ export function VetoChartsMemberCommand({
       </div>
       <div className="ve-resume">
         {resume && <span>{resume}</span>}
-        <a className="vi-action vi-action--primary" href={exactHref ?? marketHref ?? "/veto-charts"}>
+        <a className="vi-action vi-action--primary" href={href(exactHref ?? marketHref ?? RENAISSANCE_WORKSPACES.terminal)}>
           <ChartCandlestick size={17} aria-hidden="true"/>
           {resume ? (ru ? "Вернуться к графику" : "Resume chart") : (ru ? "Открыть графики" : "Open Charts")}
         </a>
+        {resume&&onClearResume&&<button type="button" className="vi-action" onClick={()=>setClearFailed(!onClearResume())}>{ru?"Удалить сохранённый переход":"Clear saved shortcut"}</button>}
+        {resume&&<small>{ru?"Сохранённый переход в этом браузере, не подтверждение текущего рынка.":"Saved shortcut in this browser, not proof of current market availability."}</small>}
+        {clearFailed&&resume&&<small role="status">{ru?"Удаление не подтверждено":"Removal not confirmed"}</small>}
       </div>
     </header>
     <div className="ve-account-links" role="group" aria-label={ru ? "Доступ и сохранённые рынки" : "Access and saved markets"}>
