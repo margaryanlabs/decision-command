@@ -129,8 +129,10 @@ def matched_sections(text):
 def dialogue_topic(question):
     """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
+    from .unified_dialogue import FOLLOWUP
     hits=matched_sections(current)
-    if hits or not previous or fx_conversion.request(previous) is not None:
+    # Only an explicit short follow-up may inherit a previous topic.
+    if hits or not previous or not FOLLOWUP.fullmatch(current.strip()) or fx_conversion.request(previous) is not None:
         return current,hits
     return previous,matched_sections(previous)
 
@@ -144,7 +146,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     """Fail closed at the consumer boundary instead of fabricating market intent.
 
     This is a narrow admission guard, not a general language model. An explicit
-    follow-up can use a verified prior topic, but an unrelated new question
+    follow-up can use an explicitly supplied prior topic, but an unrelated new question
     cannot silently inherit the previous topic. No provider or quota use here.
     """
     from .unified_dialogue import GENERAL, CONCEPT, FOLLOWUP, MARKET
@@ -170,7 +172,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     if current.upper() in aliases:
         return "SCOPE_CONFLICT"
     if FOLLOWUP.fullmatch(current):
-        if previous and matched_sections(previous):
+        if previous and fx_conversion.request(previous) is None and matched_sections(previous):
             return None
         if allow_deferred_context and not previous:
             return None
