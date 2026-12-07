@@ -11,7 +11,7 @@ from .charts_session_authority import verify_charts_session
 def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
                     authorization, auth_client, read_session_status, read_offer,
                     assess_native, connect, clock_ms, locale, content_length=None,
-                    content_encoding=None):
+                    content_encoding=None, cancelled=None):
     """Host supplies trusted per-surface origin, locale and loaders.
 
     Host must bound the stream and reject ambiguous headers before calling.
@@ -28,6 +28,19 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
     except ValueError:
         return reply(400, 'INVALID_REQUEST')
     action = parsed['action']
+
+    def request_active():
+        # A disconnected client must not grant new consent. Revocation is a
+        # protective operation: once admitted, it may finish even on disconnect.
+        if action == 'revoke' or cancelled is None:
+            return True
+        try:
+            return callable(cancelled) and cancelled() is False
+        except Exception:
+            return False
+
+    if not request_active():
+        return reply(409, 'REQUEST_CANCELLED')
     if action != 'revoke' and env.get('VETO_UHI_TRUSTED_PLANNER_ENABLED') != 'true':
         return reply(404, 'UNAVAILABLE')
 
@@ -56,6 +69,8 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
         return None if denied else current
 
     def approved_offer(actor, request):
+        if not request_active():
+            return None
         # Native First: loader is invoked only if native coverage has a GAP.
         selected = []
 
@@ -75,7 +90,7 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
         return selected[0]
 
     def capture_allowed():
-        return all(env.get(k) == 'true' for k in ('VETO_UHI_CONSENT_API_ENABLED',
+        return request_active() and all(env.get(k) == 'true' for k in ('VETO_UHI_CONSENT_API_ENABLED',
             'VETO_UHI_CHARTS_SESSION_ENABLED', 'VETO_UHI_TRUSTED_PLANNER_ENABLED'))
 
     if action != 'preview':
@@ -100,6 +115,8 @@ def consent_gateway(*, env, raw, method, content_type, origin, allowed_origin,
             return reply(401, 'SESSION_REVOKED')
         if clock_ms() >= terms['expires_ms']:
             return reply(403, 'REQUEST_DENIED')
+        if not capture_allowed():
+            return reply(409, 'REQUEST_CANCELLED')
         return reply(200, 'CONSENT_OFFER', offer=public_terms, confirmation=digest(terms))
     except Exception:
         return reply(403, 'REQUEST_DENIED')
