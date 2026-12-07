@@ -126,6 +126,18 @@ def matched_sections(text):
             (name=="market" and comparison)]
 
 
+NATIVE_SYMBOL_ALIASES = {"BTC": "BTCUSDT", "ETH": "ETHUSDT", "SOL": "SOLUSDT",
+                         "BTCUSDT": "BTCUSDT", "ETHUSDT": "ETHUSDT", "SOLUSDT": "SOLUSDT"}
+
+
+def explicit_native_symbol(question):
+    """Only exact market commands or bare registered pilot aliases."""
+    from .unified_dialogue import MARKET
+    text=question.strip()
+    match=MARKET.fullmatch(text)
+    return NATIVE_SYMBOL_ALIASES.get((match.group(1) if match else text).upper())
+
+
 def dialogue_topic(question):
     """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
@@ -134,7 +146,10 @@ def dialogue_topic(question):
     # Only an explicit short follow-up may inherit a previous topic.
     if hits or not previous or not FOLLOWUP.fullmatch(current.strip()) or fx_conversion.request(previous) is not None:
         return current,hits
-    return previous,matched_sections(previous)
+    prior_hits=matched_sections(previous)
+    if not prior_hits and explicit_native_symbol(previous):
+        prior_hits=["market"]
+    return previous,prior_hits
 
 
 def local_plan(question):
@@ -157,8 +172,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     if CONCEPT.fullmatch(current):
         return "FINANCIAL_ENGINE_REQUIRED"
     match = MARKET.fullmatch(current)
-    aliases = {"BTC": "BTCUSDT", "ETH": "ETHUSDT", "SOL": "SOLUSDT",
-               "BTCUSDT": "BTCUSDT", "ETHUSDT": "ETHUSDT", "SOLUSDT": "SOLUSDT"}
+    aliases = NATIVE_SYMBOL_ALIASES
     if match:
         named = aliases.get(match.group(1).upper())
         if named is None:
@@ -173,8 +187,14 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     if current.upper() in aliases:
         return "SCOPE_CONFLICT"
     if FOLLOWUP.fullmatch(current):
-        if previous and fx_conversion.request(previous) is None and matched_sections(previous):
-            return None
+        if previous and fx_conversion.request(previous) is None:
+            prior_symbol=explicit_native_symbol(previous)
+            if prior_symbol is not None:
+                return None if prior_symbol==scope["symbol"] else "SCOPE_CONFLICT"
+            if MARKET.fullmatch(previous.strip()):
+                return "CONTEXT_REQUIRED"
+            if matched_sections(previous):
+                return None
         if allow_deferred_context and not previous:
             return None
         return "CONTEXT_REQUIRED"
