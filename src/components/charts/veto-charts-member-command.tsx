@@ -7,6 +7,7 @@ import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public
 import { decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import "./veto-platform.css";
 import "./veto-member-experience.css";
+import "./veto-today-responsive.css";
 import { VetoTodayCalendar } from "./veto-today-calendar";
 
 const VetoAccountMarketBrief = lazy(() => import("./veto-account-market-brief")
@@ -102,7 +103,7 @@ export function VetoChartsMemberCommand({
     </nav>}
     <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
       <header><small>VETO / PERSONAL INTELLIGENCE</small><h2>{ru?"Персональный финансовый обзор":"Personal Financial Brief"}</h2><p>{ru?"Рынки, решения и виртуальный капитал — отдельные источники.":"Markets, decisions and virtual capital — separate sources."}</p></header>
-    {favoriteCount > 0 && <details className="ve-market-brief" open={marketBriefOpen} onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
+    {favoriteCount > 0 && <details className="ve-market-brief" data-today-market-pulse open={marketBriefOpen} onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
       <summary>
         <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
         <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
@@ -127,7 +128,7 @@ export function VetoChartsMemberCommand({
 function TodayInbox({ru,inbox,onWatch}:{ru:boolean;inbox:ReactNode;onWatch:()=>void}){
  const [open,setOpen]=useState(false);
  return <details className="ve-market-brief" open={open} onToggle={e=>setOpen(e.currentTarget.open)} data-today-intelligence-inbox>
-  <summary><span>{ru?"Уведомления и наблюдения":"Intelligence inbox"}</span><span>{ru?"Ценовые алерты":"Price alerts"}</span></summary>
+  <summary><span>{ru?"Уведомления и наблюдения":"Intelligence inbox"}</span><span>{ru?"Ценовые алерты":"Price alerts"} <ChevronDown size={15} aria-hidden="true"/></span></summary>
   {open&&<div className="ve-market-brief-body">
    {inbox??<p role="status">{ru?"Серверный журнал недоступен в этой сессии или сборке.":"Server inbox unavailable in this session or build."}</p>}
    <button className="vi-action" type="button" onClick={onWatch}>{ru?"Все наблюдения":"Open Watch Center"}</button>
