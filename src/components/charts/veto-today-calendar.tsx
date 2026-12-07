@@ -41,7 +41,7 @@ export function VetoTodayCalendar({ru}:{ru:boolean}){
   </a>
  </li>;
  return <details className="ve-market-brief" open={open} onToggle={e=>setOpen(e.currentTarget.open)} data-today-economic-calendar>
-  <summary><span><CalendarClock size={17} aria-hidden="true"/>{ru?"Экономический календарь":"Economic calendar"}</span><span>US BLS · CPI / PPI / Jobs</span></summary>
+  <summary><span><CalendarClock size={17} aria-hidden="true"/>{ru?"Экономический календарь":"Economic calendar"}</span><span>US BLS · CPI / PPI / Jobs <ChevronDown size={15} aria-hidden="true"/></span></summary>
   {open&&<div className="ve-market-brief-body">
    <p>{ru?"Официальное расписание США. Не подтверждает выход публикации, прогноз или рыночный консенсус.":"Official US schedule. Not confirmation of publication, forecast or market consensus."}</p>
    {status==="loading"&&<p role="status">{ru?"Проверяем расписание BLS…":"Checking BLS schedule…"}</p>}
