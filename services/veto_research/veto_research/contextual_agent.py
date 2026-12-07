@@ -165,6 +165,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
             return "FINANCIAL_ENGINE_REQUIRED"
         if named != scope["symbol"]:
             return "SCOPE_CONFLICT"
+        return None
     if deep_research_requested(question, scope) or matched_sections(current):
         return None
     if aliases.get(current.upper()) == scope["symbol"]:
