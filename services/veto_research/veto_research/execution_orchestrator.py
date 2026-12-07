@@ -95,11 +95,19 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         return storage is None or (clock_ms() < storage.write_until_ms
                                    and revalidate_storage(storage) is True)
 
-    def fresh():
+    def live():
         now = clock_ms()
-        return (type(now) is int and 0 < now < approval.valid_until_ms <= d.expires_ms
-                and d.expires_ms - now <= 300000 and not cancelled()
-                and revalidate(approval) is True and storage_valid())
+        return (env.get("VETO_UHI_ORCHESTRATOR_ENABLED") == "true"
+                and env.get("VETO_OPENROUTER_EXECUTION_ENABLED") == "true"
+                and (not approval.streaming or env.get("VETO_OPENROUTER_STREAM_ENABLED") == "true")
+                and (storage is None or env.get("VETO_UHI_RESPONSE_STORAGE_ENABLED") == "true")
+                and type(now) is int and 0 < now < approval.valid_until_ms <= d.expires_ms
+                and d.expires_ms - now <= 300000 and cancelled() is False)
+
+    def fresh():
+        # Revalidation may block on remote authority. Recheck the local
+        # deadline, switches and cancellation after it completes.
+        return live() and revalidate(approval) is True and storage_valid() and live()
 
     try:
         body = stream_body_for(d, text) if approval.streaming else body_for(d, text)
@@ -145,6 +153,10 @@ def run(*, env, client, connect, approval, text, clock_ms, revalidate,
         decision = store.claim(body_hash, approval=True)
         claimed = decision is True
         claim_denied = decision is False
+        if claimed and not live():
+            # Claim has committed, but transport has not started. Preserve
+            # its durable reconciliation state; never cancel_ready or retry.
+            raise RuntimeError("POST_CLAIM_AUTHORITY_LOST")
         return claimed
 
     def bind_generation(dispatch, gid):
