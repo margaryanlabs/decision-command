@@ -8,7 +8,6 @@ const destinations = [
   ["/onboarding", "chartFooterQuickStart"],
   ["/support", "chartNavHelp"],
   ["/faq", "chartFooterFAQ"],
-  ["/community", "chartNavCommunity"],
   ["/system-status", "chartFooterStatus"],
   ["/privacy", "chartFooterPrivacy"],
   ["/terms", "chartFooterTerms"],
