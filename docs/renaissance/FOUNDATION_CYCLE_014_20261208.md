@@ -1,0 +1,11 @@
+# Renaissance Foundation Cycle 014 — 2026-12-08
+Continued PR #1079 from 05f8c57b0c20237b99ef47fa3988f58e30b22df7. Owner deferred Twelve Data and OpenRouter connection. No paid inference, keys, production, merge, deployment, billing or migration.
+## Changes
+5dfe84b17f0d7978bcfa307415bc75c1a107f9ce adds shared pilotHandoff admission: absent symbol retains normal default, six exact aliases resolve BTC/ETH/SOL, other explicit values normalize to unsupported sentinel. Existing pilotSymbol behavior retained for other callers.
+3927f148f52df24a99c113a9db68d8ce6711e4d3 adds localized UnsupportedPilotHandoff with explicit links to supported standalone AI sessions and Charts. No original question carried forward or submitted.
+8ab62b349c39f90d6243545dd1d60a472d370674 and a147defcb9ece76ad6a1d169c15636a5ead74b1f apply shared parser and notice in embedded commercial and standalone routes. Noncommercial fallback remains. Legacy archive already guards SOL via archiveAskAvailable; no new archive support or change to that guard.
+5379f3ff3793115688ce8ad58878b2c1ea67c0d8 and a8d352d547c838453ce3de8762298278a9a82253 update existing regression suite to eight methods, including 17 actual parser cases. Uses native TypeScript import, compatible with workflow Node 24; Node 22 local requires strip-types flag.
+## Evidence
+Local container Node v22.16.0 with --experimental-strip-types executed 17/17 cases against entire copied original workspace TS file; git hash-object matched remote blob b506d70e22391688104d1807f7e11784535908bf. Independently checked seven static source contract predicates on exact fetched remote files; 7/7 true. Full committed node test suite, TypeScript compile, router runtime/search serialization, auth, navigation producer coverage and device/browser E2E not executed. GitHub default-branch code search returned no matches; complete producer audit not possible with available results. Unknown handoff selection links open standalone AI and discard original draft; no new provider coverage.
+## Register
+D001/D002/D006/D098/C201/C202/C203/C204/C248 PARTIAL (9); D082 SUPERSEDED by R111; 160 PLANNED; 0/170 accepted. Prior registers preserved. Production HOLD. Next: inspect actual Charts producer paths and CoPilot context, recover full QA, keep paid providers deferred.
