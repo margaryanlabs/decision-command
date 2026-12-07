@@ -33,6 +33,20 @@ class RenaissanceNativeAdmissionTests(unittest.TestCase):
         self.assertEqual(a.dialogue_topic(combined("market","macro")),("macro",["macro"]))
         self.assertEqual(a.native_admission(combined("write an essay","why?"),SCOPE),"CONTEXT_REQUIRED")
 
+    def test_explicit_pilot_followup_preserves_instrument(self):
+        for previous in ("BTC","BTCUSDT","analyze BTC","price of BTCUSDT","проанализируй BTC"):
+            with self.subTest(previous=previous):
+                question=combined(previous,"why?")
+                self.assertIsNone(a.native_admission(question,SCOPE))
+                self.assertEqual(a.dialogue_topic(question),(previous,["market"]))
+
+    def test_explicit_foreign_prior_does_not_inherit_selected_chart(self):
+        for previous in ("ETH","SOLUSDT","price of ETH","analyze SOL","цена ETHUSDT"):
+            with self.subTest(previous=previous):
+                self.assertEqual(a.native_admission(combined(previous,"why?"),SCOPE),"SCOPE_CONFLICT")
+        self.assertEqual(a.native_admission(combined("price of AAPL","why?"),SCOPE),"CONTEXT_REQUIRED")
+        self.assertIsNone(a.native_admission(combined("price of ETH","macro"),SCOPE))
+
     def test_fx_previous_is_not_replayed(self):
         with patch.object(a.fx_conversion,"request",side_effect=lambda text: object() if text=="previous FX conversion" else None):
             self.assertEqual(a.native_admission(combined("previous FX conversion","why?"),SCOPE),"CONTEXT_REQUIRED")
