@@ -36,8 +36,24 @@ test("global navigation prioritizes active products without promoting frozen wor
  for(const route of ["/veto-charts","/veto-ai","/eye-lite","/helix-private","/account","/support","/pricing"]){
   assert.ok(nav.includes('"'+route+'"'),route);
  }
- for(const route of ["/invest","/portfolio","/community"]){
+ for(const route of ["/invest","/portfolio","/community","/charts-bots"]){
   assert.ok(!nav.includes('"'+route+'"'),route);
  }
  assert.ok(nav.includes('aria-current={activations === to ? "page" : undefined}'));
+});
+
+test("Charts public surfaces respect D096 freeze without removing research tools",()=>{
+ const read=p=>readFileSync(new URL("../src/components/charts/"+p,import.meta.url),"utf8");
+ const chart=read("veto-charts-experience.tsx"),footer=read("veto-charts-public-footer.tsx");
+ for(const route of ["/community","/charts-bots","/portfolio","/invest"]){
+  assert.ok(!chart.includes('to="'+route+'"'),route);
+ }
+ assert.ok(!chart.includes("/community?compose="));
+ assert.ok(!footer.includes('"/community"'));
+ for(const marker of ["data-veto-chart-ai-handoff","<SynapseEntry","setAutoTradeOpen(true)","chooseSpace(\"research\")"]){
+  assert.ok(chart.includes(marker),marker);
+ }
+ for(const route of ["/support","/privacy","/terms","/risk-disclosure"]){
+  assert.ok(footer.includes('"'+route+'"'),route);
+ }
 });
