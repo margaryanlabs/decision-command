@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
           "$pg_bin/postgres" --version
-          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin"
+          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin" --expected-sha "$(git rev-parse HEAD)"
       - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
       - name: Existing Python discovery
         if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') }}
