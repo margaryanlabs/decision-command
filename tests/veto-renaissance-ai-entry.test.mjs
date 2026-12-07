@@ -31,3 +31,17 @@ test("account change and uncertain persisted writes remain fail closed",()=>{
  assert.ok(dialogue.includes("setArchiveUncertain(true)"));
  assert.ok(dialogue.includes("if(persistent)setHistoryError(true)"));
 });
+
+test("embedded AI preserves only admitted pilot asset handoff",()=>{
+ assert.ok(route.includes('search["symbol"] === "SOLUSDT" || search["symbol"] === "SOL"'));
+ assert.ok(route.includes('search["symbol"] === "ETHUSDT" || search["symbol"] === "ETH"'));
+ assert.ok(route.includes('search["symbol"] === "BTCUSDT" || search["symbol"] === "BTC"'));
+ assert.ok(route.includes('const asset = pilotSymbol(symbol);'));
+ assert.ok(route.includes('key={asset} ru={locale==="ru"} initialAsset={asset} embedded'));
+ assert.ok(!route.includes('initialAsset="BTCUSDT"'));
+});
+test("public AI no longer promotes frozen Invest",()=>{
+ assert.ok(!dialogue.includes('localizedPublicHref("/invest",locale)'));
+ assert.ok(dialogue.includes('localizedPublicHref("/veto-charts",locale)'));
+ assert.ok(dialogue.includes('localizedPublicHref("/eye-lite",locale)'));
+});
