@@ -1,0 +1,11 @@
+# Renaissance Foundation Cycle 015 — 2026-12-08
+Continued draft PR #1079 from 20b0ce9c6d5a5731a9ef658a02827d5eef9adb42. Owner deferred Twelve Data and OpenRouter. No provider calls, production deployment, merge, paid infrastructure or migrations.
+## Code
+75299a15dc731ae92cc70dac3d2153a3bef2cd7b adds chartAiAssetHref to existing PCC handoff domain. Exact BTC/ETH/SOL public tickers and RU/EN only. Unsupported chart identifiers (including qualified venues and pairs) reduce to a constant unsupported sentinel, never copied into URL. Existing decision-memory and auth-return functions unchanged.
+0bf8907a6367fa0c76f94b4d31240de5a7cda26c changes Charts More ecosystem AI shortcut from unscoped navigation to explicit asset-only link.
+24d2dc4c4c4255f74bdd5582d20253e25de0b3e9 adds asset-only link in existing open Charts Ask/CoPilot pane, with localized explanation of independent session and no snapshot/Replay/drawings/private context transfer. Both links use existing product/review admission and no-referrer. Not a chart evidence transfer, execution authority or complete audit of every navigation producer. Legacy review-only route stays hidden. Existing CoPilot and memory functionality retained.
+056d49fcb75074a90f11ce202c04f851fbfd4d0c adds three node tests. 4c73b2b9afc64d5a70e96eff3ad8a69c9edc64ed wires them into existing Renaissance CI step.
+## Verification
+Actual local Node v22.16.0 --experimental-strip-types --test on two manually copied original files: 3/3 PASS, total duration 194.300554ms. Local git hash-object matched remote domain blob 8ca76fe6272ed1d89f95be8de2c0404ce8e26e30 and test blob 2791f5c78fd7da2ac1a1f909b7956a78e1e789b2. Fetched exact remote Charts and context-panel files and checked both href/referrerPolicy bindings. Full TypeScript build, actual navigation, device/browser acceptance and full QA not run; no new verified hosted CI success. Existing legacy archive remains BTC/ETH only. 
+## Register
+D001/D002/D006/D098/C201/C202/C203/C204/C248 PARTIAL (9); D082 SUPERSEDED by R111; 160 PLANNED; 0/170 accepted. All historical Native AI/QRE/SENTINEL registers preserved. Production HOLD. Next: reconcile active product navigation and full build/QA; keep paid providers deferred.
