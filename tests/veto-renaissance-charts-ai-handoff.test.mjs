@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {RENAISSANCE_WORKSPACES} from "../src/domain/veto-charts-workspaces.ts";
 import {chartAiAssetHref,decisionAiAssetHref,decisionAiNavigationAvailable,dialogueAuthReturnPath} from "../src/domain/veto-pcc-ai-handoff.ts";
 
 test("chart handoff retains the exact admitted public asset and locale",()=>{
@@ -32,8 +33,11 @@ test("invalid locale, review-only builds and auth return behavior stay restricte
 
 test("global navigation prioritizes active products without promoting frozen workspaces",()=>{
  const nav=readFileSync(new URL("../src/components/charts/veto-charts-global-nav.tsx",import.meta.url),"utf8");
- assert.ok(nav.includes('const primary = [trade, ai, eye, helix]'));
- for(const route of ["/veto-charts","/veto-ai","/eye-lite","/helix-private","/account","/support","/pricing"]){
+ assert.ok(nav.includes('const primary = [today, trade, ai, eye, helix]'));
+ for(const key of ["today","terminal","ai","atlas","helix"]){
+  assert.ok(nav.includes("RENAISSANCE_WORKSPACES."+key),key);
+ }
+ for(const route of ["/account","/support","/pricing"]){
   assert.ok(nav.includes('"'+route+'"'),route);
  }
  for(const route of ["/invest","/portfolio","/community","/charts-bots"]){
@@ -56,4 +60,20 @@ test("Charts public surfaces respect D096 freeze without removing research tools
  for(const route of ["/support","/privacy","/terms","/risk-disclosure"]){
   assert.ok(footer.includes('"'+route+'"'),route);
  }
+});
+
+test("Today and product directory reuse existing routes without adding access grants",()=>{
+ assert.deepEqual(RENAISSANCE_WORKSPACES,{today:"/account",terminal:"/veto-charts",ai:"/veto-ai",atlas:"/eye-lite",helix:"/helix-private"});
+ const read=p=>readFileSync(new URL("../src/components/charts/"+p,import.meta.url),"utf8");
+ const today=read("veto-charts-member-command.tsx"),directory=read("veto-personal-workspaces.tsx");
+ assert.ok(today.includes("data-renaissance-today-links"));
+ assert.ok(today.includes("decisionAiNavigationAvailable(chartsProductSite"));
+ assert.ok(today.includes('{helix&&<a'));
+ assert.ok(today.includes('RENAISSANCE_WORKSPACES.helix+"?mode=paper"'));
+ assert.ok(directory.includes("data-pcc-product=\"atlas\""));
+ assert.ok(directory.includes("chartsProductSite && emailMember && helix"));
+ assert.ok(directory.includes('RENAISSANCE_WORKSPACES.helix+"?mode=paper"'));
+ assert.ok(today.includes("VetoAccountMarketBrief"));
+ assert.ok(today.includes("{decisionBrief}"));
+ assert.ok(today.includes("{children}"));
 });
