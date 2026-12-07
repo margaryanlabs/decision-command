@@ -33,6 +33,7 @@ import "./veto-charts-v210-bot-modes.css";
 import "./veto-responsive-account.css";
 import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
+import {useTodayResume} from "./veto-today-resume";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
@@ -152,6 +153,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
+  const todayResume=useTodayResume(member?.user.id??null);
   const [telegram,setTelegram]=useState<TelegramMember|null>(null);
   const [name,setName]=useState("");
   const [symbol,setSymbol]=useState("");
@@ -796,8 +798,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 plan={member?.membershipVerified?member.plan:null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
-                lastSymbol={null}
-                lastInterval={null}
+                lastSymbol={todayResume.value?.symbol??null}
+                lastInterval={todayResume.value?.interval??null}
+                onClearResume={todayResume.clear}
                 favoriteSymbols={favoriteItems}
                 decisionBrief={member?<Suspense fallback={<p role="status">{ru?"Загрузка памяти решений…":"Loading decision memory…"}</p>}><VetoChartsProspectiveMemory key={member.user.id} ownerId={member.user.id} ru={ru} onOpenJournal={()=>setTab("journal")}/></Suspense>:<p className="vc111-empty-hint">{ru?"Личная память решений доступна после входа по email.":"Sign in by email to access private decision memory."}</p>}
                 onSection={setTab}
