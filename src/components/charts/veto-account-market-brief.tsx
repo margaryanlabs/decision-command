@@ -15,11 +15,13 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
   useEffect(()=>{const ticker=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(ticker);},[]);
   const observation = eyeMarketObservationState(report, state, now);
   const marketsBySymbol = new Map(report.markets.map(market => [market.symbol, market]));
-  const selected = [...new Set(symbols)].flatMap(symbol => {
+  const uniqueSymbols = [...new Set(symbols)];
+  const matched = uniqueSymbols.flatMap(symbol => {
     const market = marketsBySymbol.get(symbol);
     const href = market && chartLinkForMarketContext(symbol, "1h", "changes");
     return market && href ? [{ market, href }] : [];
-  }).slice(0, 5);
+  });
+  const selected = matched.slice(0, 5);
   const selectedMarket = selected.find(({ market }) => market.symbol === selectedSymbol)?.market;
   const time = report.observedAt > 0 ? new Date(report.observedAt) : null;
   const timeFormat = new Intl.DateTimeFormat(ru ? "ru-RU" : "en-GB", {
@@ -31,6 +33,7 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
       {eyeMarketObservationLabel(observation, ru)}
       {time && <> · <time dateTime={time.toISOString()}>{timeFormat.format(time)} UTC</time></>}
     </p>
+    <p data-today-market-coverage>{ru?"В снимке":"In snapshot"}: {matched.length}/{uniqueSymbols.length} · {ru?"Показано":"Shown"}: {selected.length}{matched.length<uniqueSymbols.length&&(ru?" · по остальным рынкам данных нет":" · no observations for the remaining markets")}</p>
     {selected.length > 0
       ? <ul className="ve-changes-list" aria-label={ru ? "Сохранённые рынки Hyperliquid" : "Saved Hyperliquid markets"}>
           {selected.map(({ market, href }) => <li key={market.symbol}>
