@@ -34,7 +34,6 @@ import {
   ArrowUpRight,
   BookOpen,
   BellRing,
-  Bot,
   ChartCandlestick,
   ChevronDown,
   ChevronLeft,
@@ -169,7 +168,7 @@ import {
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
-import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
 import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
@@ -177,7 +176,6 @@ import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { useChartMidQuote } from "./veto-live-mid-quote";
 import { useChartOpenCandle } from "./use-chart-open-candle";
 import { reconcileClosedCandles } from "@/data/market/chart-open-candle";
-import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
@@ -2455,20 +2453,11 @@ export function VetoChartsExperience() {
       <VetoTerminalHeader actions={<>
         {!researchActive&&<>
         {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
-        <Link to="/community" className="v151-community-entry"
-          aria-label={labels.openCommunity}>
-          <MessageSquare size={16}/><span>{labels.community}</span>
-        </Link>
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
           title={labels.academyTitle}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !researchOnlySelected && <Link to="/charts-bots" className="v74-auto-trade-entry"
-          aria-label={labels.openBots}
-          data-v74-auto-trade-entry>
-          <Bot size={15}/><span>{labels.bots}</span><ArrowUpRight size={13}/>
-        </Link>}
         <button type="button" className="v26-quick-trigger"
           aria-label={labels.quickNav}
           aria-keyshortcuts="Control+K Meta+K"
@@ -2489,27 +2478,6 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
-            <a className="vcom-chart-share-idea"
-              href={localizedPublicHref(`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`,locale)}
-              onClick={async event=>{
-                event.preventDefault();
-                const url=event.currentTarget.href;
-                if(nativePrimaryActive){setNativePrimaryRequested(false);return;}
-                try{
-                  const draft=await captureVisibleVetoChart({
-                    symbol,timeframe:interval,observedCloseTime:result.lastCloseTime,
-                    status:result.status,replay:!!replay,
-                  });
-                  rememberChartDraft(draft);
-                  window.location.assign(url);
-                }catch{
-                  // Do not reuse unrelated or stale evidence when the chart is not ready.
-                  clearChartDraft();
-                  window.location.assign(url+"&capture_error=1");
-                }
-              }}>
-              <MessageSquare size={15}/>{nativePrimaryActive?(ru?"Перейти в SVG для публикации":"Switch to SVG to share"):labels.shareIdea}<ArrowUpRight size={13}/>
-            </a>
             {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
               href={accountAssetHref(symbol, interval) ?? "/account"}>
               <Globe2 size={15} aria-hidden="true"/>{ru ? "Анализ рынка" : "Asset intelligence"}<ArrowUpRight size={13}/>
@@ -3450,7 +3418,6 @@ export function VetoChartsExperience() {
                     {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vcd-section-action" href={chartAiAssetHref(symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer" data-veto-chart-ai-handoff>{ru?"VETO AI · Только актив":"VETO AI · Asset only"} <ArrowUpRight size={15}/></a>}
                     <Link className="vcd-section-action" to="/eye">VETO Eye <ArrowUpRight size={15}/></Link>
                     <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
-                    <Link className="vcd-section-action" to="/portfolio">{ru?"Портфель":"Portfolio"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                   <section aria-labelledby="vcd-more-account-title"><h3 id="vcd-more-account-title">{ru?"Аккаунт и поддержка":"Account & support"}</h3><div className="vcd-section-actions">
                     {memberExperienceEnabled?<Link className="vcd-section-action" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-vcd-account-route><UserRound size={15}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}<ArrowUpRight size={15}/></Link>:<a className="vcd-section-action" href="/auth?next=%2Fveto-charts" data-vcd-account-route>{labels.signIn}<ArrowUpRight size={15}/></a>}
