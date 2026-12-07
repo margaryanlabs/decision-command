@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const route = read("src/routes/_shell.ai.tsx");
+const dialogue = read("src/components/ai/veto-ai-dialogue.tsx");
+
+// Source contract only. Auth-event timing and actual account isolation require
+// the existing authenticated browser harness and a real QA gateway.
+test("commercial AI entry uses the same dialogue and preserves noncommercial fallback",()=>{
+ assert.ok(route.includes("if(chartsProductSite) return <VetoAiDialogue"));
+ assert.ok(route.indexOf("if(chartsProductSite)") < route.indexOf("if(synapseUiEnabled)"));
+ assert.ok(route.includes("return <GroundedAssistant"));
+});
+test("handoff requires explicit user interaction and authorization",()=>{
+ assert.ok(route.includes("handoffQuestion:q"));
+ assert.ok(dialogue.includes('access==="authorized"&&!busy&&!draft.trim()&&turns.length===0&&handoffQuestion&&prepareQuestion(handoffQuestion)'));
+ assert.ok(dialogue.includes("onClick={()=>{setDraft(handoffQuestion.trim());composerInput.current?.focus();}}"));
+ assert.ok(!dialogue.includes("ask(handoffQuestion"));
+});
+test("identical pending session does not reset access deadline",()=>{
+ const guard=dialogue.indexOf("checkingSession?.actor===session.user.id&&checkingSession.token===session.access_token)return");
+ const restart=dialogue.indexOf("check?.abort();check=null;checkingSession=null;");
+ assert.ok(guard>=0 && restart>guard);
+ assert.ok(dialogue.includes('checkingSession=null;controller.abort();token.current=null;clear();setAccess("unavailable");'));
+});
+test("account change and uncertain persisted writes remain fail closed",()=>{
+ assert.ok(dialogue.includes("if(next!==actor.current){clear();actor.current=next;}"));
+ assert.ok(dialogue.includes('access!=="authorized"||!token.current)return;'));
+ assert.ok(dialogue.includes("setArchiveUncertain(true)"));
+ assert.ok(dialogue.includes("if(persistent)setHistoryError(true)"));
+});
