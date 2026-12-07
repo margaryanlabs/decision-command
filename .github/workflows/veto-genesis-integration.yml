@@ -36,6 +36,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Renaissance exact-object HTTP offline gate
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208'
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python docs/veto-ai/qa/run_renaissance_http_offline.py "$VETO_QA_EXPECTED_SHA"
       - name: UHI local cluster identity unit tests
         run: python -m unittest discover -s docs/veto-ai/qa -p 'test_*isolated_sql*.py' -v
       - name: UHI isolated PostgreSQL acceptance
