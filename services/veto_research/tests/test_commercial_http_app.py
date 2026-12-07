@@ -58,10 +58,11 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
     @patch('veto_research.commercial_http_app.dispatch')
     async def test_timeout_keeps_slot_until_worker_finishes(self, dispatch):
         stop, completed = Event(), Event()
+        observed = []
         def blocking(**kwargs):
             try:
                 stop.wait(2)
-                self.assertTrue(kwargs['cancelled']())
+                observed.append(kwargs['cancelled']())
                 return SimpleNamespace(status=200, body={'code': 'OK'})
             finally:
                 completed.set()
@@ -73,7 +74,8 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
             dispatch.assert_called_once()
         finally:
             stop.set()
-            await asyncio.to_thread(completed.wait, 2)
+            self.assertTrue(await asyncio.to_thread(completed.wait, 2))
+        self.assertEqual(observed, [True])
         dispatch.side_effect = None
         dispatch.return_value = SimpleNamespace(status=200, body={'code': 'OK'})
         for _ in range(100):
@@ -94,11 +96,12 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
     async def test_disconnect_during_worker_no_delivery(self, dispatch):
         entered, stop, completed = Event(), Event(), Event()
         disconnected = asyncio.Event()
+        observed = []
         def blocking(**kwargs):
             entered.set()
             try:
                 stop.wait(2)
-                self.assertTrue(kwargs['cancelled']())
+                observed.append(kwargs['cancelled']())
                 return SimpleNamespace(status=200, body={'code': 'OK'})
             finally:
                 completed.set()
@@ -112,8 +115,9 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.code(await self.request(app)), (503, 'HOST_BUSY'))
         finally:
             stop.set()
-            await asyncio.to_thread(completed.wait, 2)
+            self.assertTrue(await asyncio.to_thread(completed.wait, 2))
             await asyncio.gather(task, return_exceptions=True)
+        self.assertEqual(observed, [True])
 
     @patch('veto_research.commercial_http_app.dispatch')
     async def test_gate_closure_and_invalid_output(self, dispatch):
