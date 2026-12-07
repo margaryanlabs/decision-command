@@ -7,6 +7,7 @@ import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public
 import { decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import "./veto-platform.css";
 import "./veto-member-experience.css";
+import { VetoTodayCalendar } from "./veto-today-calendar";
 
 const VetoAccountMarketBrief = lazy(() => import("./veto-account-market-brief")
   .then(module => ({ default: module.VetoAccountMarketBrief })));
@@ -25,10 +26,11 @@ type Props = {
   onSection: (section: ChartsAccountTab) => void;
   children: ReactNode;
   decisionBrief?: ReactNode;
+  notificationInbox?: ReactNode;
 };
 
 export function VetoChartsMemberCommand({
-  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, onClearResume, favoriteSymbols, observationOwner, onSection, children, decisionBrief,
+  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, onClearResume, favoriteSymbols, observationOwner, onSection, children, decisionBrief, notificationInbox,
 }: Props) {
   const [marketBriefOpen, setMarketBriefOpen] = useState(true);
   const [clearFailed,setClearFailed] = useState(false);
@@ -110,6 +112,8 @@ export function VetoChartsMemberCommand({
       </Suspense>}
     </details>}
     {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
+    {chartsProductSite&&<VetoTodayCalendar ru={ru}/>}
+    <TodayInbox key={observationOwner??"guest"} ru={ru} inbox={notificationInbox} onWatch={()=>onSection("watch")}/>
     <div className="pcc-overview-decisions">{decisionBrief}</div>
     <div className="pcc-overview-paper">{children}</div>
     <div className="pcc-brief-risk"><div><h3>{ru?"Риск и наблюдения":"Risk & watch"}</h3><p>{ru?"Совокупный риск реального капитала не подтверждён. Проверьте доступные данные в центре риска.":"Combined real-capital risk is not verified. Review available data in Risk Center."}</p></div><div><button type="button" className="vi-action" onClick={()=>onSection("risk")}>{ru?"Риск":"Risk Center"}</button><button type="button" className="vi-action" onClick={()=>onSection("watch")}>{ru?"Наблюдения":"Watch Center"}</button></div></div>
@@ -117,4 +121,16 @@ export function VetoChartsMemberCommand({
 
 
   </section>;
+}
+
+/** Existing authenticated inbox is mounted only on explicit expansion. */
+function TodayInbox({ru,inbox,onWatch}:{ru:boolean;inbox:ReactNode;onWatch:()=>void}){
+ const [open,setOpen]=useState(false);
+ return <details className="ve-market-brief" open={open} onToggle={e=>setOpen(e.currentTarget.open)} data-today-intelligence-inbox>
+  <summary><span>{ru?"Уведомления и наблюдения":"Intelligence inbox"}</span><span>{ru?"Ценовые алерты":"Price alerts"}</span></summary>
+  {open&&<div className="ve-market-brief-body">
+   {inbox??<p role="status">{ru?"Серверный журнал недоступен в этой сессии или сборке.":"Server inbox unavailable in this session or build."}</p>}
+   <button className="vi-action" type="button" onClick={onWatch}>{ru?"Все наблюдения":"Open Watch Center"}</button>
+  </div>}
+ </details>;
 }
