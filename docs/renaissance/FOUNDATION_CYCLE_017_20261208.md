@@ -1,0 +1,11 @@
+# Renaissance Foundation Cycle 017 — 2026-12-08
+Continued draft PR #1079 from c300b54447c91727f2e76f8b1feccc31d9dcbc73. Scope D002/D020/D096/D098. Master plan D096 explicitly freezes standalone Invest/Portfolio/Bots/Sculpt/Community and legacy Globe, with no source/data deletion. No production deployment, release merge, migrations, provider calls or paid resources.
+## Changes
+2e44e6fc29db00315e88bc9de6fa499b81fabdd6 removes direct Community and standalone Bots header links, Community share composer navigation and Portfolio More link from Charts experience. Removes now-unused imports only. Paper workspace, native Ask, SynapseEntry, asset handoff, research and memory retained; underlying community snapshot implementation and routes not deleted.
+dcbce29ad92baaf4745d5268dc808866dbbf6f31 removes standalone Bots promotion from global nav, following D096 (corrects cycle 016 secondary menu decision). HELIX and Scalp retained.
+b330dadd248ee32941c78b1e7b3905299202b439 removes Community promotion from public footer, preserving support/status/legal paths.
+1422ef80b3bda21d97207bb2d4dacbf5d6bc1cc7 extends static nav contract tests. Independently evaluated 19 source predicates on exact fetched candidate files: 19/19 true. Blobs Charts 91751b38c2e34df958bec31c2ce5012b51b1f1d4, footer c06d563e8a46280a294c942b253ef0811ce143d5, global nav 441f57345abbfaaf0e3eb34505d940429892abb4. No actual Node test run or TypeScript/browser execution this cycle.
+## Remaining work
+Legacy authenticated app shell nav still promotes portfolio and agent; not changed in this cycle to avoid disrupting legacy operator workflows before route audit. Other landing/account/command-palette routes not comprehensively audited. No actual owner/device acceptance. Existing CI startup_failure last confirmed run 47935552188; no runs returned for 1422ef80 at observation. Full SQL gate blocked. Twelve Data/OpenRouter deferred by owner. 
+## Permanent register
+D001/D002/D006/D020/D096/D098/C201/C202/C203/C204/C248 PARTIAL (11); D082 SUPERSEDED by R111; 158 PLANNED; 0/170 accepted. D020 and D096 moved to PARTIAL based on actual bounded public navigation implementation, not full completion. Historical Native AI/QRE/SENTINEL registers preserved. Production HOLD. Next: full product-route audit, Today/Terminal/ATLAS/HELIX architecture and build recovery, no unsupported provider activation.
