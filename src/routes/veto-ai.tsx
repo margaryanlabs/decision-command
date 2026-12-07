@@ -1,13 +1,13 @@
 import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {createFileRoute,notFound} from "@tanstack/react-router";
 import {SynapsePanel,synapseContext,synapseUiEnabled} from "@/components/ai/veto-synapse";
-import {VetoAiDialogue} from "@/components/ai/veto-ai-dialogue";
+import {VetoAiDialogue,UnsupportedPilotHandoff} from "@/components/ai/veto-ai-dialogue";
 import {useI18n} from "@/lib/i18n";
-import {pilotSymbol} from "@/domain/veto-ai-workspace";
+import {pilotSymbol,pilotHandoff} from "@/domain/veto-ai-workspace";
 export const Route=createFileRoute("/veto-ai")({
  beforeLoad:()=>{if(!chartsProductSite&&!synapseUiEnabled)throw notFound();},
  validateSearch:search=>({
- symbol:search["symbol"]==="SOLUSDT"||search["symbol"]==="SOL"?"SOL":search["symbol"]==="ETHUSDT"||search["symbol"]==="ETH"?"ETH":search["symbol"]==="BTCUSDT"||search["symbol"]==="BTC"?"BTC":undefined,
+ symbol:pilotHandoff(search["symbol"]),
  interval:search["interval"]==="15m"||search["interval"]==="1h"||search["interval"]==="4h"?search["interval"]:undefined,
  mode:search["mode"]==="paper"||search["mode"]==="live"?search["mode"]:undefined,
  } as const),
@@ -17,6 +17,7 @@ export const Route=createFileRoute("/veto-ai")({
 function Workspace(){
  const {locale}=useI18n(),ru=locale==="ru";
  const {symbol,interval,mode}=Route.useSearch();
+ if(symbol==="unsupported")return <UnsupportedPilotHandoff ru={ru}/>;
  const asset=pilotSymbol(symbol);
  return <VetoAiDialogue key={asset} ru={ru} initialAsset={asset} restrictedWorkspace={synapseUiEnabled?(currentAsset)=><SynapsePanel key={currentAsset+":"+interval+":"+mode} context={synapseContext(ru,currentAsset==="ETHUSDT"?"ETH":"BTC",interval,mode)} pilotAsset={currentAsset} workspace/>:undefined}/>;
 }
