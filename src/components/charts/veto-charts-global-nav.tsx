@@ -17,28 +17,26 @@ export function VetoChartsGlobalNav() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const trade = ["/veto-charts", "VETO Trade", ru ? "Терминал" : "Trade"] as const;
+  const trade = ["/veto-charts", "VETO Charts", ru ? "Графики" : "Charts"] as const;
   const scalp = ["/scalp", "VETO Scalp", "Scalp"] as const;
-  const invest = ["/invest", "VETO Invest", ru ? "Инвестиции" : "Invest"] as const;
-  const portfolio = ["/portfolio", "VETO Portfolio", ru ? "Портфель" : "Portfolio"] as const;
+  const ai = ["/veto-ai", "VETO AI", "VETO AI"] as const;
   const eye = ["/eye-lite", "VETO EYE", "VETO EYE"] as const;
-  const primary = [trade, scalp, invest, portfolio, eye];
+  const helix = ["/helix-private", "HELIX Private", "HELIX"] as const;
+  const primary = [trade, ai, eye, helix];
   const groups = [
     [ru ? "Торговля и капитал" : "Trading & capital", [
-      trade, scalp, invest, portfolio,
+      trade, helix, scalp,
       ["/charts-bots", "VETO Bots"],
-      ["/helix-private", "HELIX Private"],
     ]],
     [ru ? "Рынки и аналитика" : "Markets & intelligence", [
       ["/markets", ru ? "Мировые рынки" : "Global Markets"],
       eye,
-      ["/veto-ai", "VETO AI"],
+      ai,
     ]],
     [ru ? "Кабинет и помощь" : "Account & resources", [
       ["/account", t("chartNavAccount")],
       ["/pricing", t("chartNavPricing")],
       ["/academy", t("chartNavAcademy")],
-      ["/community", t("chartNavCommunity")],
       ["/support", t("chartNavHelp")],
     ]],
   ] as const;
