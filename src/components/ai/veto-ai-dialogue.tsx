@@ -108,6 +108,19 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
       </>}</div></article>;
 });
 
+/** An unknown chart instrument is not a request to analyze BTC. */
+export function UnsupportedPilotHandoff({ru}:{ru:boolean}){
+ const locale=ru?"ru":"en";
+ return <section className="vai" lang={locale}><div className="vai-welcome">
+  <h1>{ru?"Этот актив пока не поддерживается":"This asset is not supported yet"}</h1>
+  <p role="status">{ru?"VETO AI сейчас поддерживает BTC, ETH и SOL. Выберите актив для нового исследования. Исходный вопрос не отправлен.":"VETO AI currently supports BTC, ETH and SOL. Choose an asset for a new research session. The original question was not submitted."}</p>
+  <nav className="vai-public-nav" aria-label={ru?"Выбрать актив":"Choose an asset"}>
+   {ASSETS.map(asset=><a key={asset} href={dialogueAuthReturnPath(asset,locale)}>{asset}</a>)}
+  </nav>
+  <a className="vai-login-link" href={localizedPublicHref("/veto-charts",locale)}>{ru?"Вернуться к графикам":"Back to Charts"}</a>
+ </div></section>;
+}
+
 export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false,handoffQuestion}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean;handoffQuestion?:string}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
