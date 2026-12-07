@@ -15,7 +15,20 @@ import {VetoGroqDialogue} from "./veto-groq-dialogue";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
-type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean;financialReference?:ReturnType<typeof projectReceivedCryptoResearch>};
+type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean;financialReference?:ReturnType<typeof projectReceivedCryptoResearch>;failure?:string};
+const nativeFailureCodes=new Set(["GENERAL_ENGINE_REQUIRED","FINANCIAL_ENGINE_REQUIRED","SCOPE_CONFLICT","CONTEXT_REQUIRED","NATIVE_INTENT_UNSUPPORTED"]);
+function dialogueFailure(error:unknown,ru:boolean):string{
+ const code=error instanceof Error?error.message:"";
+ const messages:Record<string,[string,string]>={
+ GENERAL_ENGINE_REQUIRED:["This question needs the general dialogue engine. It is not enabled in this workspace yet.","Для этого вопроса нужен обычный диалог AI. Этот режим пока не подключён в данном пространстве."],
+ FINANCIAL_ENGINE_REQUIRED:["This financial question needs a different research capability. The current market pilot cannot answer it reliably.","Для этого финансового вопроса нужен другой исследовательский режим. Текущий рыночный пилот не может ответить достоверно."],
+ SCOPE_CONFLICT:["The question refers to a different instrument. Select the matching asset and try again.","Вопрос относится к другому инструменту. Выберите нужный актив и повторите."],
+ CONTEXT_REQUIRED:["A follow-up needs an explicit previous question in the same research scope.","Для уточнения нужен предыдущий вопрос в том же исследовательском контексте."],
+ NATIVE_INTENT_UNSUPPORTED:["This question is outside the supported research routes. No unrelated market analysis was substituted.","Этот вопрос пока не поддерживается исследовательскими маршрутами. Вместо него не подставлен посторонний обзор рынка."],
+ AI_QUOTA:["Research request limit reached. No answer was generated.","Достигнут лимит исследовательских запросов. Ответ не сформирован."]
+ };
+ return messages[code]?.[ru?1:0]??(ru?"Подтверждённый ответ не получен. Повторите запрос.":"No verified response received. Please try again.");
+}
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
 function AiMark({pending=false}:{pending?:boolean}){
  return <span className="vai-mark" data-pending={pending} aria-hidden="true"><img src="/veto-mark.svg" alt="" width={25} height={25}/></span>;
@@ -80,7 +93,7 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
  const formatter=new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8});
  const format=(value:number)=>formatter.format(value);
  return <article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response" data-vai-response-state={t.pending?"pending":t.error?"error":t.reply?"received":"empty"} data-vai-archived={t.archived}><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
-      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Research request sent","Запрос исследования отправлен")}</strong><small>{tr("Waiting for the server response","Ожидаем ответ сервера")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
+      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Research request sent","Запрос исследования отправлен")}</strong><small>{tr("Waiting for the server response","Ожидаем ответ сервера")}</small></div></div>:t.error?<p role="status">{t.failure??dialogueFailure(null,ru)}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
        {!t.archived&&<span className="vai-sr-only" role="status">{tr("Research response received","Ответ исследования получен")}</span>}
        <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
@@ -214,7 +227,15 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action,payload})});
   if(request.current!==controller||controller.signal.aborted)throw Error("STALE");
   if(response.status===401||response.status===403){reset();clearHistory();token.current=null;setAccess(response.status===401?"signed-out":"restricted");setShowSynapse(false);throw Error("AUTH");}
-  if(!response.ok)throw Error("UNAVAILABLE");
+  if(!response.ok){
+   if(response.status===429)throw Error("AI_QUOTA");
+   if(response.status===400){
+    const failure:unknown=await response.json().catch(()=>null);
+    if(request.current!==controller||controller.signal.aborted)throw Error("STALE");
+    if(failure&&typeof failure==="object"&&"detail" in failure&&typeof failure.detail==="string"&&nativeFailureCodes.has(failure.detail))throw Error(failure.detail);
+   }
+   throw Error("UNAVAILABLE");
+  }
   const raw:unknown=await response.json();
   if(request.current!==controller||controller.signal.aborted)throw Error("STALE");
   return raw;
@@ -263,7 +284,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    if(!reply)throw Error("INVALID");
    const financialReference=projectReceivedCryptoResearch(raw,currentAsset,Date.now());
    if(request.current===controller&&!controller.signal.aborted){if(persistent)setArchiveUncertain(false);setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false,financialReference}:t));}
-  }catch{if(request.current===controller){if(persistent)setHistoryError(true);setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false}:t));}}
+  }catch(error){if(request.current===controller){if(persistent)setHistoryError(true);setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false,failure:dialogueFailure(error,ru)}:t));}}
   finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);setTurns(old=>old.map(t=>t.id===id&&t.pending?{...t,pending:false,error:true}:t));}}
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
