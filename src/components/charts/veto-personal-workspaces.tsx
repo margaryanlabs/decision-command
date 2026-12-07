@@ -1,8 +1,9 @@
-import { ArrowUpRight, BookOpen, ChartCandlestick, Cloud, LockKeyhole, ShieldCheck, BrainCircuit, Bookmark } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChartCandlestick, Cloud, LockKeyhole, ShieldCheck, BrainCircuit, Bookmark, Globe2 } from "lucide-react";
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public-seo";
 import { decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
+import { RENAISSANCE_WORKSPACES } from "@/domain/veto-charts-workspaces";
 import "./veto-personal-workspaces.css";
 
 type Props = {
@@ -33,22 +34,29 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
         <h3>VETO Charts</h3>
         <p>{ru?"Графики, сценарии, анализ и сохранённые решения.":"Charts, scenarios, analysis and saved decisions."}</p>
         <span className="pcc-workspace-status">{ru?"Аналитический терминал":"Analysis terminal"}</span>
-        <a className="vi-action vi-action--primary" href={href("/veto-charts")}>{ru?"Открыть Charts":"Open Charts"}<ArrowUpRight size={16} aria-hidden="true"/></a>
+        <a className="vi-action vi-action--primary" href={href(RENAISSANCE_WORKSPACES.terminal)}>{ru?"Открыть Charts":"Open Charts"}<ArrowUpRight size={16} aria-hidden="true"/></a>
       </article>
       <article className="pcc-workspace-card" data-pcc-product="ai">
         <div className="pcc-product-emblem" aria-hidden="true"><BrainCircuit size={30}/><span className="pcc-product-orbit"/></div>
         <h3>VETO AI</h3>
         <p>{ru?"Открытый интерфейс финансового интеллекта. Диалог доступен после отдельной проверки доступа. Передача личной памяти пока не подключена.":"Public financial intelligence interface. Dialogue requires separate access verification. Personal memory sharing is not connected yet."}</p>
         <span className="pcc-workspace-status">{aiEntry?(ru?"Обзор · диалог ограничен":"Overview · dialogue restricted"):(ru?"Недоступно на этом стенде":"Unavailable on this host")}</span>
-        {aiEntry&&<a className="vi-action" href={href("/veto-ai")} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
+        {aiEntry&&<a className="vi-action" href={href(RENAISSANCE_WORKSPACES.ai)} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
         {aiEntry&&emailMember&&<button type="button" className="vi-action" onClick={()=>onSection("journal")}>{ru?"Выбрать актив из личной памяти":"Choose an asset from decision memory"}</button>}
       </article>
+      {chartsProductSite&&<article className="pcc-workspace-card" data-pcc-product="atlas">
+        <div className="pcc-product-emblem" aria-hidden="true"><Globe2 size={30}/><span className="pcc-product-orbit"/></div>
+        <h3>VETO Eye</h3>
+        <p>{ru?"Глобальный контекст и наблюдение за рынками. Текущий интерфейс, на базе которого развивается ATLAS.":"Global market observation and context. The existing interface on which ATLAS is being developed."}</p>
+        <span className="pcc-workspace-status">{ru?"Глобальные наблюдения":"Global observation"}</span>
+        <a className="vi-action" href={href(RENAISSANCE_WORKSPACES.atlas)}>{ru?"Открыть Eye":"Open Eye"}<ArrowUpRight size={16} aria-hidden="true"/></a>
+      </article>}
       <article className="pcc-workspace-card" data-pcc-product="helix">
         <div className="pcc-product-emblem" aria-hidden="true"><ShieldCheck size={30}/><span className="pcc-product-orbit"/></div>
         <h3>HELIX Private</h3>
         <p>{ru?"Отдельное пространство стратегий и виртуального тестирования.":"Separate strategy and virtual testing workspace."}</p>
         <span className="pcc-workspace-status">{helixEntry?(ru?"Доступ проверяется в HELIX":"Access checked in HELIX"):(ru?"Закрытый доступ":"Restricted access")}</span>
-        {helixEntry?<a className="vi-action" href={href("/helix-private?mode=paper")}>{ru?"Открыть Paper":"Open Paper"}<ArrowUpRight size={16} aria-hidden="true"/></a>:<span className="pcc-workspace-note"><LockKeyhole size={15} aria-hidden="true"/>{ru?"Новые продажи отложены":"New sales postponed"}</span>}
+        {helixEntry?<a className="vi-action" href={href(RENAISSANCE_WORKSPACES.helix+"?mode=paper")}>{ru?"Открыть Paper":"Open Paper"}<ArrowUpRight size={16} aria-hidden="true"/></a>:<span className="pcc-workspace-note"><LockKeyhole size={15} aria-hidden="true"/>{ru?"Новые продажи отложены":"New sales postponed"}</span>}
       </article>
     </div>
     <section className="pcc-saved-workspaces" aria-label={ru?"Личные материалы":"Personal materials"}>
