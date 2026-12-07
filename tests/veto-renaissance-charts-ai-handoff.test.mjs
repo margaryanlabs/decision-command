@@ -77,3 +77,15 @@ test("Today and product directory reuse existing routes without adding access gr
  assert.ok(today.includes("{decisionBrief}"));
  assert.ok(today.includes("{children}"));
 });
+
+test("Today responsive layout retains one account section control and bounded content",()=>{
+ const read=p=>readFileSync(new URL("../src/components/charts/"+p,import.meta.url),"utf8");
+ const css=read("veto-today-responsive.css"),today=read("veto-charts-member-command.tsx"),calendar=read("veto-today-calendar.tsx"),nav=read("veto-charts-global-nav.tsx");
+ for(const marker of ["container: veto-today / inline-size","@media (max-width: 1024px)","@container veto-today (min-width: 560px)","@container veto-today (max-width: 340px)",".vc111-sidebar { display: none; }",".vi-member-select { display: grid;","overscroll-behavior: contain","env(safe-area-inset-bottom","@media (prefers-reduced-motion: reduce)"]){
+  assert.ok(css.includes(marker),marker);
+ }
+ assert.ok(today.includes('import "./veto-today-responsive.css"'));
+ assert.ok(today.includes("data-today-market-pulse"));
+ assert.ok(calendar.includes('<ChevronDown size={15} aria-hidden="true"/>'));
+ assert.ok(nav.includes('Today · Account'));
+});
