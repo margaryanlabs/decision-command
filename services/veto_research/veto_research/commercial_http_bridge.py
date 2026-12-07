@@ -80,7 +80,8 @@ def dispatch(*, env, path, ingress, bindings, allowed_origin, cancelled):
             result = consent_gateway(**common, method='POST', origin=ingress.origin,
                 allowed_origin=allowed_origin, read_offer=bindings.read_offer,
                 locale=CONSENT[path], content_length=ingress.content_length,
-                content_encoding=ingress.content_encoding)
+                content_encoding=ingress.content_encoding,
+                cancelled=lambda: not enabled(env, path) or cancelled())
         if cancelled() or not enabled(env, path) or not isinstance(result, GatewayReply):
             return reply(409, 'RECONCILIATION_REQUIRED')
         return result
