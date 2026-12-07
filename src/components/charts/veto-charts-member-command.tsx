@@ -21,13 +21,14 @@ type Props = {
   lastInterval: string | null;
   onClearResume?: () => boolean;
   favoriteSymbols: readonly string[];
+  observationOwner?: string | null;
   onSection: (section: ChartsAccountTab) => void;
   children: ReactNode;
   decisionBrief?: ReactNode;
 };
 
 export function VetoChartsMemberCommand({
-  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, onClearResume, favoriteSymbols, onSection, children, decisionBrief,
+  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, onClearResume, favoriteSymbols, observationOwner, onSection, children, decisionBrief,
 }: Props) {
   const [marketBriefOpen, setMarketBriefOpen] = useState(true);
   const [clearFailed,setClearFailed] = useState(false);
@@ -105,7 +106,7 @@ export function VetoChartsMemberCommand({
         <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
       </summary>
       {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
-        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
+        <VetoAccountMarketBrief key={observationOwner??"guest"} symbols={favoriteSymbols} ru={ru} owner={observationOwner??null}/>
       </Suspense>}
     </details>}
     {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
