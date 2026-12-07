@@ -170,6 +170,7 @@ import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
 import { chartsProductSite } from "@/lib/veto-charts-public-seo";
 import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
+import { VetoSaveTodayResume } from "./veto-today-resume";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
@@ -2478,6 +2479,7 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
+            {chartsProductSite&&!standaloneReview&&memberOwnerId&&selectedIdentityReady&&!replay&&!extendedResearch&&<VetoSaveTodayResume owner={memberOwnerId} symbol={symbol} interval={interval} ru={ru}/>}
             {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
               href={accountAssetHref(symbol, interval) ?? "/account"}>
               <Globe2 size={15} aria-hidden="true"/>{ru ? "Анализ рынка" : "Asset intelligence"}<ArrowUpRight size={13}/>
