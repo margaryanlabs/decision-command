@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {pilotHandoff,pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const route = read("src/routes/_shell.ai.tsx");
@@ -53,4 +54,12 @@ test("unsupported explicit instrument never becomes an automatic BTC research se
  assert.ok(notice.includes("dialogueAuthReturnPath(asset,locale)"));
  assert.ok(!notice.includes("handoffQuestion"));
  assert.ok(!notice.includes("fetch("));
+});
+
+test("pilot handoff admits only exact public asset aliases",()=>{
+ const cases=[[undefined,undefined],["BTC","BTC"],["BTCUSDT","BTC"],["ETH","ETH"],["ETHUSDT","ETH"],["SOL","SOL"],["SOLUSDT","SOL"],["AAPL","unsupported"],["EUR/USD","unsupported"],["","unsupported"],[null,"unsupported"],[123,"unsupported"],[["BTC"],"unsupported"],[{symbol:"BTC"},"unsupported"],["btc","unsupported"],[" BTC","unsupported"],["unsupported","unsupported"]];
+ for(const [value,expected] of cases){
+  assert.equal(pilotHandoff(value),expected);
+  if(expected&&expected!=="unsupported")assert.equal(pilotSymbol(expected),expected+"USDT");
+ }
 });
