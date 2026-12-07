@@ -95,7 +95,7 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
       </>}</div></article>;
 });
 
-export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean}){
+export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false,handoffQuestion}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean;handoffQuestion?:string}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  useEffect(()=>{
@@ -149,22 +149,26 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
 
  useEffect(()=>{
   const client=vetoChartsSupabase(); let alive=true; let check:AbortController|null=null; let revision=0;
+  let checkingSession:{actor:string;token:string}|null=null;
   let initialDeadline:ReturnType<typeof setTimeout>|null=null;
   function stopInitialDeadline(){if(initialDeadline!==null){clearTimeout(initialDeadline);initialDeadline=null;}}
   function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollowTurn(null);setDeep(false);setShowSynapse(false);setOperatorAccess(false);clearHistory();}
   function authorize(session:{access_token:string;user:{id:string}}|null){
    if(!alive)return;
    stopInitialDeadline();
+   // Supabase may emit INITIAL_SESSION, SIGNED_IN and TOKEN_REFRESHED with the
+   // same credentials while verification is pending. Do not restart the deadline.
+   if(session&&check&&!check.signal.aborted&&checkingSession?.actor===session.user.id&&checkingSession.token===session.access_token)return;
    const next=session?.user.id??null;
    if(next!==actor.current){clear();actor.current=next;}
-   check?.abort();token.current=null;request.current?.abort();request.current=null;setBusy(false);setOperatorAccess(false);setShowSynapse(false);
+   check?.abort();check=null;checkingSession=null;token.current=null;request.current?.abort();request.current=null;setBusy(false);setOperatorAccess(false);setShowSynapse(false);
    setTurns(old=>old.map(t=>t.pending?{...t,pending:false,error:true}:t));
    if(!session){setAccess("signed-out");return;}
-   const controller=new AbortController();check=controller;setAccess("checking");
+   const controller=new AbortController();check=controller;checkingSession={actor:session.user.id,token:session.access_token};setAccess("checking");
    // A hung gateway must not keep the dialogue in the checking state.
    const deadline=setTimeout(()=>{
     if(!alive||check!==controller||controller.signal.aborted)return;
-    check=null;controller.abort();token.current=null;clear();setAccess("unavailable");
+    check=null;checkingSession=null;controller.abort();token.current=null;clear();setAccess("unavailable");
    },12000);
    void (async()=>{try{
     const response=await fetch("/api/veto-synapse?access=1",{cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+session.access_token}});
@@ -176,7 +180,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
     if (!("scope" in data)||(data.scope!=="operator"&&data.scope!=="dialogue")||(operatorPreview&&data.scope!=="operator")){clear();setAccess("restricted");return;}
     setOperatorAccess(data.scope==="operator");token.current=session.access_token;setAccess("authorized");
    }catch{if(alive&&!controller.signal.aborted){clear();setAccess("unavailable");}}
-   finally{clearTimeout(deadline);if(check===controller)check=null;}})();
+   finally{clearTimeout(deadline);if(check===controller){check=null;checkingSession=null;}}})();
   }
   if(!client){setAccess("unavailable");return;}
   setAccess("checking");
@@ -188,7 +192,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
   const sub=client.auth.onAuthStateChange((event,session)=>{
    revision++;
    // Supabase can re-emit SIGNED_IN when a tab regains focus.
-   if(event==="SIGNED_IN"&&session&&session.user.id===actor.current&&session.access_token===token.current)return;
+   if((event==="SIGNED_IN"||event==="TOKEN_REFRESHED")&&session&&session.user.id===actor.current&&session.access_token===token.current)return;
    authorize(session);
   });
   void client.auth.getSession().then(({data,error})=>{if(alive&&revision===start){stopInitialDeadline();if(error){clear();setAccess("unavailable");}else authorize(data.session);}}).catch(()=>{if(alive&&revision===start){stopInitialDeadline();clear();setAccess("unavailable");}});
@@ -319,6 +323,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
       {follow&&draft.trim().length>=3&&!prepareQuestion(researchQuestion(draft,deep,locale),previous.question)&&<small role="status">{tr("Context exceeds the question limit. Shorten the draft or remove context.","Контекст превышает лимит запроса. Сократите текст или отключите контекст.")}</small>}
      </div>}
      {access==="authorized"&&<div className="vai-research-mode" role="group" aria-label={tr("Research mode","Режим исследования")}><button type="button" disabled={busy} aria-pressed={!deep} onClick={()=>setDeep(false)}>{tr("Dialogue","Диалог")}</button><button type="button" disabled={busy} aria-pressed={deep} onClick={()=>setDeep(true)}>{tr("Deep Research","Глубокий анализ")}</button>{deep&&<small>{tr("Four read-only sections · evidence at request cutoff","Четыре раздела · данные на момент запроса")}</small>}</div>}
+     {access==="authorized"&&!busy&&!draft.trim()&&turns.length===0&&handoffQuestion&&prepareQuestion(handoffQuestion)&&<button type="button" className="vai-context-toggle" onClick={()=>{setDraft(handoffQuestion.trim());composerInput.current?.focus();}}>{tr("Use the suggested question","Использовать предложенный вопрос")}</button>}
      <div className="vai-input"><textarea ref={composerInput} aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError||archiveUncertain))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
      <small className="vai-composer-count">{draft.length}/1600</small>
      <small>{access==="authorized"?tr("Verified research · no trading signals","Проверяемые исследования · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
