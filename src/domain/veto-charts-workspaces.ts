@@ -37,3 +37,14 @@ export function chartsWorkspaceDestination(pathname: string) {
   if (path === "/billing" || path.startsWith("/billing/")) return "/pricing";
   return aliases.get(path) ?? path;
 }
+
+/** Commercial navigation destinations, not capability or entitlement grants.
+ * Today reuses the existing account overview; ATLAS currently reuses Eye.
+ * Neither alias claims completion of the future dedicated product. */
+export const RENAISSANCE_WORKSPACES = {
+  today: "/account",
+  terminal: "/veto-charts",
+  ai: "/veto-ai",
+  atlas: "/eye-lite",
+  helix: "/helix-private",
+} as const;
