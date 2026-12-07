@@ -26,7 +26,6 @@ export function VetoChartsGlobalNav() {
   const groups = [
     [ru ? "Торговля и капитал" : "Trading & capital", [
       trade, helix, scalp,
-      ["/charts-bots", "VETO Bots"],
     ]],
     [ru ? "Рынки и аналитика" : "Markets & intelligence", [
       ["/markets", ru ? "Мировые рынки" : "Global Markets"],
