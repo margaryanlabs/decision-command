@@ -1,4 +1,6 @@
 import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
+import {chartAiAssetHref,decisionAiNavigationAvailable} from "@/domain/veto-pcc-ai-handoff";
+import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {takeArchiveRequest} from "@/domain/veto-archive-request-scope.mjs";
 import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -1717,6 +1719,10 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<div className="vcp-action-preview" data-veto-copilot-ai-handoff>
+              <a className="v10-action" href={chartAiAssetHref(context.symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer">{ru?"Продолжить в VETO AI · только актив":"Continue in VETO AI · asset only"} <ArrowUpRight size={14} aria-hidden="true"/></a>
+              <small>{ru?"Отдельное исследование. Срез, Replay, рисунки и личный контекст не передаются.":"Separate research session. Snapshot, Replay, drawings and private context are not transferred."}</small>
+            </div>}
             {open&&copilotProjection&&<details ref={copilotModesDetails} className="vsi-tool-group" data-vsi-tool-group="ai">
               <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
               <div className="vsi-tool-content">
