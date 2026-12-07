@@ -60,6 +60,19 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(gateway.call_args.kwargs['read_offer'], self.bindings.read_offer)
         self.assertEqual(self.run_dispatch().status, 404)
 
+    @patch('veto_research.consent_gateway.consent_gateway')
+    def test_consent_receives_live_cancellation_guard(self, gateway):
+        disconnected = [False]
+        def change(**kwargs):
+            self.assertFalse(kwargs['cancelled']())
+            disconnected[0] = True
+            self.assertTrue(kwargs['cancelled']())
+            return reply(200, 'CONSENT_CAPTURED')
+        gateway.side_effect = change
+        result = self.run_dispatch(CONSENT, cancelled=lambda: disconnected[0])
+        self.assertEqual(result.body['code'], 'RECONCILIATION_REQUIRED')
+        gateway.assert_called_once()
+
     @patch('veto_research.trusted_request_planner.charts_commercial_api')
     def test_denied_never_dispatches(self, gateway):
         self.assertEqual(self.run_dispatch(allowed_origin='https://wrong.example.com').status, 503)
