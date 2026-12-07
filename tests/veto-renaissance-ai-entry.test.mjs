@@ -33,9 +33,7 @@ test("account change and uncertain persisted writes remain fail closed",()=>{
 });
 
 test("embedded AI preserves only admitted pilot asset handoff",()=>{
- assert.ok(route.includes('search["symbol"] === "SOLUSDT" || search["symbol"] === "SOL"'));
- assert.ok(route.includes('search["symbol"] === "ETHUSDT" || search["symbol"] === "ETH"'));
- assert.ok(route.includes('search["symbol"] === "BTCUSDT" || search["symbol"] === "BTC"'));
+ assert.ok(route.includes('symbol: pilotHandoff(search["symbol"])'));
  assert.ok(route.includes('const asset = pilotSymbol(symbol);'));
  assert.ok(route.includes('key={asset} ru={locale==="ru"} initialAsset={asset} embedded'));
  assert.ok(!route.includes('initialAsset="BTCUSDT"'));
@@ -44,4 +42,15 @@ test("public AI no longer promotes frozen Invest",()=>{
  assert.ok(!dialogue.includes('localizedPublicHref("/invest",locale)'));
  assert.ok(dialogue.includes('localizedPublicHref("/veto-charts",locale)'));
  assert.ok(dialogue.includes('localizedPublicHref("/eye-lite",locale)'));
+});
+
+test("unsupported explicit instrument never becomes an automatic BTC research session",()=>{
+ const standalone=read("src/routes/veto-ai.tsx");
+ assert.ok(route.indexOf('if(chartsProductSite && symbol==="unsupported")')<route.indexOf('if(chartsProductSite) return <VetoAiDialogue'));
+ assert.ok(standalone.includes('symbol:pilotHandoff(search["symbol"])'));
+ assert.ok(standalone.indexOf('if(symbol==="unsupported")return <UnsupportedPilotHandoff')<standalone.indexOf('const asset=pilotSymbol(symbol)'));
+ const notice=dialogue.slice(dialogue.indexOf("export function UnsupportedPilotHandoff"),dialogue.indexOf("export function VetoAiDialogue"));
+ assert.ok(notice.includes("dialogueAuthReturnPath(asset,locale)"));
+ assert.ok(!notice.includes("handoffQuestion"));
+ assert.ok(!notice.includes("fetch("));
 });
