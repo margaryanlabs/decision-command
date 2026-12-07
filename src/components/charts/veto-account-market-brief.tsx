@@ -5,8 +5,9 @@ import { accountHref } from "@/domain/veto-charts-account-route";
 import { eyeMarketObservationLabel, eyeMarketObservationState, eyePrice, eyeUsdCompact } from "@/domain/eye-lite-market";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import { useEyeLiteMarketReport } from "./veto-eye-market-lens";
+import { VetoTodayObservation } from "./veto-today-observation";
 
-export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly string[]; ru: boolean }) {
+export function VetoAccountMarketBrief({ symbols, ru, owner }: { symbols: readonly string[]; ru: boolean; owner?: string | null }) {
   // Only the existing public market snapshot is requested. Saved symbols are
   // matched in this component and are never sent to the market endpoint.
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
@@ -68,6 +69,7 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
         <VetoAccountAssetContext key={selectedMarket.symbol} symbol={selectedMarket.symbol} interval="1h" catalogVerified ru={ru}/>
       </div>}
     </>}
+    {owner&&<VetoTodayObservation key={owner} owner={owner} report={report} state={state} symbols={selected.map(({market})=>market.symbol)} now={now} ru={ru}/>}
     {observation === "offline" || observation === "cached" || observation === "stale"
       ? <button className="vi-action" type="button" onClick={reload}>{ru ? "Обновить снимок" : "Refresh snapshot"}</button>
       : null}
