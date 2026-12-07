@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -58,10 +58,10 @@ jobs:
           python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin"
       - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
       - name: Existing Python discovery
-        if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') }}
+        if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') }}
         run: python -m unittest discover -s services/veto_research/tests -v
       - name: Native Hybrid runner self-tests and full Python discovery
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208')
         env:
           VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
           PYTHONDONTWRITEBYTECODE: '1'
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -83,12 +83,17 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: UHI purchased-credit regression tests
         run: node --test tests/veto-uhi-pack*.test.mjs
+      - name: Renaissance foundation offline contracts
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208'
+        run: |
+          node scripts/renaissance-provider-preflight.mjs --self-test
+          node --test tests/veto-renaissance-ai-entry.test.mjs
       - uses: actions/setup-python@v5
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208')
         with:
           python-version: '3.12'
       - name: Native Hybrid Node regression and wire parity
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208')
         env:
           VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
         run: python docs/veto-ai/qa/run_native_hybrid_regression.py "$VETO_QA_EXPECTED_SHA" node
