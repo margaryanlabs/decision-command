@@ -43,7 +43,7 @@ html[data-veto-charts-glass="true"] [data-v73-account].vc110-member-mode .vc110-
 }
 @container veto-today (min-width: 560px) {
   [data-veto-member-command] .pcc-financial-brief { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
-  [data-veto-member-command] .pcc-financial-brief > :is(header,.ve-market-brief:first-of-type,.pcc-brief-empty,.pcc-overview-decisions,.pcc-overview-paper,.pcc-brief-risk) { grid-column: 1 / -1; }
+  [data-veto-member-command] .pcc-financial-brief > :is(header,[data-today-market-pulse],.pcc-brief-empty,.pcc-overview-decisions,.pcc-overview-paper,.pcc-brief-risk) { grid-column: 1 / -1; }
   [data-veto-member-command] .ve-account-links { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 @container veto-today (max-width: 559px) {
