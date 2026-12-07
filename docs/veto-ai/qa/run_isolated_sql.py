@@ -4,10 +4,12 @@ No DSN argument, no remote server, no persistent database, no paid inference.
 The auth/billing fixture is synthetic: passing is not real Supabase acceptance.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import tempfile
 
@@ -59,9 +61,34 @@ def verify_local_cluster(psql, *, data, sock, port, env):
         raise RuntimeError("ISOLATED_CLUSTER_IDENTITY_MISMATCH")
 
 
+def snapshot_sql(expected_sha, names, destination, *, root=ROOT):
+    """Materialize exact committed SQL, ignoring mutable working-tree files."""
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args], timeout=15)
+    if (not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", expected_sha)
+            or git("rev-parse", "HEAD").decode().strip() != expected_sha):
+        raise RuntimeError("SQL_CHECKOUT_SHA_MISMATCH")
+    paths = []
+    for name in names:
+        if not isinstance(name, str) or not re.fullmatch(r"UHI_[A-Z0-9_]+\.sql", name):
+            raise RuntimeError("INVALID_SQL_FIXTURE_NAME")
+        ref = expected_sha + ":docs/veto-ai/sql/" + name
+        blob = git("rev-parse", ref).decode().strip()
+        raw = git("cat-file", "blob", ref)
+        computed = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        if blob != computed:
+            raise RuntimeError("SQL_GIT_BLOB_MISMATCH")
+        path = destination / name
+        path.write_bytes(raw)
+        paths.append(path)
+        print("SQL_BLOB", blob, name, flush=True)
+    return paths
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pg-bin", type=Path, help="Directory containing local initdb, pg_ctl, psql")
+    parser.add_argument("--expected-sha", help="Require exact HEAD and execute committed SQL blobs only")
     args = parser.parse_args()
     if os.name != "posix" or os.geteuid() == 0:
         parser.error("Run as an unprivileged local Unix user")
@@ -71,10 +98,13 @@ def main():
         if not path or not os.access(path, os.X_OK):
             parser.error("Local PostgreSQL binary missing: " + name)
         tools[name] = str(Path(path).resolve())
-    files = [SQL / "UHI_LOCAL_QA_FIXTURE.sql", *(SQL / name for pair in STAGES for name in pair)]
-    for path in files:
-        if not path.is_file():
-            parser.error("Missing staged fixture: " + path.name)
+    names = ["UHI_LOCAL_QA_FIXTURE.sql", *(name for pair in STAGES for name in pair)]
+    files = [SQL / name for name in names]
+    if args.expected_sha is None:
+        for path in files:
+            if not path.is_file():
+                parser.error("Missing staged fixture: " + path.name)
+        print("UNPINNED SQL QA: local development only", flush=True)
     # Strip inherited PG variables (including service, password, host, database,
     # options and SSL). Explicit local socket and role in every psql invocation.
     env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
@@ -82,6 +112,10 @@ def main():
         subprocess.run([str(x) for x in argv], env=env, check=True, timeout=120)
     with tempfile.TemporaryDirectory(prefix="uhiqa-", dir="/tmp") as tmp:
         root = Path(tmp)
+        if args.expected_sha is not None:
+            snapshot = root / "sql"
+            snapshot.mkdir(mode=0o700)
+            files = snapshot_sql(args.expected_sha, names, snapshot)
         data, sock = root / "db", root / "sock"
         sock.mkdir(mode=0o700)
         port = "55439"
@@ -101,6 +135,8 @@ def main():
                 run([tools["psql"], "-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", sock,
                      "-p", port, "-U", "uhi_qa_owner", "-d", "postgres", "-f", path])
             print("STAGED SYNTHETIC SQL QA PASSED (not production acceptance)")
+            if args.expected_sha is not None:
+                print("SQL_QA_SHA=" + args.expected_sha, flush=True)
         finally:
             # pg_ctl may have started the process even if its wait failed.
             if started or (data / "postmaster.pid").exists():
