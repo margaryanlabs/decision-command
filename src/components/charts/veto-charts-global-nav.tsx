@@ -34,7 +34,7 @@ export function VetoChartsGlobalNav() {
       ai,
     ]],
     [ru ? "Кабинет и помощь" : "Account & resources", [
-      ["/account", t("chartNavAccount")],
+      [RENAISSANCE_WORKSPACES.today, ru ? "Today · Личный кабинет" : "Today · Account"],
       ["/pricing", t("chartNavPricing")],
       ["/academy", t("chartNavAcademy")],
       ["/support", t("chartNavHelp")],
