@@ -140,6 +140,44 @@ def local_plan(question):
     return sections or ["market","challenge"]
 
 
+def native_admission(question, scope, *, allow_deferred_context=False):
+    """Fail closed at the consumer boundary instead of fabricating market intent.
+
+    This is a narrow admission guard, not a general language model. An explicit
+    follow-up can use a verified prior topic, but an unrelated new question
+    cannot silently inherit the previous topic. No provider or quota use here.
+    """
+    from .unified_dialogue import GENERAL, CONCEPT, FOLLOWUP, MARKET
+    previous, current = split_dialogue_question(question)
+    current = current.strip()
+    if GENERAL.fullmatch(current):
+        return "GENERAL_ENGINE_REQUIRED"
+    if CONCEPT.fullmatch(current):
+        return "FINANCIAL_ENGINE_REQUIRED"
+    match = MARKET.fullmatch(current)
+    aliases = {"BTC": "BTCUSDT", "ETH": "ETHUSDT", "SOL": "SOLUSDT",
+               "BTCUSDT": "BTCUSDT", "ETHUSDT": "ETHUSDT", "SOLUSDT": "SOLUSDT"}
+    if match:
+        named = aliases.get(match.group(1).upper())
+        if named is None:
+            return "FINANCIAL_ENGINE_REQUIRED"
+        if named != scope["symbol"]:
+            return "SCOPE_CONFLICT"
+    if deep_research_requested(question, scope) or matched_sections(current):
+        return None
+    if aliases.get(current.upper()) == scope["symbol"]:
+        return None
+    if current.upper() in aliases:
+        return "SCOPE_CONFLICT"
+    if FOLLOWUP.fullmatch(current):
+        if previous and matched_sections(previous):
+            return None
+        if allow_deferred_context and not previous:
+            return None
+        return "CONTEXT_REQUIRED"
+    return "NATIVE_INTENT_UNSUPPORTED"
+
+
 def checked_plan(sections, allowed):
     if (not isinstance(sections,list) or not 1<=len(sections)<=len(allowed)
         or any(not isinstance(x,str) or x not in allowed for x in sections)
