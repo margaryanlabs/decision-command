@@ -169,7 +169,8 @@ import {
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
-import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
@@ -3446,7 +3447,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Дополнительные действия":"More actions"} <MoreHorizontal size={15}/></button>
                   </div></section>
                   <section aria-labelledby="vcd-more-products-title"><h3 id="vcd-more-products-title">{ru?"Экосистема VETO":"VETO ecosystem"}</h3><div className="vcd-section-actions">
-                    <Link className="vcd-section-action" to="/veto-ai">VETO AI <ArrowUpRight size={15}/></Link>
+                    {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vcd-section-action" href={chartAiAssetHref(symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer" data-veto-chart-ai-handoff>{ru?"VETO AI · Только актив":"VETO AI · Asset only"} <ArrowUpRight size={15}/></a>}
                     <Link className="vcd-section-action" to="/eye">VETO Eye <ArrowUpRight size={15}/></Link>
                     <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
                     <Link className="vcd-section-action" to="/portfolio">{ru?"Портфель":"Portfolio"} <ArrowUpRight size={15}/></Link>
