@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {chartAiAssetHref,decisionAiAssetHref,decisionAiNavigationAvailable,dialogueAuthReturnPath} from "../src/domain/veto-pcc-ai-handoff.ts";
 
 test("chart handoff retains the exact admitted public asset and locale",()=>{
@@ -27,4 +28,16 @@ test("invalid locale, review-only builds and auth return behavior stay restricte
   assert.equal(dialogueAuthReturnPath(symbol+"USDT","ru"),chartAiAssetHref(symbol,"ru"));
  }
  assert.equal(dialogueAuthReturnPath("AAPL","ru"),"/veto-ai");
+});
+
+test("global navigation prioritizes active products without promoting frozen workspaces",()=>{
+ const nav=readFileSync(new URL("../src/components/charts/veto-charts-global-nav.tsx",import.meta.url),"utf8");
+ assert.ok(nav.includes('const primary = [trade, ai, eye, helix]'));
+ for(const route of ["/veto-charts","/veto-ai","/eye-lite","/helix-private","/account","/support","/pricing"]){
+  assert.ok(nav.includes('"'+route+'"'),route);
+ }
+ for(const route of ["/invest","/portfolio","/community"]){
+  assert.ok(!nav.includes('"'+route+'"'),route);
+ }
+ assert.ok(nav.includes('aria-current={activations === to ? "page" : undefined}'));
 });
