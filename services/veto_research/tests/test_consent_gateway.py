@@ -97,6 +97,42 @@ class GatewayTests(unittest.TestCase):
         self.env['VETO_UHI_TRUSTED_PLANNER_ENABLED'] = 'false'
         self.assertFalse(guard())
 
+    def test_cancelled_preview_does_not_authenticate(self):
+        self.assertEqual(self.run_gateway(cancelled=lambda: True).body['code'], 'REQUEST_CANCELLED')
+        self.mocks[0].assert_not_called()
+        self.assertEqual(self.offer_calls, [])
+
+    def test_cancelled_capture_disables_transaction_guard(self):
+        self.input |= dict(action='capture', body_sha256='a'*64, confirmation='b'*64)
+        cancelled = [False]
+        self.assertEqual(self.run_gateway(cancelled=lambda: cancelled[0]).status, 200)
+        guard = self.mocks[5].call_args.kwargs['capture_allowed']
+        self.assertTrue(guard())
+        cancelled[0] = True
+        self.assertFalse(guard())
+
+    def test_cancelled_preview_after_offer_is_not_delivered(self):
+        cancelled = [False]
+        def cancel(**kwargs):
+            cancelled[0] = True
+            return self.terms
+        self.mocks[4].side_effect = cancel
+        out = self.run_gateway(cancelled=lambda: cancelled[0])
+        self.assertNotEqual(out.status, 200)
+        self.assertNotIn('offer', out.body)
+
+    def test_cancelled_revoke_remains_protective(self):
+        self.input = dict(action='revoke', request_id=str(self.request), body_sha256='a'*64)
+        self.assertEqual(self.run_gateway(cancelled=lambda: True).status, 200)
+        self.assertEqual(self.mocks[5].call_args.kwargs['action'], 'revoke')
+        self.assertEqual(self.offer_calls, [])
+
+    def test_cancellation_callback_exception_fails_closed(self):
+        def broken():
+            raise RuntimeError('unavailable')
+        self.assertEqual(self.run_gateway(cancelled=broken).body['code'], 'REQUEST_CANCELLED')
+        self.mocks[0].assert_not_called()
+
     def test_preview_expired_at_delivery(self):
         self.terms['expires_ms'] = 1000
         self.assertEqual(self.run_gateway().status, 403)
