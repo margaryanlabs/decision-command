@@ -23,7 +23,7 @@ export function readTodayResume(store:Store,owner:unknown,now:number):TodayResum
 /** Explicit navigation preference, never proof of current market availability. */
 export function saveTodayResume(store:Store,owner:unknown,symbol:string,interval:string,now:number):boolean{
  const key=todayResumeKey(owner);
- if(!key||!Number.isSafeInteger(now)||now<=0||!chartLinkForMarketContext(symbol,interval))return false;
+ if(!key||!Number.isSafeInteger(now)||now<=0||typeof symbol!=="string"||typeof interval!=="string"||!chartLinkForMarketContext(symbol,interval))return false;
  try{
   const raw=JSON.stringify({symbol,interval,savedAt:now});
   store.setItem(key,raw);
