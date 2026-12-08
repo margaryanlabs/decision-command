@@ -216,6 +216,10 @@ D080/R106 advanced within PARTIAL: primary Native Canvas candle inspector reuses
 
 D080/R106 advanced within PARTIAL: shared candle geometry across SVG/Canvas and Native X-Ray point-in-time reconstruction of levels/structure from admitted closed history, with exact event receipts. SVG current-registry zone disclaimer clarified. See [Cycle 046](./FOUNDATION_CYCLE_046_20261208.md). No promotion; full browser/device and integration gates remain open.
 
+## Cycle 047 update
+
+D080/R106 advanced within PARTIAL: shared historical reconstruction and evidence display across SVG/Canvas, real structure fixture, full AutoChart fixture registered in an early dependency-free exact-object gate. CI runs 48042432018 and 48042424354 at Cycle 046 HEAD both startup_failure, zero jobs, synthetic BuildFailed workflow. Cause remains unknown. See [Cycle 047](./FOUNDATION_CYCLE_047_20261208.md). No promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
