@@ -286,7 +286,7 @@ function useLandingAccess() {
     const timeout = setTimeout(() => controller.abort(), 8_000);
     void fetch("/api/vc-billing/availability", { cache: "no-store", signal: controller.signal })
       .then(async response => response.ok ? await response.json() as unknown : null)
-      .then(value => { if (!controller.signal.aborted) setAvailability(parseChartsCheckoutAvailability(value)); })
+      .then(value => { if (!controller.signal.aborted) setAvailability(value===null?null:parseChartsCheckoutAvailability(value)); })
       .catch(() => { if (!controller.signal.aborted) setAvailability(null); })
       .finally(() => clearTimeout(timeout));
     return () => { controller.abort(); clearTimeout(timeout); };
