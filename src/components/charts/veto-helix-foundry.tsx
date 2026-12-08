@@ -4,7 +4,7 @@ import {HELIX_PROTOCOL} from "@/domain/veto-helix-research";
 import "./veto-helix-foundry.css";
 import {VetoHelixBacktestArchive} from "./veto-helix-backtest-archive";
 
-export function VetoHelixFoundry({ru}:{ru:boolean}){
+export function VetoHelixFoundry({ru,showArchive=true}:{ru:boolean;showArchive?:boolean}){
  const [history,setHistory]=useState<readonly FoundryRevision[]>([]);
  const [symbol,setSymbol]=useState("BTC"),[hypothesis,setHypothesis]=useState(""),[datasetRef,setDatasetRef]=useState("");
  const [trainStart,setTrainStart]=useState(""),[trainEnd,setTrainEnd]=useState(""),[testEnd,setTestEnd]=useState("");
@@ -47,5 +47,5 @@ export function VetoHelixFoundry({ru}:{ru:boolean}){
    <dl className="vh-foundry-grid"><div><dt>{ru?"Набор данных":"Dataset"}</dt><dd>{ru?"Не проверен":"Unverified"}</dd></div><div><dt>Backtest</dt><dd>{ru?"Не запущен":"Not run"}</dd></div><div><dt>Validation</dt><dd>{ru?"Не запущена":"Not run"}</dd></div><div><dt>Paper / Live</dt><dd>{ru?"Допуск не предоставлен":"Not authorized"}</dd></div></dl>
    <label>{ru?"Паспорт для копирования (JSON)":"Copyable passport (JSON)"}<textarea readOnly rows={12} value={JSON.stringify(draft,null,2)} onFocus={e=>e.currentTarget.select()}/></label>
   </section>}
- </section><VetoHelixBacktestArchive ru={ru}/></>;
+ </section>{showArchive&&<VetoHelixBacktestArchive ru={ru}/>}</>;
 }
