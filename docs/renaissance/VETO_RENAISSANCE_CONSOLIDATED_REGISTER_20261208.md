@@ -156,7 +156,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C221 | PLANNED | — | Foundry typed strategy DSL, AI/visual/code editors share versioned contract, human confirmation, no arbitrary live code |
 | C222 | PLANNED | — | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
 | C223 | PARTIAL | [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md) | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
-| C224 | PLANNED | — | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
+| C224 | PARTIAL | [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md) | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
 | C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
 | C226 | PLANNED | — | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
 | C227 | PLANNED | — | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
@@ -239,6 +239,10 @@ C225 advanced to PARTIAL (walk-forward schedule only); R115 advanced within PART
 ## Cycle 052 update
 
 C223 advanced to PARTIAL; C225/R115 advance within PARTIAL. Node-only dataset admission binds canonical metadata and candle/publication-clock content to an expected SHA-256, verifies exact grid and plan bounds, and exposes only phase-bounded history observable under declared timestamps. No independent source/rights attestation, persistent catalog, security sandbox, model freeze, final holdout evaluation or execution. 5/5 new tests; 52/52 combined isolated regression. See [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md). No acceptance promotion; Cycle 038 totals are historical, not current recomputation.
+
+## Cycle 053 update
+
+C224 advanced to PARTIAL (synthetic deterministic reference backtest); C225/R114/R115 advance within PARTIAL. Exact dataset/plan admission, development test only, bounded long/cash momentum, next-grid open modeled fills, fixed holding, fee/slippage and assumed nonnegative funding stress, open-mark equity/drawdown, same-slot long benchmark and immutable cost/trade ledger. Actual provider archive, settled funding, execution fidelity, final holdout, model fitting and UI remain open. 5/5 new tests; 57/57 combined isolated regression. See [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md). No acceptance promotion; Cycle 038 count is historical.
 
 ## Known blockers and next priorities
 
