@@ -2,7 +2,7 @@
 
 2026-12-08 / FOUNDATION 038. Read-only reconciliation of the three permanent source registers and cycles 001–037; source head before the register commit: `3148e7d6936956b8393326b668004a9f156dbaf1`.
 
-**32 PARTIAL / 137 PLANNED / 1 SUPERSEDED / 0 ACCEPTED.** 170 historical requirement rows, not 170 distinct code changes. This is a status projection, not a complete source-level implementation audit. PARTIAL means a recorded narrow implementation or audit in the indicated journal, not full integration/acceptance. PLANNED means not promoted by the journals, not proof that no legacy implementation exists. The original plan descriptions, scope and acceptance rules remain authoritative. No status promotions from this reconciliation. Native AI, AI-Q01–020, historical acceptance, QRE and SENTINEL registers remain separate and mandatory.
+**36 PARTIAL / 133 PLANNED / 1 SUPERSEDED / 0 ACCEPTED.** 170 historical requirement rows, not 170 distinct code changes. This is a status projection, not a complete source-level implementation audit. PARTIAL means a recorded narrow implementation or audit in the indicated journal, not full integration/acceptance. PLANNED means not promoted by the journals, not proof that no legacy implementation exists. The original plan descriptions, scope and acceptance rules remain authoritative. Cycle 039 additionally records four narrow PARTIAL implementations; no acceptance promotions. Native AI, AI-Q01–020, historical acceptance, QRE and SENTINEL registers remain separate and mandatory.
 
 Source registers:
 - [VETO_RENAISSANCE_MASTER_PLAN.md](./VETO_RENAISSANCE_MASTER_PLAN.md) — blob `aaa2f226dc1dc6f1e54d7f0256c72cb0761499aa`
@@ -74,9 +74,9 @@ All rows have the same current integration acceptance gate: **full branch build,
 | D059 | PLANNED | — | Keyboard/Orientation: viewport, safe area, browser Back, focus restoration, state persistence. |
 | D060 | PLANNED | — | Mobile Focus: maximize chart with correct canvas resize, exit restores exact state. |
 | D061 | PLANNED | — | Overview: first conclusion, freshness, missing data, regime, what changed. |
-| D062 | PLANNED | — | Market Structure: confirmed vs provisional HH/HL/LH/LL, trend/range, key levels, volume and explainable calculations. |
+| D062 | PARTIAL | [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md) | Market Structure: confirmed vs provisional HH/HL/LH/LL, trend/range, key levels, volume and explainable calculations. |
 | D063 | PLANNED | — | Global Context: relevant ATLAS events/related instruments, distinguish correlation and hypothesis. |
-| D064 | PLANNED | — | Evidence Inspector: source/time/provenance/claim, Locate on Chart exact target, open source, discuss, missing state. |
+| D064 | PARTIAL | [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md) | Evidence Inspector: source/time/provenance/claim, Locate on Chart exact target, open source, discuss, missing state. |
 | D065 | PLANNED | — | Decisions Overview: shared decision ID, filtered current market view, global center; no duplicate stores. |
 | D066 | PLANNED | — | Scenario Map Overlay: real price/time anchored conditional zones, A/B/C toggle, no fabricated future candles, missing levels not invented. |
 | D067 | PLANNED | — | Validation & Risk: typed conditions, confirmation/invalidation, unknown data, horizon, history. |
@@ -92,7 +92,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | D077 | PLANNED | — | Intelligence Pulse: idle/thinking/streaming/complete/error with reduced motion, no fake progress. |
 | D078 | PLANNED | — | Desktop CoPilot: right dock, collapse/expand/pin, current context chips, independent conversation. |
 | D079 | PLANNED | — | Mobile CoPilot: Quick Ask/Inspector/Full Research, direct full button, Fold split, no duplicate nav. |
-| D080 | PLANNED | — | Context Lens & Continuity: candle/level/range/object/indicator/event/decision/strategy context, Follow/Pin/Independent, snapshot per request. |
+| D080 | PARTIAL | [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md) | Context Lens & Continuity: candle/level/range/object/indicator/event/decision/strategy context, Follow/Pin/Independent, snapshot per request. |
 | D081 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | ATLAS Shell: Stream/Connections/Watch/Alerts, desktop sidebar/context, responsive navigation. |
 | D082 | SUPERSEDED | R111 (master-plan explicit replacement) | Compact Globe (superseded by R111): remove globe publicly; no replacement globe, preserve code only. |
 | D083 | PARTIAL | [Cycle 024](./FOUNDATION_CYCLE_024_20261208.md) | Intelligence Stream: briefing, pinned priority events, developing stories, dedup and timestamps. |
@@ -118,7 +118,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | R103 | PLANNED | — | Personal Intelligence Briefing: dedup, timestamps, relevance, available changes, honest empty/error states. |
 | R104 | PLANNED | — | Terminal Naming & Navigation: public Terminal, Charts internal, aliases; no broken links. |
 | R105 | PLANNED | — | Price/Structure/Research: profiles not subscription tiers, migration with saved drawings. |
-| R106 | PLANNED | — | Contextual Inspector: reacts to selection, pin/follow, direct evidence/actions. |
+| R106 | PARTIAL | [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md) | Contextual Inspector: reacts to selection, pin/follow, direct evidence/actions. |
 | R107 | PLANNED | — | Global Decision Center: same records from AI/ATLAS/Terminal/HELIX research, filters and version history. |
 | R108 | PLANNED | — | Cross-product CoPilot: typed context from each workspace, same identity, context continuity, no unauthorized execution. |
 | R109 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | ATLAS Global Observation: independent product, no globe; EYE/Global/Radars capabilities migrated. |
@@ -183,6 +183,10 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C248 | PARTIAL | [Cycle 001](./FOUNDATION_CYCLE_001_20261208.md) | Source & Market Data Registry: source, rights, market/venue, timestamp, availability, delay, freshness, historical coverage, limitations; fail closed for trading/research conditions. |
 | C249 | PLANNED | — | Financial Recommendation Governance: jurisdiction/asset/audience review before public or personal advice; public recommendations may also be regulated; conflicts disclosure, methodology, archived versions; personalized suitability/authorization where required; do not substitute disclaimers for compliance. |
 | C250 | PLANNED | — | Decision Outcome Tracking: immutable as-of thesis and rule, horizon, baseline and available result; show resolved/unresolved/expired/invalidated; track false alerts, misses, coverage, not cherry-picked returns. |
+
+## Cycle 039 update
+
+D062/D064/D080/R106 PARTIAL for the bounded key-level command and temporary overlay; see [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md). Full integration QA pending.
 
 ## Known blockers and next priorities
 
