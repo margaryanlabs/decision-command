@@ -4,6 +4,7 @@ import type {EyeGlobalDesk,EyeGlobalLensId} from "@/domain/eye-global-research";
 import {atlasStream} from "@/domain/veto-atlas-stream";
 import {atlasConnectionFocus,type AtlasConnectionFocus} from "@/domain/veto-atlas-connection-focus";
 import "./veto-atlas-stream.css";
+import {VetoAtlasWatch} from "./veto-atlas-watch";
 
 export function VetoAtlasStream({ru,desk,onInspect,onRefresh,onConnect}:{ru:boolean;desk:EyeGlobalDesk;onInspect:(id:string)=>void;onRefresh:()=>void;onConnect:(focus:AtlasConnectionFocus|null)=>void}){
  const [topic,setTopic]=useState<EyeGlobalLensId|"ALL">("ALL");
@@ -27,9 +28,11 @@ export function VetoAtlasStream({ru,desk,onInspect,onRefresh,onConnect}:{ru:bool
    <aside className="atlas-evidence" aria-label={ru?"Доказательства":"Evidence"}><h3><BookOpen size={16} aria-hidden="true"/>{ru?"Доказательства":"Evidence"}</h3>
     {active?<><strong>{active.title}</strong><p>{active.source} · {stamp(active.observedAt)}</p><p>{active.clock==="PUBLISHER_PUBLISHED"?(ru?"Время издателя":"Publisher timestamp"):(ru?"Время первого обнаружения":"First indexed time")}</p><p>{ru?"Тематическая классификация алгоритмом; факт события и причинность независимо не подтверждены.":"Algorithmic topic classification; world-event facts and causality are not independently verified."}</p><a className="vi-action" href={active.url} target="_blank" rel="noopener noreferrer">{ru?"Первоисточник":"Original source"} <ArrowUpRight size={14} aria-hidden="true"/></a><button className="vi-action" type="button" onClick={()=>onInspect(active.id)}>{ru?"Открыть публикацию в исследовании":"Inspect publication"}</button></>:<p>{ru?"Выберите доступную публикацию.":"Select an available publication."}</p>}
     {focus&&<button type="button" className="vi-action" onClick={()=>onConnect(focus)}>{ru?"Связи выбранной публикации":"Connections for selected publication"} <GitBranch size={15} aria-hidden="true"/></button>}
+    <a className="vi-action" href="#atlas-watch">{ru?"Мои темы и закладки":"My topics and bookmarks"}</a>
     <button type="button" className="vi-action" onClick={()=>onConnect(null)}><GitBranch size={15} aria-hidden="true"/>{ru?"Общий граф связей":"General connections graph"}</button>
     <a className="vi-action" href="#eye-official-macro">{ru?"Официальные макроданные":"Official macro data"}</a>
    </aside>
   </div>
+  <div id="atlas-watch"><VetoAtlasWatch ru={ru} desk={desk} selected={active} onTopic={value=>{setTopic(value);setSelected(null);}}/></div>
  </section>;
 }
