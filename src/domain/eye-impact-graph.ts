@@ -1,3 +1,4 @@
+import {matchesAtlasConnection,type AtlasConnectionFocus} from "./veto-atlas-connection-focus.ts";
 import {readEyeSourceReceipts,EYE_SOURCE_REGISTRY,type EyeTopic,type EyeHeadlineTimeBasis,type EyeHeadline,type EyeSourceId} from "./eye-lite-context.ts";
 import type {EyePulse,EyePulseEvidence} from "./eye-market-pulse.ts";
 import {eyeHeadlineMentionsAsset} from "./eye-market-pulse.ts";
@@ -116,7 +117,8 @@ export function buildEyeImpactGraph(
   studies:readonly EyeEventStudy[]=[],
   relationships:readonly EyeCrossMarketRelationship[]=[],
   now:number=Date.now(),
-  globalHeadlines:readonly EyeHeadline[]=[]
+  globalHeadlines:readonly EyeHeadline[]=[],
+  focus:AtlasConnectionFocus|null=null
 ):EyeImpactGraph {
   const allNodes=new Map<string,EyeImpactNode>();
   const edges:EyeImpactEdge[]=[];
@@ -181,7 +183,10 @@ export function buildEyeImpactGraph(
     if(candidate){diverse.push(candidate);used.add(candidate.url);}
   }
   const rest=pool.filter(event=>!used.has(event.url)).sort(byTime);
-  const chosen=[...selectedDirect,...diverse,...rest].slice(0,10);
+  // Explicit focus can enter the bounded graph only AFTER the same admission and dedup gates.
+  const focused=focus?pool.find(event=>matchesAtlasConnection(focus,{id:event.id,url:event.url,observedAt:event.publishedAt,clock:event.timestampBasis})):undefined;
+  const ranked=[...selectedDirect,...diverse,...rest];
+  const chosen=(focused?[focused,...ranked.filter(event=>event!==focused)]:ranked).slice(0,10);
   let observedEvents=0;
   for(const event of chosen){
     if(!Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
