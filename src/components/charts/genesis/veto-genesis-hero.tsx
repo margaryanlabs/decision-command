@@ -9,7 +9,7 @@ type Props = {
 };
 
 export function VetoGenesisHero({ ru, account, accountLabel, onNavigate }: Props) {
-  return <section className="genesis-hero" aria-labelledby="vc86-main-heading">
+  return <section data-genesis-chapter="01" className="genesis-hero" aria-labelledby="vc86-main-heading">
     <div className="genesis-shell">
       <p className="genesis-kicker"><i aria-hidden="true"/>{ru
         ? "Операционная система финансового анализа"
