@@ -1,10 +1,12 @@
 /** VETO EYE: paired closed-candle research, never causal inference or a trading signal. */
+import {eyeJointDown,validEyeJointDown,type EyeJointDown} from "./eye-joint-down.ts";
 export type EyeRelationWindowId="recent24h"|"previous24h"|"sevenDays";
 export type EyeRelationWindow={
   hours:24|168;
   status:"MEASURED"|"INSUFFICIENT_HISTORY"|"ZERO_VARIANCE";
   samples:number;
   correlation:number|null;
+  jointDown?:EyeJointDown;
 };
 export type EyeHourlyLagPoint={lagHours:-1|0|1;samples:48;correlation:number|null};
 export type EyeHourlyLagResearch={method:"FIXED_48_BASE_RETURNS_PEER_OFFSET_NOT_CAUSAL";points:EyeHourlyLagPoint[]};
@@ -93,8 +95,10 @@ function windowFor(
   if(pairs.length<hours)return {hours,status:"INSUFFICIENT_HISTORY",
     samples:pairs.length,correlation:null};
   const correlation=pearson(pairs.slice(-hours));
-  return correlation===null?{hours,status:"ZERO_VARIANCE",samples:hours,correlation:null}
-    :{hours,status:"MEASURED",samples:hours,correlation};
+  const jointDown=eyeJointDown(pairs,hours);
+  const evidence=jointDown===null?{}:{jointDown};
+  return correlation===null?{hours,status:"ZERO_VARIANCE",samples:hours,correlation:null,...evidence}
+    :{hours,status:"MEASURED",samples:hours,correlation,...evidence};
 }
 export function buildEyeCrossMarketRelationship(
   left:unknown,right:unknown,base:string,peer:string,now:number
@@ -164,6 +168,7 @@ export function verifyEyeCrossMarketRelationship(
     if(!measured&&w["correlation"]!==null)return null;
     if(w["status"]==="ZERO_VARIANCE"&&w["samples"]!==hours)return null;
     if(w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===hours)return null;
+    if(!validEyeJointDown(w["jointDown"],hours,samples===hours&&w["status"]!=="INSUFFICIENT_HISTORY"))return null;
   }
   const a=obj(windows["recent24h"]),p=obj(windows["previous24h"]),s=obj(windows["sevenDays"]);
   if(s["status"]!=="INSUFFICIENT_HISTORY"&&(a["status"]==="INSUFFICIENT_HISTORY"||
