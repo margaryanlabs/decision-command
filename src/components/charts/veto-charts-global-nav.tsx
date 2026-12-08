@@ -20,7 +20,7 @@ export function VetoChartsGlobalNav() {
   const trade = [RENAISSANCE_WORKSPACES.terminal, "VETO Charts", ru ? "Графики" : "Charts"] as const;
   const scalp = ["/scalp", "VETO Scalp", "Scalp"] as const;
   const ai = [RENAISSANCE_WORKSPACES.ai, "VETO AI", "VETO AI"] as const;
-  const eye = [RENAISSANCE_WORKSPACES.atlas, "VETO EYE", "VETO EYE"] as const;
+  const eye = [RENAISSANCE_WORKSPACES.atlas, "VETO ATLAS", "ATLAS"] as const;
   const helix = [RENAISSANCE_WORKSPACES.helix, "HELIX Private", "HELIX"] as const;
   const today = [RENAISSANCE_WORKSPACES.today, "VETO Today", ru ? "Сегодня" : "Today"] as const;
   const primary = [today, trade, ai, eye, helix];
