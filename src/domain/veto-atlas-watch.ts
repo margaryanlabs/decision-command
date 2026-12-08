@@ -60,5 +60,5 @@ export function mutateAtlasWatch(store:Store,owner:unknown,action:AtlasWatchActi
  }else if(action.kind==="remove"&&typeof action.url==="string"){
   next={topics,bookmarks:bookmarks.filter(b=>b.url!==action.url)};
  }else return {ok:false,reason:"INVALID"};
- try{const raw=JSON.stringify(next);store.setItem(key,raw);return store.getItem(key)===raw?{ok:true,value:next}:{ok:false,reason:"CONFLICT"};}catch{return {ok:false,reason:"UNAVAILABLE"};}
+ try{const raw=JSON.stringify(next);if(raw.length>120000)return {ok:false,reason:"LIMIT"};store.setItem(key,raw);return store.getItem(key)===raw?{ok:true,value:next}:{ok:false,reason:"CONFLICT"};}catch{return {ok:false,reason:"UNAVAILABLE"};}
 }
