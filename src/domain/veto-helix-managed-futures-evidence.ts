@@ -31,7 +31,10 @@ export function parseManagedFuturesEvidence(raw:unknown):ManagedFuturesEvidence[
     fees[asset]=value;
    }
   }
+  const hasFill=Number(r.filled)>0;
+  if((r.state==="FILLED"||r.state==="PARTIAL"||r.state==="PARTIAL_CANCELLED")&&!hasFill)return null;
   if(r.fillVerifiedAt===null&&(r.realizedPnl!==null||fees!==null))return null;
+  if(r.fillVerifiedAt!==null&&(!hasFill||r.realizedPnl===null||fees===null||!Object.keys(fees).length))return null;
   seen.add(r.id);
   result.push({id:r.id,accountId:r.accountId,strategy:r.strategy as HelixBotId,instrument:r.instrument,action:r.action,side:r.side,state:r.state,filled:r.filled,orderId:r.orderId,realizedPnl:r.realizedPnl,fees,updatedAt:r.updatedAt,fillVerifiedAt:r.fillVerifiedAt});
  }
