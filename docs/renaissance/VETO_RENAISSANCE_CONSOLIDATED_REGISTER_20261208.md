@@ -154,7 +154,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C219 | PLANNED | — | Risk surfaces in Today, ATLAS, Terminal, HELIX; links to evidence and historical testing; no duplicate engine |
 | C220 | PLANNED | — | HELIX Quantitative AI with tool-based mathematics and research-specific routing |
 | C221 | PLANNED | — | Foundry typed strategy DSL, AI/visual/code editors share versioned contract, human confirmation, no arbitrary live code |
-| C222 | PLANNED | — | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
+| C222 | PARTIAL | [Cycle 060](./FOUNDATION_CYCLE_060_20261208.md) | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
 | C223 | PARTIAL | [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md) | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
 | C224 | PARTIAL | [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md) | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
 | C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
@@ -267,6 +267,10 @@ C225/C226 advance within PARTIAL: bounded research family registry rebuilds decl
 ## Cycle 059 update
 
 C225/C226/R115 advance within PARTIAL: fail-closed final holdout preparation binds a complete replayed registry, exact candidate/cost scenario, dataset and declared code reference, exact reserved window and explicit acceptance criteria. Rejects incomplete/cancelled/unknown selections and impossible minimum-trade requirement; replay detects changes. All commitments BLOCKED, no data custody, trusted freeze, single-use evaluation or execution. Six new tests; isolated regression 92/92 PASS. See [Cycle 059](./FOUNDATION_CYCLE_059_20261208.md). No acceptance promotion.
+
+## Cycle 060 update
+
+C222 advanced to PARTIAL: local trusted-code research subprocess for synthetic sensitivity, allowlisted operation and files, empty inherited environment, Node permission flags, bounded stdin/stdout and V8 heap, timeout and receipt hash checks. Actual subprocess tests 5/5 and combined isolated regression 97/97 PASS. Not an adversarial OS sandbox, no network isolation, total RSS limit, asynchronous queue/cancel/retry, sealed holdout custody or runtime attestation. See [Cycle 060](./FOUNDATION_CYCLE_060_20261208.md). No acceptance promotion.
 
 ## Known blockers and next priorities
 
