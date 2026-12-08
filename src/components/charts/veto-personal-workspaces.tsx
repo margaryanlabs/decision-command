@@ -64,7 +64,7 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
       <button type="button" className="ve-account-link" onClick={()=>onSection("watchlist")}><Bookmark size={18} aria-hidden="true"/><span><strong>{ru?"Сохранённые рынки":"Saved markets"}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></button>
       {emailMember&&<>
         <button type="button" className="ve-account-link" onClick={()=>onSection("cloud")}><Cloud size={18} aria-hidden="true"/><span><strong>{ru?"Пресеты и синхронизация":"Presets & sync"}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></button>
-        <button type="button" className="ve-account-link" onClick={()=>onSection("journal")}><BookOpen size={18} aria-hidden="true"/><span><strong>{ru?"Личная память решений и журнал":"Private decision memory & journal"}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></button>
+        <button type="button" className="ve-account-link" onClick={()=>onSection("journal")}><BookOpen size={18} aria-hidden="true"/><span><strong>{ru?"Intelligence Library · решения и журнал":"Intelligence Library · decisions & journal"}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></button>
       </>}
       {!emailMember&&<p className="pcc-workspace-note">{ru?"Приватный журнал и синхронизация доступны после подтверждённого входа по email.":"Private journal and sync require verified email sign-in."}</p>}
     </section>
