@@ -73,7 +73,7 @@ export function VetoGenesisEvidence({ ru, onNavigate }: Props) {
     return { ...archive, rows, observedAt, analysis };
   }, [archive, offset, visible, zoomed]);
   const terminal = localizedPublicHref(chartLinkForMarketContext("BTC", LANDING_INTERVALS["4H"]) ?? "/veto-charts", locale);
-  if (!episode || !selected || !snapshot) return <section id="capabilities" className="genesis-band">
+  if (!episode || !selected || !snapshot) return <section id="capabilities" data-genesis-chapter="02" className="genesis-band">
     <div className="genesis-shell">
       <h2>{ru ? "Разбор рынка" : "Market walkthrough"}</h2>
       <p>{ru ? "Исторический эпизод недоступен." : "The historical case is unavailable."}</p>
@@ -201,7 +201,12 @@ export function VetoGenesisEvidence({ ru, onNavigate }: Props) {
           <div className="genesis-demo-today">
             <small>{ru?"TODAY · ДЕМО (без аккаунта)":"TODAY · DEMO (no account)"}</small>
             <button type="button" disabled={step!==2||playing||saved} onClick={()=>dispatch("SAVE")}>{saved?(ru?"WAIT сохранено в демо":"WAIT saved in demo"):(ru?"Сохранить итог WAIT в демо":"Save WAIT in demo")}</button>
-            <p>{saved?(ru?"Исторический итог сохранён только в этой демонстрации до сброса или ухода со страницы.":"Historical decision saved only in this demo until reset or leaving the page."):(ru?"Сохранение доступно после последнего закрытия. Реальный аккаунт не изменяется.":"Save after the last close. No real account is changed.")}</p>
+            {saved&&<dl data-genesis-demo-receipt>
+              <div><dt>{ru?"Рынок":"Market"}</dt><dd>BTC · Hyperliquid · 4H</dd></div>
+              <div><dt>{ru?"Решение":"Decision"}</dt><dd>WAIT</dd></div>
+              <div><dt>{ru?"Историческое закрытие":"Historical close"}</dt><dd><time dateTime={new Date(selected.closeTime+1).toISOString()}>{formatDate(selected.closeTime)} · {closeClock(selected.closeTime)} UTC</time></dd></div>
+            </dl>}
+            <p>{saved?(ru?"Исторический итог сохранён только в демо до смены шага, сброса или ухода со страницы.":"Historical decision saved only in this demo until changing the case, resetting or leaving the page."):(ru?"Сохранение доступно после последнего закрытия. Реальный аккаунт не изменяется.":"Save after the last close. No real account is changed.")}</p>
           </div>
           <a className="genesis-link" href={"/veto-ai?symbol=BTC" + (ru ? "&lang=ru" : "")}
             onClick={() => onNavigate("genesis_ai_context")}>
