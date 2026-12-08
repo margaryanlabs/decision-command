@@ -1,4 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from "react";
+import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
+import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
 import type {AutoChartResult} from "@/domain/auto-chart-analysis";
 import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval} from "@/domain/chart-native-intervals";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
@@ -33,6 +37,7 @@ type Props={
   onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
   linkedTimeCursor?:number|null; onTimeCursor?:(time:number|null)=>void;
   canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void; onRendererError?:(()=>void)|undefined; primary?:boolean;
+  rangeControls?:{scope:string;selection:RangeSelection|null;blocked:boolean;span:number|null;request:RangeEvidenceRequest|null;failed:boolean;onBoundary:(time:number)=>void;onClear:()=>void;onAsk:()=>void;onConsumed:(nonce:number,applied:boolean)=>void};
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -70,6 +75,36 @@ export default function VetoTerminalNativePreview(props:Props){
   const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned?.scope===mountKey?pinned.time:null);
   useEffect(()=>{if(pinned&&(pinned.scope!==mountKey||pinnedTime===null))setPinned(null);},[pinned,mountKey,pinnedTime]);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
+  const range=props.primary&&props.interactive?props.rangeControls:undefined;
+  const [rangePin,setRangePin]=useState<{scope:string;time:number}|null>(null);
+  const [receiptOpen,setReceiptOpen]=useState(false);
+  const consumedNonce=useRef(0);
+  useEffect(()=>{
+    if(rangePin&&rangePin.scope!==range?.scope){
+      if(pinned?.time===rangePin.time)setPinned(null);
+      setRangePin(null);setReceiptOpen(false);
+    }
+  },[rangePin,range?.scope,pinned]);
+  const receipt=range&&!range.blocked&&state==="ready"&&pinnedRow&&(!rangePin||rangePin.scope===range.scope)
+    ?exactCandleEvidence(props.result.rows,pinnedRow.closeTime,props.context.asOf,range.span):null;
+  const selectedRange=range?.selection?.scope===range?.scope?range?.selection??null:null;
+  const clipped=visibleRangeIndices(model.plot.rows,selectedRange,visibleWindow.start,visibleWindow.end);
+  // Wait for the asynchronously mounted native renderer, but consume each request only once.
+  useEffect(()=>{
+    const request=range?.request;
+    if(!range||!request||request.nonce<=consumedNonce.current||state==="loading")return;
+    consumedNonce.current=request.nonce;
+    const time=state==="ready"&&!range.blocked&&appliedSlice.current===sliceRevision
+      ?resolveRangeEvidencePin(request,range.scope,props.result.rows,visibleWindow.start,visibleWindow.end,props.context.asOf,range.span):null;
+    if(time!==null){setPinned({scope:mountKey,time});setRangePin({scope:range.scope,time});setReceiptOpen(true);}
+    range.onConsumed(request.nonce,time!==null);
+  },[range,state,sliceRevision,mountKey,props.result,props.context.asOf,visibleWindow.start,visibleWindow.end]);
+  useEffect(()=>{
+    const mounted=instance.current;
+    if(!mounted||state!=="ready")return;
+    const selection=selectedRange&&clipped?{first:model.plot.rows[clipped.start]!.closeTime,last:model.plot.rows[clipped.end]!.closeTime}:null;
+    mounted.setRangeEvidenceOverlay(selection,receipt?.closeTime??null);
+  },[selectedRange,clipped?.start,clipped?.end,model,receipt?.closeTime,state]);
   const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
   const anchorScope=nativeStudyAnchorScope(props.context,props.replaying);
   const anchorTime=anchoredVwap?nativeStudyAnchor(props.result,anchorScope,studyAnchor):null;
@@ -121,7 +156,7 @@ export default function VetoTerminalNativePreview(props:Props){
           if((visible||scenarioBoundary)&&current.registry.some(o=>o.id===id))current.onEvidence(id);
         },
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
-        onCandleSelect:stamp=>{if(active())setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});},
+        onCandleSelect:stamp=>{if(active()){setRangePin(null);setReceiptOpen(false);setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});}},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;
@@ -204,6 +239,16 @@ export default function VetoTerminalNativePreview(props:Props){
       {props.interactive&&anchorTime!==null&&<button type="button" data-vcp-vwap-clear onClick={()=>setStudyAnchor(null)}>{props.ru?"Сбросить опору":"Clear anchor"}</button>}
     </div>}
     <div ref={host} className="vcp-native-follower"/>
+    {range&&<div className="vcp-native-export-row" data-veto-native-range-controls>
+      {receipt&&<><button type="button" data-veto-native-range-boundary onClick={()=>{setRangePin({scope:range.scope,time:receipt.closeTime});range.onBoundary(receipt.closeTime);}}>{selectedRange&&selectedRange.last===null?(props.ru?"Диапазон B":"Range B"):(props.ru?"Диапазон A":"Range A")}</button>
+      <button type="button" aria-expanded={receiptOpen} onClick={()=>{setRangePin({scope:range.scope,time:receipt.closeTime});setReceiptOpen(v=>!v);}}>{props.ru?"Паспорт свечи":"Candle receipt"}</button>
+      <button type="button" onClick={()=>{setPinned(null);setRangePin(null);setReceiptOpen(false);}}>{props.ru?"Снять выделение":"Unpin"}</button></>}
+      {selectedRange&&<><small>{props.ru?"Диапазон A–B":"Range A–B"} · {new Date(selectedRange.first).toISOString()}{selectedRange.last!==null?" — "+new Date(selectedRange.last).toISOString():""}</small>
+       {selectedRange.last!==null&&<button type="button" data-veto-native-range-ask disabled={range.blocked||state!=="ready"} onClick={range.onAsk}>{props.ru?"Анализ VETO":"Ask VETO"}</button>}
+       <button type="button" onClick={range.onClear}>{props.ru?"Сбросить":"Clear"}</button></>}
+      {range.failed&&<p role="status">{props.ru?"Свеча недоступна в текущем графике.":"Candle unavailable in the current chart."}</p>}
+    </div>}
+    {receiptOpen&&receipt&&<VetoExactCandleEvidence bar={receipt} source={props.context.source} ru={props.ru} label={props.ru?"Точный паспорт OHLCV":"Exact OHLCV receipt"}/>} 
     {overlay&&props.interactive&&state==="ready"&&<div className="vcp-native-export-row" data-vcp-native-scenario={overlay.id}>
       <button type="button" data-vcp-native-scenario-evidence="trigger" onClick={()=>props.onEvidence(overlay.triggerEvidenceId)}>{props.ru?"Подтверждение":"Confirmation"} · {formatVetoPrice(overlay.trigger)}</button>
       {overlay.invalidationEvidenceId&&overlay.invalidation!==null&&<button type="button" data-vcp-native-scenario-evidence="invalidation" onClick={()=>props.onEvidence(overlay.invalidationEvidenceId!)}>{props.ru?"Отмена гипотезы":"Invalidation"} · {formatVetoPrice(overlay.invalidation)}</button>}

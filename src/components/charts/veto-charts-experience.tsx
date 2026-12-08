@@ -1292,7 +1292,7 @@ export function VetoChartsExperience() {
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
   const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
-  const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&!nativePrimaryActive&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
+  const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
     ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource]):null;
   const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
   const selectedRange=activeRange(rangeSelection,rangeScope);
@@ -2473,6 +2473,7 @@ export function VetoChartsExperience() {
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
+                  {...(primary&&rangeScope?{rangeControls:{scope:rangeScope,selection:selectedRange,blocked:candleInspectionBlocked||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)),span:nativeCandleSpan(candleVenue,interval),request:evidenceNavigation?.scope===rangeScope?evidenceNavigation:null,failed:evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true,onBoundary:selectRangeBoundary,onClear:clearRange,onAsk:askRange,onConsumed:consumeEvidenceNavigation}}:{})}
                   drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
                   ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
