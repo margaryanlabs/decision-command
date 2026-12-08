@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {EYE_LITE_SHELL} from "@/lib/veto-eye-lite-copy";
+import {chartsProductSite} from "@/lib/veto-charts-public-seo";
+import {VetoAtlasStream} from "./veto-atlas-stream";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck, LayoutDashboard, Activity, Newspaper, Search } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
@@ -74,7 +76,7 @@ export function VetoEyeLitePage() {
   const [showMap, setShowMap] = useState(false);
   const map = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (workspace!=="world" || showMap || !map.current) return;
+    if (chartsProductSite || workspace!=="world" || showMap || !map.current) return;
     if (typeof IntersectionObserver === "undefined") {
       setShowMap(true);
       return;
@@ -93,7 +95,7 @@ export function VetoEyeLitePage() {
   const evidenceNow=useEyeEvidenceClock();
   const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket),[liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket]);
   const inspectNews=(id:string)=>{setSelectedNewsId(id);reveal("eye-lite-context");if(window.location.hash!=="#eye-lite-context")window.location.hash="eye-lite-context";};
-  return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6" data-eye-active-workspace={workspace} onClick={onWorkspaceLink}>
+  return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6" data-veto-atlas={chartsProductSite?"global-observation":undefined} data-eye-active-workspace={workspace} onClick={onWorkspaceLink}>
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
@@ -113,8 +115,8 @@ export function VetoEyeLitePage() {
       <div className="vel-intro vi-product-masthead vi-customer-compact vel-observatory-masthead">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
-          <h1>VETO EYE</h1>
-          <p>{eye.description}</p>
+          <h1>{chartsProductSite?"VETO ATLAS":"VETO EYE"}</h1>
+          <p>{chartsProductSite?(ru?"Глобальные наблюдения, рыночные связи и проверяемые источники.":"Global observation, market relationships and auditable sources."):eye.description}</p>
           <div className="vel-intro-rail">
             <span><ShieldCheck size={14} aria-hidden="true"/>{eye.sources}</span>
             <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{eye.back}</Link>
@@ -123,7 +125,7 @@ export function VetoEyeLitePage() {
       </div>
       <nav className="vel-workspace-nav" aria-label={ru?"Рабочие пространства EYE":"EYE workspaces"}>
         <a href="#eye-world-brief" aria-current={workspace==="overview"?"page":undefined}><LayoutDashboard size={18} aria-hidden="true"/><span>{ru?"Обзор":"Overview"}</span></a>
-        <a href="#eye-global" aria-current={workspace==="world"?"page":undefined}><Globe2 size={18} aria-hidden="true"/><span>{ru?"Мир":"World"}</span></a>
+        <a href="#eye-global" aria-current={workspace==="world"?"page":undefined}><Globe2 size={18} aria-hidden="true"/><span>{chartsProductSite?(ru?"Поток":"Stream"):(ru?"Мир":"World")}</span></a>
         <a href="#eye-intelligence-network" aria-current={workspace==="markets"?"page":undefined}><ChartCandlestick size={18} aria-hidden="true"/><span>{ru?"Рынки":"Markets"}</span></a>
         <a href="#eye-pulse" aria-current={workspace==="analysis"?"page":undefined}><Activity size={18} aria-hidden="true"/><span>{ru?"Аналитика":"Analysis"}</span></a>
         <a href="#eye-lite-context" aria-current={workspace==="news"?"page":undefined}><Newspaper size={18} aria-hidden="true"/><span>{ru?"Новости":"News"}</span></a>
@@ -137,6 +139,7 @@ export function VetoEyeLitePage() {
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
       </div>
       <section id="eye-global" ref={map} className="vi-eye-section vel-workspace-panel" data-eye-workspace="world" hidden={workspace!=="world"} aria-labelledby="eye-globe-title">
+        {chartsProductSite?<><h2 id="eye-globe-title" className="sr-only">{ru?"Глобальное наблюдение":"Global observation"}</h2><VetoAtlasStream ru={ru} desk={desk} onInspect={inspectNews} onRefresh={reload}/></>:<>
         <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
         <div className="vel-world-frame">
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
@@ -149,6 +152,7 @@ export function VetoEyeLitePage() {
             </button>
           </div>}
         </div>
+        </>}
       </section>
       <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="markets" hidden={workspace!=="markets"}>
         <VetoEyeGlobalResearch ru={ru} desk={desk} onInspect={inspectNews}/>
@@ -178,12 +182,12 @@ export function VetoEyeLitePage() {
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/></div>
       <div className="vel-research-footer" hidden={workspace!=="overview"&&workspace!=="world"}>
         <div>
-          <span>{eye.mapGuide}</span>
-          <p>{eye.mapInfo}</p>
+          <span>{chartsProductSite?(ru?"Исследование источников":"Source research"):eye.mapGuide}</span>
+          <p>{chartsProductSite?(ru?"Публикации, котировки и гипотезы имеют разные типы доказательств.":"Publications, quotes and hypotheses carry different evidence types."):eye.mapInfo}</p>
         </div>
         <Link to="/veto-charts">{eye.openTerminal}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / EYE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>{chartsProductSite?"VETO / ATLAS":"VETO / EYE"}</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
   </div>;
 }
