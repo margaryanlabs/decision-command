@@ -169,6 +169,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
 import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import {nativeCandleSpan} from "@/domain/chart-native-intervals";
 import {activeRange,markRangeBoundary,analyzeSelectedRange,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {acceptKeyLevelsPlan,projectKeyLevelsOverlay,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
 import {continuityHref,currentContinuityAllowed} from "@/domain/veto-global-continuity";
@@ -1294,7 +1295,7 @@ export function VetoChartsExperience() {
   const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
   const selectedRange=activeRange(rangeSelection,rangeScope);
   const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
-  const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf]);
+  const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf,nativeCandleSpan(candleVenue,interval)):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf,candleVenue,interval]);
   useLayoutEffect(()=>{
     setRangeSelection(old=>activeRange(old,rangeScope));
     setRangeAsk(old=>activeRange(old,rangeScope));
