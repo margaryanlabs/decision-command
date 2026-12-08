@@ -268,7 +268,7 @@ export function VetoEyeMarketPulse({
     <VetoEyeOfficialMacro ru={ru} exploreRevision={macroExploreRevision}/>
     <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}
       exploreRevision={historyExploreRevision}/>
-    <VetoEyeImpactGraph key={connectionRequest?.revision??0} initialFocus={connectionRequest?.focus??null} ru={ru} pulse={pulse}
+    <VetoEyeImpactGraph key={connectionRequest?.revision??0} initialFocus={connectionRequest?.focus??null} initialOpen={!!connectionRequest} ru={ru} pulse={pulse}
       marketSymbols={market.markets.map(item=>item.symbol)}
       studies={Object.values(observedStudies)}
       relations={Object.values(observedRelationships)}
