@@ -12,3 +12,12 @@ export function composeHelixResearchGateway(readPage){
   readPage
  });
 }
+
+/** Explicit host startup only: keep the returned service for its entire lifetime.
+ * No runtime initialization on HTTP requests, no route mounting here. */
+export async function composeHelixPrivateResearchService(runtime){
+ const {parseHelixResearchReadConfig,createHelixPrivateResearchService}=await import("../domain/veto-helix-private-research-service.mjs");
+ const config=parseHelixResearchReadConfig(process.env);
+ if(!config)return null;
+ return createHelixPrivateResearchService({runtime,config,verifyUser:verifyVetoChartsUser});
+}
