@@ -20,7 +20,7 @@ const durations={"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":864000
 export function receiptReplayHref(row:{symbol:unknown;timeframe:unknown;source?:unknown;observed_close_at?:unknown},ru:boolean,now:number):string|null{
  const symbol=continuityAsset(row.symbol),interval=row.timeframe;
  if(!symbol||typeof interval!=="string"||!Object.hasOwn(durations,interval)||row.source!=="Hyperliquid/candleSnapshot"||
- typeof row.observed_close_at!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(row.observed_close_at)||!Number.isSafeInteger(now))return null;
+ typeof row.observed_close_at!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|\+00:00)$/.test(row.observed_close_at)||!Number.isSafeInteger(now))return null;
  const close=Date.parse(row.observed_close_at);
  if(!Number.isSafeInteger(close)||close<=0||close>=now||new Date(close).toISOString()!==row.observed_close_at.replace("+00:00","Z")||
  (close+1)%durations[interval as keyof typeof durations]!==0)return null;
