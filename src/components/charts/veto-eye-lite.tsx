@@ -5,6 +5,7 @@ import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {EYE_LITE_SHELL} from "@/lib/veto-eye-lite-copy";
 import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {VetoAtlasStream} from "./veto-atlas-stream";
+import type {AtlasConnectionFocus} from "@/domain/veto-atlas-connection-focus";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck, LayoutDashboard, Activity, Newspaper, Search } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
@@ -37,6 +38,8 @@ export function VetoEyeLitePage() {
   const ru=locale==="ru";
   const eye=EYE_LITE_SHELL[locale];
   const [selectedNewsId,setSelectedNewsId]=useState("");
+  const [connectionRequest,setConnectionRequest]=useState<{revision:number;focus:AtlasConnectionFocus}|null>(null);
+  const connectionRevision=useRef(0);
   const [workspace,setWorkspace]=useState<EyeWorkspace>("overview");
   const pendingAnchor=useRef<string|null>(null);
   const [navigationRevision,setNavigationRevision]=useState(0);
@@ -94,6 +97,7 @@ export function VetoEyeLitePage() {
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const evidenceNow=useEyeEvidenceClock();
   const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket),[liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket]);
+  const inspectConnections=(focus:AtlasConnectionFocus)=>{setConnectionRequest({revision:++connectionRevision.current,focus});reveal("veto-eye-impact-research");if(window.location.hash!=="#veto-eye-impact-research")window.location.hash="veto-eye-impact-research";};
   const inspectNews=(id:string)=>{setSelectedNewsId(id);reveal("eye-lite-context");if(window.location.hash!=="#eye-lite-context")window.location.hash="eye-lite-context";};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6" data-veto-atlas={chartsProductSite?"global-observation":undefined} data-eye-active-workspace={workspace} onClick={onWorkspaceLink}>
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
@@ -139,7 +143,7 @@ export function VetoEyeLitePage() {
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
       </div>
       <section id="eye-global" ref={map} className="vi-eye-section vel-workspace-panel" data-eye-workspace="world" hidden={workspace!=="world"} aria-labelledby="eye-globe-title">
-        {chartsProductSite?<><h2 id="eye-globe-title" className="sr-only">{ru?"Глобальное наблюдение":"Global observation"}</h2><VetoAtlasStream ru={ru} desk={desk} onInspect={inspectNews} onRefresh={reload}/></>:<>
+        {chartsProductSite?<><h2 id="eye-globe-title" className="sr-only">{ru?"Глобальное наблюдение":"Global observation"}</h2><VetoAtlasStream ru={ru} desk={desk} onInspect={inspectNews} onRefresh={reload} onConnect={inspectConnections}/></>:<>
         <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
         <div className="vel-world-frame">
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
@@ -172,7 +176,7 @@ export function VetoEyeLitePage() {
       </section>
       <section className="vi-eye-section vel-workspace-panel" data-eye-workspace="analysis" hidden={workspace!=="analysis"} aria-label="Market Pulse">
         <VetoEyeMarketPulse ru={ru} selectedMarket={selectedMarket} market={marketReport}
-          marketState={marketState} data={liveContext} snapshotState={liveState} onInspect={inspectNews}/>
+          marketState={marketState} data={liveContext} snapshotState={liveState} onInspect={inspectNews} connectionRequest={connectionRequest}/>
       </section>
       <section id="eye-impact" className="vi-eye-section vel-workspace-panel" data-eye-workspace="news" hidden={workspace!=="news"}>
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} marketState={marketState}
