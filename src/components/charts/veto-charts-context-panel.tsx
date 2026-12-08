@@ -1,3 +1,4 @@
+import type {RangeReport} from "@/domain/veto-copilot-selected-range";
 import {isKeyLevelsQuestion,buildKeyLevelsPlan,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
 import type {ChartCandleSource} from "@/domain/chart-intelligence";
 import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
@@ -109,6 +110,7 @@ const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
   keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
+  rangeRequested=false,rangeReport,rangeSource,onClearRange,
   copilotProjection,
   copilotStrategyReview=false,
   sentinelMode="Clean",
@@ -145,6 +147,10 @@ export function VetoChartsContextPanel({
   onContextTarget?:(node:HTMLDivElement|null)=>void;
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
+  rangeRequested?:boolean;
+  rangeReport?:RangeReport|null;
+  rangeSource?:ChartCandleSource;
+  onClearRange?:()=>void;
   keyLevelsScope?:string|null;
   keyLevelsSource?:ChartCandleSource;
   onApplyKeyLevels?:(proposal:KeyLevelsPlan)=>boolean;
@@ -1736,6 +1742,14 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&rangeRequested&&<section className="vcp-action-preview" data-veto-range-report aria-label={ru?"Анализ выбранного диапазона":"Selected range analysis"}>
+              <strong>{ru?"SELECT & ASK · Выбранный диапазон":"SELECT & ASK · Selected range"}</strong>
+              {rangeReport?<><small>{context.symbol} · {context.interval} · {rangeSource} · {context.replaying?"REPLAY":"CLOSED BARS"}</small><small>{date(rangeReport.first,ru)} — {date(rangeReport.last,ru)}</small>
+                <p>{ru?"Свечей":"Bars"}: {rangeReport.count} · {ru?"Изменение от открытия A до закрытия B":"A open → B close"}: {rangeReport.changePct.toFixed(2)}%</p>
+                <dl className="veto-range-metrics"><dt>OPEN</dt><dd>{fmt(rangeReport.open)}</dd><dt>HIGH</dt><dd>{fmt(rangeReport.high)}</dd><dt>LOW</dt><dd>{fmt(rangeReport.low)}</dd><dt>CLOSE</dt><dd>{fmt(rangeReport.close)}</dd><dt>{ru?"Размах High/Low":"High/low span"}</dt><dd>{rangeReport.spanPct.toFixed(2)}%</dd><dt>{ru?"Объём · базовые единицы":"Volume · base units"}</dt><dd>{fmt(rangeReport.volume)}</dd><dt>{ru?"Реализованная волатильность":"Realized volatility"}</dt><dd>{rangeReport.realizedPct.toFixed(3)}%</dd><dt>{ru?"Рост / падение / равенство":"Up / down / flat"}</dt><dd>{rangeReport.up} / {rangeReport.down} / {rangeReport.flat}</dd><dt>{ru?"Подтверждённые локальные экстремумы H/L":"Confirmed local pivots H/L"}</dt><dd>{rangeReport.confirmedHighs} / {rangeReport.confirmedLows}</dd></dl>
+                <small>{ru?"Только свечи A–B; локальный экстремум требует три свечи с каждой стороны внутри диапазона. Волатильность — корень суммы квадратов лог-доходностей закрытий, без годового пересчёта. Не прогноз и не серверная аттестация.":"A–B bars only; local pivots need three bars on either side within the range. Volatility is the square root of summed squared close-to-close log returns, not annualized. Not a forecast or server attestation."}</small></>:<p role="status">{ru?"Диапазон недоступен. Нужны 2–200 последовательных закрытых свечей с подтверждёнными границами.":"Range unavailable. Requires 2–200 contiguous closed bars with verified endpoints."}</p>}
+              {onClearRange&&<button type="button" onClick={onClearRange}>{ru?"Снять выделение":"Clear selection"}</button>}
+            </section>}
             {open&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<div className="vcp-action-preview" data-veto-copilot-ai-handoff>
               <a className="v10-action" href={chartAiAssetHref(context.symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer">{ru?"Продолжить в VETO AI · только актив":"Continue in VETO AI · asset only"} <ArrowUpRight size={14} aria-hidden="true"/></a>
               <small>{ru?"Отдельное исследование. Срез, Replay, рисунки и личный контекст не передаются.":"Separate research session. Snapshot, Replay, drawings and private context are not transferred."}</small>
