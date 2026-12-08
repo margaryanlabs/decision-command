@@ -219,6 +219,7 @@ export async function listProspectiveChartReceipts(ownerId: string) {
     receipt_id: row["receipt_id"],
     recorded_at: row["recorded_at"],
     observed_close_at: row["observed_close_at"],
+    source: row["source"],
     symbol: row["symbol"],
     timeframe: row["timeframe"],
     observed_price: row["observed_price"],
