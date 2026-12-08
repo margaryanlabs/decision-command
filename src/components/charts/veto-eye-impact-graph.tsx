@@ -1,4 +1,6 @@
 import {useMemo,useState} from "react";
+import {matchesAtlasConnection,type AtlasConnectionFocus} from "@/domain/veto-atlas-connection-focus";
+import {useEyeEvidenceClock} from "./use-eye-evidence-clock";
 import {Activity,ArrowRight,ArrowUpRight,BookOpen,CalendarClock,Clock3,GitBranch,Layers3,Link2,ShieldCheck} from "lucide-react";
 import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
@@ -39,26 +41,29 @@ function titleFor(kind:EyeImpactEdge["kind"],ru:boolean){
   }
 }
 export function VetoEyeImpactGraph({
-  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory,onExploreMacro
+  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory,onExploreMacro,initialFocus=null
 }:{
   ru:boolean;pulse:EyePulse;marketSymbols:readonly string[];
   studies:readonly EyeEventStudy[];relations:readonly EyeCrossMarketRelationship[];
   headlines:readonly EyeHeadline[];
   onInvestigate:(eventId:string)=>void;
+  initialFocus?:AtlasConnectionFocus|null;
   onExploreHistory:()=>void;
   onExploreMacro:()=>void;
 }){
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(initialFocus!==null);
+  const [focus,setFocus]=useState<AtlasConnectionFocus|null>(initialFocus);
+  const evidenceNow=useEyeEvidenceClock();
   const [filter,setFilter]=useState<GraphFilter>("ALL");
   const [selectedEvent,setSelectedEvent]=useState<string|null>(null);
-  const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
-    [pulse,marketSymbols,studies,relations,headlines]);
+  const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,evidenceNow,headlines,focus),
+    [pulse,marketSymbols,studies,relations,evidenceNow,headlines,focus]);
   const opportunities=buildEyeOpportunityRadar(graph,Date.now());
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
   const timeline=[...shown].sort((a,b)=>a.sourceAt-b.sourceAt);
-  const active=shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
+  const active=focus?shown.find(path=>{const node=graph.nodes.find(n=>n.id===path.eventNodeId);return !!node&&matchesAtlasConnection(focus,{id:node.sourceId,url:node.sourceUrl,observedAt:node.sourceAt,clock:node.sourceTimeBasis});})??null:shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
   const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
   const scenario=active?buildEyeScenarioResearch(graph,active,Date.now()):null;
@@ -93,7 +98,7 @@ export function VetoEyeImpactGraph({
           aria-label={ru?"Фильтр связей":"Relationship filter"}>
           {(["ALL","DIRECT","MEASURED"] as const).map(option=>
             <button type="button" key={option} aria-pressed={filter===option}
-              onClick={()=>{setFilter(option);setSelectedEvent(null);}}>
+              onClick={()=>{setFocus(null);setFilter(option);setSelectedEvent(null);}}>
               {option==="ALL"?(ru?"Все события":"All events"):
                 option==="DIRECT"?(ru?"Прямые упоминания":"Direct mentions"):
                 ru?"Измеренные окна":"Measured windows"}
@@ -120,7 +125,7 @@ export function VetoEyeImpactGraph({
             const node=graph.nodes.find(item=>item.id===path.eventNodeId);
             const focused=active?.eventId===path.eventId;
             return <button type="button" key={path.eventNodeId}
-              onClick={()=>setSelectedEvent(path.eventId)}
+              onClick={()=>{setFocus(null);setSelectedEvent(path.eventId);}}
               aria-pressed={focused} className="vel-impact-timeline-marker">
               <time dateTime={new Date(path.sourceAt).toISOString()}>
                 {stamp(path.sourceAt,ru)}
@@ -142,7 +147,7 @@ export function VetoEyeImpactGraph({
           <p>{eyeTopicLabel(candidate.topic,ru)} · {candidate.publications.length} {ru?"публикаций":"publications"} · {stamp(candidate.firstPublishedAt,ru)} – {stamp(candidate.lastPublishedAt,ru)}</p>
           <ul>{candidate.publications.map(publication=><li key={publication.url}>
             <a href={publication.url} target="_blank" rel="noopener noreferrer">{publication.source} <ArrowUpRight size={12} aria-hidden="true"/></a> · {stamp(publication.publishedAt,ru)}
-            {graph.paths.some(path=>path.eventId===publication.id)&&<button className="vel-impact-inspect" type="button" onClick={()=>{setFilter("ALL");setSelectedEvent(publication.id);}}>{ru?"Исследовать":"Inspect"}</button>}
+            {graph.paths.some(path=>path.eventId===publication.id)&&<button className="vel-impact-inspect" type="button" onClick={()=>{setFocus(null);setFilter("ALL");setSelectedEvent(publication.id);}}>{ru?"Исследовать":"Inspect"}</button>}
           </li>)}</ul>
         </section>):<p>{ru?"Нет совпадений с достаточными данными.":"No matches with sufficient source evidence."}</p>}
       </details>
@@ -152,9 +157,10 @@ export function VetoEyeImpactGraph({
         {opportunities?.candidates.length?opportunities.candidates.map(candidate=><section key={candidate.publicationId}>
           <strong>{graph.nodes.find(n=>n.id===candidate.publicationId)?.label??candidate.eventId}</strong>
           <p>{candidate.symbol} · {candidate.reason==="SOURCE_MENTION_AND_OBSERVED_RETURN"?(ru?"Упоминание и измеренная доходность":"Mention and observed return"):candidate.reason==="SOURCE_MENTION"?(ru?"Прямое упоминание":"Direct mention"):(ru?"Измеренная доходность":"Observed return")}</p>
-          <button type="button" className="vel-impact-inspect" onClick={()=>{setFilter("ALL");setSelectedEvent(candidate.eventId);}}>{ru?"Исследовать доказательства":"Inspect evidence"}</button>
+          <button type="button" className="vel-impact-inspect" onClick={()=>{setFocus(null);setFilter("ALL");setSelectedEvent(candidate.eventId);}}>{ru?"Исследовать доказательства":"Inspect evidence"}</button>
         </section>):<p>{ru?"Нет кандидатов с достаточными данными.":"No candidates with sufficient evidence."}</p>}
       </details>
+      {focus&&<div data-atlas-connection-focus className="vel-impact-empty" role="status"><strong>{ru?"Выбранная публикация ATLAS":"Selected ATLAS publication"}</strong><p>{active?(ru?"Идентичность источника совпала.":"Source identity matched."):(ru?"Публикация не прошла текущие ограничения графа или её данные изменились. Другой материал не подставляется.":"Publication is outside current graph eligibility or its data changed. No other story is substituted.")}</p><a href={focus.url} target="_blank" rel="noopener noreferrer">{ru?"Исходная ссылка":"Original link"}</a><button type="button" onClick={()=>{setFocus(null);setSelectedEvent(null);}}>{ru?"Снять выбор":"Clear selection"}</button></div>}
       <div className="vel-impact-path-list" aria-label={ru?"Связи выбранной публикации":"Selected publication relationships"}>
         {(active?[active]:[]).map(path=>{
           const eventNode=graph.nodes.find(node=>node.id===path.eventNodeId);
