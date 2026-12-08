@@ -20,7 +20,7 @@ export function VetoAtlasWatch(props:Props){
 function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
  const client=vetoChartsSupabase();
  const ownerRef=useRef<string|null>(null),generation=useRef(0),lock=useRef(false),mounted=useRef(false);
- const scope=JSON.stringify([expectedOwner??null,selected?.id,selected?.url,selected?.observedAt,selected?.clock,desk?.sourceObservedAt]);
+ const scope=JSON.stringify([expectedOwner??null,selected?.id,selected?.url,selected?.observedAt,selected?.clock,desk?.sourceObservedAt,desk?.sourceIsFresh,desk?.asOf]);
  const scopeRef=useRef(scope);
  useLayoutEffect(()=>{scopeRef.current=scope;},[scope]);
  const [view,setView]=useState<{owner:string;value:AtlasWatch}|null>(null);
