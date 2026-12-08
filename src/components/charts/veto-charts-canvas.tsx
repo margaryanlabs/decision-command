@@ -1,4 +1,7 @@
 import {candleGeometry} from "@/domain/veto-candle-forensics";
+import {reconstructCandleForensics} from "@/domain/veto-historical-candle-forensics";
+import {VetoHistoricalCandleForensics} from "./veto-historical-candle-forensics";
+import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
 import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
@@ -228,7 +231,7 @@ export function VetoChartsCanvas({
   onRangeBoundary?:(closeTime:number)=>void;
   onRangeClear?:()=>void;
   onRangeAsk?:()=>void;
-  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null};
+  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null;venue?:ChartCandleVenue};
   evidenceNavigationScope?:string|null;
   evidenceNavigationRequest?:RangeEvidenceRequest|null;
   onEvidenceNavigationConsumed?:(nonce:number,applied:boolean)=>void;
@@ -790,6 +793,10 @@ export function VetoChartsCanvas({
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
   const exactReceipt=candle&&exactEvidenceScope&&result.status==="READY"&&!inspectionBlocked&&!waiting&&!sourceFailed?exactCandleEvidence(result.rows,candle.closeTime,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
+  const forensicTime=candleDetailsOpen?exactReceipt?.closeTime??null:null;
+  const forensicVenue=exactEvidenceScope?.venue??null;
+  const forensicCutoff=exactEvidenceScope?.cutoff??null;
+  const forensic=useMemo(()=>forensicTime===null||forensicVenue===null||forensicCutoff===null?null:reconstructCandleForensics(result.rows,forensicTime,forensicCutoff,forensicVenue,interval),[result.rows,forensicTime,forensicVenue,forensicCutoff,interval]);
   // Source-stamped history strictly preceding this selected closed bar.
   // Evidence is fixed for a selected, verified candle: moving the mouse
   // crosshair must not recompute historical context or effort analysis.
@@ -2907,9 +2914,10 @@ export function VetoChartsCanvas({
             <strong>{candleShape}</strong>
             <small>{ru ? "Верхняя тень" : "Upper wick"}: {upperWickFraction ?? "—"}% · {ru ? "нижняя" : "lower"}: {lowerWickFraction ?? "—"}%</small>
           </div>
+          {exactEvidenceScope?.venue&&<VetoHistoricalCandleForensics forensic={forensic} source={exactEvidenceScope.source} ru={ru}/>}
           {priorLevel && levelDistancePct != null && (
             <div className="v21-candle-nearest" data-v21-nearest-level>
-              <span>{ru ? "БЛИЖАЙШИЙ РАНЕЕ ОБНАРУЖЕННЫЙ УРОВЕНЬ" : "NEAREST PREVIOUSLY DETECTED LEVEL"}</span>
+              <span>{ru ? "БЛИЖАЙШАЯ ЗОНА ТЕКУЩЕГО РЕЕСТРА" : "NEAREST CURRENT REGISTRY ZONE"}</span>
               <strong>{priorLevel.side === "support" ? "S" : "R"} · {f(priorLevel.price)}
                 <em>{levelDistancePct >= 0 ? "+" : ""}{levelDistancePct.toFixed(2)}%</em>
               </strong>
@@ -2941,7 +2949,7 @@ export function VetoChartsCanvas({
                   : (ru ? "Объём составляет 70–150% среднего предыдущих 20 свечей." :
                     "Volume is 70–150% of the preceding 20-candle average.")}
           </p>
-          {confirmedHere.length > 0 && (
+          {!exactEvidenceScope?.venue && confirmedHere.length > 0 && (
             <p className="v20-candle-event">{ru ? "Структурные наблюдения на свече: " : "Structure observations on this bar: "}
               {confirmedHere.map((o) => chartObjectLabel(o,ru)).join(" · ")}
             </p>

@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {exactCandleEvidence,exactStructureEvidence} from "@/domain/veto-exact-candle-evidence";
-import {candleGeometry,historicalCandlePrefix,nearestReconstructedLevel} from "@/domain/veto-candle-forensics";
-import {analyzeChartStructure,MIN_CHART_STRUCTURE_BARS} from "@/domain/veto-charts-structure";
+import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {candleGeometry} from "@/domain/veto-candle-forensics";
+import {reconstructCandleForensics} from "@/domain/veto-historical-candle-forensics";
+import {VetoHistoricalCandleForensics} from "./veto-historical-candle-forensics";
 import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
 import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
@@ -11,7 +12,7 @@ import {readV62EffortResult} from "@/domain/veto-charts-v62-effort-result";
 import {compareObservedCandles} from "@/domain/chart-candle-comparison";
 import {VetoChartsV61CandleContext} from "./veto-charts-v61-candle-context";
 import {VetoChartsV62EffortResult} from "./veto-charts-v62-effort-result";
-import {analyzeNativeFixedChart,type AutoChartResult} from "@/domain/auto-chart-analysis";
+import type {AutoChartResult} from "@/domain/auto-chart-analysis";
 import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval,type ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
@@ -107,25 +108,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const rvol=nativeInspectorRvol(history);
   const geometry=receiptOpen?candleGeometry(receipt):null;
   const venue=range?.venue??null;
-  const forensic=useMemo(()=>{
-    if(inspectorTime===null||venue===null)return null;
-    const prefix=historicalCandlePrefix(props.result.rows,inspectorTime,props.context.asOf,inspectorSpan);
-    if(!prefix)return null;
-    const at=inspectorTime+1;
-    const reconstructed=analyzeNativeFixedChart(prefix,venue,props.context.interval,at);
-    if(reconstructed.status!=="READY"||reconstructed.lastCloseTime!==inspectorTime||reconstructed.rows.length!==prefix.length)return null;
-    const last=reconstructed.rows.at(-1)!;
-    const level=nearestReconstructedLevel([...reconstructed.supports,...reconstructed.resistances],last.close,inspectorTime);
-    const distance=level?(last.close/level.price-1)*100:null;
-    const structure=analyzeChartStructure(reconstructed);
-    const events=structure.events.filter(e=>e.time===inspectorTime).flatMap(e=>{
-      const confirmed=reconstructed.rows[e.brokenPivot.index+3]?.closeTime;
-      if(confirmed==null)return [];
-      const evidence=exactStructureEvidence(reconstructed.rows,{kind:e.kind,time:e.time,close:e.close,pivotTime:e.brokenPivot.time,pivotConfirmedAt:confirmed,pivotPrice:e.brokenPivot.price},at,inspectorSpan);
-      return evidence?[{kind:e.kind,pivotPrice:e.brokenPivot.price,evidence}]:[];
-    });
-    return {level,distance:distance!==null&&Number.isFinite(distance)?distance:null,events,structureReady:reconstructed.rows.length>=MIN_CHART_STRUCTURE_BARS,historyBars:reconstructed.rows.length};
-  },[props.result.rows,inspectorTime,venue,props.context.interval,props.context.asOf,inspectorSpan]);
+  const forensic=useMemo(()=>inspectorTime===null||venue===null?null:reconstructCandleForensics(props.result.rows,inspectorTime,props.context.asOf,venue,props.context.interval),[props.result.rows,inspectorTime,venue,props.context.interval,props.context.asOf]);
   const comparison=useMemo(()=>{
     if(inspectorTime===null||comparisonTime===null||comparisonTime>=inspectorTime)return null;
     const segment=nativeInspectorWindow(props.result.rows,comparisonTime,inspectorTime,props.context.asOf,inspectorSpan);
@@ -304,20 +287,7 @@ export default function VetoTerminalNativePreview(props:Props){
           <dl><dt>{props.ru?"Тело":"Body"}</dt><dd>{geometry.body===null?"—":geometry.body+"%"}</dd><dt>{props.ru?"Верхняя тень":"Upper wick"}</dt><dd>{geometry.upper===null?"—":geometry.upper+"%"}</dd><dt>{props.ru?"Нижняя тень":"Lower wick"}</dt><dd>{geometry.lower===null?"—":geometry.lower+"%"}</dd><dt>{props.ru?"Положение закрытия":"Close location"}</dt><dd>{geometry.location===null?"—":geometry.location+"%"}</dd></dl></>:<p>{props.ru?"Недоступно":"Unavailable"}</p>}
         <small>{props.ru?"Геометрия, не торговый сигнал.":"Geometry, not a trading signal."}</small>
       </section>
-      <section data-veto-native-historical-forensics>
-        <strong>{props.ru?"СТРУКТУРА НА МОМЕНТ ЗАКРЫТИЯ":"STRUCTURE AT CANDLE CLOSE"}</strong>
-        {!forensic?<p role="status">{props.ru?"Недостаточно непрерывных проверенных данных для реконструкции.":"Insufficient contiguous verified data for reconstruction."}</p>:<>
-          <small>{props.ru?"Пересчёт на закрытой истории до этой свечи включительно":"Recomputed using closed history through this candle"} · {forensic.historyBars}</small>
-          {forensic.level?<p>{props.ru?"Ближайшая реконструированная зона":"Nearest reconstructed zone"} · {forensic.level.kind==="support"?(props.ru?"Поддержка":"Support"):(props.ru?"Сопротивление":"Resistance")} {formatVetoPrice(forensic.level.price)} · {forensic.distance===null?"—":forensic.distance.toFixed(2)+"%"}</p>:<p>{props.ru?"Подтверждённой зоны нет.":"No confirmed zone available."}</p>}
-          {!forensic.structureReady?<p>{props.ru?"Структурные события требуют больше истории.":"Structural events require more history."}</p>:forensic.events.length===0?<p>{props.ru?"Нет подтверждённой записи события на этой свече.":"No verified event receipt on this candle."}</p>:forensic.events.map((event,i)=><div key={event.kind+":"+i}>
-            <strong>{event.kind.startsWith("SHIFT")?(props.ru?"Кандидат смены структуры":"Structure shift candidate"):event.kind} · {formatVetoPrice(event.pivotPrice)}</strong>
-            <VetoExactCandleEvidence bar={event.evidence.pivot} source={props.context.source} ru={props.ru} label={props.ru?"Свеча swing":"Swing candle"}/>
-            <VetoExactCandleEvidence bar={event.evidence.confirmation} source={props.context.source} ru={props.ru} label={props.ru?"Подтверждение swing":"Swing confirmation"}/>
-            <VetoExactCandleEvidence bar={event.evidence.event} source={props.context.source} ru={props.ru} label={props.ru?"Свеча пробоя":"Break candle"}/>
-          </div>)}
-          <small>{props.ru?"Реконструкция по текущей загруженной истории, не архив ранее показанного сигнала.":"Reconstruction from loaded history, not an archive of a previously displayed signal."}</small>
-        </>}
-      </section>
+      <VetoHistoricalCandleForensics forensic={forensic} source={props.context.source} ru={props.ru}/>
       <p>RVOL / 20 · {rvol===null?(props.ru?"Недостаточно проверенной истории":"Verified baseline unavailable"):rvol.toFixed(2)+"×"}</p>
       <VetoChartsV61CandleContext data={moveContext} ru={props.ru} replaying={props.replaying}/>
       <VetoChartsV62EffortResult data={effortContext} ru={props.ru} replaying={props.replaying}/>

@@ -3190,7 +3190,7 @@ export function VetoChartsExperience() {
               <VetoChartsCanvas
                   recoveryLayout={designActive}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
-                  exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval)}:undefined}
+                  exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval),venue:candleVenue}:undefined}
                   evidenceNavigationScope={rangeScope}
                   evidenceNavigationRequest={evidenceNavigation?.scope===rangeScope?evidenceNavigation:null}
                   onEvidenceNavigationConsumed={consumeEvidenceNavigation}
