@@ -94,7 +94,7 @@ jobs:
         if: github.head_ref == 'integration/veto-renaissance-foundation-20261208'
         run: |
           node scripts/renaissance-provider-preflight.mjs --self-test
-          node --test tests/veto-renaissance-ai-entry.test.mjs tests/veto-renaissance-charts-ai-handoff.test.mjs tests/veto-renaissance-today-resume.test.mjs tests/veto-renaissance-today-observation.test.mjs tests/veto-renaissance-today-calendar.test.mjs tests/veto-renaissance-atlas-stream.test.mjs tests/veto-renaissance-atlas-connection-focus.test.mjs tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-atlas-watch.test.mjs tests/veto-renaissance-atlas-sentinel.test.mjs
+          node --test tests/veto-renaissance-ai-entry.test.mjs tests/veto-renaissance-charts-ai-handoff.test.mjs tests/veto-renaissance-today-resume.test.mjs tests/veto-renaissance-today-observation.test.mjs tests/veto-renaissance-today-calendar.test.mjs tests/veto-renaissance-atlas-stream.test.mjs tests/veto-renaissance-atlas-connection-focus.test.mjs tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-atlas-watch.test.mjs tests/veto-renaissance-atlas-sentinel.test.mjs tests/veto-renaissance-atlas-sentinel-evidence.test.mjs
       - uses: actions/setup-python@v5
         if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208')
         with:
