@@ -320,7 +320,21 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
               {r.outcomes.map((o) => (
                 <p key={o.direction}>
                   {o.direction}: <strong>{explainOutcome(o.result, ru)}</strong>
-                </p>);}
+                </p>
+              ))}
+              <small>{ru ? "Проверены условия, не доходность и не точность модели."
+                : "Conditional outcomes, not returns or calibrated accuracy."}</small>
+            </div>
+          ) : (
+            <>
+              <small>{ru ? "Итог не оценён. Статистика точности недоступна."
+                : "Outcome not assessed. No performance statistics."}</small>
+              {!readOnly && <button type="button" disabled={!writeEnabled || busy} onClick={() => void assess(r.receipt_id)}>
+                {ru ? "Проверить исход" : "Check outcome"}
+              </button>}
+            </>
+          )}
+        </article>);}
   return (
     <section className="v11-prospective-memory" aria-label={ru?"Рыночная память VETO":"Prospective Market Memory"}>
       <header className="v11-prospective-memory-head">
@@ -403,20 +417,6 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
         onSelect={id=>{setSelectedDocument(id);setSelectedPassport(null);}}
         onExport={()=>void exportIndex()} exportMessage={exportMessage} renderDetail={renderReceipt}/>}
       {!libraryMode&&state==="ready"&&records.map(renderReceipt)}
-              <small>{ru ? "Проверены условия, не доходность и не точность модели."
-                : "Conditional outcomes, not returns or calibrated accuracy."}</small>
-            </div>
-          ) : (
-            <>
-              <small>{ru ? "Итог не оценён. Статистика точности недоступна."
-                : "Outcome not assessed. No performance statistics."}</small>
-              {!readOnly && <button type="button" disabled={!writeEnabled || busy} onClick={() => void assess(r.receipt_id)}>
-                {ru ? "Проверить исход" : "Check outcome"}
-              </button>}
-            </>
-          )}
-        </article>
-      ))}
     </section>
   );
 }
