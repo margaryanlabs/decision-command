@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoHelixStrategyReleases } from "@/components/charts/veto-helix-portfolio-master";
+import { VetoHelixFoundry } from "@/components/charts/veto-helix-foundry";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
 import { HelixMembershipProvider, VetoHelixMemberJourney, HelixGuestPresentationGate } from "@/components/charts/veto-helix-member-journey-v241";
 import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
@@ -129,6 +130,7 @@ function HelixPrivatePage() {
           {live && ledgerView && !liveAnalysisView && <SynapseEntry context={synapseContext(ru,"BTC","4h",mode)} label={ru?"Спросить VETO AI":"Ask VETO AI"}/>}
           <Suspense fallback={<p role="status">{ru ? "Загрузка данных HELIX…" : "Loading HELIX data…"}</p>}>
             {liveAnalysisView && <HelixLiveAnalysisStatus ru={ru} view={view === "intelligence" ? "intelligence" : "performance"}/>}
+            {!live && view === "intelligence" && <VetoHelixFoundry ru={ru}/>}
             {ledgerView && !liveAnalysisView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
               : <Ledger ru={ru} view={view}/>)}
             {view === "exchanges" && <VetoHelixVenues ru={ru}/>}
