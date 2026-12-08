@@ -40,7 +40,7 @@ function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
     const result=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
     if(!active||request!==generation.current)return;
     const owner=result.data.user?.id;
-    if(result.error||!owner||!atlasWatchKey(owner)||(expectedOwner&&owner!==expectedOwner))throw Error("OWNER_UNAVAILABLE");
+    if(result.error||result.data.user?.is_anonymous===true||!owner||!atlasWatchKey(owner)||(expectedOwner&&owner!==expectedOwner))throw Error("OWNER_UNAVAILABLE");
     const stored=readAtlasWatch(window.localStorage,owner,Date.now());
     if(!stored.ok)throw Error(stored.reason);
     ownerRef.current=owner;setView({owner,value:stored.value});setStatus("ready");
@@ -65,7 +65,7 @@ function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
   try{
    const result=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
    if(!mounted.current||request!==generation.current||ownerRef.current!==owner)return;
-   if(result.error||result.data.user?.id!==owner){ownerRef.current=null;setView(null);setStatus("unavailable");return;}
+   if(result.error||result.data.user?.is_anonymous===true||result.data.user?.id!==owner){ownerRef.current=null;setView(null);setStatus("unavailable");return;}
    const now=Date.now();
    let mutation:AtlasWatchAction;
    if(action==="save"){
@@ -101,6 +101,7 @@ function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
   {status==="limit"&&<p role="status">{ru?"Лимит закладок. Удалите ненужную запись.":"Bookmark limit. Remove an unwanted entry."}</p>}
   {status==="failed"&&<p role="status">{ru?"Изменение не подтверждено.":"Change not confirmed."}</p>}
   <a className="vi-action" href={localizedPublicHref("/eye-lite",ru?"ru":"en")+"#eye-global"}>{ru?"Открыть поток ATLAS":"Open ATLAS stream"} <ArrowUpRight size={13} aria-hidden="true"/></a>
+  <a className="vi-action" href={localizedPublicHref("/account?view=watchlist",ru?"ru":"en")}>{ru?"Сохранённые рынки · Watchlist":"Saved markets · Watchlist"} <ArrowUpRight size={13} aria-hidden="true"/></a>
   <a className="vi-action" href={localizedPublicHref("/account?view=watch",ru?"ru":"en")}>{ru?"Ценовые алерты · Watch Center":"Price alerts · Watch Center"} <ArrowUpRight size={13} aria-hidden="true"/></a>
  </div>;
 }
