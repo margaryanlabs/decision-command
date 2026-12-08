@@ -155,3 +155,38 @@
 .v11-library-controls button:disabled{opacity:.5;cursor:not-allowed}
 .v11-library-controls :focus-visible{outline:2px solid var(--veto-primary,#b67b82);outline-offset:2px}
 @media(max-width:600px){.v11-library-controls{grid-template-columns:minmax(0,1fr)}.v11-library-controls button{justify-self:stretch}}
+
+/* R118: adapt to actual journal pane width, not the device brand or viewport. */
+.vl-navigation{container-type:inline-size;display:grid;gap:12px;min-width:0}
+.vl-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.vl-toolbar label{display:grid;gap:5px;flex:1 1 220px;min-width:0;font-size:12px}
+.vl-toolbar input,.vl-navigation button{border:1px solid var(--veto-border,#263244);background:var(--veto-surface-raised,#131b28);color:var(--veto-text,#f2f5fa);border-radius:8px;min-height:44px;padding:8px;font:inherit;overflow-wrap:anywhere}
+.vl-toolbar input{width:100%;box-sizing:border-box;min-width:0}
+.vl-navigation button{cursor:pointer;text-align:left}
+.vl-navigation button:disabled{cursor:not-allowed;opacity:.5}
+.vl-navigation :focus-visible{outline:2px solid var(--veto-primary,#b67b82);outline-offset:2px}
+.vl-navigation button[aria-pressed="true"]{border-color:var(--veto-primary,#b67b82);box-shadow:inset 3px 0 0 var(--veto-primary,#b67b82)}
+.vl-layout{display:grid;gap:12px;min-width:0;align-items:start}
+.vl-layout>*{min-width:0}
+.vl-categories{display:flex;flex-wrap:wrap;gap:6px}
+.vl-categories h4{flex-basis:100%;margin:0}
+.vl-categories button{flex:1 1 125px;font-size:12px}
+.vl-list{display:grid;gap:8px}
+.vl-list h4,.vl-detail h4{margin:0 0 6px;font-size:15px}
+.vl-receipt{display:grid;gap:4px;width:100%;font-size:13px}
+.vl-receipt small,.vl-receipt time{font-size:11px;color:var(--veto-text-secondary,#a7b2c3)}
+.vl-detail{display:none;gap:10px;overflow-wrap:anywhere}
+.vl-layout[data-document-open="true"] .vl-categories,.vl-layout[data-document-open="true"] .vl-list{display:none}
+.vl-layout[data-document-open="true"] .vl-detail{display:grid}
+.vl-detail .vl-back{justify-self:start}
+.vl-detail .v11-prospective-receipt{min-width:0}
+@container (min-width:560px){
+ .vl-layout{grid-template-columns:minmax(180px,2fr) minmax(0,3fr)}
+ .vl-categories,.vl-layout[data-document-open="true"] .vl-categories{display:flex;grid-column:1/-1}
+ .vl-list,.vl-layout[data-document-open="true"] .vl-list,.vl-detail{display:grid}
+}
+@container (min-width:880px){
+ .vl-layout{grid-template-columns:minmax(150px,1fr) minmax(210px,1.4fr) minmax(0,2fr)}
+ .vl-categories,.vl-layout[data-document-open="true"] .vl-categories{grid-column:auto;display:grid}
+ .vl-categories button{width:100%}
+}
