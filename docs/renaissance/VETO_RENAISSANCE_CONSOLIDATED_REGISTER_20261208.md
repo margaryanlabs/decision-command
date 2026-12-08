@@ -188,6 +188,10 @@ All rows have the same current integration acceptance gate: **full branch build,
 
 D062/D064/D080/R106 PARTIAL for the bounded key-level command and temporary overlay; see [Cycle 039](./FOUNDATION_CYCLE_039_20261208.md). Full integration QA pending.
 
+## Cycle 040 update
+
+D080/R106 advanced with bounded two-endpoint Select & Ask and local descriptive range report; see [Cycle 040](./FOUNDATION_CYCLE_040_20261208.md). No requirement status promotion. Full integration, drag selection, native Canvas, cross-product range continuity and device QA remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
