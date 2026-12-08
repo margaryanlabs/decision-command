@@ -212,6 +212,10 @@ D080/R106 advanced within PARTIAL: primary Native Canvas joins existing range re
 
 D080/R106 advanced within PARTIAL: primary Native Canvas candle inspector reuses V61 Move Context, V62 Effort × Range and observed comparison, with validated contiguous history and local RVOL. Point Ask uses existing review and source gate; navigation/guide effects follow native model synchronization. See [Cycle 045](./FOUNDATION_CYCLE_045_20261208.md). No promotion; geometry/nearest evidence, full browser/device and integration parity remain open.
 
+## Cycle 046 update
+
+D080/R106 advanced within PARTIAL: shared candle geometry across SVG/Canvas and Native X-Ray point-in-time reconstruction of levels/structure from admitted closed history, with exact event receipts. SVG current-registry zone disclaimer clarified. See [Cycle 046](./FOUNDATION_CYCLE_046_20261208.md). No promotion; full browser/device and integration gates remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
