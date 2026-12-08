@@ -14,6 +14,7 @@ on:
       - 'tests/veto-renaissance-*.test.mjs'
       - 'scripts/renaissance-chart-forensics-gate.mjs'
       - 'scripts/renaissance-application-gate.mjs'
+      - 'scripts/renaissance-helix-built-gate.mjs'
       - 'src/domain/veto-*forensics.ts'
       - 'src/domain/veto-*candle-inspector.ts'
       - 'src/domain/veto-*evidence-navigation.ts'
@@ -182,6 +183,12 @@ jobs:
           VITE_VETO_SYNAPSE_OPERATOR_UI: 'true'
           VITE_VETO_CHARTS_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
           VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_qa_fixture
+      - name: HELIX built application research route acceptance
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        timeout-minutes: 5
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/renaissance-helix-built-gate.mjs "$VETO_QA_EXPECTED_SHA"
       - run: |
           HOST=127.0.0.1 PORT=4184 node .output/server/index.mjs > local-ssr.log 2>&1 &
           server=$!
