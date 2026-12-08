@@ -228,6 +228,10 @@ D080/R106 remain PARTIAL: recovered the actual AutoChart runtime dependency clos
 
 D080/R106 remain PARTIAL: native inspection pin scoped at selection to exact source slice; 39/39 local analytical tests including three new pin admission cases. Added focused primary Canvas Chromium fixture matrix (desktop, mobile and Fold-width), registered review build and matrix in hosted CI, not executed. Read-only Render inventory found existing QA services on other branches; do not overwrite approved previews or assume zero-cost build quota. Cycle 048 HEAD push/PR still startup_failure. See [Cycle 049](./FOUNDATION_CYCLE_049_20261208.md).
 
+## Cycle 050 update
+
+D080/R106 remain PARTIAL: executable frontend QA runner with fresh exact viewport receipt, explicit scope, exact-SHA checks and manual workflow parity for HTTP/offline/Native Hybrid checks. Local isolated exact-blob harness 42/42 tests PASS; actual runner correctly BLOCKED at missing dependencies after analytic pass. Full checkout, compilation, Chromium matrix, hosted CI and owner acceptance are not recovered. See [Cycle 050](./FOUNDATION_CYCLE_050_20261208.md).
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
