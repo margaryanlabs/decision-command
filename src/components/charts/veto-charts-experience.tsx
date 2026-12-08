@@ -169,6 +169,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
 import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import {acceptKeyLevelsPlan,projectKeyLevelsOverlay,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
 import {continuityHref,currentContinuityAllowed} from "@/domain/veto-global-continuity";
 import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import { VetoSaveTodayResume } from "./veto-today-resume";
@@ -1314,7 +1315,21 @@ export function VetoChartsExperience() {
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   // Display-only technical geometry is valid on verified closed candles across venues.
   // Keep VETO Decision, trading actions and Paper Bot gated separately below.
-  const visible = useMemo(()=>visibleChartObjects(objects,view.mode,view.layers,selected?.id??null),[objects,view.mode,view.layers,selected?.id]);
+  const baseVisible = useMemo(()=>visibleChartObjects(objects,view.mode,view.layers,selected?.id??null),[objects,view.mode,view.layers,selected?.id]);
+  const keyLevelsScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1
+    ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource,view.mode,view.layers]):null;
+  const [keyLevelsPlan,setKeyLevelsPlan]=useState<KeyLevelsPlan|null>(null);
+  const activeKeyLevels=keyLevelsPlan?.scope===keyLevelsScope?keyLevelsPlan:null;
+  useLayoutEffect(()=>{setKeyLevelsPlan(old=>old?.scope===keyLevelsScope?old:null);},[keyLevelsScope]);
+  const visible=projectKeyLevelsOverlay(baseVisible,objects,activeKeyLevels,keyLevelsScope);
+  function applyKeyLevels(proposal:KeyLevelsPlan):boolean{
+    if(!keyLevelsScope||!panelOpen||tab!=="ask"||space!=="charts")return false;
+    const accepted=acceptKeyLevelsPlan(proposal,context,candleSource,keyLevelsScope,chartContextKey(context));
+    if(!accepted)return false;
+    setKeyLevelsPlan(accepted);
+    if(typeof window!=="undefined"&&window.matchMedia("(max-width:900px)").matches)closePanel();
+    return true;
+  }
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
@@ -2538,6 +2553,7 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        {activeKeyLevels&&<div className="v74-market-link-note" data-veto-key-levels-active role="status"><span>{ru?"VETO · Сильные уровни":"VETO · Key levels"} · {activeKeyLevels.ids.length} · {ru?"Временный слой":"Temporary layer"}</span><button type="button" className="vcd-section-action" onClick={()=>setKeyLevelsPlan(null)}>{ru?"Скрыть уровни VETO":"Clear VETO levels"}</button></div>}
         {storageReady&&requestedSavedMarket&&<div className="v74-market-link-note" role="status">
           {labels.linkedMarket} · {requestedSavedMarket}
           {requestedSavedInterval&&" · "+requestedSavedInterval.toUpperCase()}
@@ -3920,6 +3936,7 @@ export function VetoChartsExperience() {
             sentinelMode={v60VisualMode(view.mode)==="clean"?"Clean":v60VisualMode(view.mode)==="smart"?"Smart":"Pro"}
             copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
+            keyLevelsScope={keyLevelsScope} keyLevelsSource={candleSource} onApplyKeyLevels={applyKeyLevels}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
