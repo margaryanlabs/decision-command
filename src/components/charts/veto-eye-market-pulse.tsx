@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {useEyeEvidenceClock} from "./use-eye-evidence-clock";
+import type {AtlasConnectionFocus} from "@/domain/veto-atlas-connection-focus";
 import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
@@ -24,12 +25,13 @@ const asUTC=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU"
 })+" UTC";
 const signed=(n:number)=>(n>=0?"+":"")+n.toFixed(2)+"%";
 export function VetoEyeMarketPulse({
-  ru,selectedMarket,market,marketState,data,snapshotState,onInspect
+  ru,selectedMarket,market,marketState,data,snapshotState,onInspect,connectionRequest
 }:{
   ru:boolean;selectedMarket:EyeMarketSymbol;market:EyeMarketReport;
   marketState:EyeMarketLoadState;data:EyeLiveContext;
   snapshotState:"loading"|"ready"|"stale"|"error";
   onInspect:(id:string)=>void;
+  connectionRequest?:{revision:number;focus:AtlasConnectionFocus}|null;
 }){
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
@@ -266,7 +268,7 @@ export function VetoEyeMarketPulse({
     <VetoEyeOfficialMacro ru={ru} exploreRevision={macroExploreRevision}/>
     <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}
       exploreRevision={historyExploreRevision}/>
-    <VetoEyeImpactGraph ru={ru} pulse={pulse}
+    <VetoEyeImpactGraph key={connectionRequest?.revision??0} initialFocus={connectionRequest?.focus??null} ru={ru} pulse={pulse}
       marketSymbols={market.markets.map(item=>item.symbol)}
       studies={Object.values(observedStudies)}
       relations={Object.values(observedRelationships)}
