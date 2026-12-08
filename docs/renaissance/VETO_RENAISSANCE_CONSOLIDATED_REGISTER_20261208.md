@@ -157,7 +157,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C222 | PLANNED | — | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
 | C223 | PLANNED | — | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
 | C224 | PLANNED | — | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
-| C225 | PLANNED | — | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
+| C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
 | C226 | PLANNED | — | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
 | C227 | PLANNED | — | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
 | C228 | PLANNED | — | Autonomous Scientist: user-approved hypothesis, bounded experiments, validated tools, results including failures, budget/progress/cancel, no autonomous real trades |
@@ -231,6 +231,10 @@ D080/R106 remain PARTIAL: native inspection pin scoped at selection to exact sou
 ## Cycle 050 update
 
 D080/R106 remain PARTIAL: executable frontend QA runner with fresh exact viewport receipt, explicit scope, exact-SHA checks and manual workflow parity for HTTP/offline/Native Hybrid checks. Local isolated exact-blob harness 42/42 tests PASS; actual runner correctly BLOCKED at missing dependencies after analytic pass. Full checkout, compilation, Chromium matrix, hosted CI and owner acceptance are not recovered. See [Cycle 050](./FOUNDATION_CYCLE_050_20261208.md).
+
+## Cycle 051 update
+
+C225 advanced to PARTIAL (walk-forward schedule only); R115 advanced within PARTIAL. Baseline 038 totals above remain a historical projection, not a recomputed current count. New pure HELIX schedule reserves final holdout, uses disjoint development test windows, horizon purging and embargo, without claiming dataset verification, frozen model, backtest or execution. 5/5 new local tests and combined isolated 47/47 regression passed. See [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md). Full application QA remains blocked; no acceptance promotion.
 
 ## Known blockers and next priorities
 
