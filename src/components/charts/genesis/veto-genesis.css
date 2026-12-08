@@ -745,3 +745,14 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
 @media (max-width: 360px) {
   .vi-nav .vi-nav-genesis-sections { grid-template-columns: minmax(0,1fr); }
 }
+
+/* R119 playback transport, historical demo only. */
+.veto-genesis .genesis-demo-transport{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-block:0 1.1rem;padding:.8rem;border:1px solid var(--genesis-edge);border-radius:.5rem;color:var(--genesis-ink);background:var(--genesis-fill)}
+.veto-genesis .genesis-demo-transport strong{flex:1 1 15rem;font:600 .72rem/1.5 var(--genesis-mono);letter-spacing:.06em;color:var(--genesis-muted)}
+.veto-genesis :is(.genesis-demo-transport,.genesis-demo-today) button{min-height:44px;border:1px solid var(--genesis-edge);border-radius:.35rem;padding:.55rem .85rem;color:var(--genesis-ink);background:var(--genesis-panel);font:600 .8rem/1.4 var(--genesis-display);cursor:pointer}
+.veto-genesis :is(.genesis-demo-transport,.genesis-demo-today) button:disabled{opacity:.55;cursor:not-allowed}
+.veto-genesis :is(.genesis-demo-transport,.genesis-demo-today) button:focus-visible{outline:2px solid var(--genesis-accent);outline-offset:3px}
+.veto-genesis .genesis-demo-transport :is(span,small),.veto-genesis .genesis-demo-today small{font:.68rem/1.5 var(--genesis-mono);color:var(--genesis-muted)}
+.veto-genesis .genesis-demo-today{display:grid;gap:.55rem;min-width:0;border-block-start:1px solid var(--genesis-edge);padding-block-start:.75rem}
+.veto-genesis .genesis-demo-today p{font-size:.75rem;color:var(--genesis-muted);line-height:1.5}
+@media(max-width:480px){.veto-genesis .genesis-demo-transport strong{flex-basis:100%}.veto-genesis .genesis-demo-transport button{flex:1 1 40%}}
