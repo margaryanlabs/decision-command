@@ -1,3 +1,4 @@
+import {candleGeometry} from "@/domain/veto-candle-forensics";
 import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
 import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
@@ -809,11 +810,9 @@ export function VetoChartsCanvas({
   const candleComparison = useMemo(()=>compareObservedCandles(
     result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
   ),[result.rows,comparisonAnchorTime,candle?.closeTime]);
-  const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
-  const bodyFraction = candle && candleRange > 0
-    ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
-  const closeLocation = candle && candleRange > 0
-    ? Math.round((candle.close - candle.low) / candleRange * 100) : null;
+  const geometry=candleGeometry(candle);
+  const bodyFraction=geometry?.body??null;
+  const closeLocation=geometry?.location??null;
   const changePct = candle && candle.open > 0
     ? (candle.close / candle.open - 1) * 100 : null;
   const confirmedHere = useMemo(()=>candle
@@ -826,13 +825,9 @@ export function VetoChartsCanvas({
     : undefined,[objects,candle?.closeTime,candle?.close]);
   const levelDistancePct = candle && priorLevel
     ? (candle.close / priorLevel.price - 1) * 100 : null;
-  const upperWickFraction = candle && candleRange > 0
-    ? Math.round((candle.high - Math.max(candle.open,candle.close)) / candleRange * 100)
-    : null;
-  const lowerWickFraction = candle && candleRange > 0
-    ? Math.round((Math.min(candle.open,candle.close) - candle.low) / candleRange * 100)
-    : null;
-  const candleShape = bodyFraction == null
+  const upperWickFraction=geometry?.upper??null;
+  const lowerWickFraction=geometry?.lower??null;
+  const candleShape = !geometry ? (ru?"Недоступно":"Unavailable") : bodyFraction == null
     ? (ru ? "Диапазон равен нулю" : "Zero range")
     : bodyFraction >= 68
       ? (ru ? "Тело занимает большую часть диапазона" : "Body occupies most of the range")
@@ -2918,8 +2913,8 @@ export function VetoChartsCanvas({
               <strong>{priorLevel.side === "support" ? "S" : "R"} · {f(priorLevel.price)}
                 <em>{levelDistancePct >= 0 ? "+" : ""}{levelDistancePct.toFixed(2)}%</em>
               </strong>
-              <small>{ru ? "Был известен к этой свече; актуальность сейчас не утверждается." :
-                "Known by this candle; current validity is not asserted."}</small>
+              <small>{ru ? "Зона из текущего реестра с опорами до этой свечи; не исторический пересчёт." :
+                "Current registry zone with earlier anchors; not a historical reconstruction."}</small>
               <button type="button" className="v21-open-level-evidence"
                 onClick={() => {
                   setCandleDetailsOpen(false);
