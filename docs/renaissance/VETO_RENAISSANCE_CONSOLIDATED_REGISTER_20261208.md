@@ -159,7 +159,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C224 | PARTIAL | [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md) | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
 | C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
 | C226 | PARTIAL | [Cycle 055](./FOUNDATION_CYCLE_055_20261208.md) | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
-| C227 | PLANNED | — | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
+| C227 | PARTIAL | [Cycle 056](./FOUNDATION_CYCLE_056_20261208.md) | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
 | C228 | PLANNED | — | Autonomous Scientist: user-approved hypothesis, bounded experiments, validated tools, results including failures, budget/progress/cancel, no autonomous real trades |
 | C229 | PLANNED | — | Evolution Engine: bounded optimization, experiment log, untouched holdout, multi-objective criteria and overfit checks |
 | C230 | PLANNED | — | Parallel Markets: seeded bootstrap/Monte Carlo/stress, assumptions, uncertainty, reproducibility |
@@ -251,6 +251,10 @@ C224/C225/R114/R115 advance within PARTIAL: all-development-fold synthetic robus
 ## Cycle 055 update
 
 C226 advanced to PARTIAL; R113 advanced within PARTIAL. Immutable synthetic research passport binds fixed reference strategy identity, declared Git SHA, hypothesis/revision, canonical dataset/plan/policy and actual complete or incomplete robustness report. SHA-256 report/passport digest and numerical replay reject changed outputs, not signatures or independent code/source attestation. 5/5 new tests, 68/68 isolated combined regression. No persistent Strategy Vault, owner access-control or final holdout/model freeze. See [Cycle 055](./FOUNDATION_CYCLE_055_20261208.md). No acceptance promotion.
+
+## Cycle 056 update
+
+C227 advanced to PARTIAL; R113/C226 advance within PARTIAL. Strategy DNA derived only after numerical passport replay. Descriptive fold return dispersion, sign fractions, opportunity participation, normalized modeled costs, open-mark drawdown and paired stress effects. Missing folds suppress affected metrics; no fictional composite score, empirical exposure, portfolio returns, Sharpe/Sortino or statistical significance. 6/6 new tests and 74/74 combined isolated regression; no acceptance promotion. See [Cycle 056](./FOUNDATION_CYCLE_056_20261208.md).
 
 ## Known blockers and next priorities
 
