@@ -1827,6 +1827,7 @@ export function VetoChartsContextPanel({
                     "Что VETO говорил раньше?",
                   ]
                 : [
+                    "Show key levels",
                     "Why this construction?",
                     "Show BOS",
                     "What contradicts the analysis?",
