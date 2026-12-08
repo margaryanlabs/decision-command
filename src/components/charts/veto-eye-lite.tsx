@@ -5,6 +5,7 @@ import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {EYE_LITE_SHELL} from "@/lib/veto-eye-lite-copy";
 import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {VetoAtlasStream} from "./veto-atlas-stream";
+import {VetoAtlasSentinel} from "./veto-atlas-sentinel";
 import type {AtlasConnectionFocus} from "@/domain/veto-atlas-connection-focus";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck, LayoutDashboard, Activity, Newspaper, Search } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
@@ -141,6 +142,7 @@ export function VetoEyeLitePage() {
       </nav>
       <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="overview" hidden={workspace!=="overview"}>
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
+        {chartsProductSite&&<VetoAtlasSentinel ru={ru} report={marketReport} state={marketState} now={evidenceNow} onRefresh={reloadMarket}/>}
       </div>
       <section id="eye-global" ref={map} className="vi-eye-section vel-workspace-panel" data-eye-workspace="world" hidden={workspace!=="world"} aria-labelledby="eye-globe-title">
         {chartsProductSite?<><h2 id="eye-globe-title" className="sr-only">{ru?"Глобальное наблюдение":"Global observation"}</h2><VetoAtlasStream ru={ru} desk={desk} onInspect={inspectNews} onRefresh={reload} onConnect={inspectConnections}/></>:<>
