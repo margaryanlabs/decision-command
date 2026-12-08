@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {helixDatasetDigest} from "../src/domain/veto-helix-dataset-admission.mjs";
+import {runHelixReferenceBacktest} from "../src/domain/veto-helix-reference-backtest.mjs";
+import {runHelixRobustness} from "../src/domain/veto-helix-robustness.mjs";
+const step=86400000,start=Date.UTC(2022,0,1),at=i=>start+i*step;
+const manifest={datasetId:"fixture",revision:"1",sourceReceiptId:"source-fixture",rightsReceiptId:"rights-fixture",symbol:"BTC",venue:"BINANCE_USDM",sourceId:"Binance/klines",datasetKind:"SYNTHETIC",researchRightsDeclared:true,start,end:at(500),intervalMs:step,acquiredAt:at(501)};
+const rows=Array.from({length:500},(_,i)=>({openTime:at(i),closeTime:at(i+1)-1,publishedAt:at(i+1),open:100+i,high:102+i,low:99+i,close:101+i,volume:10}));
+const plan={datasetStart:start,datasetEnd:at(500),asOf:at(501),intervalMs:step,trainBars:201,validationBars:30,testBars:30,holdoutBars:60,horizonBars:5,embargoBars:5,strideBars:30};
+const costs=[{feeBps:1,slippageBps:1,fundingStressBpsPerBar:0},{feeBps:100,slippageBps:100,fundingStressBpsPerBar:100}];
+const config={lookbackBars:1,holdingBars:2,initialUsd:1000,exposurePct:25,scenarios:costs};
+const run=(r=rows,c=config,m=manifest,p=plan,d=helixDatasetDigest(m,r))=>runHelixRobustness(m,r,d,p,c);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+import {planHelixSensitivity,runHelixSensitivity} from "../src/domain/veto-helix-sensitivity.mjs";
+const grid={lookbacks:[1,2],holdings:[1,2],initialUsd:1000,exposurePct:25,scenarios:costs};
+const declare=(r=rows,c=grid,m=manifest,p=plan,d=helixDatasetDigest(m,r))=>planHelixSensitivity(m,r,d,p,c);
+const evaluate=(r=rows,c=grid,m=manifest,p=plan,d=helixDatasetDigest(m,r),id=declare(r,c,m,p,d)?.planSha256)=>runHelixSensitivity(m,r,d,p,c,id);
+import {runHelixResearchWorker} from "../src/domain/veto-helix-research-worker.mjs";
+const request={operation:"SYNTHETIC_SENSITIVITY",manifest,rows,expectedDatasetSha256:helixDatasetDigest(manifest,rows),planInput:plan,config:grid,expectedPlanSha256:declare().planSha256};
+import {createHelixResearchOrchestrator} from "../src/domain/veto-helix-research-orchestrator.mjs";
+import {openHelixResearchStateStore} from "../src/domain/veto-helix-research-state.mjs";
+import {createHelixResearchDispatch} from "../src/domain/veto-helix-research-dispatch.mjs";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+function setup(t){
+ const dir=mkdtempSync(join(tmpdir(),"helix-dispatch-")),path=join(dir,"state.sqlite");
+ let db=openHelixResearchStateStore(path),now=Date.now();
+ const clock=()=>now;
+ const make=(orchestrator=createHelixResearchOrchestrator())=>createHelixResearchDispatch({store:db,orchestrator,clock});
+ t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+ return {make,reopen:()=>{db.close();db=openHelixResearchStateStore(path);return make();},expire:r=>{now=r.state.leaseUntil;},read:(o,j)=>db.read(o,j)};
+}
+test("dispatch binds exact request, persists actual worker receipt and survives reopen",async t=>{
+ const h=setup(t),d=h.make();
+ assert.equal(d.create("owner","job",request,"create").status,"RECORDED");
+ assert.equal(d.create("owner","job",request,"create").status,"DUPLICATE");
+ assert.equal(d.create("owner","job",{...request,config:{...grid,initialUsd:999}},"create").reason,"JOB_ALREADY_EXISTS");
+ assert.equal(d.dispatch("owner","job",{...request,config:{...grid,initialUsd:999}}).reason,"REQUEST_IDENTITY_MISMATCH");
+ assert.equal(d.dispatch("other","job",request).reason,"JOB_NOT_FOUND");
+ const j=d.dispatch("owner","job",request);assert.equal(j.status,"DISPATCHED");
+ assert.equal(d.dispatch("owner","job",request).reason,"NOT_QUEUED");
+ const done=await j.result;assert.equal(done.status,"RECORDED");assert.equal(done.record.state.status,"COMPLETED");
+ const reopened=h.reopen();assert.equal(reopened.read("owner","job").record.headSha256,done.record.headSha256);
+ assert.equal(reopened.retry("owner","job").status,"BLOCKED");
+});
+test("cancellation is persisted before terminal worker receipt; queued cancel does not start worker",async t=>{
+ const h=setup(t),d=h.make();
+ d.create("owner","queued",request,"c1");assert.equal(d.cancel("owner","queued").record.state.status,"CANCELLED");
+ d.create("owner","running",request,"c2");const j=d.dispatch("owner","running",request);assert.equal(j.status,"DISPATCHED");
+ const cancel=d.cancel("owner","running");assert.equal(cancel.record.state.status,"STOPPING");assert.equal(cancel.cancellationRequested,true);
+ assert.equal((await j.result).record.state.status,"CANCELLED");
+});
+test("uncertain submission remains leased; reopen cannot redispatch; expired lease becomes orphan",t=>{
+ const h=setup(t),d=h.make({snapshot:()=>({jobs:[],capacity:8}),submit:()=>({accepted:false}),cancel:()=>false});
+ d.create("owner","job",request,"c");const j=d.dispatch("owner","job",request);
+ assert.equal(j.reason,"SUBMISSION_UNCERTAIN_RECONCILE_LEASE");assert.equal(j.record.state.status,"RUNNING");
+ const reopened=h.reopen();assert.equal(reopened.dispatch("owner","job",request).reason,"NOT_QUEUED");
+ assert.equal(reopened.reconcile("owner","job").status,"UNCHANGED");h.expire(j.record);
+ assert.equal(reopened.reconcile("owner","job").record.state.status,"ORPHANED");
+ assert.equal(reopened.retry("owner","job").status,"BLOCKED");
+});
+test("explicit retry after actual failed worker receipt preserves identity and fresh lease",async t=>{
+ const h=setup(t),d=h.make(),bad={...request,expectedPlanSha256:"b".repeat(64)};
+ d.create("owner","job",bad,"c");const first=d.dispatch("owner","job",bad);assert.equal(first.status,"DISPATCHED");
+ const failed=await first.result;assert.equal(failed.record.state.status,"FAILED");
+ assert.equal(d.retry("owner","job").record.state.attempt,2);
+ assert.equal(d.dispatch("owner","job",request).reason,"REQUEST_IDENTITY_MISMATCH");
+ const next=d.dispatch("owner","job",bad);assert.equal(next.status,"DISPATCHED");
+ assert.notEqual(next.record.state.leaseId,first.record.state.leaseId);
+ assert.notEqual(next.record.state.workerJobId,first.record.state.workerJobId);
+ assert.equal((await next.result).record.state.status,"FAILED");
+});
+test("expiry during active dispatch blocks late completion and no other service can cancel owned worker",async t=>{
+ const h=setup(t),d=h.make(),other=h.make();
+ d.create("owner","job",request,"c");const j=d.dispatch("owner","job",request);assert.equal(j.status,"DISPATCHED");
+ assert.equal(other.cancel("owner","job").reason,"WORKER_NOT_OWNED_BY_DISPATCH");
+ h.expire(j.record);assert.equal(d.reconcile("owner","job").record.state.status,"ORPHANED");
+ assert.equal((await j.result).reason,"STALE_RECEIPT");assert.equal(h.read("owner","job").state.status,"ORPHANED");
+});
