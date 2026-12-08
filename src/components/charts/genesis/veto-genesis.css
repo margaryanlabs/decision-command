@@ -785,3 +785,23 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
 .veto-genesis .genesis-core-parameters dt{color:var(--genesis-muted);overflow-wrap:anywhere}
 .veto-genesis .genesis-core-parameters dd{font:600 .9rem/1.4 var(--genesis-mono);color:var(--genesis-ink)}
 @media(max-width:480px){.veto-genesis .genesis-execution-rail li{grid-template-columns:1.7rem minmax(0,1fr)}.veto-genesis .genesis-execution-rail small{grid-column:2}}
+
+/* Chapters 13–16. Device frames are illustrations, not simulated hardware. */
+.veto-genesis .genesis-device-outline{padding:.65rem;border:1px solid var(--genesis-edge);border-radius:1rem;margin-inline:auto;max-width:100%;box-sizing:border-box;background:var(--genesis-fill);width:min(100%,16rem)}
+.veto-genesis .genesis-device-outline[data-device="FOLD"]{width:min(100%,26rem);border-radius:.55rem;border-inline-start:3px solid var(--genesis-edge)}
+.veto-genesis .genesis-device-outline[data-device="TABLET"]{width:min(100%,32rem);border-radius:.65rem}
+.veto-genesis .genesis-device-outline[data-device="DESKTOP"]{width:100%;border-radius:.25rem;border-block-end:8px solid var(--genesis-edge)}
+.veto-genesis .genesis-device-outline[data-device="PWA"]{border-radius:.5rem}
+.veto-genesis .genesis-plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:.75rem;padding:0;margin-block:1.75rem}
+.veto-genesis .genesis-plan-grid li{display:grid;gap:.65rem;align-content:start;padding:clamp(.8rem,2vw,1.5rem);min-width:0;border:1px solid var(--genesis-edge);background:var(--genesis-panel);overflow-wrap:anywhere}
+.veto-genesis .genesis-plan-grid li:nth-child(3){border-block-start:3px solid var(--genesis-wine)}
+.veto-genesis .genesis-tier-price{font:700 clamp(1.65rem,4vw,3rem)/1.2 var(--genesis-display)}
+.veto-genesis .genesis-tier-price small{font:400 .75rem/1.4 var(--genesis-mono);color:var(--genesis-muted)}
+.veto-genesis .genesis-plan-grid p{font-size:.83rem;color:var(--genesis-muted)}
+.veto-genesis .genesis-final{text-align:center;border-block-start:1px solid var(--genesis-edge);background:radial-gradient(ellipse at 50% 15%,#681a2b29,transparent 65%),var(--genesis-bg)}
+.veto-genesis .genesis-final .genesis-shell{display:grid;justify-items:center;gap:1.35rem}
+.veto-genesis .genesis-final h2{font:750 clamp(2.5rem,8vw,7rem)/1.03 var(--genesis-display);letter-spacing:-.065em;max-width:15ch}
+.veto-genesis .genesis-final .genesis-actions{justify-content:center;flex-wrap:wrap}
+.veto-genesis .genesis-final-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem 1.2rem;color:var(--genesis-muted);font-size:.8rem}
+@media(max-width:900px){.veto-genesis .genesis-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.veto-genesis .genesis-plan-grid{grid-template-columns:minmax(0,1fr)}}
