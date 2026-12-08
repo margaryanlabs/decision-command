@@ -208,6 +208,10 @@ D080/R106 advanced within PARTIAL: explicit receipt-to-SVG candle navigation, ex
 
 D080/R106 advanced within PARTIAL: primary Native Canvas joins existing range report scope, shared A/B controls and exact OHLCV receipts, common evidence-navigation request, visual-only clipped range/pin guides. See [Cycle 044](./FOUNDATION_CYCLE_044_20261208.md). No promotion; full inspector, point Ask, browser/device/performance and integration parity remain open.
 
+## Cycle 045 update
+
+D080/R106 advanced within PARTIAL: primary Native Canvas candle inspector reuses V61 Move Context, V62 Effort × Range and observed comparison, with validated contiguous history and local RVOL. Point Ask uses existing review and source gate; navigation/guide effects follow native model synchronization. See [Cycle 045](./FOUNDATION_CYCLE_045_20261208.md). No promotion; geometry/nearest evidence, full browser/device and integration parity remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.

@@ -1290,10 +1290,10 @@ export function VetoChartsExperience() {
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
-  const copilotPointAvailable = copilotReview && !liveSourceUntrusted &&
-    projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
   const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
     ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource]):null;
+  const copilotPointAvailable = copilotReview && !liveSourceUntrusted && (!nativePrimaryActive||!!rangeScope&&(!!replay||!current.pending&&!current.failed)&&drawingTool==="cursor") &&
+    projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
   const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
   const selectedRange=activeRange(rangeSelection,rangeScope);
   const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
