@@ -49,3 +49,17 @@ test("malformed archive is not overwritten; storage errors and readback mismatch
  assert.equal(save(blocked,A).ok,false);
  assert.deepEqual(save({getItem:()=>null,setItem:()=>{}},A),{ok:false,reason:"CONFLICT"});
 });
+
+test("serialized storage limit cannot produce an unreadable archive",()=>{
+ const s=store(),key=atlasWatchKey(A);
+ let blocked=false;
+ for(let i=0;i<20;i++){
+  const before=s.getItem(key);
+  const bookmark=makeAtlasBookmark({...story(i),url:"https://example.invalid/"+i+"/"+"x".repeat(3900),id:"\u0001".repeat(512),title:"\u0001".repeat(300),source:"\u0001".repeat(120)},now);
+  assert.ok(bookmark);
+  const result=mutateAtlasWatch(s,A,{kind:"save",bookmark},now);
+  if(!result.ok){assert.equal(result.reason,"LIMIT");assert.equal(s.getItem(key),before);blocked=true;break;}
+  assert.equal(readAtlasWatch(s,A,now).ok,true);
+ }
+ assert.equal(blocked,true);
+});
