@@ -44,7 +44,7 @@ export const Route = createFileRoute("/")({
 });
 
 function VetoHomeByProduct(){
- return chartsProductSite?<VetoChartsLanding/>:<Landing/>;
+ return chartsProductSite?<VetoChartsLanding genesis/>:<Landing/>;
 }
 
 function Landing() {
