@@ -122,6 +122,7 @@ export function VetoGenesisJourney({ ru, onNavigate, step, selectStep }: Props &
     tr("Sequence reset", "Последовательность прервана"),
   ];
   return <section data-genesis-chapter="05" id="veto-living" className="genesis-band genesis-living" aria-labelledby="genesis-living-title">
+    <span className="genesis-anchor" id="veto-decision"/>
     <div className="genesis-shell genesis-living-grid">
       <header>
         <p className="genesis-kicker">VETO / DECISION JOURNEY</p>
