@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {atlasSentinelPairEvidence} from "../src/domain/veto-atlas-sentinel-evidence.ts";
+import {buildEyeCrossMarketRelationship} from "../src/domain/eye-cross-market-relationship.ts";
 const now=1796688000000;
 const measured=(hours,correlation)=>({hours,status:"MEASURED",samples:hours,correlation});
 const missing=(hours,samples)=>({hours,status:"INSUFFICIENT_HISTORY",samples,correlation:null});
@@ -37,4 +38,20 @@ test("zero variance and malformed sample cannot be promoted",()=>{
  for(const recent24h of [{...r.windows.recent24h,samples:23},{...r.windows.recent24h,correlation:1.1},{...r.windows.recent24h,correlation:NaN}]){
   assert.equal(project({...r,windows:{...r.windows,recent24h}}).reference,null);
  }
+});
+
+test("actual existing candle calculation feeds the reference without a mock",()=>{
+ const start=Math.floor(now/3600000)*3600000-49*3600000;
+ const bars=Array.from({length:49},(_,i)=>{
+  const t=start+i*3600000,c=100+i+(i%3)*.4;
+  return {t,T:t+3600000-1,o:c,h:c,l:c,c};
+ });
+ const measured=buildEyeCrossMarketRelationship(bars,bars.map(b=>({...b,o:b.o*2,h:b.h*2,l:b.l*2,c:b.c*2})),"BTC","ETH",now);
+ const v=project(measured);
+ assert.equal(v.state,"PAIR_REFERENCE");
+ assert.ok(Math.abs(v.reference.recent.correlation-1)<1e-10);
+ assert.equal(v.reference.recent.samples,24);
+ assert.equal(v.reference.previous.samples,24);
+ assert.equal(v.admission,"NOT_ADMITTED");
+ assert.equal(project({...report(),status:["OBSERVED"]}).reference,null);
 });
