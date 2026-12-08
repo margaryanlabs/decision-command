@@ -25,6 +25,7 @@ import httpx
 
 from .finance_benchmark import canonical, digest
 from .sec_annual_periods import eligible_annual_period, comparable_annual_periods
+from .sec_vintage import select_annual_vintages
 
 VERSION = "veto-sec-pit-revenue-v1"
 BASE = "https://data.sec.gov/api/xbrl/companyconcept"
@@ -132,7 +133,13 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
             continue
         if item.get("fp") != "FY":
             continue
-        start, end, filed = (_day(item.get(k)) for k in ("start", "end", "filed"))
+        # Filter on the existing availability proxy before inspecting the
+        # financial fields of a revision not yet eligible at the cutoff.
+        filed = _day(item.get("filed"))
+        available_ms = _utc_ms(filed + timedelta(days=2))
+        if available_ms > as_of_ms:
+            continue
+        start, end = (_day(item.get(k)) for k in ("start", "end"))
         if not 330 <= (end - start).days <= 399 or not end >= start:
             continue
         if not eligible_annual_period(start.isoformat(), end.isoformat(), filed.isoformat()):
@@ -143,11 +150,6 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
         val = _integer(item.get("val"), "SEC USD value")
         if abs(val) >= 10 ** 22:
             raise ValueError("unbounded SEC financial value")
-        # Midnight of the *second* day after filing is a conservative
-        # approximation; this is NOT an exact SEC dissemination timestamp.
-        available_ms = _utc_ms(filed + timedelta(days=2))
-        if available_ms > as_of_ms:
-            continue
         identity = (start.isoformat(), end.isoformat(), filed.isoformat(), accession)
         if identity in duplicate and duplicate[identity] != val:
             raise ValueError("conflicting identical SEC filing records")
@@ -157,17 +159,7 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
             "filed": filed.isoformat(), "available_at_ms": available_ms,
             "accn": accession, "val": val, "form": item["form"],
         })
-    selected = {}
-    for year, rows in candidates.items():
-        # One annual accounting period per end year. Multiple distinct periods
-        # or different values under an equally recent filing are ambiguous.
-        latest = max(row["filed"] for row in rows)
-        same_date = [row for row in rows if row["filed"] == latest]
-        unique = {(row["start"], row["end"], row["val"], row["accn"]) for row in same_date}
-        if len(unique) != 1:
-            raise ValueError("conflicting SEC vintage on one filing date")
-        selected[year] = same_date[0]
-    return selected
+    return select_annual_vintages(candidates)
 
 
 def build_growth_cases(raw: bytes, *, cik: int, tag: str, as_of_ms: int,

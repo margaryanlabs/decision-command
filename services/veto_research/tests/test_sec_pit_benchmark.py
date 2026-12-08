@@ -96,6 +96,26 @@ class SECPointInTime(unittest.TestCase):
         amended = pack(data,asof="2019-02-12")
         self.assertEqual(amended["cases"][0]["sources"][1]["receipt"]["value"], "300000000000")
 
+    def test_late_malformed_revision_does_not_poison_earlier_cutoff(self):
+        data = official_apple_excerpt()
+        amend = copy.deepcopy(data["units"]["USD"][-1])
+        amend.update({"val": "invalid", "filed": "2019-02-10",
+                      "form": "10-K/A", "accn": "0000320193-19-000001"})
+        data["units"]["USD"].append(amend)
+        self.assertEqual(pack(data, asof="2018-11-07")["cases"][0]["gold_numeric"]["value"], "15.86")
+        with self.assertRaisesRegex(ValueError, "SEC USD value"):
+            pack(data, asof="2019-02-12")
+
+    def test_later_revision_cannot_silently_replace_annual_period(self):
+        data = official_apple_excerpt()
+        amend = copy.deepcopy(data["units"]["USD"][-1])
+        amend.update({"start": "2017-10-02", "filed": "2019-02-10",
+                      "form": "10-K/A", "accn": "0000320193-19-000001"})
+        data["units"]["USD"].append(amend)
+        self.assertEqual(pack(data, asof="2018-11-07")["case_count"], 1)
+        with self.assertRaisesRegex(ValueError, "annual periods"):
+            pack(data, asof="2019-02-12")
+
     def test_same_accession_conflicting_facts_are_blocked(self):
         data = official_apple_excerpt()
         contradiction = copy.deepcopy(data["units"]["USD"][1])
