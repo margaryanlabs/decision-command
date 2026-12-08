@@ -97,7 +97,7 @@ export function VetoManagedFuturesLedger({ru,helix=false}:{ru:boolean;helix?:boo
     {helix&&<p>{label(ru,"Журнал HELIX по всем вашим Futures-счетам. Без идентификатора счёта в записи нельзя считать её относящейся к выбранному счёту.","Owner-wide HELIX Futures ledger. Entries cannot be attributed to the selected account without its verified account identifier.")}</p>}
     {!ready&&<p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>}
     {ready&&!owner&&<p>{label(ru,"Войди, чтобы увидеть свой журнал.","Sign in to view your order history.")}</p>}
-    {owner&&<FuturesLedgerRows key={owner} owner={owner} ru={ru} helix={helix}/>}
+    {owner&&<FuturesLedgerRows key={owner+":"+(helix?"HELIX":"OTHER")} owner={owner} ru={ru} helix={helix}/>}
     <a href="/account?view=exchange">{label(ru,"Журнал Spot в Exchange Command","Spot ledger in Exchange Command")}</a>
   </section>;
 }
@@ -107,8 +107,10 @@ function FuturesLedgerRows({owner,ru,helix}:{owner:string;ru:boolean;helix:boole
   const [evidence,setEvidence]=useState<ManagedFuturesEvidence[]|null>(null);
   const [error,setError]=useState(false);
   const [refresh,setRefresh]=useState(0);
+  const ledgerRequest=useRef<AbortController|null>(null);
   useEffect(()=>{
     const pending=new AbortController();
+    ledgerRequest.current=pending;
     setError(false);
     setRows(null);
     setEvidence(null);
@@ -122,14 +124,14 @@ function FuturesLedgerRows({owner,ru,helix}:{owner:string;ru:boolean;helix:boole
         }else setRows(result.executions??[]);
       })
       .catch(()=>{if(!pending.signal.aborted){setRows(null);setEvidence(null);setError(true);}});
-    return ()=>pending.abort();
+    return ()=>{pending.abort();if(ledgerRequest.current===pending)ledgerRequest.current=null;};
   },[owner,refresh,helix]);
   const visible=rows?.filter(r=>(r.strategy==="HELIX")===helix);
   const byId=new Map(evidence?.filter(row=>row.strategy==="HELIX").map(row=>[row.id,row]));
   const uncertain=Array.from(byId.values()).filter(row=>managedFuturesEvidenceState(row)==="RECONCILE");
   const receiptPending=Array.from(byId.values()).filter(row=>managedFuturesEvidenceState(row)==="FILL_UNVERIFIED");
   return <>
-    <button type="button" className="vi-action" onClick={()=>{setRows(null);setEvidence(null);setError(false);setRefresh(n=>n+1);}}>
+    <button type="button" className="vi-action" onClick={()=>{ledgerRequest.current?.abort();setRows(null);setEvidence(null);setError(false);setRefresh(n=>n+1);}}>
       <RefreshCw size={14}/>{label(ru,"Обновить журнал","Refresh ledger")}
     </button>
     {helix&&<p>{label(ru,"Не более 100 последних записей владельца по всем управляемым Futures-стратегиям до фильтрации. Отсутствие записи не подтверждает отсутствие ордера или риска.","At most 100 latest owner-wide managed Futures records before strategy filtering. An absent row is not proof of no order or risk.")}</p>}
