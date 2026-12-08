@@ -200,6 +200,10 @@ D080/R106 advanced within PARTIAL: existing chart structure engine applied to va
 
 D080/R106 advanced within PARTIAL: exact local OHLCV receipts for selected closed candle, range swing/confirmation/break and subsequent return; evidence source from verified scope only. See [Cycle 042](./FOUNDATION_CYCLE_042_20261208.md). No promotion; chart navigation and native renderer parity remain open.
 
+## Cycle 043 update
+
+D080/R106 advanced within PARTIAL: explicit receipt-to-SVG candle navigation, exact active-report membership and current-candle verification, one-shot pin request, viewport preservation for visible receipts, historical end for offscreen receipts, scope retirement. See [Cycle 043](./FOUNDATION_CYCLE_043_20261208.md). No promotion; native renderer, full integration and device gates remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
