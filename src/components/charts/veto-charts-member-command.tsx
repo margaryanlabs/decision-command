@@ -9,6 +9,7 @@ import "./veto-platform.css";
 import "./veto-member-experience.css";
 import "./veto-today-responsive.css";
 import { VetoTodayCalendar } from "./veto-today-calendar";
+import { VetoAtlasWatch } from "./veto-atlas-watch";
 
 const VetoAccountMarketBrief = lazy(() => import("./veto-account-market-brief")
   .then(module => ({ default: module.VetoAccountMarketBrief })));
@@ -115,6 +116,7 @@ export function VetoChartsMemberCommand({
     {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
     {chartsProductSite&&<VetoTodayCalendar ru={ru}/>}
     <TodayInbox key={observationOwner??"guest"} ru={ru} inbox={notificationInbox} onWatch={()=>onSection("watch")}/>
+    {chartsProductSite&&observationOwner&&<VetoAtlasWatch key={observationOwner} expectedOwner={observationOwner} ru={ru}/>}
     <div className="pcc-overview-decisions">{decisionBrief}</div>
     <div className="pcc-overview-paper">{children}</div>
     <div className="pcc-brief-risk"><div><h3>{ru?"Риск и наблюдения":"Risk & watch"}</h3><p>{ru?"Совокупный риск реального капитала не подтверждён. Проверьте доступные данные в центре риска.":"Combined real-capital risk is not verified. Review available data in Risk Center."}</p></div><div><button type="button" className="vi-action" onClick={()=>onSection("risk")}>{ru?"Риск":"Risk Center"}</button><button type="button" className="vi-action" onClick={()=>onSection("watch")}>{ru?"Наблюдения":"Watch Center"}</button></div></div>
