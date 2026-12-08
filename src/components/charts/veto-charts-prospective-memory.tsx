@@ -5,7 +5,8 @@ import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
 import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
-import {LIBRARY_FILTERS,selectLibraryReceipts,libraryReceiptExport,type LibraryFilter} from "@/domain/veto-intelligence-library";
+import {selectLibraryReceipts,libraryReceiptExport,type LibraryFilter} from "@/domain/veto-intelligence-library";
+import {VetoLibraryNavigation} from "./veto-library-navigation";
 const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
   .then(m=>({default:m.VetoChartsV122EvidencePassport})));
 
@@ -51,6 +52,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const exportRevision=useRef(0);
   const libraryMode=readOnly&&!onOpenJournal;
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
+  const [selectedDocument,setSelectedDocument]=useState<string|null>(null);
   const revision=useRef(0);
   const observedOwner=useRef<string|null>(null);
   // Separate mutation lifetime from ordinary refreshes. An old completion must
@@ -65,6 +67,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const captureSupported = context ? isSupportedProspectiveCaptureSymbol(context.symbol) : false;
   const load = useCallback(async (signal?: AbortSignal) => {
     const request=++revision.current;
+    setSelectedDocument(null);setSelectedPassport(null);
     try {
       const client = vetoChartsSupabase();
       const before = await client?.auth.getUser();
@@ -132,7 +135,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       revision.current++;
       controller.abort();
       setRecords([]);setReview(null);setWriteEnabled(false);
-      setLibraryQuery("");setLibraryFilter("ALL");setExportMessage("");
+      setLibraryQuery("");setLibraryFilter("ALL");setExportMessage("");setSelectedDocument(null);
       setSelectedPassport(null);setState("auth");setMessage("");setBusy(false);
       // Do not call Supabase auth methods inside its auth-state callback.
       window.clearTimeout(reloadTimer);
@@ -289,6 +292,35 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       <button className="vi-action" type="button" onClick={onOpenJournal}>{ru?"Открыть память решений":"Open decision memory"}</button>
     </section>;
   }
+  function renderReceipt(r:RecordItem){return (<article className="v11-prospective-receipt" key={r.receipt_id}>
+          <div className="v11-prospective-receipt-head">
+            <strong>{r.symbol} · {r.timeframe}</strong>
+            <time dateTime={r.recorded_at}>{displayTime(r.recorded_at)}</time>
+          </div>
+          <p>{ru ? "Наблюдаемая цена" : "Observed close"}: {r.observed_price}</p>
+          <p>{ru ? "Условные гипотезы" : "Conditional hypotheses"}: {
+            Array.isArray(r.hypotheses)
+              ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
+          }</p>
+          <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
+          {((readOnly && ownerId) || (!readOnly && context && !context.replaying)) && <VetoDecisionAiHandoff symbol={r.symbol} ru={ru}/>}
+          <button type="button" data-v122-open-passport
+            onClick={()=>setSelectedPassport(prev=>prev===r.receipt_id?null:r.receipt_id)}
+            aria-expanded={selectedPassport===r.receipt_id}>
+            {selectedPassport===r.receipt_id?
+              ru?"Скрыть паспорт":"Hide passport":
+              ru?"Открыть паспорт доказательств":"Open evidence passport"}
+          </button>
+          {selectedPassport===r.receipt_id&&<Suspense fallback={<p role="status">
+            {ru?"Загрузка паспорта…":"Loading evidence passport…"}</p>}>
+            <VetoChartsV122EvidencePassport key={r.receipt_id} receiptId={r.receipt_id} ru={ru}/>
+          </Suspense>}
+          {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
+            <div className="v11-prospective-assessed">
+              {r.outcomes.map((o) => (
+                <p key={o.direction}>
+                  {o.direction}: <strong>{explainOutcome(o.result, ru)}</strong>
+                </p>);}
   return (
     <section className="v11-prospective-memory" aria-label={ru?"Рыночная память VETO":"Prospective Market Memory"}>
       <header className="v11-prospective-memory-head">
@@ -365,47 +397,12 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           :"Only the latest capped 20 server receipts are reviewed. Outcomes describe market conditions, not executed trades. No accuracy, profitability or independent attestation is established."}</p>
       </section>}
       {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
-      {libraryMode&&state==="ready"&&<section className="v11-library-index" aria-label={ru?"Поиск в библиотеке":"Library search"} data-veto-library-index>
-        <div className="v11-library-controls">
-          <label>{ru?"Поиск по рынку, ID, дате, исходу":"Search market, ID, date, outcome"}<input type="search" value={libraryQuery} maxLength={160} onChange={e=>{exportRevision.current++;setLibraryQuery(e.target.value);setSelectedPassport(null);setExportMessage("");}}/></label>
-          <label>{ru?"Состояние":"Outcome status"}<select value={libraryFilter} onChange={e=>{const f=LIBRARY_FILTERS.find(v=>v===e.target.value);if(f){exportRevision.current++;setLibraryFilter(f);setSelectedPassport(null);setExportMessage("");}}}>{LIBRARY_FILTERS.map(f=><option key={f} value={f}>{ru?({ALL:"Все",PENDING:"Ожидают",ASSESSED:"Исход наблюдался",CENSORED:"Недостаточно данных"} as const)[f]:f}</option>)}</select></label>
-          <button type="button" disabled={!selected?.length} onClick={()=>void exportIndex()}>{ru?"Экспорт выбранного индекса JSON":"Export filtered index JSON"}</button>
-        </div>
-        <p role="status">{selected===null?(ru?"Индекс не подтверждён.":"Index withheld."):(ru?"Показано: ":"Showing: ")+selected.length+" / "+records.length}</p>
-        <p>{ru?"Индекс последних 20 серверных записей; не полная резервная копия. Паспорт доказательств открывается отдельно. Удаление серверных квитанций недоступно.":"Index of the latest 20 server receipts, not a full backup. Open the evidence passport separately. Server receipt deletion is unavailable."}</p>
-        {exportMessage&&<p role="alert">{exportMessage}</p>}
-      </section>}
-      {state === "ready" && (selected??[]).map((r) => (
-        <article className="v11-prospective-receipt" key={r.receipt_id}>
-          <div className="v11-prospective-receipt-head">
-            <strong>{r.symbol} · {r.timeframe}</strong>
-            <time dateTime={r.recorded_at}>{displayTime(r.recorded_at)}</time>
-          </div>
-          <p>{ru ? "Наблюдаемая цена" : "Observed close"}: {r.observed_price}</p>
-          <p>{ru ? "Условные гипотезы" : "Conditional hypotheses"}: {
-            Array.isArray(r.hypotheses)
-              ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
-          }</p>
-          <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
-          {((readOnly && ownerId) || (!readOnly && context && !context.replaying)) && <VetoDecisionAiHandoff symbol={r.symbol} ru={ru}/>}
-          <button type="button" data-v122-open-passport
-            onClick={()=>setSelectedPassport(prev=>prev===r.receipt_id?null:r.receipt_id)}
-            aria-expanded={selectedPassport===r.receipt_id}>
-            {selectedPassport===r.receipt_id?
-              ru?"Скрыть паспорт":"Hide passport":
-              ru?"Открыть паспорт доказательств":"Open evidence passport"}
-          </button>
-          {selectedPassport===r.receipt_id&&<Suspense fallback={<p role="status">
-            {ru?"Загрузка паспорта…":"Loading evidence passport…"}</p>}>
-            <VetoChartsV122EvidencePassport receiptId={r.receipt_id} ru={ru}/>
-          </Suspense>}
-          {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
-            <div className="v11-prospective-assessed">
-              {r.outcomes.map((o) => (
-                <p key={o.direction}>
-                  {o.direction}: <strong>{explainOutcome(o.result, ru)}</strong>
-                </p>
-              ))}
+      {libraryMode&&state==="ready"&&<VetoLibraryNavigation ru={ru} rows={selected} total={records.length} filter={libraryFilter} query={libraryQuery} selectedId={selectedDocument}
+        onQuery={q=>{exportRevision.current++;setLibraryQuery(q);setSelectedDocument(null);setSelectedPassport(null);setExportMessage("");}}
+        onFilter={f=>{exportRevision.current++;setLibraryFilter(f);setSelectedDocument(null);setSelectedPassport(null);setExportMessage("");}}
+        onSelect={id=>{setSelectedDocument(id);setSelectedPassport(null);}}
+        onExport={()=>void exportIndex()} exportMessage={exportMessage} renderDetail={renderReceipt}/>}
+      {!libraryMode&&state==="ready"&&records.map(renderReceipt)}
               <small>{ru ? "Проверены условия, не доходность и не точность модели."
                 : "Conditional outcomes, not returns or calibrated accuracy."}</small>
             </div>
