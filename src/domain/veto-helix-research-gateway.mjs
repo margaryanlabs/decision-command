@@ -1,3 +1,4 @@
+import {createHelixReadProtection} from "./veto-helix-read-protection.mjs";
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const sha=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
@@ -21,21 +22,24 @@ function project(p,owner,after,limit){
  return {schema:"HELIX_GATEWAY_PAGE_V1",source:p.source,ownerId:owner,observedAt:p.observedAt,items,counts,nextCursor:p.nextCursor,countScope:"CURRENT_PAGE_ONLY",consistentSnapshot:false,requestOwnerVerified:true,validatedProfitability:false,holdoutAccessGranted:false,paperAuthorized:false,liveAuthorized:false};
 }
 /** Unmounted HTTP handler. Only trusted server composition may provide dependencies. */
-export function createHelixResearchGateway({enabled=false,verifyUser,allowedOwners=[],readPage}={}){
+export function createHelixResearchGateway({enabled=false,verifyUser,allowedOwners=[],readPage,protectionOptions}={}){
+ const protection=createHelixReadProtection(protectionOptions);
  const allowed=new Set(Array.isArray(allowedOwners)?allowedOwners.filter(uuid):[]);
  return async request=>{
   if(enabled!==true||typeof verifyUser!=="function"||typeof readPage!=="function"||!allowed.size)return reply("UNAVAILABLE",404);
   if(request.method!=="GET")return new Response(null,{status:405,headers:{...headers,Allow:"GET"}});
-  try{
+  return protection.run(request,async({signal,admitOwner})=>{try{
    const url=new URL(request.url);if(url.search.length>512||[...url.searchParams.keys()].some(k=>!['after','limit'].includes(k))||['after','limit'].some(k=>url.searchParams.getAll(k).length>1))return reply("INVALID_QUERY",400);
    const after=url.searchParams.get('after'),raw=url.searchParams.get('limit')??'8';if((after!==null&&!id(after))||!/^([1-9]|1[0-6])$/.test(raw))return reply("INVALID_QUERY",400);
    const auth=request.headers.get('authorization')??'';if(auth.length>8192||!/^Bearer [^\s,]+$/.test(auth))return reply("AUTH_REQUIRED",401);
-   const user=await verifyUser(request);if(!uuid(user?.id))return reply("AUTH_REQUIRED",401);
+   const user=await verifyUser(new Request(request,{signal}));if(signal.aborted)return reply("REQUEST_ABORTED",408);if(!uuid(user?.id))return reply("AUTH_REQUIRED",401);
    if(!allowed.has(user.id))return reply("OWNER_NOT_ADMITTED",403);
-   const limit=Number(raw),data=await readPage(user.id,{after,limit});
+   const limited=admitOwner(user.id);if(limited)return limited;
+   const limit=Number(raw),data=await readPage(user.id,{after,limit,signal});
+   if(signal.aborted)return reply("REQUEST_ABORTED",408);
    if(data?.status!=="READ")return reply("SOURCE_UNAVAILABLE",503);
    const page=project(data.page,user.id,after,limit);if(!page)return reply("SOURCE_INVALID",503);
    return Response.json({status:"READ",page},{headers});
-  }catch{return reply("UNAVAILABLE",503);}
+  }catch{return reply("UNAVAILABLE",503);}});
  };
 }
