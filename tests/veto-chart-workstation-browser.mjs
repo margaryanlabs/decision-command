@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const output = new URL("../dist/chart-workstation-evidence/", import.meta.url)
-  .pathname;
+const output = process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY==="1"&&process.env.VETO_RENAISSANCE_QA_OUTPUT
+  ? process.env.VETO_RENAISSANCE_QA_OUTPUT.replace(/[/\\]+$/,"")+"/"
+  : new URL("../dist/chart-workstation-evidence/", import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
 const browsers = [];
