@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {ArrowUpRight,RefreshCw} from "lucide-react";
 import {Link} from "@tanstack/react-router";
+import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {runEyeResearch,type EyeResearchRun} from "@/domain/eye-research-run";
 import {buildEyeObservatoryBrief,type EyeGlobalDesk} from "@/domain/eye-global-research";
 import type {EyeMarketReport} from "@/domain/eye-lite-market";
@@ -61,7 +62,7 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect,onRef
       {events.length>3&&<button className="vel-brief-more" type="button" aria-expanded={showAll} onClick={()=>setShowAll(v=>!v)}>{showAll?(ru?"Свернуть":"Show less"):(ru?"Ещё публикации":"More publications")}</button>}
       <p className="vel-observatory-note">{ru?"Публикация не равна подтверждённому событию.":"A publication is not an independently verified event."} {brief.sampleCount>0?(ru?"В выборке: ":"In sample: ")+brief.publisherCount+(ru?" с временем издателя, ":" publisher-timed, ")+brief.indexedCount+(ru?" с временем индексации.":" index-timed."):""}</p>
     </div><aside className="vel-observatory-research"><h3>{ru?"Что проверить дальше":"Research priorities"}</h3><p>{ru?"Причинное влияние и сценарии пока не установлены.":"Causal impact and scenarios are not established."}</p>{brief.researchGaps.length>0?<><h4>{ru?"Пробелы текущей выборки":"Gaps in current sample"}</h4><ul>{brief.researchGaps.map(g=><li key={g.id}>{ru?g.titleRu:g.titleEn}</li>)}</ul></>:<p>{ru?"Есть публикации по всем направлениям; это не подтверждение всех фактов.":"All lenses have publications; this does not verify all claims."}</p>}<a href="#eye-research-tools">{ru?"Проверить рыночные связи":"Inspect market relationships"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="#eye-impact">{ru?"Исследовать влияние":"Investigate impact"} <ArrowUpRight size={13} aria-hidden="true"/></a></aside></div>
-    <nav aria-label={ru?"Дальнейший анализ":"Further research"}><Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link><Link to="/world-macro">{ru?"Макроэкономика":"World macro"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
+    <nav aria-label={ru?"Дальнейший анализ":"Further research"}><Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link><Link to="/world-macro">{ru?"Макроэкономика":"World macro"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-global">{chartsProductSite?(ru?"Глобальный поток":"Global stream"):(ru?"Карта мира":"World map")} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
   </section>;
 }
 
