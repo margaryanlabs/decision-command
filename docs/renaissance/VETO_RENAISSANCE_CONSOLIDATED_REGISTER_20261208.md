@@ -256,6 +256,10 @@ C226 advanced to PARTIAL; R113 advanced within PARTIAL. Immutable synthetic rese
 
 C227 advanced to PARTIAL; R113/C226 advance within PARTIAL. Strategy DNA derived only after numerical passport replay. Descriptive fold return dispersion, sign fractions, opportunity participation, normalized modeled costs, open-mark drawdown and paired stress effects. Missing folds suppress affected metrics; no fictional composite score, empirical exposure, portfolio returns, Sharpe/Sortino or statistical significance. 6/6 new tests and 74/74 combined isolated regression; no acceptance promotion. See [Cycle 056](./FOUNDATION_CYCLE_056_20261208.md).
 
+## Cycle 057 update
+
+C225/C227/R115 advance within PARTIAL: bounded predeclared Cartesian parameter sensitivity grid, canonical expected plan digest, complete candidate/fold/cost coverage and retention of unavailable/negative runs, descriptive surfaces with null aggregate if incomplete. No winner selection, significance adjustment, proven overfitting or final holdout. Six new local tests, combined isolated regression 80/80 PASS. See [Cycle 057](./FOUNDATION_CYCLE_057_20261208.md). No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
