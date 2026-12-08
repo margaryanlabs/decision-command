@@ -6,8 +6,9 @@ const keys=["operation","manifest","rows","expectedDatasetSha256","planInput","c
 function snapshot(q){try{const raw=JSON.stringify(q);if(!raw||Buffer.byteLength(raw)>4*1024*1024)return null;const x=JSON.parse(raw);return x&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k))&&x.operation==="SYNTHETIC_SENSITIVITY"&&x.manifest?.datasetKind==="SYNTHETIC"&&Array.isArray(x.rows)&&x.rows.length>0&&x.rows.length<=20000&&sha(x.expectedDatasetSha256)&&sha(x.expectedPlanSha256)?x:null;}catch{return null;}}
 const blocked=(reason,record=null)=>({status:"BLOCKED",reason,record});
 /** Trusted local caller only. No authorization, automatic replay, or production execution. */
-export function createHelixResearchDispatch({store,orchestrator,clock=Date.now}={}){
+export function createHelixResearchDispatch({store,orchestrator,clock=Date.now,evidenceJournal=null}={}){
  if(!store?.apply||!store?.read||!orchestrator?.submit||!orchestrator?.cancel||!orchestrator?.snapshot||typeof clock!=="function")throw Error("INVALID_DISPATCH_DEPENDENCIES");
+ if(evidenceJournal!==null&&(typeof evidenceJournal?.record!=="function"||typeof orchestrator.closeObservation!=="function"))throw Error("INVALID_EVIDENCE_DEPENDENCIES");
  const active=new Map();let lastWall=0;
  const read=(owner,job)=>store.read(owner,job);
  function tick(r){const now=clock(),last=r?.events.at(-1)?.command.at??0;if(!Number.isSafeInteger(now)||now<=0||now<lastWall||last-now>24)return null;lastWall=now;return Math.max(now,last+1);}
@@ -28,6 +29,16 @@ export function createHelixResearchDispatch({store,orchestrator,clock=Date.now}=
   if(at<r.state.leaseUntil)return {status:"UNCHANGED",record:r};
   const result=append(r,"EXPIRE");if(result.status==="RECORDED"&&active.has(r.state.workerJobId))orchestrator.cancel(r.state.workerJobId);return result;
  });}
+ // Evidence is advisory and must never change the durable job result.
+ function capture(outcome,owner,job,workerJobId,leaseId,receipt){
+  const r=outcome.record;if(!evidenceJournal||r?.state.status!=="ORPHANED"||r.state.workerJobId!==workerJobId||r.state.leaseId!==leaseId)return outcome;
+  let incident;try{
+   const observation=orchestrator.closeObservation(workerJobId);
+   const result=evidenceJournal.record(owner,job,receipt,observation);
+   incident=["RECORDED","DUPLICATE"].includes(result?.status)&&sha(result.record?.recordSha256)?{status:result.status,recordSha256:result.record.recordSha256}:{status:"BLOCKED",reason:typeof result?.reason==="string"&&/^[A-Z_]{1,80}$/.test(result.reason)?result.reason:"EVIDENCE_CAPTURE_FAILED"};
+  }catch{incident={status:"BLOCKED",reason:"EVIDENCE_CAPTURE_FAILED"};}
+  return {...outcome,incident};
+ }
  function dispatch(owner,job,request,{timeoutMs=10000}={}){return guard(owner,job,()=>{
   const r=read(owner,job),q=snapshot(request);if(!r)return blocked("JOB_NOT_FOUND");
   if(r.state.status!=="QUEUED")return blocked("NOT_QUEUED",r);
@@ -42,9 +53,9 @@ export function createHelixResearchDispatch({store,orchestrator,clock=Date.now}=
   if(!submission?.accepted||submission.requestSha256!==r.state.requestSha256){if(submission?.accepted)orchestrator.cancel(workerJobId);return blocked("SUBMISSION_UNCERTAIN_RECONCILE_LEASE",claim.record);}
   active.set(workerJobId,{owner,job,leaseId});
   const result=Promise.resolve(submission.result).then(receipt=>guard(owner,job,()=>{
-   const current=read(owner,job);if(!current||current.state.leaseId!==leaseId||current.state.workerJobId!==workerJobId||!["RUNNING","STOPPING"].includes(current.state.status))return blocked("STALE_RECEIPT",current);
+   const current=read(owner,job);if(!current||current.state.leaseId!==leaseId||current.state.workerJobId!==workerJobId||!["RUNNING","STOPPING"].includes(current.state.status))return capture(blocked("STALE_RECEIPT",current),owner,job,workerJobId,leaseId,receipt);
    const now=tick(current);if(now===null)return blocked("CLOCK_INVALID",current);
-   if(now>=current.state.leaseUntil)return reconcile(owner,job);
+   if(now>=current.state.leaseUntil)return capture(reconcile(owner,job),owner,job,workerJobId,leaseId,receipt);
    return append(current,"FINISH",{leaseId,receipt});
   }),()=>blocked("WORKER_RESULT_UNCERTAIN_RECONCILE_LEASE")).finally(()=>active.delete(workerJobId));
   return {status:"DISPATCHED",record:claim.record,result};

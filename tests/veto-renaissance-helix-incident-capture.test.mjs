@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {helixDatasetDigest} from "../src/domain/veto-helix-dataset-admission.mjs";
+import {runHelixReferenceBacktest} from "../src/domain/veto-helix-reference-backtest.mjs";
+import {runHelixRobustness} from "../src/domain/veto-helix-robustness.mjs";
+const step=86400000,start=Date.UTC(2022,0,1),at=i=>start+i*step;
+const manifest={datasetId:"fixture",revision:"1",sourceReceiptId:"source-fixture",rightsReceiptId:"rights-fixture",symbol:"BTC",venue:"BINANCE_USDM",sourceId:"Binance/klines",datasetKind:"SYNTHETIC",researchRightsDeclared:true,start,end:at(500),intervalMs:step,acquiredAt:at(501)};
+const rows=Array.from({length:500},(_,i)=>({openTime:at(i),closeTime:at(i+1)-1,publishedAt:at(i+1),open:100+i,high:102+i,low:99+i,close:101+i,volume:10}));
+const plan={datasetStart:start,datasetEnd:at(500),asOf:at(501),intervalMs:step,trainBars:201,validationBars:30,testBars:30,holdoutBars:60,horizonBars:5,embargoBars:5,strideBars:30};
+const costs=[{feeBps:1,slippageBps:1,fundingStressBpsPerBar:0},{feeBps:100,slippageBps:100,fundingStressBpsPerBar:100}];
+const config={lookbackBars:1,holdingBars:2,initialUsd:1000,exposurePct:25,scenarios:costs};
+const run=(r=rows,c=config,m=manifest,p=plan,d=helixDatasetDigest(m,r))=>runHelixRobustness(m,r,d,p,c);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+import {planHelixSensitivity,runHelixSensitivity} from "../src/domain/veto-helix-sensitivity.mjs";
+const grid={lookbacks:[1,2],holdings:[1,2],initialUsd:1000,exposurePct:25,scenarios:costs};
+const declare=(r=rows,c=grid,m=manifest,p=plan,d=helixDatasetDigest(m,r))=>planHelixSensitivity(m,r,d,p,c);
+const evaluate=(r=rows,c=grid,m=manifest,p=plan,d=helixDatasetDigest(m,r),id=declare(r,c,m,p,d)?.planSha256)=>runHelixSensitivity(m,r,d,p,c,id);
+import {runHelixResearchWorker} from "../src/domain/veto-helix-research-worker.mjs";
+const request={operation:"SYNTHETIC_SENSITIVITY",manifest,rows,expectedDatasetSha256:helixDatasetDigest(manifest,rows),planInput:plan,config:grid,expectedPlanSha256:declare().planSha256};
+import {createHelixResearchOrchestrator} from "../src/domain/veto-helix-research-orchestrator.mjs";
+import {openHelixResearchStateStore} from "../src/domain/veto-helix-research-state.mjs";
+import {createHelixResearchDispatch} from "../src/domain/veto-helix-research-dispatch.mjs";
+import {openHelixResearchCustody,createHelixResearchRecovery} from "../src/domain/veto-helix-research-custody.mjs";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {DatabaseSync} from "node:sqlite";
+import {openHelixEvidenceJournal} from "../src/domain/veto-helix-evidence-journal.mjs";
+import {createHash} from "node:crypto";
+const hash=x=>createHash("sha256").update(JSON.stringify(x),"utf8").digest("hex");
+function setup(t,mode="real"){
+ const dir=mkdtempSync(join(tmpdir(),"helix-incidents-")),path=join(dir,"state.sqlite");
+ const store=openHelixResearchStateStore(path),custody=openHelixResearchCustody(path),journal=openHelixEvidenceJournal(path,{store,custody});let now=Date.now(),calls=0;
+ const o=createHelixResearchOrchestrator();
+ const sink={record:(...args)=>{calls++;if(mode==="throw")throw Error("internal secret");if(mode==="blocked")return {status:"BLOCKED",reason:"EVIDENCE_CAPACITY"};return journal.record(...args);}};
+ const d=createHelixResearchDispatch({store,orchestrator:o,clock:()=>now,evidenceJournal:sink}),r=createHelixResearchRecovery({custody,dispatch:d});
+ t.after(()=>{journal.close();custody.close();store.close();rmSync(dir,{recursive:true,force:true});});
+ return {r,o,store,journal,get calls(){return calls;},expire:j=>{now=j.state.leaseUntil;}};
+}
+async function expireAndCancel(h){const r=h.r;assert.equal(r.create("owner","job",request,"create").status,"RECORDED");const j=r.dispatch("owner","job");assert.equal(j.status,"DISPATCHED");h.expire(j.record);const orphan=r.reconcile("owner","job").record;assert.equal(orphan.state.status,"ORPHANED");return {outcome:await j.result,orphan};}
+test("late real worker cancellation automatically captured without modifying orphan state",async t=>{const h=setup(t),{outcome,orphan}=await expireAndCancel(h);assert.equal(outcome.reason,"STALE_RECEIPT");assert.equal(outcome.incident.status,"RECORDED");assert.equal(h.calls,1);const e=h.journal.read("owner","job");assert.equal(e.recordSha256,outcome.incident.recordSha256);assert.equal(e.closeObservation.receiptSha256,e.receipt.receiptSha256);assert.equal(e.retryAuthorized,false);assert.equal(h.store.read("owner","job").headSha256,orphan.headSha256);assert.equal(h.r.retry("owner","job").reason,"ORPHAN_REQUIRES_TERMINATION_EVIDENCE");});
+test("journal failures preserve orphan result and expose bounded diagnostic",async t=>{for(const mode of ["throw","blocked"]){const h=setup(t,mode),{outcome,orphan}=await expireAndCancel(h);assert.equal(outcome.reason,"STALE_RECEIPT");assert.deepEqual(outcome.incident,{status:"BLOCKED",reason:mode==="throw"?"EVIDENCE_CAPTURE_FAILED":"EVIDENCE_CAPACITY"});assert.equal(h.store.read("owner","job").headSha256,orphan.headSha256);assert.equal(h.journal.read("owner","job"),null);assert.equal(h.calls,1);}});
+test("normal completion never writes incident evidence",async t=>{const h=setup(t);h.r.create("owner","job",request,"create");const j=h.r.dispatch("owner","job"),outcome=await j.result;assert.equal(outcome.record.state.status,"COMPLETED");assert.equal(Object.hasOwn(outcome,"incident"),false);assert.equal(h.calls,0);assert.equal(h.journal.read("owner","job"),null);});
+test("expiry discovered at settlement preserves orphan and rejects late successful receipt",async t=>{const h=setup(t);h.r.create("owner","job",request,"create");const j=h.r.dispatch("owner","job");h.expire(j.record);const outcome=await j.result;assert.equal(outcome.record.state.status,"ORPHANED");assert.equal(outcome.incident.status,"BLOCKED");assert.equal(h.calls,1);assert.equal(h.journal.read("owner","job"),null);assert.equal(h.r.retry("owner","job").status,"BLOCKED");});
