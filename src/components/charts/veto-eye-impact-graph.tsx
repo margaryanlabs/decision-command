@@ -41,17 +41,18 @@ function titleFor(kind:EyeImpactEdge["kind"],ru:boolean){
   }
 }
 export function VetoEyeImpactGraph({
-  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory,onExploreMacro,initialFocus=null
+  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory,onExploreMacro,initialFocus=null,initialOpen=false
 }:{
   ru:boolean;pulse:EyePulse;marketSymbols:readonly string[];
   studies:readonly EyeEventStudy[];relations:readonly EyeCrossMarketRelationship[];
   headlines:readonly EyeHeadline[];
   onInvestigate:(eventId:string)=>void;
   initialFocus?:AtlasConnectionFocus|null;
+  initialOpen?:boolean;
   onExploreHistory:()=>void;
   onExploreMacro:()=>void;
 }){
-  const [open,setOpen]=useState(initialFocus!==null);
+  const [open,setOpen]=useState(initialOpen||initialFocus!==null);
   const [focus,setFocus]=useState<AtlasConnectionFocus|null>(initialFocus);
   const evidenceNow=useEyeEvidenceClock();
   const [filter,setFilter]=useState<GraphFilter>("ALL");
