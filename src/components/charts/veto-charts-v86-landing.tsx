@@ -30,7 +30,7 @@ import "./veto-landing-film.css";
 import "./veto-landing-film-v2.css";
 import "./veto-responsive-landing.css";
 
-const VetoGenesisEvidence=lazy(()=>import("./genesis/veto-genesis-evidence").then(m=>({default:m.VetoGenesisEvidence})));
+const VetoGenesisChapters=lazy(()=>import("./genesis/veto-genesis-chapters").then(m=>({default:m.VetoGenesisChapters})));
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"] === "true";
@@ -446,7 +446,7 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
       {showGenesis?<><VetoGenesisHero ru={ru} account={local(account)}
         accountLabel={signedIn?t.account:existingUserOnly?t.login:ru?"Начать бесплатно":"Start for free"} onNavigate={track}/>
         <Suspense fallback={<section id="capabilities" className="genesis-band genesis-evidence" aria-busy="true"><div className="genesis-shell"><h2>{ru?"Разбор рынка":"Market walkthrough"}</h2></div></section>}>
-          <VetoGenesisEvidence ru={ru} onNavigate={track}/>
+          <VetoGenesisChapters ru={ru} onNavigate={track}/>
         </Suspense></>:<section className="vl-hero" aria-labelledby="vc86-main-heading">
         <div className="vl-hero-content">
           <p className="vl-kicker"><img src="/veto-mark.svg" width={26} height={26} alt=""/> VETO INTELLIGENCE</p>
@@ -474,7 +474,7 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
       <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingRisk ru={ru}/>
       <VetoLandingPaper ru={ru}/>
-      <VetoLandingEye ru={ru}/>
+      {!showGenesis&&<VetoLandingEye ru={ru}/>}
       <VetoLandingWorkflow ru={ru}/>
 
       <section id="veto-platform" className="vl-section vl-split vl-ecosystem">
