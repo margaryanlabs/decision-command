@@ -15,6 +15,7 @@ type ReceiptIndex={
 export function selectLibraryReceipts<T extends ReceiptIndex>(records:readonly T[],query:string,filter:LibraryFilter):T[]|null{
  if(!LIBRARY_FILTERS.includes(filter)||typeof query!=="string"||query.length>160||
     reviewProspectiveDecisionMemory(records).state==="WITHHELD")return null;
+ if(records.some(r=>typeof r.symbol!=="string"||!["BTC","ETH","SOL"].includes(r.symbol)))return null;
  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
  return records.filter(r=>{
   const pending=r.outcomes.length===0;
