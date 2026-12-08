@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck, LayoutD
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
+import {continuityHref,type ContinuityAsset} from "@/domain/veto-global-continuity";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
 import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
 import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
@@ -34,7 +35,7 @@ import {eyeWorkspaceForAnchor,type EyeWorkspace} from "@/domain/eye-workspace";
 const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then(module => ({ default: module.VetoWorldEye })));
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
-export function VetoEyeLitePage() {
+export function VetoEyeLitePage({initialAsset="BTC"}:{initialAsset?:ContinuityAsset}={}) {
   const {locale}=useI18n();
   const ru=locale==="ru";
   const eye=EYE_LITE_SHELL[locale];
@@ -93,7 +94,7 @@ export function VetoEyeLitePage() {
     observer.observe(map.current);
     return () => observer.disconnect();
   }, [showMap,workspace]);
-  const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
+  const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>(initialAsset);
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const evidenceNow=useEyeEvidenceClock();
@@ -108,7 +109,7 @@ export function VetoEyeLitePage() {
         <span><strong>VETO</strong><small>EYE</small></span>
       </Link>
       <nav className="vel-nav" aria-label={ru?"Продукты VETO":"VETO products"}>
-        <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>
+        {continuityHref("charts",selectedMarket,ru)?<a href={continuityHref("charts",selectedMarket,ru)!} className="vel-nav-item" referrerPolicy="no-referrer"><ChartCandlestick size={15} aria-hidden="true"/> Charts · {selectedMarket}</a>:<Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>}
         <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO EYE</Link>
       </nav>
       <div className="vel-top-actions">
