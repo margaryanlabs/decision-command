@@ -220,6 +220,10 @@ D080/R106 advanced within PARTIAL: shared candle geometry across SVG/Canvas and 
 
 D080/R106 advanced within PARTIAL: shared historical reconstruction and evidence display across SVG/Canvas, real structure fixture, full AutoChart fixture registered in an early dependency-free exact-object gate. CI runs 48042432018 and 48042424354 at Cycle 046 HEAD both startup_failure, zero jobs, synthetic BuildFailed workflow. Cause remains unknown. See [Cycle 047](./FOUNDATION_CYCLE_047_20261208.md). No promotion.
 
+## Cycle 048 update
+
+D080/R106 remain PARTIAL: recovered the actual AutoChart runtime dependency closure (19 exact tested blobs), ran all eight forensic suites locally (36/36 PASS), including the previously unexecuted four full reconstruction fixtures. Added standalone exact-SHA clean-checkout gate and wired it into existing CI before npm installation. No full checkout, React build, browser or hosted CI recovery; Cycle 047 HEAD push and PR still startup_failure with zero jobs. See [Cycle 048](./FOUNDATION_CYCLE_048_20261208.md). No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
