@@ -111,7 +111,7 @@ const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
   keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
-  rangeRequested=false,rangeReport,rangeSource,onClearRange,
+  rangeRequested=false,rangeReport,rangeSource,onClearRange,onNavigateRangeEvidence,
   copilotProjection,
   copilotStrategyReview=false,
   sentinelMode="Clean",
@@ -152,6 +152,7 @@ export function VetoChartsContextPanel({
   rangeReport?:RangeReport|null;
   rangeSource?:ChartCandleSource;
   onClearRange?:()=>void;
+  onNavigateRangeEvidence?:(scope:string,bar:import("@/domain/veto-exact-candle-evidence").ExactCandleEvidence)=>boolean;
   keyLevelsScope?:string|null;
   keyLevelsSource?:ChartCandleSource;
   onApplyKeyLevels?:(proposal:KeyLevelsPlan)=>boolean;
@@ -1757,9 +1758,9 @@ export function VetoChartsContextPanel({
                       <strong>{e.kind.replace("SHIFT_CANDIDATE_","SHIFT? ")}</strong> · {date(e.time,ru)}
                       <dl className="veto-range-metrics"><dt>{ru?"Закрытие":"Close"}</dt><dd>{fmt(e.close)}</dd><dt>{ru?"Пробитый swing":"Broken swing"}</dt><dd>{fmt(e.pivotPrice)}</dd><dt>{ru?"Порог":"Threshold"}</dt><dd>{e.tolerance===null?"—":fmt(e.tolerance)}</dd></dl>
                       <small>{ru?"Swing":"Swing"}: {date(e.pivotTime,ru)} · {ru?"Подтверждён":"Confirmed"}: {date(e.pivotConfirmedAt,ru)}</small>
-                      {rangeSource&&<><VetoExactCandleEvidence bar={e.evidence?.pivot??null} source={rangeSource} ru={ru} label={ru?"Свеча swing":"Swing candle"}/><VetoExactCandleEvidence bar={e.evidence?.confirmation??null} source={rangeSource} ru={ru} label={ru?"Свеча подтверждения swing":"Swing confirmation candle"}/><VetoExactCandleEvidence bar={e.evidence?.event??null} source={rangeSource} ru={ru} label={ru?"Свеча пробоя":"Break candle"}/></>}
+                      {rangeSource&&<><VetoExactCandleEvidence bar={e.evidence?.pivot??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча swing":"Swing candle"}/><VetoExactCandleEvidence bar={e.evidence?.confirmation??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча подтверждения swing":"Swing confirmation candle"}/><VetoExactCandleEvidence bar={e.evidence?.event??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча пробоя":"Break candle"}/></>}
                     </li>)}</ol>}
-                    {rangeReport.structure.failedBreaks.length>0&&<><strong>{ru?"Последующие возвраты за swing":"Subsequent returns through swing"}</strong><small>{ru?"До 12 наблюдений; возврат в пределах трёх закрытых свечей после события.":"Up to 12 observations; return within three closed bars after the event."}</small><ol>{rangeReport.structure.failedBreaks.map(e=><li key={e.direction+":"+e.breakTime+":"+e.time}>{e.direction} · {date(e.breakTime,ru)} → {date(e.time,ru)} · {ru?"Закрытие":"Close"} {fmt(e.close)} / swing {fmt(e.pivotPrice)}{rangeSource&&<><VetoExactCandleEvidence bar={e.breakCandle} source={rangeSource} ru={ru} label={ru?"Свеча пробоя":"Break candle"}/><VetoExactCandleEvidence bar={e.returnCandle} source={rangeSource} ru={ru} label={ru?"Свеча возврата":"Return candle"}/></>}</li>)}</ol></>}
+                    {rangeReport.structure.failedBreaks.length>0&&<><strong>{ru?"Последующие возвраты за swing":"Subsequent returns through swing"}</strong><small>{ru?"До 12 наблюдений; возврат в пределах трёх закрытых свечей после события.":"Up to 12 observations; return within three closed bars after the event."}</small><ol>{rangeReport.structure.failedBreaks.map(e=><li key={e.direction+":"+e.breakTime+":"+e.time}>{e.direction} · {date(e.breakTime,ru)} → {date(e.time,ru)} · {ru?"Закрытие":"Close"} {fmt(e.close)} / swing {fmt(e.pivotPrice)}{rangeSource&&<><VetoExactCandleEvidence bar={e.breakCandle} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча пробоя":"Break candle"}/><VetoExactCandleEvidence bar={e.returnCandle} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча возврата":"Return candle"}/></>}</li>)}</ol></>}
                   </>}
                 </details>
                 <small>{ru?"Только свечи A–B; локальный экстремум требует три свечи с каждой стороны внутри диапазона. Волатильность — корень суммы квадратов лог-доходностей закрытий, без годового пересчёта. Не прогноз и не серверная аттестация.":"A–B bars only; local pivots need three bars on either side within the range. Volatility is the square root of summed squared close-to-close log returns, not annualized. Not a forecast or server attestation."}</small></>:<p role="status">{ru?"Диапазон недоступен. Нужны 2–200 последовательных закрытых свечей с подтверждёнными границами.":"Range unavailable. Requires 2–200 contiguous closed bars with verified endpoints."}</p>}

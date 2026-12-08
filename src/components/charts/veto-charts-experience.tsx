@@ -171,6 +171,8 @@ import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from
 import { chartsProductSite } from "@/lib/veto-charts-public-seo";
 import {nativeCandleSpan} from "@/domain/chart-native-intervals";
 import {activeRange,markRangeBoundary,analyzeSelectedRange,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {planRangeEvidenceNavigation,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
+import type {ExactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
 import {acceptKeyLevelsPlan,projectKeyLevelsOverlay,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
 import {continuityHref,currentContinuityAllowed} from "@/domain/veto-global-continuity";
 import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
@@ -1296,10 +1298,30 @@ export function VetoChartsExperience() {
   const selectedRange=activeRange(rangeSelection,rangeScope);
   const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
   const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf,nativeCandleSpan(candleVenue,interval)):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf,candleVenue,interval]);
+  const [evidenceNavigation,setEvidenceNavigation]=useState<RangeEvidenceRequest|null>(null);
+  const evidenceNavigationNonce=useRef(0);
+  const [evidenceNavigationNotice,setEvidenceNavigationNotice]=useState<{scope:string;failed:boolean}|null>(null);
+  const consumeEvidenceNavigation=(nonce:number,applied:boolean)=>{
+    setEvidenceNavigation(old=>old?.nonce===nonce?null:old);
+    if(!applied&&evidenceNavigation?.nonce===nonce&&rangeScope)setEvidenceNavigationNotice({scope:rangeScope,failed:true});
+  };
   useLayoutEffect(()=>{
     setRangeSelection(old=>activeRange(old,rangeScope));
     setRangeAsk(old=>activeRange(old,rangeScope));
+    setEvidenceNavigation(old=>old?.scope===rangeScope?old:null);
+    setEvidenceNavigationNotice(old=>old?.scope===rangeScope?old:null);
   },[rangeScope]);
+  function navigateRangeEvidence(scope:string,bar:ExactCandleEvidence):boolean{
+    if(scope!==rangeScope||!panelOpen||tab!=="ask"||space!=="charts"||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)))return false;
+    const plan=planRangeEvidenceNavigation(result.rows,displayedWindow.rows,view.viewport,rangeReport,rangeScope,bar,asOf,nativeCandleSpan(candleVenue,interval),++evidenceNavigationNonce.current);
+    if(!plan)return false;
+    setEvidenceNavigationNotice(null);
+    setEvidenceNavigation(plan.request);
+    if(plan.viewport!==view.viewport)onViewport(plan.viewport);
+    closePanel();
+    setLensOpen(false);setLensExpanded(false);
+    return true;
+  }
   function selectRangeBoundary(closeTime:number){
     if(!rangeScope)return;
     setRangeSelection(old=>markRangeBoundary(old,rangeScope,displayedWindow.rows,closeTime));
@@ -3168,6 +3190,10 @@ export function VetoChartsExperience() {
                   recoveryLayout={designActive}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval)}:undefined}
+                  evidenceNavigationScope={rangeScope}
+                  evidenceNavigationRequest={evidenceNavigation?.scope===rangeScope?evidenceNavigation:null}
+                  onEvidenceNavigationConsumed={consumeEvidenceNavigation}
+                  evidenceNavigationFailed={evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}
@@ -3962,7 +3988,7 @@ export function VetoChartsExperience() {
             copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
             keyLevelsScope={keyLevelsScope} keyLevelsSource={candleSource} onApplyKeyLevels={applyKeyLevels}
-            rangeRequested={rangeAsk!==null&&rangeAsk===selectedRange} rangeReport={rangeReport} rangeSource={candleSource} onClearRange={clearRange}
+            rangeRequested={rangeAsk!==null&&rangeAsk===selectedRange} rangeReport={rangeReport} rangeSource={candleSource} onClearRange={clearRange} onNavigateRangeEvidence={navigateRangeEvidence}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}

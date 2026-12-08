@@ -1,5 +1,6 @@
 import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
 import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
 import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,latestVisibleStructureId,evidencePriceLabelInView,type EvidenceGeometry} from "@/domain/chart-visual-priority";
@@ -159,7 +160,7 @@ export function VetoChartsCanvas({
   onScenarioDismiss,
   onCandleReplay,
   onCandleAsk,
-  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,
+  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
   replayAvailable,
   focused,
   layout,
@@ -227,6 +228,10 @@ export function VetoChartsCanvas({
   onRangeClear?:()=>void;
   onRangeAsk?:()=>void;
   exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null};
+  evidenceNavigationScope?:string|null;
+  evidenceNavigationRequest?:RangeEvidenceRequest|null;
+  onEvidenceNavigationConsumed?:(nonce:number,applied:boolean)=>void;
+  evidenceNavigationFailed?:boolean;
   replayAvailable: boolean;
   focused: boolean;
   layout?: "mini-app";
@@ -759,6 +764,27 @@ export function VetoChartsCanvas({
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
   // Closing or navigating away from a candle must not reopen its full inspector later.
   useEffect(()=>{if(!pinnedVisible)setCandleDetailsOpen(false);},[pinnedVisible]);
+  const consumedEvidenceNonce=useRef(0);
+  const navigatedPin=useRef<{scope:string;time:number}|null>(null);
+  useEffect(()=>{
+    const old=navigatedPin.current;
+    if(old&&old.scope!==evidenceNavigationScope){
+      navigatedPin.current=null;
+      if(pinnedCloseTime===old.time){setPinnedCloseTime(null);setCandleDetailsOpen(false);}
+    }
+  },[evidenceNavigationScope,pinnedCloseTime]);
+  useEffect(()=>{
+    const request=evidenceNavigationRequest;
+    if(!request||request.nonce<=consumedEvidenceNonce.current)return;
+    consumedEvidenceNonce.current=request.nonce;
+    const time=g&&exactEvidenceScope&&!inspectionBlocked&&!waiting&&!sourceFailed&&result.status==="READY"&&drawingTool==="cursor"
+      ?resolveRangeEvidencePin(request,evidenceNavigationScope,result.rows,g.start,g.end,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
+    if(time!==null){
+      navigatedPin.current={scope:request.scope,time};
+      setPinnedCloseTime(time);setCandleDetailsOpen(true);
+    }
+    onEvidenceNavigationConsumed?.(request.nonce,time!==null);
+  },[evidenceNavigationRequest,evidenceNavigationScope,exactEvidenceScope,inspectionBlocked,waiting,sourceFailed,result,g,drawingTool,onEvidenceNavigationConsumed]);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
@@ -1996,6 +2022,7 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"} data-vcd-evidence-density={recoveryLayout?evidenceDensity:undefined}>
+      {evidenceNavigationFailed&&<p role="status" data-veto-range-navigation-unavailable>{ru?"Свеча недоступна в текущем графике. Откройте CoPilot и повторите запрос.":"Candle unavailable in the current chart. Reopen CoPilot and retry."}</p>}
       {recoveryLayout?<div className="vcd-plot-context">
         <details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
