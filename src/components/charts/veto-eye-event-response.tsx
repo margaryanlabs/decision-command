@@ -86,6 +86,7 @@ export function VetoEyeEventResponse({
         {ru?"Контракт Hyperliquid perpetual · свечи 1 мин · без торгового сигнала":"Hyperliquid perpetual · 1m closes · no trading signal"}
         {study.observedAt>0?" · "+stamp(study.observedAt,ru):""}
       </small>
+      {study.sourceReceipt?<details className="vel-event-study-note"><summary>{ru?"Метаданные измерения":"Measurement metadata"}</summary><p>{ru?"Граница запроса":"Request cutoff"}: {new Date(study.sourceReceipt.cutoff).toISOString()}</p><p>{ru?"Ответ получен":"Response received"}: {new Date(study.sourceReceipt.receivedAt).toISOString()}</p><p>{ru?"Хеш ответа":"Response hash"}: {study.sourceReceipt.decodedTextSha256}</p><p>{ru?"Хеш квитанции":"Receipt hash"}: {study.sourceReceipt.receiptSha256}</p><p>{ru?"Свечи, не закрытые к моменту запроса, исключены. Метаданные проверены по структуре; независимая проверка источника, хешей и прав не выполнена.":"Candles not closed at request cutoff are excluded. Receipt shape checked; independent source, hash and rights verification not established."}</p></details>:study.status!=="NOT_MEASURED"?<p className="vel-event-study-note">{ru?"Квитанция источника отсутствует.":"Source receipt missing."}</p>:null}
     </>:null}
     <div className="vel-event-study-guard"><Info size={14} aria-hidden="true"/>
       {event.timestampBasis==="INDEX_FIRST_SEEN"

@@ -1,7 +1,8 @@
 import {readEyeLiteContext} from "@/lib/eye-lite-context.server";
 import {getEyeLiteMarketReport} from "@/lib/eye-lite-market.server";
 import {eyeMarketNameSafe} from "@/domain/eye-lite-market";
-import {emptyEyeEventStudy,measureEyeEventStudy,type EyeEventStudy} from "@/domain/eye-event-reaction";
+import {emptyEyeEventStudy,type EyeEventStudy} from "@/domain/eye-event-reaction";
+import {buildEyeEventSourceReport} from "@/domain/eye-event-source-receipt.server";
 import type {EyeHeadlineTimeBasis} from "@/domain/eye-lite-context";
 
 /** Strictly bounded research-only event observation: users cannot supply timestamps. */
@@ -20,21 +21,20 @@ async function readFromVenue(
   symbol:string,eventId:string,eventAt:number,basis:EyeHeadlineTimeBasis
 ):Promise<EyeEventStudy>{
   try{
-    const now=Date.now();
+    const cutoff=Date.now();
     const anchor=Math.floor(eventAt/MINUTE)*MINUTE-MINUTE;
     const response=await fetch(URL,{
       method:"POST",cache:"no-store",signal:AbortSignal.timeout(TIMEOUT),
       headers:{"content-type":"application/json","accept":"application/json"},
       body:JSON.stringify({type:"candleSnapshot",req:{
         coin:symbol,interval:"1m",startTime:anchor-61*MINUTE,
-        endTime:Math.min(now,anchor+62*MINUTE)
+        endTime:Math.min(cutoff,anchor+62*MINUTE)
       }})
     });
     if(!response.ok)return missing(symbol,eventId,eventAt,basis);
     const rawText=await response.text();
     if(rawText.length>190000)return missing(symbol,eventId,eventAt,basis);
-    const raw:unknown=JSON.parse(rawText);
-    return measureEyeEventStudy(raw,symbol,eventId,eventAt,basis,Date.now());
+    return buildEyeEventSourceReport(rawText,symbol,eventId,eventAt,basis,cutoff,Date.now())??missing(symbol,eventId,eventAt,basis);
   }catch{return missing(symbol,eventId,eventAt,basis);}
 }
 export async function readEyeEventReaction(
