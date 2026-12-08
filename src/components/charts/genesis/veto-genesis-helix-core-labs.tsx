@@ -44,7 +44,7 @@ export function VetoGenesisExecution({ru}:Pick<Props,"ru">){
   "Virtual execution requires separate verified admission. No Paper start here.",
   "No verified results, authorization, risk mandate or consent. The path stops here."
  ];
- return <section data-genesis-chapter="10" id="veto-execution-showcase" className="genesis-band genesis-living" aria-labelledby="genesis-execution-title"><div className="genesis-shell genesis-living-grid">
+ return <section data-genesis-chapter="10" id="veto-execution-showcase" className="genesis-band genesis-living" aria-labelledby="genesis-execution-title"><span className="genesis-anchor" id="veto-risk"/><span className="genesis-anchor" id="veto-paper-helix"/><span className="genesis-anchor" id="workflow"/><div className="genesis-shell genesis-living-grid">
  <header><p className="genesis-kicker">10 / THE SCIENCE OF EXECUTION</p><h2 id="genesis-execution-title">{ru?"Риск решает, что дальше.":"Risk decides what proceeds."}</h2><p>{ru?"Пройдите методологический маршрут. Ни одна демонстрация не выдаёт торговое разрешение.":"Explore the methodology. No demonstration grants trading authority."}</p></header>
  <div className="genesis-memory-record" data-genesis-execution-demo data-risk-blocked={demo.blocked}>
  <small className="genesis-kicker">{ru?"ИЛЛЮСТРАТИВНЫЙ МАРШРУТ · НЕ LIVE":"ILLUSTRATIVE WORKFLOW · NOT LIVE"}</small>
@@ -70,7 +70,7 @@ export function VetoGenesisCore({ru}:Pick<Props,"ru">){
 }
 export function VetoGenesisLabs({ru}:Pick<Props,"ru">){
  const [open,setOpen]=useState(false);const {locale}=useI18n();
- return <section data-genesis-chapter="12" id="veto-labs" className="genesis-band genesis-research" aria-labelledby="genesis-labs-title"><div className="genesis-shell"><p className="genesis-kicker">12 / VETO LABS</p><h2 id="genesis-labs-title">{ru?"Исследования открыты проверке.":"Inside the intelligence."}</h2><p className="genesis-research-note">{ru?"Архив Q-002: ранее опубликованные экспериментальные результаты, источники, издержки и ограничения. Не новый бэктест и не доходность капитала.":"Q-002 archive: previously reported experimental results, sources, costs and limitations. Not a new backtest or capital return."}</p>
+ return <section data-genesis-chapter="12" id="veto-labs" className="genesis-band genesis-research" aria-labelledby="genesis-labs-title"><span className="genesis-anchor" id="veto-proof"/><div className="genesis-shell"><p className="genesis-kicker">12 / VETO LABS</p><h2 id="genesis-labs-title">{ru?"Исследования открыты проверке.":"Inside the intelligence."}</h2><p className="genesis-research-note">{ru?"Архив Q-002: ранее опубликованные экспериментальные результаты, источники, издержки и ограничения. Не новый бэктест и не доходность капитала.":"Q-002 archive: previously reported experimental results, sources, costs and limitations. Not a new backtest or capital return."}</p>
  <div className="genesis-research-desk"><div className="genesis-research-panel"><button type="button" className="genesis-button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?(ru?"Закрыть архив":"Close archive"):(ru?"Изучить Q-002":"Inspect Q-002")}</button>
  {open&&<Suspense fallback={<p role="status">{ru?"Открываем архив…":"Opening archive…"}</p>}><Archive ru={ru}/></Suspense>}
  <a className="genesis-link" href={localizedPublicHref("/academy/evidence",locale)}>{ru?"Методология":"Methodology"}<ArrowUpRight size={15}/></a></div></div></div></section>;
