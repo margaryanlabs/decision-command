@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink, Globe2, LockKeyhole, RadioTower, ShieldCheck } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
@@ -13,7 +13,7 @@ import "@/components/public/veto-public-eye.css";
  * Its World globe consumes open geodata and the read-only policy bulletin APIs.
  */
 export const Route = createFileRoute("/eye")({
-  head: () => ({
+  head: () => chartsProductSite ? {meta:[{title:"VETO ATLAS — Global Observation"},{name:"robots",content:"noindex, follow"}]} : ({
     meta: [
       { title: "VETO Eye — Free Interactive World Intelligence Map" },
       { name: "description", content: "Explore the free VETO Eye world globe: NASA and USGS georeferenced observations, official Federal Reserve and EU policy publications, and source-verified event research without signing in." },
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/eye")({
 function PublicVetoEyePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  if (chartsProductSite) return <Navigate to="/eye-lite" replace />;
 
   return (
     <div className="veto-client-shell veto-public-eye-shell min-h-screen min-w-0 bg-background text-foreground">
