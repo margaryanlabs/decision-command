@@ -24,6 +24,7 @@ from typing import Any
 import httpx
 
 from .finance_benchmark import canonical, digest
+from .sec_annual_periods import eligible_annual_period, comparable_annual_periods
 
 VERSION = "veto-sec-pit-revenue-v1"
 BASE = "https://data.sec.gov/api/xbrl/companyconcept"
@@ -134,6 +135,8 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
         start, end, filed = (_day(item.get(k)) for k in ("start", "end", "filed"))
         if not 330 <= (end - start).days <= 399 or not end >= start:
             continue
+        if not eligible_annual_period(start.isoformat(), end.isoformat(), filed.isoformat()):
+            raise ValueError("SEC annual filing precedes period end")
         accession = item.get("accn")
         if not isinstance(accession, str) or not ACCESSION.fullmatch(accession):
             raise ValueError("missing SEC accession number")
@@ -191,7 +194,7 @@ def build_growth_cases(raw: bytes, *, cik: int, tag: str, as_of_ms: int,
         if year - 1 not in selected:
             continue
         old, new = selected[year-1], selected[year]
-        if not 330 <= (_day(new["end"]) - _day(old["end"])).days <= 399:
+        if not comparable_annual_periods(old, new):
             continue
         if old["val"] <= 0 or new["val"] < 0:
             continue

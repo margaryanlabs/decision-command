@@ -14,6 +14,7 @@ import os
 import re
 
 from . import official_macro_evidence as macro, sec_pit_benchmark as sec
+from .sec_annual_periods import comparable_annual_periods
 from .market import canonical, digest
 from .objects import configured_objects
 
@@ -176,8 +177,7 @@ def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         if latest_year-1 not in selected:
             raise ValueError("latest SEC fiscal year missing comparable year")
         prior,latest=selected[latest_year-1],selected[latest_year]
-        if (not 330<=(_period_day(latest["end"])-_period_day(prior["end"])).days<=399
-                or latest["val"]<0):
+        if not comparable_annual_periods(prior,latest) or latest["val"]<0:
             raise ValueError("noncomparable SEC annual periods")
         values={"cik":cik,"concept":tag,"current_usd":str(latest["val"]),
                 "prior_usd":str(prior["val"]),"annual_change_pct":_pct(prior["val"],latest["val"])}
