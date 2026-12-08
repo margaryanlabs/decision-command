@@ -158,7 +158,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C223 | PARTIAL | [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md) | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
 | C224 | PARTIAL | [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md) | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
 | C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
-| C226 | PLANNED | — | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
+| C226 | PARTIAL | [Cycle 055](./FOUNDATION_CYCLE_055_20261208.md) | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
 | C227 | PLANNED | — | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
 | C228 | PLANNED | — | Autonomous Scientist: user-approved hypothesis, bounded experiments, validated tools, results including failures, budget/progress/cancel, no autonomous real trades |
 | C229 | PLANNED | — | Evolution Engine: bounded optimization, experiment log, untouched holdout, multi-objective criteria and overfit checks |
@@ -247,6 +247,10 @@ C224 advanced to PARTIAL (synthetic deterministic reference backtest); C225/R114
 ## Cycle 054 update
 
 C224/C225/R114/R115 advance within PARTIAL: all-development-fold synthetic robustness matrix using the existing deterministic reference engine, monotone cost stresses, unweighted fold distributions, paired stress deltas and explicit unavailable/negative/no-trade results. No compounded portfolio, strategy selection, statistical significance, holdout or trading authority. 6/6 new tests; combined isolated 63/63. See [Cycle 054](./FOUNDATION_CYCLE_054_20261208.md). C226 is not promoted: persistent versioned passport and independent freeze remain open. No acceptance promotion.
+
+## Cycle 055 update
+
+C226 advanced to PARTIAL; R113 advanced within PARTIAL. Immutable synthetic research passport binds fixed reference strategy identity, declared Git SHA, hypothesis/revision, canonical dataset/plan/policy and actual complete or incomplete robustness report. SHA-256 report/passport digest and numerical replay reject changed outputs, not signatures or independent code/source attestation. 5/5 new tests, 68/68 isolated combined regression. No persistent Strategy Vault, owner access-control or final holdout/model freeze. See [Cycle 055](./FOUNDATION_CYCLE_055_20261208.md). No acceptance promotion.
 
 ## Known blockers and next priorities
 
