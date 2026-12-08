@@ -30,6 +30,7 @@ export function VetoAtlasStream({ru,desk,onInspect,onRefresh,onConnect}:{ru:bool
     {focus&&<button type="button" className="vi-action" onClick={()=>onConnect(focus)}>{ru?"Связи выбранной публикации":"Connections for selected publication"} <GitBranch size={15} aria-hidden="true"/></button>}
     <a className="vi-action" href="#atlas-watch">{ru?"Мои темы и закладки":"My topics and bookmarks"}</a>
     <button type="button" className="vi-action" onClick={()=>onConnect(null)}><GitBranch size={15} aria-hidden="true"/>{ru?"Общий граф связей":"General connections graph"}</button>
+    <a className="vi-action" href="#atlas-sentinel">{ru?"SENTINEL · рыночные наблюдения":"SENTINEL · market observations"}</a>
     <a className="vi-action" href="#eye-official-macro">{ru?"Официальные макроданные":"Official macro data"}</a>
    </aside>
   </div>
