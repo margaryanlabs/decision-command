@@ -756,3 +756,16 @@ html body .veto-genesis .genesis-market .vc87-terminal[data-genesis-guided="true
 .veto-genesis .genesis-demo-today{display:grid;gap:.55rem;min-width:0;border-block-start:1px solid var(--genesis-edge);padding-block-start:.75rem}
 .veto-genesis .genesis-demo-today p{font-size:.75rem;color:var(--genesis-muted);line-height:1.5}
 @media(max-width:480px){.veto-genesis .genesis-demo-transport strong{flex-basis:100%}.veto-genesis .genesis-demo-transport button{flex:1 1 40%}}
+
+/* R119 chapters 04, 06 and 07 — editorial evidence, no globe. */
+.veto-genesis .genesis-proof-tabs{display:flex;flex-wrap:wrap;gap:.45rem;align-items:stretch}
+.veto-genesis .genesis-proof-tabs button,.veto-genesis .genesis-atlas-row{min-height:44px;border:1px solid var(--genesis-edge);border-radius:.35rem;background:var(--genesis-fill);color:var(--genesis-ink);padding:.6rem .8rem;font:500 .8rem/1.45 var(--genesis-display);cursor:pointer;text-align:left}
+.veto-genesis :is(.genesis-proof-tabs button,.genesis-atlas-row)[aria-pressed="true"]{border-color:var(--genesis-accent);box-shadow:inset 3px 0 0 var(--genesis-wine)}
+.veto-genesis :is(.genesis-proof-tabs button,.genesis-atlas-row):focus-visible{outline:2px solid var(--genesis-accent);outline-offset:2px}
+.veto-genesis .genesis-proof-focus{display:grid;gap:.6rem;min-width:0;padding:1rem;border-inline-start:2px solid var(--genesis-wine);background:var(--genesis-fill);overflow-wrap:anywhere}
+.veto-genesis .genesis-proof-focus small{color:var(--genesis-muted);font:500 .7rem/1.4 var(--genesis-mono)}
+.veto-genesis .genesis-atlas-preview{display:grid;gap:.65rem;min-width:0;margin-block-start:.8rem}
+.veto-genesis .genesis-atlas-row{display:grid;gap:.35rem;width:100%;overflow-wrap:anywhere}
+.veto-genesis .genesis-atlas-row small{color:var(--genesis-muted);font-size:.68rem}
+.veto-genesis [data-genesis-today-saved] time{font:500 .72rem/1.5 var(--genesis-mono);overflow-wrap:anywhere;color:var(--genesis-muted)}
+@media(max-width:480px){.veto-genesis .genesis-proof-tabs button{flex:1 1 42%;min-width:0}}
