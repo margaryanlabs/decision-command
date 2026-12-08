@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bookmark, ChartCandlestick, ChevronDown, CreditCard, ShieldCheck, BrainCircuit, Globe2 } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import {continuityHref} from "@/domain/veto-global-continuity";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
 import { RENAISSANCE_WORKSPACES } from "@/domain/veto-charts-workspaces";
@@ -98,8 +99,8 @@ export function VetoChartsMemberCommand({
       </button>
     </div>
     {chartsProductSite&&<nav className="ve-account-links" aria-label={ru?"Продолжить исследование":"Continue research"} data-renaissance-today-links>
-      {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.ai)} referrerPolicy="no-referrer"><BrainCircuit size={17} aria-hidden="true"/><span><strong>VETO AI</strong><span>{ru?"Отдельная проверка доступа":"Separate access check"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>}
-      <a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.atlas)}><Globe2 size={17} aria-hidden="true"/><span><strong>VETO ATLAS</strong><span>{ru?"Глобальное наблюдение":"Global observation"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>
+      {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="ve-account-link" href={continuityHref("ai",lastSymbol,ru)??href(RENAISSANCE_WORKSPACES.ai)} referrerPolicy="no-referrer"><BrainCircuit size={17} aria-hidden="true"/><span><strong>VETO AI</strong><span>{continuityHref("ai",lastSymbol,ru)?lastSymbol+" · "+(ru?"Только актив":"Asset only"):(ru?"Отдельная проверка доступа":"Separate access check")}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>}
+      <a className="ve-account-link" href={continuityHref("atlas",lastSymbol,ru)??href(RENAISSANCE_WORKSPACES.atlas)} referrerPolicy="no-referrer"><Globe2 size={17} aria-hidden="true"/><span><strong>VETO ATLAS</strong><span>{continuityHref("atlas",lastSymbol,ru)?lastSymbol+" · "+(ru?"Только актив":"Asset only"):(ru?"Глобальное наблюдение":"Global observation")}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>
       {helix&&<a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.helix+"?mode=paper")}><ShieldCheck size={17} aria-hidden="true"/><span><strong>HELIX Private</strong><span>{ru?"Paper · проверка доступа":"Paper · access check"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>}
     </nav>}
     <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
