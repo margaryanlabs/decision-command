@@ -276,6 +276,10 @@ C222 advanced to PARTIAL: local trusted-code research subprocess for synthetic s
 
 C222 advances within PARTIAL: asynchronous bounded local trusted-code research supervisor; FIFO queue, 1–2 child slots, deadline including queue, cancellation, immutable request/terminal receipt hashes, retained failed/incomplete/cancelled/timed-out outcomes, duplicate ID rejection and no automatic retry or eviction. Five actual subprocess tests, combined isolated regression 102/102 PASS. No persistence, authenticated owner, restart recovery, OS/network sandbox, sealed holdout or hosted acceptance. See [Cycle 061](./FOUNDATION_CYCLE_061_20261208.md). No acceptance promotion.
 
+## Cycle 062 update
+
+C222/C226 advance within PARTIAL: separate local SQLite research state adapter (not existing paper trading SQL). Transactional version/head CAS, owner/job namespace, immutable request/dataset/plan hashes, idempotent commands, replayed event chain, verified receipt shape/hash, explicit retry lineage and fail-closed orphan state. Actual on-disk reopen and orchestrator receipt tests 5/5; combined isolated regression 107/107 PASS. No authenticated owner boundary, trusted clock, automatic dispatch/recovery, production DB migration, runtime attestation or sealed holdout. See [Cycle 062](./FOUNDATION_CYCLE_062_20261208.md). No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
