@@ -70,7 +70,7 @@ function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
    let mutation:AtlasWatchAction;
    if(action==="save"){
     if(initialScope!==scopeRef.current||!desk||!selected){setStatus("failed");return;}
-    const current=atlasStream(desk,now).find(item=>matchesAtlasConnection(selected,item));
+    const current=selected.lenses.flatMap(topic=>atlasStream(desk,now,topic)).find(item=>matchesAtlasConnection(selected,item));
     const bookmark=current?makeAtlasBookmark(current,now):null;
     if(!bookmark){setStatus("failed");return;}
     mutation={kind:"save",bookmark};
