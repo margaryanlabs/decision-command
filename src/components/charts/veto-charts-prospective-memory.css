@@ -145,3 +145,13 @@
 .v120-memory-review>p{border-top:1px solid #49383d;padding-top:10px;font-size:10px;line-height:1.65;color:#c2b2b5}
 @media(max-width:440px){.v120-memory-review{padding:11px}.v120-memory-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .v120-memory-review-head{flex-direction:column}.v120-memory-review-head>span{align-self:flex-start}}
+
+/* R117: responsive private receipt index, existing memory surface. */
+.v11-library-index{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--veto-border,#263244);border-radius:10px}
+.v11-library-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:end}
+.v11-library-controls label{display:grid;gap:5px;min-width:0;font-size:12px}
+.v11-library-controls input,.v11-library-controls select,.v11-library-controls button{min-width:0;min-height:40px;padding:8px;border:1px solid var(--veto-border,#263244);border-radius:8px;background:var(--veto-surface-raised,#131b28);color:var(--veto-text,#f2f5fa);font:inherit}
+.v11-library-controls button{grid-column:1/-1;justify-self:start;cursor:pointer}
+.v11-library-controls button:disabled{opacity:.5;cursor:not-allowed}
+.v11-library-controls :focus-visible{outline:2px solid var(--veto-primary,#b67b82);outline-offset:2px}
+@media(max-width:600px){.v11-library-controls{grid-template-columns:minmax(0,1fr)}.v11-library-controls button{justify-self:stretch}}
