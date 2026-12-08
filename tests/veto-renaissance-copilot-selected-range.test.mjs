@@ -88,3 +88,11 @@ test("no pre-A or post-B observations enter structure evidence",()=>{
  assert.ok(base.structure.events.every(e=>e.pivotTime>=base.first&&e.pivotConfirmedAt<e.time&&e.time<=base.last));
  assert.ok(base.structure.failedBreaks.every(e=>e.breakTime>=base.first&&e.time<=base.last));
 });
+test("range report binds native events and returns to exact in-range OHLCV receipts",()=>{
+ const r=reportFor(localStructureBars),[up,down]=r.structure.events;
+ assert.deepEqual(up.evidence,{pivot:localStructureBars[8],confirmation:localStructureBars[11],event:localStructureBars[12]});
+ assert.deepEqual(down.evidence,{pivot:localStructureBars[20],confirmation:localStructureBars[23],event:localStructureBars[24]});
+ assert.deepEqual(r.structure.failedBreaks[0].breakCandle,localStructureBars[12]);
+ assert.deepEqual(r.structure.failedBreaks[0].returnCandle,localStructureBars[13]);
+ assert.ok(Object.isFrozen(up.evidence)&&Object.isFrozen(up.evidence.event));
+});

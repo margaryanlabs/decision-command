@@ -196,6 +196,10 @@ D080/R106 advanced with bounded two-endpoint Select & Ask and local descriptive 
 
 D080/R106 advanced within PARTIAL: existing chart structure engine applied to validated A–B bars only, with 65-bar minimum, local pivot confirmation, BOS/SHIFT? and subsequent failed-break evidence. See [Cycle 041](./FOUNDATION_CYCLE_041_20261208.md). No status promotion; exact Candle Inspector, Canvas parity and integration QA remain open.
 
+## Cycle 042 update
+
+D080/R106 advanced within PARTIAL: exact local OHLCV receipts for selected closed candle, range swing/confirmation/break and subsequent return; evidence source from verified scope only. See [Cycle 042](./FOUNDATION_CYCLE_042_20261208.md). No promotion; chart navigation and native renderer parity remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
