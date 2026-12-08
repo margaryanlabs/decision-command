@@ -155,7 +155,7 @@ All rows have the same current integration acceptance gate: **full branch build,
 | C220 | PLANNED | — | HELIX Quantitative AI with tool-based mathematics and research-specific routing |
 | C221 | PLANNED | — | Foundry typed strategy DSL, AI/visual/code editors share versioned contract, human confirmation, no arbitrary live code |
 | C222 | PLANNED | — | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
-| C223 | PLANNED | — | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
+| C223 | PARTIAL | [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md) | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
 | C224 | PLANNED | — | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
 | C225 | PARTIAL | [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md) | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
 | C226 | PLANNED | — | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
@@ -235,6 +235,10 @@ D080/R106 remain PARTIAL: executable frontend QA runner with fresh exact viewpor
 ## Cycle 051 update
 
 C225 advanced to PARTIAL (walk-forward schedule only); R115 advanced within PARTIAL. Baseline 038 totals above remain a historical projection, not a recomputed current count. New pure HELIX schedule reserves final holdout, uses disjoint development test windows, horizon purging and embargo, without claiming dataset verification, frozen model, backtest or execution. 5/5 new local tests and combined isolated 47/47 regression passed. See [Cycle 051](./FOUNDATION_CYCLE_051_20261208.md). Full application QA remains blocked; no acceptance promotion.
+
+## Cycle 052 update
+
+C223 advanced to PARTIAL; C225/R115 advance within PARTIAL. Node-only dataset admission binds canonical metadata and candle/publication-clock content to an expected SHA-256, verifies exact grid and plan bounds, and exposes only phase-bounded history observable under declared timestamps. No independent source/rights attestation, persistent catalog, security sandbox, model freeze, final holdout evaluation or execution. 5/5 new tests; 52/52 combined isolated regression. See [Cycle 052](./FOUNDATION_CYCLE_052_20261208.md). No acceptance promotion; Cycle 038 totals are historical, not current recomputation.
 
 ## Known blockers and next priorities
 
