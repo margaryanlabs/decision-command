@@ -1,0 +1,193 @@
+# RENAISSANCE V2.1 — consolidated requirement status register
+
+2026-12-08 / FOUNDATION 038. Read-only reconciliation of the three permanent source registers and cycles 001–037; source head before the register commit: `3148e7d6936956b8393326b668004a9f156dbaf1`.
+
+**32 PARTIAL / 137 PLANNED / 1 SUPERSEDED / 0 ACCEPTED.** 170 historical requirement rows, not 170 distinct code changes. This is a status projection, not a complete source-level implementation audit. PARTIAL means a recorded narrow implementation or audit in the indicated journal, not full integration/acceptance. PLANNED means not promoted by the journals, not proof that no legacy implementation exists. The original plan descriptions, scope and acceptance rules remain authoritative. No status promotions from this reconciliation. Native AI, AI-Q01–020, historical acceptance, QRE and SENTINEL registers remain separate and mandatory.
+
+Source registers:
+- [VETO_RENAISSANCE_MASTER_PLAN.md](./VETO_RENAISSANCE_MASTER_PLAN.md) — blob `aaa2f226dc1dc6f1e54d7f0256c72cb0761499aa`
+- [VETO_RENAISSANCE_COMMERCIAL_INTELLIGENCE_RELEASE.md](./VETO_RENAISSANCE_COMMERCIAL_INTELLIGENCE_RELEASE.md) — blob `6668a04fb10f18da23abe1e56459188be89fee98`
+- [VETO_RENAISSANCE_EVERYDAY_DECISION_INTELLIGENCE.md](./VETO_RENAISSANCE_EVERYDAY_DECISION_INTELLIGENCE.md) — blob `8e2d7d185a962ff619634ccb043b42276a1cfbf6`
+
+All rows have the same current integration acceptance gate: **full branch build, runtime/browser/device QA and owner acceptance NOT established**. No deployment or acceptance is inferred from tests. Individual code, unit-test and integration claims are in the linked cycle journals and need independent replay.
+
+| ID | Status | First recorded partial / replacement | Requirement (original intent) |
+|---|---|---|---|
+| D001 | PARTIAL | [Cycle 001](./FOUNDATION_CYCLE_001_20261208.md) | Repository Audit: сверить main, production, Genesis, Mobile, CoPilot, AI, EYE, HELIX, QRE; определить интеграционный base через diff и функциональную матрицу. |
+| D002 | PARTIAL | [Cycle 002](./FOUNDATION_CYCLE_002_20261208.md) | Route Audit: инвентаризация public/app/mobile/legacy маршрутов, redirects, auth guards, deep links. |
+| D003 | PLANNED | — | Landing Audit: сохранить оригинальный логотип, approved Genesis, уникальные сцены и реальные функции. |
+| D004 | PLANNED | — | Chart Engine Audit: движок, серии OHLCV, источники, оси, autoscale, overlay, drawings, replay, state. |
+| D005 | PLANNED | — | Mobile/PWA Audit: отдельная mobile сборка, pinned/copilot/global source, перенос функций без fork UX. |
+| D006 | PARTIAL | [Cycle 002](./FOUNDATION_CYCLE_002_20261208.md) | AI/CoPilot Audit: маршрутизация, модели, контекст, evidence, память, чаты, права, режимы. |
+| D007 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | EYE/Global/ATLAS Audit: данные, наблюдения, истории, radars, 68 секций/QRE-001–060; сопоставить и не терять возможности. |
+| D008 | PLANNED | — | HELIX/Cabinet Audit: Research/Paper/Live, workers, риск, access, платежи, профиль, ledger. |
+| D009 | PLANNED | — | Component Audit: карта reuse/refactor/new/freeze с путями, тестами и владельцами. |
+| D010 | PLANNED | — | Global Quality Recovery Mapping: все прежние дефекты и acceptance критерии трассируются до задач. |
+| D011 | PLANNED | — | Color Tokens: Obsidian #0A0A0C, Carbon #151519, Graphite #29292F, Titanium #8E9098, Platinum #F5F5F6, Burgundy #681A2B; отдельные семантические цвета. |
+| D012 | PLANNED | — | Typography: оригинальный wordmark, компактные финансовые числа, табличные цифры, EN/RU. |
+| D013 | PLANNED | — | Spacing & Grid: 4/8 px система, плотность terminal vs editorial, responsive containers. |
+| D014 | PLANNED | — | Component Library: buttons, inputs, dropdowns, dialogs, drawers, panels, tables, charts, skeletons, empty/error/stale states. |
+| D015 | PLANNED | — | Dark Theme: полноценные токены, оси, слои, состояния. |
+| D016 | PLANNED | — | Light Theme: самостоятельные контрастные токены, графики, popovers и таблицы. |
+| D017 | PLANNED | — | Icon System: единый набор, понятные названия, accessible labels. |
+| D018 | PLANNED | — | Animation System: Genesis Field, Pulse, Evidence Focus, Context Attach, Scenario Reveal, Connection Flow, Risk Gate, responsive transitions; reduced-motion, без звуков. |
+| D019 | PLANNED | — | Responsive Engine: 320–1920+ CSS px, capability/container based, fold/landscape/tablet/safe areas/keyboard. |
+| D020 | PARTIAL | [Cycle 017](./FOUNDATION_CYCLE_017_20261208.md) | Global Navigation: Today/Terminal/AI/ATLAS/HELIX; Account/Library/search/alerts; только одна mobile нижняя панель. |
+| D021 | PLANNED | — | Genesis Hero: оригинальный logo, monumental typography, Every decision needs evidence, Explore VETO и Launch VETO. |
+| D022 | PLANNED | — | Intelligence Field: титановые траектории, burgundy pulse, легкий fallback, без тяжелой заставки. |
+| D023 | PLANNED | — | Desktop Navigation: Products, Technology, Research, Pricing, Launch; accessible mega-menu. |
+| D024 | PLANNED | — | Mobile Navigation: полноэкранное меню, язык, вход, запуск, Back. |
+| D025 | PLANNED | — | Interactive AI: живой composer, bounded guest access или явно обозначенное interactive demo. |
+| D026 | PLANNED | — | Interactive Charts: полноценный исторический chart с выбором, осями, pan/zoom. |
+| D027 | PLANNED | — | CoPilot & Evidence: range selection→CoPilot→evidence→conditional map→decision→Today; demo не смешивается с live. |
+| D028 | PLANNED | — | ATLAS Scene: stream и evidence-backed Connections без глобуса. |
+| D029 | PLANNED | — | HELIX Scenes: Algo Trading, Foundry, Passport, backtest, Paper, risk gate, authorized live; без вымышленной доходности. |
+| D030 | PLANNED | — | CORE/LABS/NEXT/Mobile/Pricing: сохранить все главы, финальную CTA и адаптивные демонстрации. |
+| D031 | PLANNED | — | AI Product Page: value, demo, methodology, CTA. |
+| D032 | PLANNED | — | Terminal Product Page: interactive chart, context, decisions, replay, devices. |
+| D033 | PLANNED | — | ATLAS Product Page: Global Observation, stream, connections, watch, alerts. |
+| D034 | PLANNED | — | HELIX Product Page: public→preview→access; research/algorithmic lifecycle. |
+| D035 | PLANNED | — | CORE/LABS/NEXT Pages: реальные capabilities, verified research, frozen future products. |
+| D036 | PLANNED | — | Pricing: FREE $0/50, PLUS $19/3000, PRO $49/9000, RESEARCH $199/35000; HELIX separate; claims gated. |
+| D037 | PLANNED | — | Research & Methodology: индексируемые оригинальные статьи, authors, source dates, corrections, limitations. |
+| D038 | PLANNED | — | Metadata/Canonical/Hreflang: EN/RU, title, description, Open Graph, internal links. |
+| D039 | PLANNED | — | Sitemap/Robots/Social Cards: public indexable only; private/QA noindex, real redirects. |
+| D040 | PLANNED | — | Performance & SEO: semantic HTML, SSR/prerender per existing stack, lazy load, CWV targets LCP≤2.5s INP≤200ms CLS≤0.1 at p75 when field data exists; no SEO spam. |
+| D041 | PLANNED | — | Global Header: compact, product switching, search/alerts/account. |
+| D042 | PLANNED | — | Instrument Toolbar: symbol/venue/type, unified timeframe, chart type, indicators, profile/layers/layout/replay/focus. |
+| D043 | PLANNED | — | Drawing Toolbar: grouped tools, favorites, object selection, style, lock/hide/delete, undo/redo. |
+| D044 | PLANNED | — | Chart Workspace: stable OHLCV, precise axes, autoscale/manual/fit/latest, time zone, crosshair, volume panes, label priority. |
+| D045 | PLANNED | — | Resizable Intelligence Workspace: dock/collapse/expand, chart resizes, no overlap; Inspector follows selection or pinned context. |
+| D046 | PLANNED | — | Clean/Smart/Pro migration: map to Price/Structure/Research, preserve user drawings and settings. |
+| D047 | PLANNED | — | Multi-Chart: 1/2 horizontal/2 vertical/4, active pane, optional sync, independent state. |
+| D048 | PLANNED | — | Candle Inspector: OHLCV, closed/open, exact source/time, compact positioning. |
+| D049 | PLANNED | — | Focus/Fullscreen: viewport fill, no duplicate nav, exit restores layout, browser fallback. |
+| D050 | PLANNED | — | Chart State Preservation: symbol, venue, timeframe, scale, drawings, selected object, replay, pane, settings. |
+| D051 | PLANNED | — | Native Mobile Shell: chart fills dynamic viewport, no gray empty areas, real mobile navigation. |
+| D052 | PLANNED | — | Single Bottom Navigation: Chart/Intel/Decisions/LIVE/Tools replaces global nav; exit to global. |
+| D053 | PLANNED | — | Asset/Timeframe Selectors: full search, favorites/recent, supported intervals, no old 8H UI. |
+| D054 | PLANNED | — | Mobile Drawing: hide rail by default; favorites, full picker, hit targets, edit handles, cancel. |
+| D055 | PLANNED | — | Touch/Mouse/Keyboard: pan, pinch, long press, scale axes, selection vs drawing arbitration; accessible fallbacks. |
+| D056 | PLANNED | — | Adaptive Multi-Chart: phone Chart Spaces, landscape dual if fits, tablet/Fold up to supported layouts. |
+| D057 | PLANNED | — | Fold Dual Workspace: chart+chart/Intel/Decisions/CoPilot/Evidence; fold/unfold continuity. |
+| D058 | PLANNED | — | PWA Safe Areas: standalone, manifest, icons, install, update, no authenticated stale cache leaks. |
+| D059 | PLANNED | — | Keyboard/Orientation: viewport, safe area, browser Back, focus restoration, state persistence. |
+| D060 | PLANNED | — | Mobile Focus: maximize chart with correct canvas resize, exit restores exact state. |
+| D061 | PLANNED | — | Overview: first conclusion, freshness, missing data, regime, what changed. |
+| D062 | PLANNED | — | Market Structure: confirmed vs provisional HH/HL/LH/LL, trend/range, key levels, volume and explainable calculations. |
+| D063 | PLANNED | — | Global Context: relevant ATLAS events/related instruments, distinguish correlation and hypothesis. |
+| D064 | PLANNED | — | Evidence Inspector: source/time/provenance/claim, Locate on Chart exact target, open source, discuss, missing state. |
+| D065 | PLANNED | — | Decisions Overview: shared decision ID, filtered current market view, global center; no duplicate stores. |
+| D066 | PLANNED | — | Scenario Map Overlay: real price/time anchored conditional zones, A/B/C toggle, no fabricated future candles, missing levels not invented. |
+| D067 | PLANNED | — | Validation & Risk: typed conditions, confirmation/invalidation, unknown data, horizon, history. |
+| D068 | PLANNED | — | Observation & Memory: monitoring status/last check/permissions, versioned records, actual notifications only if working. |
+| D069 | PLANNED | — | LIVE Workspace: asset-scoped stream, pause/filter/reconnect/delay/last update; replay isolated. |
+| D070 | PLANNED | — | Tools/Time Machine/Replay: Watchlist, Layer/Object Manager, Chart Spaces, Library, Settings, historical controls; no look-ahead claims. |
+| D071 | PLANNED | — | AI Desktop: history, central conversation, optional research inspector, adjustable split. |
+| D072 | PLANNED | — | AI Mobile: full chat, history route, keyboard-safe composer, drafts, deep links. |
+| D073 | PLANNED | — | Welcome Experience: own pulse and relevant prompts, first turn transitions to conversation. |
+| D074 | PLANNED | — | Composer: attachments/context, stop/retry, input validation, capability-gated mic, no blank areas. |
+| D075 | PLANNED | — | Conversation History: account scoped, rename/search/delete, resume context, permission checks. |
+| D076 | PLANNED | — | Rich Responses: natural conversation, tables/charts/evidence/decision/research blocks, safe markdown, uncertainty. |
+| D077 | PLANNED | — | Intelligence Pulse: idle/thinking/streaming/complete/error with reduced motion, no fake progress. |
+| D078 | PLANNED | — | Desktop CoPilot: right dock, collapse/expand/pin, current context chips, independent conversation. |
+| D079 | PLANNED | — | Mobile CoPilot: Quick Ask/Inspector/Full Research, direct full button, Fold split, no duplicate nav. |
+| D080 | PLANNED | — | Context Lens & Continuity: candle/level/range/object/indicator/event/decision/strategy context, Follow/Pin/Independent, snapshot per request. |
+| D081 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | ATLAS Shell: Stream/Connections/Watch/Alerts, desktop sidebar/context, responsive navigation. |
+| D082 | SUPERSEDED | R111 (master-plan explicit replacement) | Compact Globe (superseded by R111): remove globe publicly; no replacement globe, preserve code only. |
+| D083 | PARTIAL | [Cycle 024](./FOUNDATION_CYCLE_024_20261208.md) | Intelligence Stream: briefing, pinned priority events, developing stories, dedup and timestamps. |
+| D084 | PARTIAL | [Cycle 024](./FOUNDATION_CYCLE_024_20261208.md) | Event Details: factual event, source, impact as hypothesis, linked assets, history, Discuss/Follow. |
+| D085 | PARTIAL | [Cycle 025](./FOUNDATION_CYCLE_025_20261208.md) | Watch & Alerts: topic/asset/condition subscriptions, frequency, read/dismiss, real status. |
+| D086 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | ATLAS Responsive: phone one view, Fold/tablet dual, Desktop three regions; no globe. |
+| D087 | PLANNED | — | HELIX Public: separate premium algo landing and clear public/preview/paid access. |
+| D088 | PLANNED | — | HELIX Preview: useful historical/demo read-only, real capabilities and limitations. |
+| D089 | PARTIAL | [Cycle 028](./FOUNDATION_CYCLE_028_20261208.md) | HELIX Algo Trading Workspace: Command Center, Foundry, Universe, Research, Backtest, Validation, Paper, Live, Risk, Capital, Performance, Ledger, Exchanges, Settings. |
+| D090 | PLANNED | — | HELIX Responsive: desktop research workstation, phone monitoring/control, fold split; visible environment/access. |
+| D091 | PLANNED | — | Personal Cabinet: account, profile, preferences, language/theme, credit history, sessions/privacy. |
+| D092 | PLANNED | — | Financial Library: research/conversations/decisions/evidence/chart spaces/watch/history/memory/authorized HELIX; export/delete. |
+| D093 | PLANNED | — | Authentication: existing verified OAuth/email, no fake success, deep-link return, session safety. |
+| D094 | PLANNED | — | Onboarding: Today default, selected product deep link, 7 days/100 credits Welcome then FREE, eligibility verified. |
+| D095 | PLANNED | — | Membership & Credits: plan matrix, usage, renewal, errors, paywall; no billing activation without approval. |
+| D096 | PARTIAL | [Cycle 017](./FOUNDATION_CYCLE_017_20261208.md) | Product Freeze: Invest/Portfolio/Bots/Sculpt/Community and legacy Globe routes hidden, no source/data deletion. |
+| D097 | PLANNED | — | Accessibility & Compatibility: keyboard, focus, screen reader labels, contrast, reduced motion, error/loading/offline. |
+| D098 | PARTIAL | [Cycle 005](./FOUNDATION_CYCLE_005_20261208.md) | Global Regression: unit/integration/build/E2E, screenshot evidence per device, QRE traceability, no hidden failures. |
+| D099 | PLANNED | — | Final QA Deployment: one existing QA candidate, exact SHA, health, smoke, no new paid infra/production. |
+| D100 | PLANNED | — | Owner Acceptance: all critical paths accepted on actual target devices, no unresolved blocking bugs; separate production approval. |
+| R101 | PARTIAL | [Cycle 018](./FOUNDATION_CYCLE_018_20261208.md) | Today Desktop: Market Pulse, briefing, since last visit, decisions, research, watch, calendar, gated HELIX status, Ask. |
+| R102 | PARTIAL | [Cycle 022](./FOUNDATION_CYCLE_022_20261208.md) | Today Mobile/PWA/Fold: one nav, responsive hierarchy, no decorative filler, split where fits. |
+| R103 | PLANNED | — | Personal Intelligence Briefing: dedup, timestamps, relevance, available changes, honest empty/error states. |
+| R104 | PLANNED | — | Terminal Naming & Navigation: public Terminal, Charts internal, aliases; no broken links. |
+| R105 | PLANNED | — | Price/Structure/Research: profiles not subscription tiers, migration with saved drawings. |
+| R106 | PLANNED | — | Contextual Inspector: reacts to selection, pin/follow, direct evidence/actions. |
+| R107 | PLANNED | — | Global Decision Center: same records from AI/ATLAS/Terminal/HELIX research, filters and version history. |
+| R108 | PLANNED | — | Cross-product CoPilot: typed context from each workspace, same identity, context continuity, no unauthorized execution. |
+| R109 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | ATLAS Global Observation: independent product, no globe; EYE/Global/Radars capabilities migrated. |
+| R110 | PARTIAL | [Cycle 024](./FOUNDATION_CYCLE_024_20261208.md) | Global Relationship Graph: labeled nodes/edges, source and relationship type/period, observed vs inferred, no fabricated causality. |
+| R111 | PARTIAL | [Cycle 023](./FOUNDATION_CYCLE_023_20261208.md) | Old Globe Freeze: hide routes/nav/scenes, preserve source and historical research. |
+| R112 | PARTIAL | [Cycle 028](./FOUNDATION_CYCLE_028_20261208.md) | HELIX Strategy Foundry: versioned strategy identity, logic/parameters/data/risk/test references, research-only creation. |
+| R113 | PARTIAL | [Cycle 028](./FOUNDATION_CYCLE_028_20261208.md) | HELIX Research Passport: hypothesis, dataset/version, parameters, costs, validation, paper and live authorization, reproducibility. |
+| R114 | PARTIAL | [Cycle 029](./FOUNDATION_CYCLE_029_20261208.md) | HELIX Backtest Studio: equity/benchmark/drawdown, real metrics, fees/slippage, dataset and split; honest unavailable. |
+| R115 | PARTIAL | [Cycle 029](./FOUNDATION_CYCLE_029_20261208.md) | HELIX Validation Lab: OOS/walk-forward/stress/sensitivity UX; actual calculations require validated engines. |
+| R116 | PARTIAL | [Cycle 030](./FOUNDATION_CYCLE_030_20261208.md) | HELIX Execution Experience: Research/Backtest/Paper/Live isolated; risk gate, order intent→execution→reconciliation, no activation. |
+| R117 | PARTIAL | [Cycle 031](./FOUNDATION_CYCLE_031_20261208.md) | Intelligence Library: shared user intellectual asset, search/filter, access scoping, export/delete controls. |
+| R118 | PARTIAL | [Cycle 032](./FOUNDATION_CYCLE_032_20261208.md) | Library Responsive Architecture: desktop categories/list/detail, Fold split, mobile list/detail and back. |
+| R119 | PARTIAL | [Cycle 033](./FOUNDATION_CYCLE_033_20261208.md) | Genesis Interactive Terminal Scene: second chapter, exact 16 chapter order, demo starts/stops and real UI actions. |
+| R120 | PARTIAL | [Cycle 037](./FOUNDATION_CYCLE_037_20261208.md) | Global Intelligence Continuity: stable instrument/selection/decision/research links across products and replay context; no fabricated monitoring. |
+| C201 | PARTIAL | [Cycle 001](./FOUNDATION_CYCLE_001_20261208.md) | Reconcile production/QA/main/Genesis/Mobile/AI/HELIX/SENTINEL source and runtime, inventory LABS outputs, QRE and original tasks |
+| C202 | PARTIAL | [Cycle 002](./FOUNDATION_CYCLE_002_20261208.md) | AI-Q01–020 reliability: route/auth/unique response/context/history/retry/idempotency/credits/decoder/mobile EN/RU, existing AI acceptance retained |
+| C203 | PARTIAL | [Cycle 004](./FOUNDATION_CYCLE_004_20261208.md) | OpenRouter server gateway: validated key, allowlisted capable models, budget reservation, routing, fallback, redaction, retention policy, timeouts, rate limits and audit; no secrets in prompt |
+| C204 | PARTIAL | [Cycle 003](./FOUNDATION_CYCLE_003_20261208.md) | Intent + Native/Hybrid/External route selection benchmark, ordinary dialogue not forced market template, verified calculations and source boundaries |
+| C205 | PLANNED | — | Evidence registry with source clocks, provenance, rights, revision, availability; no fabricated sources, unknown fail closed |
+| C206 | PLANNED | — | Shared context and request snapshot, CoPilot follow/pin/independent, exact links, isolation and replay cutoff |
+| C207 | PLANNED | — | Research workspace and export with versioned sources/calculations, contradictions and limitations |
+| C208 | PLANNED | — | Intelligence Council: task-specific macro/fundamental/market/quant/risk/challenger/verifier agents; budget and independent data verification; no consensus as proof |
+| C209 | PLANNED | — | Company Intelligence: SEC/EDGAR source coverage, financial statements and filing comparisons; validate rights and timestamp |
+| C210 | PLANNED | — | Financial Forensics: transparent anomalies not fraud accusations |
+| C211 | PLANNED | — | Valuation Lab: editable DCF/comparables/sensitivity, audited deterministic calculation |
+| C212 | PLANNED | — | Temporal Intelligence: historical cutoff for prices/releases/filings, no future leakage; partial coverage labeled |
+| C213 | PLANNED | — | Terminal semantic historical search, similarity criteria, regime overlay, custom indicator sandbox, no unsupported data |
+| C214 | PLANNED | — | ATLAS Event Impact/Causal Research, evidence type and alternative explanations, no correlation as causation |
+| C215 | PLANNED | — | SENTINEL shared read-only risk feature adapter and actual source receipts/rights, no trading authority |
+| C216 | PLANNED | — | SENTINEL liquidity/leverage/liquidation/volatility and cross-market feature reuse, explicit coverage/unknowns |
+| C217 | PLANNED | — | Crisis archive: primary sources, event labels and publication clocks; point-in-time, rights and source completeness |
+| C218 | PLANNED | — | Warning validation: held-out precision/recall, event recall, false-alert rate, lead time, coverage, baselines; no calibrated score absent independent evidence |
+| C219 | PLANNED | — | Risk surfaces in Today, ATLAS, Terminal, HELIX; links to evidence and historical testing; no duplicate engine |
+| C220 | PLANNED | — | HELIX Quantitative AI with tool-based mathematics and research-specific routing |
+| C221 | PLANNED | — | Foundry typed strategy DSL, AI/visual/code editors share versioned contract, human confirmation, no arbitrary live code |
+| C222 | PLANNED | — | Isolated bounded research worker, no credentials/network by default, quotas/cancel/retry/output artifact; never run untrusted code on execution host |
+| C223 | PLANNED | — | Dataset catalog, asset/venue/time/calendar/rights/hash/quality and immutable experiment versions |
+| C224 | PLANNED | — | Backtest deterministic reference engine, fees/slippage/benchmark/trades/equity/drawdown and reproducible manifest; start with supported crypto closed candles, no invented fill |
+| C225 | PLANNED | — | Validation Lab: chronological train/validation/OOS, embargo, walk-forward, multiple-testing control, costs, baseline and negative results |
+| C226 | PLANNED | — | Research Passport and Strategy Vault, versions, provenance, export, owner isolation, reject unsafe configs |
+| C227 | PLANNED | — | Strategy DNA computed from documented measurable sensitivities/exposures, no fictional scores |
+| C228 | PLANNED | — | Autonomous Scientist: user-approved hypothesis, bounded experiments, validated tools, results including failures, budget/progress/cancel, no autonomous real trades |
+| C229 | PLANNED | — | Evolution Engine: bounded optimization, experiment log, untouched holdout, multi-objective criteria and overfit checks |
+| C230 | PLANNED | — | Parallel Markets: seeded bootstrap/Monte Carlo/stress, assumptions, uncertainty, reproducibility |
+| C231 | PLANNED | — | Crisis Laboratory: actual admitted historical periods and synthetic labeled stresses, strategy exposure/impact comparison |
+| C232 | PLANNED | — | Digital Twin/Shadow environment: same strategy version, simulation-only isolated comparison; fidelity measured not assumed |
+| C233 | PLANNED | — | Paper runtime: deterministic order lifecycle/ledger, costs, reconnect, risk/permissions, real data coverage, no real funds |
+| C234 | PLANNED | — | Private Execution request UX and server gate, no automatic access, no withdrawal permission; activation outside release until legal/security/operational approval |
+| C235 | PLANNED | — | Quantum-inspired optimization research benchmark classical baseline; actual quantum compute only LABS/NEXT future research, no quantum claim |
+| C236 | PLANNED | — | Commercial entitlements, $149 Research/$499 HELIX includes Research, AI/compute quotas, no billing activation before verified approval |
+| C237 | PLANNED | — | Public story/demo/product conversion; revised Genesis 16 chapters, HELIX/ATLAS/NEXT and truthful evidence |
+| C238 | PLANNED | — | Financial Intelligence Benchmark: original AI gates + staged 1000-task target, accuracy, relevance, evidence, latency, cost, leakage, independent review |
+| C239 | PLANNED | — | Commercial release QA: real device/access/source/data rights/safety/latency/cost/payment readiness, 5 end-to-end proof workflows |
+| C240 | PLANNED | — | Pilot validation: target 20–30 qualified interviews/demo tests, 5–10 paid pilot target after readiness, retention/time-saving/renewal metrics; no guaranteed demand |
+| C241 | PLANNED | — | Global Multi-Asset Universe: canonical instrument IDs, asset class, venue, currency, session, quote type, coverage, rights. Crypto + verified FX reference rates, official macro/filings first; real-time equities/FX/commodities/derivatives only licensed feeds. Unsupported never silently mapped. |
+| C242 | PLANNED | — | Currency Intelligence: EUR/USD and other supported currencies, quote orientation, reference vs executable rate, conversion/fee scenarios, expense currency, time horizon, rate differential, uncertainty; no personal allocation without authorized suitability. |
+| C243 | PLANNED | — | Market Outlook: directional/neutral/insufficient evidence by horizon, dated price/data source, competing evidence, condition, explicit uncertainty; versioned methodology; no fabricated confidence score. |
+| C244 | PLANNED | — | Decision Support: ordinary direct-language question -> concise conditional answer -> action alternatives -> risks/conditions -> evidence; buy now vs wait vs staged entry vs avoid as appropriate and permitted. No personalized regulated recommendation outside authorized jurisdiction/suitability. User can ask follow-up and save a Decision; read-only unless explicit permission; no automatic order. |
+| C245 | PLANNED | — | Opportunity Discovery: proactive Daily Brief/Opportunities, market-wide and opt-in watch topics; rules based on documented anomaly/event/structure/valuation criteria, dedup, expiry, ranking by relevance/strength/coverage, positive and negative findings; no manufactured daily picks. |
+| C246 | PLANNED | — | Cross-Asset Compare: consistent currency, benchmark, time and return definitions; costs/volatility/drawdown, assumptions, alternatives, evidence; clear incomplete data. |
+| C247 | PLANNED | — | Web Intelligence Gateway: server-side approved search/tool access, source timestamps, prompt-injection defenses, rights, citations, no secrets, bounded cost; web is not live quote feed. |
+| C248 | PARTIAL | [Cycle 001](./FOUNDATION_CYCLE_001_20261208.md) | Source & Market Data Registry: source, rights, market/venue, timestamp, availability, delay, freshness, historical coverage, limitations; fail closed for trading/research conditions. |
+| C249 | PLANNED | — | Financial Recommendation Governance: jurisdiction/asset/audience review before public or personal advice; public recommendations may also be regulated; conflicts disclosure, methodology, archived versions; personalized suitability/authorization where required; do not substitute disclaimers for compliance. |
+| C250 | PLANNED | — | Decision Outcome Tracking: immutable as-of thesis and rule, horizon, baseline and available result; show resolved/unresolved/expired/invalidated; track false alerts, misses, coverage, not cherry-picked returns. |
+
+## Known blockers and next priorities
+
+- PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
+- GitHub run 47979130799 at bc051e0380c65fa253ca1f2037f72a1566e4452e: startup_failure, zero jobs; workflow ID 352925983 has path BuildFailed and state deleted. No confirmed underlying runner cause. Separate Vercel failure status points to a build rate limit; not proven to cause GitHub startup failure.
+- Existing isolated PostgreSQL gate, Native/Hybrid full regression, full React typechecks, exact browser/device and owner acceptance remain unverified at current HEAD.
+- Commercial authority: C201+ contract targets RESEARCH $149 / HELIX PRIVATE $499, old runtime catalogue RESEARCH $199 / HELIX $149. Separate UI-only target disclosure, no merchant/customer price migration. Metering and entitlements remain gated.
+- Engineering order resumes A/B/C/D before wider scope: actual design/terminal/CoPilot acceptance, R119/R120 incomplete. Production HOLD.
