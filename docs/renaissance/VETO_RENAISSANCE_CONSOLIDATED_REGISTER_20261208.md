@@ -244,6 +244,10 @@ C223 advanced to PARTIAL; C225/R115 advance within PARTIAL. Node-only dataset ad
 
 C224 advanced to PARTIAL (synthetic deterministic reference backtest); C225/R114/R115 advance within PARTIAL. Exact dataset/plan admission, development test only, bounded long/cash momentum, next-grid open modeled fills, fixed holding, fee/slippage and assumed nonnegative funding stress, open-mark equity/drawdown, same-slot long benchmark and immutable cost/trade ledger. Actual provider archive, settled funding, execution fidelity, final holdout, model fitting and UI remain open. 5/5 new tests; 57/57 combined isolated regression. See [Cycle 053](./FOUNDATION_CYCLE_053_20261208.md). No acceptance promotion; Cycle 038 count is historical.
 
+## Cycle 054 update
+
+C224/C225/R114/R115 advance within PARTIAL: all-development-fold synthetic robustness matrix using the existing deterministic reference engine, monotone cost stresses, unweighted fold distributions, paired stress deltas and explicit unavailable/negative/no-trade results. No compounded portfolio, strategy selection, statistical significance, holdout or trading authority. 6/6 new tests; combined isolated 63/63. See [Cycle 054](./FOUNDATION_CYCLE_054_20261208.md). C226 is not promoted: persistent versioned passport and independent freeze remain open. No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
