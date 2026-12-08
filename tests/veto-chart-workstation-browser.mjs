@@ -81,7 +81,7 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
   // The synthetic CoPilot matrix must not cross a candle close mid-scenario.
   // Keep real timers running and align fixture data with the browser Date clock.
   // Other browser suites and live relay continue to use the real clock.
-  const fixtureClock = fixture && (process.env.VETO_COPILOT_BROWSER_ONLY === "1" || (process.env.VETO_FINAL_RECOVERY_ONLY === "1" && process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY === "1"))
+  const fixtureClock = fixture && (process.env.VETO_COPILOT_BROWSER_ONLY === "1" || process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY === "1" || (process.env.VETO_FINAL_RECOVERY_ONLY === "1" && process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY === "1"))
     ? Math.floor(Date.now() / span["4h"]) * span["4h"] + span["4h"] / 2
     : null;
   const now = () => fixtureClock ?? Date.now();
@@ -231,7 +231,10 @@ async function waitAttribute(locator, attribute, previous) {
 }
 
 try {
-  if(process.env.VETO_COPILOT_BROWSER_ONLY==="1"){
+  if(process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY==="1"){
+    const {runRenaissancePrimaryCanvasQA}=await import("./veto-renaissance-primary-canvas-browser.mjs");
+    await runRenaissancePrimaryCanvasQA({open,output,fixtureReceipt});
+  }else if(process.env.VETO_COPILOT_BROWSER_ONLY==="1"){
     const {runCopilotBrowserQA}=await import("./veto-copilot-browser.mjs");
     await runCopilotBrowserQA({open,output,fixtureReceipt});
   }else if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){

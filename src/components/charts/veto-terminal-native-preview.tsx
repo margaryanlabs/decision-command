@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {nativeInspectorPin,nativeInspectorReceipt,type NativeInspectorPin} from "@/domain/veto-native-inspector-pin";
 import {candleGeometry} from "@/domain/veto-candle-forensics";
 import {reconstructCandleForensics} from "@/domain/veto-historical-candle-forensics";
 import {VetoHistoricalCandleForensics} from "./veto-historical-candle-forensics";
@@ -85,7 +85,7 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{if(pinned&&(pinned.scope!==mountKey||pinnedTime===null))setPinned(null);},[pinned,mountKey,pinnedTime]);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
   const range=props.primary&&props.interactive?props.rangeControls:undefined;
-  const [rangePin,setRangePin]=useState<{scope:string;time:number}|null>(null);
+  const [rangePin,setRangePin]=useState<NativeInspectorPin|null>(null);
   const [receiptOpen,setReceiptOpen]=useState(false);
   const [comparisonAnchor,setComparisonAnchor]=useState<{scope:string;time:number}|null>(null);
   useEffect(()=>{setComparisonAnchor(old=>old?.scope===range?.scope?old:null);},[range?.scope]);
@@ -96,8 +96,8 @@ export default function VetoTerminalNativePreview(props:Props){
       setRangePin(null);setReceiptOpen(false);
     }
   },[rangePin,range?.scope,pinned]);
-  const receipt=range&&!range.blocked&&state==="ready"&&pinnedRow&&(!rangePin||rangePin.scope===range.scope)
-    ?exactCandleEvidence(props.result.rows,pinnedRow.closeTime,props.context.asOf,range.span):null;
+  const receipt=range&&state==="ready"
+    ?nativeInspectorReceipt(props.result.rows,rangePin,range.scope,pinnedRow?.closeTime??null,props.context.asOf,range.span,range.blocked):null;
   const selectedRange=range?.selection?.scope===range?.scope?range?.selection??null:null;
   const comparisonTime=comparisonAnchor&&comparisonAnchor.scope===range?.scope?comparisonAnchor.time:null;
   const inspectorTime=receiptOpen?receipt?.closeTime??null:null;
@@ -167,7 +167,12 @@ export default function VetoTerminalNativePreview(props:Props){
           if((visible||scenarioBoundary)&&current.registry.some(o=>o.id===id))current.onEvidence(id);
         },
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
-        onCandleSelect:stamp=>{if(active()){setRangePin(null);setReceiptOpen(false);setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});}},
+        onCandleSelect:stamp=>{if(active()){
+          const current=latest.current,controls=current.primary&&current.interactive?current.rangeControls:undefined;
+          setRangePin(nativeInspectorPin(controls?.scope??null,stamp,controls?.blocked??true));
+          setReceiptOpen(false);
+          setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});
+        }},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;

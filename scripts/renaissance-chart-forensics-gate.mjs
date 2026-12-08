@@ -12,6 +12,7 @@ const suites=[
  "tests/veto-renaissance-candle-forensics.test.mjs",
  "tests/veto-renaissance-historical-forensics-integration.test.mjs",
  "tests/veto-renaissance-forensics-structure-fixture.test.mjs",
+ "tests/veto-renaissance-native-inspector-pin.test.mjs",
 ];
 const git=(args)=>{
  const result=spawnSync("git",args,{cwd:root,encoding:"utf8"});
