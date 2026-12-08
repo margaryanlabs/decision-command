@@ -23,13 +23,13 @@ export function markRangeBoundary(previous:RangeSelection|null,scope:string|null
  return Object.freeze({scope,first:Math.min(current.first,closeTime),last:Math.max(current.first,closeTime)});
 }
 /** Report reads only selected bars. No event or indicator derived from the larger slice. */
-export function analyzeSelectedRange(rows:readonly RangeBar[],selection:RangeSelection|null,scope:string|null,cutoff:number):RangeReport|null{
+export function analyzeSelectedRange(rows:readonly RangeBar[],selection:RangeSelection|null,scope:string|null,cutoff:number,span:number|null):RangeReport|null{
  const s=activeRange(selection,scope);
- if(!s||s.last===null||!Number.isSafeInteger(cutoff)||s.first>=s.last||s.last>=cutoff)return null;
+ if(!s||s.last===null||!Number.isSafeInteger(cutoff)||span===null||!Number.isSafeInteger(span)||span<=0||s.first>=s.last||s.last>=cutoff)return null;
  const a=indexOfClose(rows,s.first),b=indexOfClose(rows,s.last);
  if(a<0||b<a||b-a+1<MIN_RANGE_BARS||b-a+1>MAX_RANGE_BARS)return null;
  const bars=rows.slice(a,b+1);
- if(!bars.every((v,i)=>validBar(v)&&v.closeTime<cutoff&&(i===0||v.openTime===bars[i-1]!.closeTime+1)))return null;
+ if(!bars.every((v,i)=>validBar(v)&&v.closeTime<cutoff&&v.closeTime>=v.openTime+span-1&&v.closeTime<=v.openTime+span&&(i===0||v.openTime-bars[i-1]!.openTime===span&&v.closeTime>bars[i-1]!.closeTime)))return null;
  const first=bars[0]!,last=bars.at(-1)!;
  const high=Math.max(...bars.map(x=>x.high)),low=Math.min(...bars.map(x=>x.low));
  let volume=0,up=0,down=0,flat=0,variance=0,confirmedHighs=0,confirmedLows=0;
