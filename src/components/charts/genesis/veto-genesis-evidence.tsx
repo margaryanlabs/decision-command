@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect, useRef, useReducer } from "react";
-import {advanceGenesisPlayback,initialGenesisPlayback,type GenesisClose} from "@/domain/veto-genesis-playback";
+import { useMemo, useState, useEffect, useRef, type Dispatch } from "react";
+import {type GenesisPlayback,type GenesisEvent,type GenesisClose} from "@/domain/veto-genesis-playback";
 import { ArrowUpRight, ChevronLeft, ChevronRight, FileCheck2 } from "lucide-react";
 import { analyzeAutoChart } from "@/domain/auto-chart-analysis";
 import { LANDING_BTC_ARCHIVE, LANDING_BTC_WAIT_CASE, landingBtcArchive } from "@/domain/veto-landing-btc-archive";
@@ -13,6 +13,8 @@ import { VetoV87MotionChart } from "../veto-charts-v87-motion-chart";
 type Props = {
   ru: boolean;
   onNavigate: (target: string) => void;
+  playback: GenesisPlayback;
+  dispatch: Dispatch<GenesisEvent>;
 };
 type Question = "hypothesis" | "candle" | "rule";
 const modes = [["clean", "Clean"], ["smart", "Smart"], ["pro", "Pro"]] as const;
@@ -27,8 +29,7 @@ const prompts = {
   ru: { hypothesis: "Поддержка пробита?", candle: "Что показала эта свеча?", rule: "Что подтвердило бы пробой?" },
 };
 
-export function VetoGenesisEvidence({ ru, onNavigate }: Props) {
-  const [playback,dispatch]=useReducer(advanceGenesisPlayback,undefined,()=>initialGenesisPlayback());
+export function VetoGenesisEvidence({ ru, onNavigate, playback, dispatch }: Props) {
   const {step,playing,saved}=playback;
   const scene=useRef<HTMLElement>(null);
   const [visibleScene,setVisibleScene]=useState(false);
@@ -44,12 +45,12 @@ export function VetoGenesisEvidence({ ru, onNavigate }: Props) {
     },{threshold:.15});
     if(observer)observer.observe(node);else setVisibleScene(true);
     return()=>{observer?.disconnect();media.removeEventListener("change",motion);document.removeEventListener("visibilitychange",visibility);};
-  },[]);
+  },[dispatch]);
   useEffect(()=>{
     if(!playing||!visibleScene||reduceMotion||document.hidden)return;
     const timer=window.setTimeout(()=>dispatch("TICK"),2500);
     return()=>window.clearTimeout(timer);
-  },[playing,visibleScene,reduceMotion,step]);
+  },[playing,visibleScene,reduceMotion,step,dispatch]);
   const selectStep=(next:GenesisClose)=>dispatch({select:next});
   const { locale } = useI18n();
   const [mode, setMode] = useState<LandingChartMode>("smart");
