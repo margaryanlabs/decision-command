@@ -2454,7 +2454,7 @@ export function VetoChartsExperience() {
     >
       <VetoTerminalHeader actions={<>
         {!researchActive&&<>
-        {(currentContinuityAllowed(replay,linkedReplayClose,selectedIdentityReady)&&["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
+        {(currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
           title={labels.academyTitle}>
@@ -3418,8 +3418,8 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Дополнительные действия":"More actions"} <MoreHorizontal size={15}/></button>
                   </div></section>
                   <section aria-labelledby="vcd-more-products-title"><h3 id="vcd-more-products-title">{ru?"Экосистема VETO":"VETO ecosystem"}</h3><div className="vcd-section-actions">
-                    {currentContinuityAllowed(replay,linkedReplayClose,selectedIdentityReady)&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vcd-section-action" href={chartAiAssetHref(symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer" data-veto-chart-ai-handoff>{ru?"VETO AI · Только актив":"VETO AI · Asset only"} <ArrowUpRight size={15}/></a>}
-                    {currentContinuityAllowed(replay,linkedReplayClose,selectedIdentityReady)?<a className="vcd-section-action" href={continuityHref("atlas",symbol,ru)??"/eye-lite"} referrerPolicy="no-referrer">VETO ATLAS · {ru?"Текущий рынок":"Current market"} <ArrowUpRight size={15}/></a>:<p role="status">{ru?"Переход к текущему AI/ATLAS недоступен до выхода из Replay или подтверждения рынка.":"Current AI/ATLAS handoff unavailable until Replay ends or market identity is confirmed."}</p>}
+                    {currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vcd-section-action" href={chartAiAssetHref(symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer" data-veto-chart-ai-handoff>{ru?"VETO AI · Только актив":"VETO AI · Asset only"} <ArrowUpRight size={15}/></a>}
+                    {currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)?<a className="vcd-section-action" href={continuityHref("atlas",symbol,ru)??"/eye-lite"} referrerPolicy="no-referrer">VETO ATLAS · {continuityHref("atlas",symbol,ru)?symbol:(ru?"Общий обзор · без актива":"General overview · no asset")} <ArrowUpRight size={15}/></a>:<p role="status">{ru?"Переход к текущему AI/ATLAS недоступен до выхода из Replay или подтверждения рынка.":"Current AI/ATLAS handoff unavailable until Replay ends or market identity is confirmed."}</p>}
                     <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                   <section aria-labelledby="vcd-more-account-title"><h3 id="vcd-more-account-title">{ru?"Аккаунт и поддержка":"Account & support"}</h3><div className="vcd-section-actions">
