@@ -38,7 +38,7 @@ export function VetoEyeLitePage() {
   const ru=locale==="ru";
   const eye=EYE_LITE_SHELL[locale];
   const [selectedNewsId,setSelectedNewsId]=useState("");
-  const [connectionRequest,setConnectionRequest]=useState<{revision:number;focus:AtlasConnectionFocus}|null>(null);
+  const [connectionRequest,setConnectionRequest]=useState<{revision:number;focus:AtlasConnectionFocus|null}|null>(null);
   const connectionRevision=useRef(0);
   const [workspace,setWorkspace]=useState<EyeWorkspace>("overview");
   const pendingAnchor=useRef<string|null>(null);
@@ -97,7 +97,7 @@ export function VetoEyeLitePage() {
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const evidenceNow=useEyeEvidenceClock();
   const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket),[liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket]);
-  const inspectConnections=(focus:AtlasConnectionFocus)=>{setConnectionRequest({revision:++connectionRevision.current,focus});reveal("veto-eye-impact-research");if(window.location.hash!=="#veto-eye-impact-research")window.location.hash="veto-eye-impact-research";};
+  const inspectConnections=(focus:AtlasConnectionFocus|null)=>{setConnectionRequest({revision:++connectionRevision.current,focus});reveal("veto-eye-impact-research");if(window.location.hash!=="#veto-eye-impact-research")window.location.hash="veto-eye-impact-research";};
   const inspectNews=(id:string)=>{setSelectedNewsId(id);reveal("eye-lite-context");if(window.location.hash!=="#eye-lite-context")window.location.hash="eye-lite-context";};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6" data-veto-atlas={chartsProductSite?"global-observation":undefined} data-eye-active-workspace={workspace} onClick={onWorkspaceLink}>
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
