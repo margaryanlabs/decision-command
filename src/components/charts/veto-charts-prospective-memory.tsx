@@ -48,6 +48,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const [libraryQuery,setLibraryQuery]=useState("");
   const [libraryFilter,setLibraryFilter]=useState<LibraryFilter>("ALL");
   const [exportMessage,setExportMessage]=useState("");
+  const exportRevision=useRef(0);
   const libraryMode=readOnly&&!onOpenJournal;
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
   const revision=useRef(0);
@@ -255,18 +256,18 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const selected=libraryMode&&state==="ready"?selectLibraryReceipts(records,libraryQuery,libraryFilter):records;
   async function exportIndex(){
     if(!libraryMode||state!=="ready"||!ownerId||observedOwner.current!==ownerId)return;
-    const generation=revision.current;
+    const generation=revision.current,selectionGeneration=++exportRevision.current;
     setExportMessage("");
     try{
       const user=await vetoChartsSupabase()?.auth.getUser();
-      if(generation!==revision.current||observedOwner.current!==ownerId)return;
+      if(generation!==revision.current||selectionGeneration!==exportRevision.current||observedOwner.current!==ownerId)return;
       if(user?.error||user?.data.user?.id!==ownerId)throw Error("AUTH_REQUIRED");
       const json=libraryReceiptExport(records,libraryQuery,libraryFilter,Date.now());
       if(json===null)throw Error("EXPORT_UNAVAILABLE");
       const url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
       try{const a=document.createElement("a");a.href=url;a.download="veto-library-receipt-index.json";a.click();}
       finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
-    }catch{if(generation===revision.current)setExportMessage(ru?"Не удалось подготовить экспорт.":"Export could not be prepared.");}
+    }catch{if(generation===revision.current&&selectionGeneration===exportRevision.current)setExportMessage(ru?"Не удалось подготовить экспорт.":"Export could not be prepared.");}
   }
   if (readOnly && onOpenJournal) {
     const latest = state === "ready" ? [...records].sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at))[0] : undefined;
@@ -366,8 +367,8 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
       {libraryMode&&state==="ready"&&<section className="v11-library-index" aria-label={ru?"Поиск в библиотеке":"Library search"} data-veto-library-index>
         <div className="v11-library-controls">
-          <label>{ru?"Поиск по рынку, ID, дате, исходу":"Search market, ID, date, outcome"}<input type="search" value={libraryQuery} maxLength={160} onChange={e=>{setLibraryQuery(e.target.value);setSelectedPassport(null);setExportMessage("");}}/></label>
-          <label>{ru?"Состояние":"Outcome status"}<select value={libraryFilter} onChange={e=>{const f=LIBRARY_FILTERS.find(v=>v===e.target.value);if(f){setLibraryFilter(f);setSelectedPassport(null);setExportMessage("");}}}>{LIBRARY_FILTERS.map(f=><option key={f} value={f}>{ru?({ALL:"Все",PENDING:"Ожидают",ASSESSED:"Исход наблюдался",CENSORED:"Недостаточно данных"} as const)[f]:f}</option>)}</select></label>
+          <label>{ru?"Поиск по рынку, ID, дате, исходу":"Search market, ID, date, outcome"}<input type="search" value={libraryQuery} maxLength={160} onChange={e=>{exportRevision.current++;setLibraryQuery(e.target.value);setSelectedPassport(null);setExportMessage("");}}/></label>
+          <label>{ru?"Состояние":"Outcome status"}<select value={libraryFilter} onChange={e=>{const f=LIBRARY_FILTERS.find(v=>v===e.target.value);if(f){exportRevision.current++;setLibraryFilter(f);setSelectedPassport(null);setExportMessage("");}}}>{LIBRARY_FILTERS.map(f=><option key={f} value={f}>{ru?({ALL:"Все",PENDING:"Ожидают",ASSESSED:"Исход наблюдался",CENSORED:"Недостаточно данных"} as const)[f]:f}</option>)}</select></label>
           <button type="button" disabled={!selected?.length} onClick={()=>void exportIndex()}>{ru?"Экспорт выбранного индекса JSON":"Export filtered index JSON"}</button>
         </div>
         <p role="status">{selected===null?(ru?"Индекс не подтверждён.":"Index withheld."):(ru?"Показано: ":"Showing: ")+selected.length+" / "+records.length}</p>
