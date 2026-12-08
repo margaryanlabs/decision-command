@@ -1,4 +1,6 @@
 import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
 import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,latestVisibleStructureId,evidencePriceLabelInView,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
@@ -157,7 +159,7 @@ export function VetoChartsCanvas({
   onScenarioDismiss,
   onCandleReplay,
   onCandleAsk,
-  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,
+  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,
   replayAvailable,
   focused,
   layout,
@@ -224,6 +226,7 @@ export function VetoChartsCanvas({
   onRangeBoundary?:(closeTime:number)=>void;
   onRangeClear?:()=>void;
   onRangeAsk?:()=>void;
+  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null};
   replayAvailable: boolean;
   focused: boolean;
   layout?: "mini-app";
@@ -759,6 +762,7 @@ export function VetoChartsCanvas({
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
+  const exactReceipt=candle&&exactEvidenceScope&&result.status==="READY"&&!inspectionBlocked&&!waiting&&!sourceFailed?exactCandleEvidence(result.rows,candle.closeTime,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
   // Source-stamped history strictly preceding this selected closed bar.
   // Evidence is fixed for a selected, verified candle: moving the mouse
   // crosshair must not recompute historical context or effort analysis.
@@ -2873,6 +2877,7 @@ export function VetoChartsCanvas({
             <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
+           {exactEvidenceScope&&<VetoExactCandleEvidence bar={exactReceipt} source={exactEvidenceScope.source} ru={ru} label={ru?"Точный паспорт OHLCV":"Exact OHLCV receipt"}/>}
            <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
            <VetoChartsV62EffortResult data={effortContext} ru={ru} replaying={replaying}/>
           <div className="v21-candle-pattern" data-v21-candle-pattern>
@@ -2915,7 +2920,7 @@ export function VetoChartsCanvas({
                     "Volume is 70–150% of the preceding 20-candle average.")}
           </p>
           {confirmedHere.length > 0 && (
-            <p className="v20-candle-event">{ru ? "Подтверждено на свече: " : "Confirmed on this bar: "}
+            <p className="v20-candle-event">{ru ? "Структурные наблюдения на свече: " : "Structure observations on this bar: "}
               {confirmedHere.map((o) => chartObjectLabel(o,ru)).join(" · ")}
             </p>
           )}

@@ -1,8 +1,9 @@
 /** Select & Ask: bounded, local closed-candle interval; no provider calls. */
 import {analyzeChartStructure,MIN_CHART_STRUCTURE_BARS,type StructureEventKind} from "./veto-charts-structure.ts";
 import type {AutoChartPivot} from "./auto-chart-analysis.ts";
-export type RangeStructureEvent=Readonly<{kind:StructureEventKind;time:number;close:number;pivotTime:number;pivotConfirmedAt:number;pivotPrice:number;tolerance:number|null}>;
-export type RangeFailedBreak=Readonly<{direction:"UP"|"DOWN";breakTime:number;time:number;close:number;pivotPrice:number}>;
+import {exactStructureEvidence,exactCandleEvidence,type EventEvidence,type ExactCandleEvidence} from "./veto-exact-candle-evidence.ts";
+export type RangeStructureEvent=Readonly<{kind:StructureEventKind;time:number;close:number;pivotTime:number;pivotConfirmedAt:number;pivotPrice:number;tolerance:number|null;evidence:EventEvidence|null}>;
+export type RangeFailedBreak=Readonly<{direction:"UP"|"DOWN";breakTime:number;time:number;close:number;pivotPrice:number;returnCandle:ExactCandleEvidence|null;breakCandle:ExactCandleEvidence|null}>;
 export type RangeStructure=Readonly<{events:readonly RangeStructureEvent[];failedBreaks:readonly RangeFailedBreak[];latestSwingState:string}>;
 export {MIN_CHART_STRUCTURE_BARS};
 export type RangeBar={openTime:number;closeTime:number;open:number;high:number;low:number;close:number;volume:number};
@@ -58,8 +59,8 @@ export function analyzeSelectedRange(rows:readonly RangeBar[],selection:RangeSel
  let structure:RangeStructure|null=null;
  if(bars.length>=MIN_CHART_STRUCTURE_BARS){
   const native=analyzeChartStructure({status:"READY",rows:bars,latestPrice:last.close,atr14:null,confirmedHighs:highs,confirmedLows:lows});
-  const events=native.events.map(e=>Object.freeze({kind:e.kind,time:e.time,close:e.close,pivotTime:e.brokenPivot.time,pivotConfirmedAt:bars[e.brokenPivot.index+3]!.closeTime,pivotPrice:e.brokenPivot.price,tolerance:e.breakTolerance??null}));
-  const failedBreaks=(native.failedBreaks??[]).map(e=>Object.freeze({direction:e.direction,breakTime:e.breakTime,time:e.time,close:e.close,pivotPrice:e.pivotPrice}));
+  const events=native.events.map(e=>{const event={kind:e.kind,time:e.time,close:e.close,pivotTime:e.brokenPivot.time,pivotConfirmedAt:bars[e.brokenPivot.index+3]!.closeTime,pivotPrice:e.brokenPivot.price,tolerance:e.breakTolerance??null};return Object.freeze({...event,evidence:exactStructureEvidence(bars,event,cutoff,span)});});
+  const failedBreaks=(native.failedBreaks??[]).map(e=>Object.freeze({direction:e.direction,breakTime:e.breakTime,time:e.time,close:e.close,pivotPrice:e.pivotPrice,returnCandle:exactCandleEvidence(bars,e.time,cutoff,span),breakCandle:exactCandleEvidence(bars,e.breakTime,cutoff,span)}));
   structure=Object.freeze({events:Object.freeze(events),failedBreaks:Object.freeze(failedBreaks),latestSwingState:native.latestSwingState});
  }
  return Object.freeze({scope:s.scope,first:s.first,last:s.last,count:bars.length,open:first.open,high,low,close:last.close,changePct,spanPct,volume,up,down,flat,realizedPct,confirmedHighs:highs.length,confirmedLows:lows.length,structure});
