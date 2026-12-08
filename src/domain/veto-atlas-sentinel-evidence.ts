@@ -6,7 +6,7 @@ export function atlasSentinelPairEvidence(raw:unknown,base:string,peer:string,no
  const unavailable=(reason:string)=>({...boundary,state:"UNAVAILABLE" as const,reason,reference:null});
  if(!Number.isSafeInteger(now)||now<=0)return unavailable("INVALID_CLOCK");
  const v=verifyEyeCrossMarketRelationship(raw,base,peer,now);
- if(!v||v.status==="UNAVAILABLE"||v.observedAt<=0||v.observedAt>now||v.lastAlignedCloseAt===null)return unavailable("CURRENT_PAIR_REQUIRED");
+ if(!v||(v.status!=="OBSERVED"&&v.status!=="PARTIAL")||v.observedAt<=0||v.observedAt>now||v.lastAlignedCloseAt===null)return unavailable("CURRENT_PAIR_REQUIRED");
  const recent=v.windows.recent24h,previous=v.windows.previous24h;
  if(recent.status!=="MEASURED"||recent.correlation===null)return unavailable("UNDEFINED_CORRELATION");
  return {...boundary,state:"PAIR_REFERENCE" as const,reason:"CONSTITUENT_RECEIPTS_AND_JOINT_DOWN_FREQUENCY_REQUIRED",
