@@ -192,6 +192,10 @@ D062/D064/D080/R106 PARTIAL for the bounded key-level command and temporary over
 
 D080/R106 advanced with bounded two-endpoint Select & Ask and local descriptive range report; see [Cycle 040](./FOUNDATION_CYCLE_040_20261208.md). No requirement status promotion. Full integration, drag selection, native Canvas, cross-product range continuity and device QA remain open.
 
+## Cycle 041 update
+
+D080/R106 advanced within PARTIAL: existing chart structure engine applied to validated A–B bars only, with 65-bar minimum, local pivot confirmation, BOS/SHIFT? and subsequent failed-break evidence. See [Cycle 041](./FOUNDATION_CYCLE_041_20261208.md). No status promotion; exact Candle Inspector, Canvas parity and integration QA remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
