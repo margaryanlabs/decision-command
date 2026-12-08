@@ -224,6 +224,10 @@ D080/R106 advanced within PARTIAL: shared historical reconstruction and evidence
 
 D080/R106 remain PARTIAL: recovered the actual AutoChart runtime dependency closure (19 exact tested blobs), ran all eight forensic suites locally (36/36 PASS), including the previously unexecuted four full reconstruction fixtures. Added standalone exact-SHA clean-checkout gate and wired it into existing CI before npm installation. No full checkout, React build, browser or hosted CI recovery; Cycle 047 HEAD push and PR still startup_failure with zero jobs. See [Cycle 048](./FOUNDATION_CYCLE_048_20261208.md). No acceptance promotion.
 
+## Cycle 049 update
+
+D080/R106 remain PARTIAL: native inspection pin scoped at selection to exact source slice; 39/39 local analytical tests including three new pin admission cases. Added focused primary Canvas Chromium fixture matrix (desktop, mobile and Fold-width), registered review build and matrix in hosted CI, not executed. Read-only Render inventory found existing QA services on other branches; do not overwrite approved previews or assume zero-cost build quota. Cycle 048 HEAD push/PR still startup_failure. See [Cycle 049](./FOUNDATION_CYCLE_049_20261208.md).
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.

@@ -141,6 +141,15 @@ jobs:
       - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
       - run: npm run test:charts-live-spot && npm run test:helix && node --test tests/veto-synapse-gateway.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Renaissance primary Canvas fixture browser gate
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        env:
+          VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY: '1'
+          VITE_VETO_COPILOT_REVIEW: 'true'
+        run: |
+          set -euo pipefail
+          npx --no-install vite build --config review/charts/vite.config.ts
+          node tests/veto-chart-workstation-browser.mjs
       - run: npx vite build
         env:
           VITE_VETO_CHARTS_PRODUCT_SITE: 'true'
