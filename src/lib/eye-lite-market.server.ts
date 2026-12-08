@@ -1,5 +1,6 @@
-import {EYE_MARKETS,eyeMarketNameSafe,realizedHourlyVol24h,selectEyeMarketUniverse,
- type EyeMarketReport,type EyeMarketSnapshot} from "@/domain/eye-lite-market";
+import {EYE_MARKETS,eyeMarketNameSafe,realizedHourlyVol24h,
+ type EyeMarketReport} from "@/domain/eye-lite-market";
+import {buildEyeMarketSourceReport} from "@/domain/eye-market-source-receipt.server";
 
 const URL="https://api.hyperliquid.xyz/info";
 const TIMEOUT=6500;
@@ -11,7 +12,8 @@ let lastGood:{until:number;value:EyeMarketReport}|null=null;
 let loading:Promise<EyeMarketReport>|null=null;
 const volatilityCache=new Map<string,{until:number;value:number|null;observedAt:number}>();
 const pendingVolatility=new Map<string,Promise<number|null>>();
-async function info(body:unknown):Promise<unknown>{
+async function info(body:unknown){
+ const requestedAt=Date.now();
  const response=await fetch(URL,{
    method:"POST",headers:{"content-type":"application/json","accept":"application/json"},
    body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(TIMEOUT)
@@ -19,7 +21,7 @@ async function info(body:unknown):Promise<unknown>{
  if(!response.ok)throw Error("HYPERLIQUID_HTTP_"+response.status);
  const raw=await response.text();
  if(raw.length>2_500_000)throw Error("HYPERLIQUID_PAYLOAD_LARGE");
- return JSON.parse(raw);
+ return {text:raw,requestedAt,receivedAt:Date.now()};
 }
 const obj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const value=(v:unknown)=>typeof v==="string"||typeof v==="number"?Number(v):NaN;
@@ -44,8 +46,9 @@ async function loadVolatility(symbol:string):Promise<number|null>{
  const job=(async()=>{
    try{
      const now=Date.now();
-     const response=await info({type:"candleSnapshot",req:{coin:symbol,interval:"1h",
+     const payload=await info({type:"candleSnapshot",req:{coin:symbol,interval:"1h",
        startTime:now-30*3600000,endTime:now}});
+     const response:unknown=JSON.parse(payload.text);
      if(!Array.isArray(response))return null;
      const bars=response.map(raw=>{const r=obj(raw);return {t:value(r["t"]),T:value(r["T"]),c:value(r["c"])};});
      return realizedHourlyVol24h(bars,now);
@@ -62,19 +65,13 @@ async function loadVolatility(symbol:string):Promise<number|null>{
  return job;
 }
 async function baseMarketReport():Promise<EyeMarketReport>{
- const now=Date.now();
- let raw:unknown;
- try{raw=await info({type:"metaAndAssetCtxs"});}catch{return fallback();}
- if(!Array.isArray(raw)||raw.length<2)return fallback();
- const universe=obj(raw[0])["universe"];
- const markets=selectEyeMarketUniverse(universe,raw[1],now);
- if(!markets.length)return fallback();
- // Show the provider's current market tape as soon as metaAndAssetCtxs has
- // been validated. Realized volatility is optional, slower enrichment and
- // cannot hold the whole 60-market response hostage.
- const report:EyeMarketReport={source:"Hyperliquid",observedAt:now,
-   status:markets.length>=8?"READY":"PARTIAL",upstreamStatus:"CURRENT",
-   markets,disclosure:DISCLOSURE};
+ // observedAt denotes local response receipt, not an exchange event timestamp.
+ let report:EyeMarketReport|null;
+ try{
+   const payload=await info({type:"metaAndAssetCtxs"});
+   report=buildEyeMarketSourceReport(payload.text,payload.requestedAt,payload.receivedAt);
+ }catch{return fallback();}
+ if(!report)return fallback();
  lastGood={value:report,until:Date.now()+LAST_GOOD_MS};
  return report;
 }
