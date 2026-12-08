@@ -2,6 +2,7 @@ import {useState} from "react";
 import {appendFoundryRevision,HELIX_DRAFT_LIMIT,type FoundryRevision} from "@/domain/veto-helix-foundry";
 import {HELIX_PROTOCOL} from "@/domain/veto-helix-research";
 import "./veto-helix-foundry.css";
+import {VetoHelixBacktestArchive} from "./veto-helix-backtest-archive";
 
 export function VetoHelixFoundry({ru}:{ru:boolean}){
  const [history,setHistory]=useState<readonly FoundryRevision[]>([]);
@@ -19,7 +20,7 @@ export function VetoHelixFoundry({ru}:{ru:boolean}){
    setHistory(next);setSelected(next.length);setFailed(false);
   }catch{setFailed(true);}
  }
- return <section className="vh-foundry vi-panel" data-helix-strategy-foundry aria-label="HELIX Strategy Foundry">
+ return <><section className="vh-foundry vi-panel" data-helix-strategy-foundry aria-label="HELIX Strategy Foundry">
   <header><span className="vhx-eyebrow">HELIX / STRATEGY FOUNDRY</span><h2>{ru?"Исследовательский конструктор":"Research foundry"}</h2>
    <p>{ru?"Версионный план проверки существующего HELIX_RESEARCH_V1. Только память открытой страницы: не серверная стратегия, не запуск Paper или Live. Скопируйте паспорт перед выходом.":"Versioned study plan for the existing HELIX_RESEARCH_V1. In-memory on this page only: no server strategy, Paper start or Live execution. Copy the passport before leaving."}</p></header>
   <form className="vh-foundry-grid" onSubmit={e=>{e.preventDefault();save();}}>
@@ -46,5 +47,5 @@ export function VetoHelixFoundry({ru}:{ru:boolean}){
    <dl className="vh-foundry-grid"><div><dt>{ru?"Набор данных":"Dataset"}</dt><dd>{ru?"Не проверен":"Unverified"}</dd></div><div><dt>Backtest</dt><dd>{ru?"Не запущен":"Not run"}</dd></div><div><dt>Validation</dt><dd>{ru?"Не запущена":"Not run"}</dd></div><div><dt>Paper / Live</dt><dd>{ru?"Допуск не предоставлен":"Not authorized"}</dd></div></dl>
    <label>{ru?"Паспорт для копирования (JSON)":"Copyable passport (JSON)"}<textarea readOnly rows={12} value={JSON.stringify(draft,null,2)} onFocus={e=>e.currentTarget.select()}/></label>
   </section>}
- </section>;
+ </section><VetoHelixBacktestArchive ru={ru}/></>;
 }
