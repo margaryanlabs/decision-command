@@ -13,6 +13,7 @@ import {
   Waves,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import {readGenesisClose} from "@/domain/veto-genesis-public-continuity";
 import { VetoChartsLanding } from "@/components/charts/veto-charts-v86-landing";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
@@ -30,6 +31,10 @@ import "@/components/public/veto-home-editorial.css";
 
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 export const Route = createFileRoute("/")({
+  validateSearch: (search): {case?:0|1|2} => {
+    const selected=chartsProductSite?readGenesisClose(search["case"]):undefined;
+    return selected===undefined?{}:{case:selected};
+  },
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: chartsProductSite?"VETO Intelligence — Trading Intelligence & Execution Platform":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
@@ -44,7 +49,8 @@ export const Route = createFileRoute("/")({
 });
 
 function VetoHomeByProduct(){
- return chartsProductSite?<VetoChartsLanding genesis/>:<Landing/>;
+ const {case:initialClose=1}=Route.useSearch();
+ return chartsProductSite?<VetoChartsLanding genesis initialClose={initialClose}/>:<Landing/>;
 }
 
 function Landing() {
