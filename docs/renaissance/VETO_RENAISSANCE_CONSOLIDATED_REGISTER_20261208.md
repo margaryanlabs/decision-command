@@ -204,6 +204,10 @@ D080/R106 advanced within PARTIAL: exact local OHLCV receipts for selected close
 
 D080/R106 advanced within PARTIAL: explicit receipt-to-SVG candle navigation, exact active-report membership and current-candle verification, one-shot pin request, viewport preservation for visible receipts, historical end for offscreen receipts, scope retirement. See [Cycle 043](./FOUNDATION_CYCLE_043_20261208.md). No promotion; native renderer, full integration and device gates remain open.
 
+## Cycle 044 update
+
+D080/R106 advanced within PARTIAL: primary Native Canvas joins existing range report scope, shared A/B controls and exact OHLCV receipts, common evidence-navigation request, visual-only clipped range/pin guides. See [Cycle 044](./FOUNDATION_CYCLE_044_20261208.md). No promotion; full inspector, point Ask, browser/device/performance and integration parity remain open.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
