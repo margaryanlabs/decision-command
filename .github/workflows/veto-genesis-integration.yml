@@ -11,6 +11,15 @@ on:
       - 'src/routes/api.veto-synapse.ts'
       - 'src/routes/veto-ai.tsx'
       - 'tests/veto-synapse*.mjs'
+      - 'tests/veto-renaissance-*.test.mjs'
+      - 'src/domain/veto-genesis-*.ts'
+      - 'src/domain/veto-global-continuity.ts'
+      - 'src/components/charts/**'
+      - 'src/components/ai/**'
+      - 'src/routes/index.tsx'
+      - 'src/routes/eye-lite.tsx'
+      - 'src/lib/chart-prospective-memory.server.ts'
+      - 'docs/renaissance/**'
       - 'tests/veto-uhi-pack*.test.mjs'
       - 'src/domain/veto-uhi-pack-*.ts'
       - 'src/lib/veto-uhi-pack-*.server.ts'
@@ -92,7 +101,13 @@ jobs:
         run: node --test tests/veto-uhi-pack*.test.mjs
       - name: Renaissance foundation offline contracts
         if: github.head_ref == 'integration/veto-renaissance-foundation-20261208'
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          set -euo pipefail
+          test -n "$VETO_QA_EXPECTED_SHA"
+          test "$(git rev-parse HEAD)" = "$VETO_QA_EXPECTED_SHA"
+          git diff --exit-code HEAD --
           node scripts/renaissance-provider-preflight.mjs --self-test
           node --test tests/veto-renaissance-ai-entry.test.mjs tests/veto-renaissance-charts-ai-handoff.test.mjs tests/veto-renaissance-today-resume.test.mjs tests/veto-renaissance-today-observation.test.mjs tests/veto-renaissance-today-calendar.test.mjs tests/veto-renaissance-atlas-stream.test.mjs tests/veto-renaissance-atlas-connection-focus.test.mjs tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-atlas-watch.test.mjs tests/veto-renaissance-atlas-sentinel.test.mjs tests/veto-renaissance-atlas-sentinel-evidence.test.mjs tests/veto-renaissance-helix-foundry.test.mjs tests/veto-renaissance-helix-backtest-archive.test.mjs tests/veto-renaissance-helix-managed-futures-evidence.test.mjs tests/veto-renaissance-intelligence-library.test.mjs tests/veto-renaissance-library-navigation.test.mjs tests/veto-renaissance-genesis-playback.test.mjs tests/veto-renaissance-genesis-continuity.test.mjs tests/veto-renaissance-genesis-execution-demo.test.mjs tests/veto-renaissance-genesis-public-continuity.test.mjs tests/veto-renaissance-global-continuity.test.mjs
       - uses: actions/setup-python@v5
