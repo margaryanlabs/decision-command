@@ -1290,7 +1290,7 @@ export function VetoChartsExperience() {
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
-  const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
+  const copilotPointAvailable = copilotReview && !liveSourceUntrusted &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
   const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
     ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource]):null;
@@ -1525,9 +1525,9 @@ export function VetoChartsExperience() {
   function askSelectedCandle(closeTime:number){
     // The review boundary is still mandatory. Within it, an expired click
     // opens Ask with an explicit invalid-selection state, not a silent no-op.
-    if(!copilotReview||nativePrimaryActive)return;
+    if(!copilotReview)return;
     const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
-    const valid=!liveSourceUntrusted&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
+    const valid=!liveSourceUntrusted&&(!nativePrimaryActive||!!rangeScope&&(!!replay||!current.pending&&!current.failed)&&drawingTool==="cursor")&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
       projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE";
     setRangeAsk(null);
     setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current,retired:!valid});
@@ -2473,7 +2473,7 @@ export function VetoChartsExperience() {
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
-                  {...(primary&&rangeScope?{rangeControls:{scope:rangeScope,selection:selectedRange,blocked:candleInspectionBlocked||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)),span:nativeCandleSpan(candleVenue,interval),request:evidenceNavigation?.scope===rangeScope?evidenceNavigation:null,failed:evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true,onBoundary:selectRangeBoundary,onClear:clearRange,onAsk:askRange,onConsumed:consumeEvidenceNavigation}}:{})}
+                  {...(primary&&rangeScope?{rangeControls:{scope:rangeScope,selection:selectedRange,blocked:candleInspectionBlocked||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)),span:nativeCandleSpan(candleVenue,interval),request:evidenceNavigation?.scope===rangeScope?evidenceNavigation:null,failed:evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true,onBoundary:selectRangeBoundary,onClear:clearRange,onAsk:askRange,onConsumed:consumeEvidenceNavigation,...(copilotPointAvailable?{onPointAsk:askSelectedCandle}:{})}}:{})}
                   drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
                   ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
