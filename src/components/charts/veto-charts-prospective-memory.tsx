@@ -14,6 +14,7 @@ type RecordItem = {
   receipt_id: string;
   recorded_at: string;
   observed_close_at: string;
+  source?: unknown;
   symbol: string;
   timeframe: string;
   observed_price: number;
