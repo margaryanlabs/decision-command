@@ -1,11 +1,13 @@
 import {Activity,ShieldCheck,ArrowUpRight} from "lucide-react";
 import type {EyeMarketReport,EyeMarketLoadState} from "@/domain/eye-lite-market";
 import {atlasSentinelObservation} from "@/domain/veto-atlas-sentinel-observation";
+import {atlasSentinelCoverage} from "@/domain/veto-atlas-sentinel-coverage";
 import "./veto-atlas-sentinel.css";
 
 export function VetoAtlasSentinel({report,state,now,ru,onRefresh}:{report:EyeMarketReport;state:EyeMarketLoadState;now:number;ru:boolean;onRefresh:()=>void}){
  const view=atlasSentinelObservation(report,state,now);
  const b=view.breadth;
+ const coverage=atlasSentinelCoverage(report,state,now).coverage;
  const fmt=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:2,signDisplay:"exceptZero"}).format(n)+"%";
  return <section id="atlas-sentinel" className="atlas-sentinel" data-atlas-sentinel={view.state} aria-label="VETO SENTINEL">
   <header><div><small><Activity size={15} aria-hidden="true"/> VETO SENTINEL / RESEARCH</small><h2>{ru?"Рыночная ширина и системный риск":"Market breadth and systemic risk"}</h2></div><button type="button" className="vi-action" disabled={state==="loading"} onClick={onRefresh}>{ru?"Обновить снимок":"Refresh snapshot"}</button></header>
@@ -14,6 +16,14 @@ export function VetoAtlasSentinel({report,state,now,ru,onRefresh}:{report:EyeMar
   <div className="atlas-breadth-bar" role="img" aria-label={(ru?"Снижение, рост, без изменений: ":"Declining, advancing, unchanged: ")+[b.down,b.up,b.flat].join(", ")}><span data-direction="down" style={{flex:b.down}}/><span data-direction="up" style={{flex:b.up}}/><span data-direction="flat" style={{flex:b.flat}}/></div>
   <dl className="atlas-sentinel-range"><div><dt>{ru?"Минимальное изменение":"Minimum change"}</dt><dd>{fmt(b.minChangePct)}</dd></div><div><dt>{ru?"Медиана":"Median"}</dt><dd>{fmt(b.medianChangePct)}</dd></div><div><dt>{ru?"Максимальное изменение":"Maximum change"}</dt><dd>{fmt(b.maxChangePct)}</dd></div></dl>
   <small>Hyperliquid · <time dateTime={new Date(view.observedAt).toISOString()}>{new Date(view.observedAt).toISOString().slice(0,19).replace("T"," ")} UTC</time> · {ru?"Только отображаемая выборка":"Displayed sample only"}</small></>:<p role="status">{ru?"Нет актуальной сопоставимой выборки. Значения не подставляются.":"No current comparable sample. Values are not substituted."} · {view.reason}</p>}
+  <section data-atlas-sentinel-coverage aria-label={ru?"Покрытие наблюдений":"Observation coverage"}>
+   <h3>{ru?"Открытый интерес, funding и волатильность":"Open interest, funding and volatility"}</h3>
+   {coverage?<><dl className="atlas-sentinel-range">
+    <div><dt>{ru?"Медиана OI / оборот 24ч":"Median OI / 24h volume"}</dt><dd>{coverage.turnover.medianOiToVolume24h===null?"—":coverage.turnover.medianOiToVolume24h.toPrecision(3)}</dd><small>{coverage.turnover.count}/{coverage.count} · {ru?"нулевой оборот":"zero volume"}: {coverage.turnover.zeroVolume} · {ru?"ошибки отношения":"invalid ratio"}: {coverage.turnover.invalidRatio}</small></div>
+    <div><dt>{ru?"Знак funding (+ / − / 0)":"Funding sign (+ / − / 0)"}</dt><dd>{coverage.funding.positive} / {coverage.funding.negative} / {coverage.funding.flat}</dd><small>{ru?"Интервал не подтверждён":"Interval unverified"}</small></div>
+    <div><dt>{ru?"Медиана наблюдаемой RV 24ч":"Median observed 24h RV"}</dt><dd>{coverage.volatility.median24hPct===null?"—":fmt(coverage.volatility.median24hPct)}</dd><small>{coverage.volatility.count}/{coverage.count} · {ru?"нет данных":"missing"}: {coverage.volatility.missing} · {ru?"вне окна свежести":"outside freshness window"}: {coverage.volatility.stale}</small></div>
+   </dl><p>{ru?"OI / оборот не измеряет кредитное плечо или глубину ликвидности. Окна волатильности не сверены между контрактами. Не допуск LVI/LCX/SRI.":"OI / volume does not measure leverage or liquidity depth. Volatility windows are not verified as aligned across contracts. Not LVI/LCX/SRI admission."}</p></>:<p role="status">{ru?"Нет актуального источника для этих показателей.":"No current source for these metrics."}</p>}
+  </section>
   <div className="atlas-sentinel-boundary"><ShieldCheck size={19} aria-hidden="true"/><div><strong>{ru?"SRI · системный риск не оценён":"SRI · systemic risk not assessed"}</strong><p>{ru?"Не подтверждены полный набор исходных доказательств, права, независимая калибровка и работа фонового наблюдателя. Без оценки вероятности, алерта или разрешения на сделку.":"Complete source evidence, rights, independent calibration and observer operation are not established. No probability estimate, alert or trading authority."}</p></div></div>
   <a className="vi-action" href="#atlas-sentinel-evidence">{ru?"Допуск доказательств SENTINEL":"SENTINEL evidence readiness"} <ArrowUpRight size={14} aria-hidden="true"/></a>
   <a className="vi-action" href="#veto-eye-impact-research">{ru?"Исследовать связи и измерения":"Inspect relationships and measurements"} <ArrowUpRight size={14} aria-hidden="true"/></a>
