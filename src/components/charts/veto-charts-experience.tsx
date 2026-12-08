@@ -169,6 +169,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
 import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import {activeRange,markRangeBoundary,analyzeSelectedRange,type RangeSelection} from "@/domain/veto-copilot-selected-range";
 import {acceptKeyLevelsPlan,projectKeyLevelsOverlay,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
 import {continuityHref,currentContinuityAllowed} from "@/domain/veto-global-continuity";
 import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
@@ -1288,6 +1289,26 @@ export function VetoChartsExperience() {
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
   const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
+  const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&!nativePrimaryActive&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
+    ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource]):null;
+  const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
+  const selectedRange=activeRange(rangeSelection,rangeScope);
+  const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
+  const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf]);
+  useLayoutEffect(()=>{
+    setRangeSelection(old=>activeRange(old,rangeScope));
+    setRangeAsk(old=>activeRange(old,rangeScope));
+  },[rangeScope]);
+  function selectRangeBoundary(closeTime:number){
+    if(!rangeScope)return;
+    setRangeSelection(old=>markRangeBoundary(old,rangeScope,displayedWindow.rows,closeTime));
+    setRangeAsk(null);
+  }
+  function clearRange(){setRangeSelection(null);setRangeAsk(null);}
+  function askRange(){
+    if(!selectedRange||selectedRange.last===null||!rangeScope)return;
+    setRangeAsk(selectedRange);setPointAsk(null);openTab("ask");
+  }
   const [pointAsk,setPointAsk]=useState<CopilotPoint|null>(null);
   const pointNonce=useRef(0);
   const activePoint=currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows);
@@ -1485,6 +1506,7 @@ export function VetoChartsExperience() {
     const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
     const valid=!liveSourceUntrusted&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
       projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE";
+    setRangeAsk(null);
     setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current,retired:!valid});
     openTab("ask");
   }
@@ -3208,6 +3230,7 @@ export function VetoChartsExperience() {
                 replayAvailable={canReplay}
                 onCandleReplay={(closeTime) => startReplay(closeTime)}
                 {...(copilotPointAvailable?{onCandleAsk:askSelectedCandle}:{})}
+                {...(rangeScope?{rangeSelection:selectedRange,onRangeBoundary:selectRangeBoundary,onRangeClear:clearRange,onRangeAsk:askRange}:{})}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
@@ -3937,6 +3960,7 @@ export function VetoChartsExperience() {
             copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
             keyLevelsScope={keyLevelsScope} keyLevelsSource={candleSource} onApplyKeyLevels={applyKeyLevels}
+            rangeRequested={rangeAsk!==null&&rangeAsk===selectedRange} rangeReport={rangeReport} rangeSource={candleSource} onClearRange={clearRange}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
