@@ -469,9 +469,9 @@ export function VetoChartsLanding({ standalone = false, genesis = false }: { sta
         </div>
       </section>}
 
-      <VetoHelixKineticStory ru={ru}/>
+      {!showGenesis&&<><VetoHelixKineticStory ru={ru}/>
       <VetoLandingDecision ru={ru}/>
-      <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
+      <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/></>}
       <VetoLandingRisk ru={ru}/>
       <VetoLandingPaper ru={ru}/>
       {!showGenesis&&<VetoLandingEye ru={ru}/>}
