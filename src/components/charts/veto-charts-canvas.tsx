@@ -1942,6 +1942,7 @@ export function VetoChartsCanvas({
   ]);
   const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
   const rangeIndices=g?visibleRangeIndices(result.rows,rangeSelection??null,g.start,g.end):null;
+  const rangeControls=rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>;
   const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
             aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
             <div className="v21-ribbon-identity">
@@ -1974,7 +1975,7 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
-              {onRangeBoundary&&<button type="button" data-veto-range-boundary disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}>{rangeSelection&&rangeSelection.last===null?(ru?"B · Конец":"B · End"):(ru?"A · Начало диапазона":"A · Range start")}</button>}
+              {onRangeBoundary&&<button type="button" data-veto-range-boundary disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}>{rangeSelection&&rangeSelection.last===null?(ru?"Диапазон B":"Range B"):(ru?"Диапазон A":"Range A")}</button>}
               {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
@@ -2000,7 +2001,7 @@ export function VetoChartsCanvas({
           {g?.forming&&<div data-forming-ohlcv={g.forming.source}>{ru?"Текущая свеча":"Forming bar"} · {g.forming.source==="stream"?"WS":"REST"} · O {f(g.forming.row.open)} · H {f(g.forming.row.high)} · L {f(g.forming.row.low)} · C {f(g.forming.row.close)} · V {f(g.forming.row.volume)}</div>}
         </div>
       </details>
-        {rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>}
+        {rangeControls}
         {candleRibbon}
         {g?.liveWithheld&&<small role="status">{ru?"Текущие данные недоступны; закрытые свечи сохранены.":"Live data withheld; closed candles retained."}</small>}
         {manualPriceRange&&g&&g.rows.length>0&&visibleCandles===0&&<div data-veto-price-outside role="status"><small>{ru?"Свечи вне ручной шкалы цен.":"Candles are outside the manual price scale."}</small> <button type="button" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?"Восстановить автошкалу":"Restore AutoScale"}</button></div>}
@@ -2803,9 +2804,10 @@ export function VetoChartsCanvas({
             pointerEvents="none" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>{legacyVolumeMarks}</g>}
         </svg>
       )}
+      {!recoveryLayout&&rangeControls}
       {pinnedVisible && candle && pinned && (
         <>
-          {!recoveryLayout&&<>{rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>} {candleRibbon}</>}
+          {!recoveryLayout&&candleRibbon}
           {comparisonAnchor && (
             <section className="v24-candle-compare" data-v24-candle-comparison
               data-v24-compare-state={candleComparison ? "ready" : "choose-b"}
