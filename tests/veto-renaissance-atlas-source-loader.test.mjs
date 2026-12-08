@@ -14,7 +14,10 @@ test("actual Eye loader binds receipt clock and retains provenance across cache 
  globalThis.fetch=async(url,init)=>{
   assert.equal(url,"https://api.hyperliquid.xyz/info");assert.equal(init.method,"POST");
   const q=JSON.parse(init.body);
-  if(q.type==="candleSnapshot")return Response.json([]);
+  if(q.type==="candleSnapshot"){
+   const H=3600000,end=Math.floor(now/H)*H;
+   return Response.json(Array.from({length:25},(_,i)=>({t:end-(25-i)*H,T:end-(24-i)*H-1,c:100+i,s:q.req.coin,i:"1h"})));
+  }
   assert.equal(q.type,"metaAndAssetCtxs");metaCalls++;
   if(fail)return new Response(null,{status:503});
   return {ok:true,text:async()=>{now+=500;return raw;}};
@@ -22,7 +25,7 @@ test("actual Eye loader binds receipt clock and retains provenance across cache 
  const {getEyeLiteMarketReport}=await import("../src/lib/eye-lite-market.server.ts");
  const a=await getEyeLiteMarketReport();await new Promise(r=>setImmediate(r));
  assert.equal(a.observedAt,begin+500);assert.equal(a.sourceReceipt.requestedAt,begin);assert.equal(a.sourceReceipt.receivedAt,begin+500);assert.equal(a.sourceReceipt.decodedTextSha256,createHash("sha256").update(raw).digest("hex"));assert.equal(parseVerifiedEyeMarketReport(a,now),a);
- const b=await getEyeLiteMarketReport();assert.deepEqual(b.sourceReceipt,a.sourceReceipt);assert.equal(metaCalls,1);
- fail=true;now+=91000;const c=await getEyeLiteMarketReport();assert.equal(c.upstreamStatus,"LAST_GOOD_UPSTREAM_UNAVAILABLE");assert.deepEqual(c.sourceReceipt,a.sourceReceipt);assert.equal(c.observedAt,a.observedAt);assert.equal(metaCalls,2);
+ const b=await getEyeLiteMarketReport();assert.deepEqual(b.sourceReceipt,a.sourceReceipt);assert.equal(metaCalls,1);assert.ok(b.markets[0].realizedVol24hPct>0);assert.equal(b.markets[0].volatilityReceipt.symbol,"BTC");assert.equal(b.markets[0].volatilityReceipt.receivedAt,b.markets[0].volObservedAt);assert.equal(parseVerifiedEyeMarketReport(b,now),b);
+ fail=true;now+=91000;const c=await getEyeLiteMarketReport();assert.equal(c.upstreamStatus,"LAST_GOOD_UPSTREAM_UNAVAILABLE");assert.deepEqual(c.sourceReceipt,a.sourceReceipt);assert.equal(c.observedAt,a.observedAt);assert.equal(metaCalls,2);assert.equal(c.markets[0].volatilityReceipt,undefined);assert.equal(c.markets[0].realizedVol24hPct,null);
  now+=180000;const d=await getEyeLiteMarketReport();assert.equal(d.status,"UNAVAILABLE");assert.equal(d.observedAt,0);assert.equal(d.sourceReceipt,undefined);
 });

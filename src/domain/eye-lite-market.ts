@@ -3,7 +3,14 @@ export type EyeMarketSymbol=string;
 /** Real perpetuals available in Hyperliquid; this is not spot or TradFi coverage. */
 export const EYE_MARKETS= ["BTC","ETH","SOL","HYPE","XRP","DOGE","BNB","SUI"] as const;
 export const EYE_UNIVERSE_LIMIT=60;
+export type EyeVolatilityReceipt={
+ schema:"EYE_VOLATILITY_RECEIPT_V1";source:"Hyperliquid/candleSnapshot";symbol:string;
+ requestedAt:number;receivedAt:number;firstCloseAt:number;lastCloseAt:number;returnCount:24;
+ value:number;decodedTextSha256:string;windowSha256:string;receiptSha256:string;
+ rightsStatus:"UNREVIEWED";providerAttested:false;
+};
 export type EyeMarketSnapshot={
+ volatilityReceipt?:EyeVolatilityReceipt;
  symbol:EyeMarketSymbol;markPx:number;change24hPct:number;volume24hUsd:number;
  openInterestUsd:number;fundingRate:number;realizedVol24hPct:number|null;
  priceObservedAt:number;volObservedAt:number|null;
@@ -98,6 +105,14 @@ export function parseVerifiedEyeMarketReport(input:unknown,now=Date.now()):EyeMa
    }else if(!validNumber(vol)||vol<0||vol>=1000||
             typeof volAt!=="number"||!Number.isSafeInteger(volAt)||
             volAt<=0||volAt>now+60_000)return null;
+   if(m["volatilityReceipt"]!==undefined){
+     const r=rawObj(m["volatilityReceipt"]),requested=r["requestedAt"],first=r["firstCloseAt"],last=r["lastCloseAt"];
+     const sha=(x:unknown)=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+     if(vol===null||typeof volAt!=="number"||r["schema"]!=="EYE_VOLATILITY_RECEIPT_V1"||r["source"]!=="Hyperliquid/candleSnapshot"||r["symbol"]!==symbol||r["value"]!==vol||r["receivedAt"]!==volAt||r["returnCount"]!==24||
+       typeof requested!=="number"||!Number.isSafeInteger(requested)||requested<=0||requested>volAt||volAt-requested>6500||
+       typeof first!=="number"||!Number.isSafeInteger(first)||first<=0||typeof last!=="number"||!Number.isSafeInteger(last)||last>=requested||requested-last>7200000||last-first!==24*3600000||(last+1)%3600000!==0||
+       !sha(r["decodedTextSha256"])||!sha(r["windowSha256"])||!sha(r["receiptSha256"])||r["rightsStatus"]!=="UNREVIEWED"||r["providerAttested"]!==false)return null;
+   }
  }
  return input as EyeMarketReport;
 }

@@ -1,5 +1,6 @@
-import {EYE_MARKETS,eyeMarketNameSafe,realizedHourlyVol24h,
- type EyeMarketReport} from "@/domain/eye-lite-market";
+import {EYE_MARKETS,eyeMarketNameSafe,
+ type EyeMarketReport,type EyeVolatilityReceipt} from "@/domain/eye-lite-market";
+import {buildEyeVolatilityReceipt} from "@/domain/eye-volatility-source-receipt.server";
 import {buildEyeMarketSourceReport} from "@/domain/eye-market-source-receipt.server";
 
 const URL="https://api.hyperliquid.xyz/info";
@@ -10,8 +11,8 @@ const DISCLOSURE="mark/24h prevDayPx and 24h realized volatility from closed 1h 
 let cached:{until:number;value:EyeMarketReport}|null=null;
 let lastGood:{until:number;value:EyeMarketReport}|null=null;
 let loading:Promise<EyeMarketReport>|null=null;
-const volatilityCache=new Map<string,{until:number;value:number|null;observedAt:number}>();
-const pendingVolatility=new Map<string,Promise<number|null>>();
+const volatilityCache=new Map<string,{until:number;value:EyeVolatilityReceipt|null}>();
+const pendingVolatility=new Map<string,Promise<EyeVolatilityReceipt|null>>();
 async function info(body:unknown){
  const requestedAt=Date.now();
  const response=await fetch(URL,{
@@ -23,8 +24,6 @@ async function info(body:unknown){
  if(raw.length>2_500_000)throw Error("HYPERLIQUID_PAYLOAD_LARGE");
  return {text:raw,requestedAt,receivedAt:Date.now()};
 }
-const obj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
-const value=(v:unknown)=>typeof v==="string"||typeof v==="number"?Number(v):NaN;
 const unavailable=():EyeMarketReport=>({
  // No upstream observation was received. A failure timestamp is NOT a market tick.
  source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],disclosure:DISCLOSURE
@@ -37,7 +36,7 @@ const fallback=():EyeMarketReport=>{
    return {...previous.value,status:"PARTIAL",upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"};
  return unavailable();
 };
-async function loadVolatility(symbol:string):Promise<number|null>{
+async function loadVolatility(symbol:string):Promise<EyeVolatilityReceipt|null>{
  if(!eyeMarketNameSafe(symbol))return null;
  const hit=volatilityCache.get(symbol);
  if(hit&&hit.until>Date.now())return hit.value;
@@ -48,15 +47,11 @@ async function loadVolatility(symbol:string):Promise<number|null>{
      const now=Date.now();
      const payload=await info({type:"candleSnapshot",req:{coin:symbol,interval:"1h",
        startTime:now-30*3600000,endTime:now}});
-     const response:unknown=JSON.parse(payload.text);
-     if(!Array.isArray(response))return null;
-     const bars=response.map(raw=>{const r=obj(raw);return {t:value(r["t"]),T:value(r["T"]),c:value(r["c"])};});
-     return realizedHourlyVol24h(bars,now);
+     return buildEyeVolatilityReceipt(payload.text,symbol,payload.requestedAt,payload.receivedAt);
    }catch{return null;}
  })().then(result=>{
    const receivedAt=Date.now();
-   volatilityCache.set(symbol,{value:result,until:receivedAt+(result===null?30000:CACHE_MS),
-     observedAt:receivedAt});
+   volatilityCache.set(symbol,{value:result,until:receivedAt+(result===null?30000:CACHE_MS)});
    // Cap memory irrespective of how many users search different markets.
    while(volatilityCache.size>80){const first=volatilityCache.keys().next().value;if(!first)break;volatilityCache.delete(first);}
    return result;
@@ -110,7 +105,7 @@ export async function getEyeLiteMarketReport(selected?:string):Promise<EyeMarket
  return {...base,markets:base.markets.map(m=>{
    const hit=volatilityCache.get(m.symbol);
    const vol=hit&&hit.until>now?hit.value:null;
-   return {...m,realizedVol24hPct:vol,
-     volObservedAt:vol!==null&&hit?hit.observedAt:null};
+   return {...m,realizedVol24hPct:vol?.value??null,
+     volObservedAt:vol?.receivedAt??null,...(vol?{volatilityReceipt:vol}:{})};
  })};
 }
