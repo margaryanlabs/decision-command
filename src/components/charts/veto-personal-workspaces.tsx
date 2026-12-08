@@ -46,10 +46,10 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
       </article>
       {chartsProductSite&&<article className="pcc-workspace-card" data-pcc-product="atlas">
         <div className="pcc-product-emblem" aria-hidden="true"><Globe2 size={30}/><span className="pcc-product-orbit"/></div>
-        <h3>VETO Eye</h3>
-        <p>{ru?"Глобальный контекст и наблюдение за рынками. Текущий интерфейс, на базе которого развивается ATLAS.":"Global market observation and context. The existing interface on which ATLAS is being developed."}</p>
+        <h3>VETO ATLAS</h3>
+        <p>{ru?"Глобальные наблюдения, публикации и исследовательские связи.":"Global observations, publications and research connections."}</p>
         <span className="pcc-workspace-status">{ru?"Глобальные наблюдения":"Global observation"}</span>
-        <a className="vi-action" href={href(RENAISSANCE_WORKSPACES.atlas)}>{ru?"Открыть Eye":"Open Eye"}<ArrowUpRight size={16} aria-hidden="true"/></a>
+        <a className="vi-action" href={href(RENAISSANCE_WORKSPACES.atlas)}>{ru?"Открыть ATLAS":"Open ATLAS"}<ArrowUpRight size={16} aria-hidden="true"/></a>
       </article>}
       <article className="pcc-workspace-card" data-pcc-product="helix">
         <div className="pcc-product-emblem" aria-hidden="true"><ShieldCheck size={30}/><span className="pcc-product-orbit"/></div>
