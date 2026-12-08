@@ -98,7 +98,7 @@ export function VetoChartsMemberCommand({
     </div>
     {chartsProductSite&&<nav className="ve-account-links" aria-label={ru?"Продолжить исследование":"Continue research"} data-renaissance-today-links>
       {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.ai)} referrerPolicy="no-referrer"><BrainCircuit size={17} aria-hidden="true"/><span><strong>VETO AI</strong><span>{ru?"Отдельная проверка доступа":"Separate access check"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>}
-      <a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.atlas)}><Globe2 size={17} aria-hidden="true"/><span><strong>VETO Eye</strong><span>{ru?"Глобальное наблюдение":"Global observation"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>
+      <a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.atlas)}><Globe2 size={17} aria-hidden="true"/><span><strong>VETO ATLAS</strong><span>{ru?"Глобальное наблюдение":"Global observation"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>
       {helix&&<a className="ve-account-link" href={href(RENAISSANCE_WORKSPACES.helix+"?mode=paper")}><ShieldCheck size={17} aria-hidden="true"/><span><strong>HELIX Private</strong><span>{ru?"Paper · проверка доступа":"Paper · access check"}</span></span><ArrowUpRight size={15} aria-hidden="true"/></a>}
     </nav>}
     <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
