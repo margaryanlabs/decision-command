@@ -5,6 +5,7 @@ import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
 import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
+import {LIBRARY_FILTERS,selectLibraryReceipts,libraryReceiptExport,type LibraryFilter} from "@/domain/veto-intelligence-library";
 const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
   .then(m=>({default:m.VetoChartsV122EvidencePassport})));
 
@@ -17,7 +18,7 @@ type RecordItem = {
   observed_price: number;
   receipt_sha256: string;
   hypotheses: Array<{direction: string; trigger: number | null; lower: number | null; upper: number | null}>;
-  outcomes?: Array<{direction: string; result: string; evaluated_through: string}>;
+  outcomes: Array<{receipt_id: string; direction: string; result: string; evaluated_through: string; recorded_at: string}>;
 };
 type MemoryState = "loading" | "ready" | "auth" | "not-ready" | "unavailable";
 const displayTime = (s: string) =>
@@ -44,6 +45,10 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   // The account reuses the same owner-scoped history, without chart writes.
   const readOnly = context === undefined;
   const [records, setRecords] = useState<RecordItem[]>([]);
+  const [libraryQuery,setLibraryQuery]=useState("");
+  const [libraryFilter,setLibraryFilter]=useState<LibraryFilter>("ALL");
+  const [exportMessage,setExportMessage]=useState("");
+  const libraryMode=readOnly&&!onOpenJournal;
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
   const revision=useRef(0);
   const observedOwner=useRef<string|null>(null);
@@ -126,6 +131,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       revision.current++;
       controller.abort();
       setRecords([]);setReview(null);setWriteEnabled(false);
+      setLibraryQuery("");setLibraryFilter("ALL");setExportMessage("");
       setSelectedPassport(null);setState("auth");setMessage("");setBusy(false);
       // Do not call Supabase auth methods inside its auth-state callback.
       window.clearTimeout(reloadTimer);
@@ -246,6 +252,22 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       if(mutationCurrent(epoch,owner)){mutationLock.current=false;setBusy(false);}
     }
   }
+  const selected=libraryMode&&state==="ready"?selectLibraryReceipts(records,libraryQuery,libraryFilter):records;
+  async function exportIndex(){
+    if(!libraryMode||state!=="ready"||!ownerId||observedOwner.current!==ownerId)return;
+    const generation=revision.current;
+    setExportMessage("");
+    try{
+      const user=await vetoChartsSupabase()?.auth.getUser();
+      if(generation!==revision.current||observedOwner.current!==ownerId)return;
+      if(user?.error||user?.data.user?.id!==ownerId)throw Error("AUTH_REQUIRED");
+      const json=libraryReceiptExport(records,libraryQuery,libraryFilter,Date.now());
+      if(json===null)throw Error("EXPORT_UNAVAILABLE");
+      const url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+      try{const a=document.createElement("a");a.href=url;a.download="veto-library-receipt-index.json";a.click();}
+      finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }catch{if(generation===revision.current)setExportMessage(ru?"Не удалось подготовить экспорт.":"Export could not be prepared.");}
+  }
   if (readOnly && onOpenJournal) {
     const latest = state === "ready" ? [...records].sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at))[0] : undefined;
     return <section className="pcc-brief-decisions" aria-label={ru?"Последние решения":"Recent decisions"} data-pcc-decision-brief data-state={state}>
@@ -342,7 +364,17 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           :"Only the latest capped 20 server receipts are reviewed. Outcomes describe market conditions, not executed trades. No accuracy, profitability or independent attestation is established."}</p>
       </section>}
       {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
-      {state === "ready" && records.map((r) => (
+      {libraryMode&&state==="ready"&&<section className="v11-library-index" aria-label={ru?"Поиск в библиотеке":"Library search"} data-veto-library-index>
+        <div className="v11-library-controls">
+          <label>{ru?"Поиск по рынку, ID, дате, исходу":"Search market, ID, date, outcome"}<input type="search" value={libraryQuery} maxLength={160} onChange={e=>{setLibraryQuery(e.target.value);setSelectedPassport(null);setExportMessage("");}}/></label>
+          <label>{ru?"Состояние":"Outcome status"}<select value={libraryFilter} onChange={e=>{const f=LIBRARY_FILTERS.find(v=>v===e.target.value);if(f){setLibraryFilter(f);setSelectedPassport(null);setExportMessage("");}}}>{LIBRARY_FILTERS.map(f=><option key={f} value={f}>{ru?({ALL:"Все",PENDING:"Ожидают",ASSESSED:"Исход наблюдался",CENSORED:"Недостаточно данных"} as const)[f]:f}</option>)}</select></label>
+          <button type="button" disabled={!selected?.length} onClick={()=>void exportIndex()}>{ru?"Экспорт выбранного индекса JSON":"Export filtered index JSON"}</button>
+        </div>
+        <p role="status">{selected===null?(ru?"Индекс не подтверждён.":"Index withheld."):(ru?"Показано: ":"Showing: ")+selected.length+" / "+records.length}</p>
+        <p>{ru?"Индекс последних 20 серверных записей; не полная резервная копия. Паспорт доказательств открывается отдельно. Удаление серверных квитанций недоступно.":"Index of the latest 20 server receipts, not a full backup. Open the evidence passport separately. Server receipt deletion is unavailable."}</p>
+        {exportMessage&&<p role="alert">{exportMessage}</p>}
+      </section>}
+      {state === "ready" && (selected??[]).map((r) => (
         <article className="v11-prospective-receipt" key={r.receipt_id}>
           <div className="v11-prospective-receipt-head">
             <strong>{r.symbol} · {r.timeframe}</strong>
