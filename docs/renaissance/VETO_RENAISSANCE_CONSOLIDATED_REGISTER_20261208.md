@@ -272,6 +272,10 @@ C225/C226/R115 advance within PARTIAL: fail-closed final holdout preparation bin
 
 C222 advanced to PARTIAL: local trusted-code research subprocess for synthetic sensitivity, allowlisted operation and files, empty inherited environment, Node permission flags, bounded stdin/stdout and V8 heap, timeout and receipt hash checks. Actual subprocess tests 5/5 and combined isolated regression 97/97 PASS. Not an adversarial OS sandbox, no network isolation, total RSS limit, asynchronous queue/cancel/retry, sealed holdout custody or runtime attestation. See [Cycle 060](./FOUNDATION_CYCLE_060_20261208.md). No acceptance promotion.
 
+## Cycle 061 update
+
+C222 advances within PARTIAL: asynchronous bounded local trusted-code research supervisor; FIFO queue, 1–2 child slots, deadline including queue, cancellation, immutable request/terminal receipt hashes, retained failed/incomplete/cancelled/timed-out outcomes, duplicate ID rejection and no automatic retry or eviction. Five actual subprocess tests, combined isolated regression 102/102 PASS. No persistence, authenticated owner, restart recovery, OS/network sandbox, sealed holdout or hosted acceptance. See [Cycle 061](./FOUNDATION_CYCLE_061_20261208.md). No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
