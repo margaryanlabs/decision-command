@@ -1,9 +1,15 @@
 /** Select & Ask: bounded, local closed-candle interval; no provider calls. */
+import {analyzeChartStructure,MIN_CHART_STRUCTURE_BARS,type StructureEventKind} from "./veto-charts-structure.ts";
+import type {AutoChartPivot} from "./auto-chart-analysis.ts";
+export type RangeStructureEvent=Readonly<{kind:StructureEventKind;time:number;close:number;pivotTime:number;pivotConfirmedAt:number;pivotPrice:number;tolerance:number|null}>;
+export type RangeFailedBreak=Readonly<{direction:"UP"|"DOWN";breakTime:number;time:number;close:number;pivotPrice:number}>;
+export type RangeStructure=Readonly<{events:readonly RangeStructureEvent[];failedBreaks:readonly RangeFailedBreak[];latestSwingState:string}>;
+export {MIN_CHART_STRUCTURE_BARS};
 export type RangeBar={openTime:number;closeTime:number;open:number;high:number;low:number;close:number;volume:number};
 export type RangeSelection=Readonly<{scope:string;first:number;last:number|null}>;
 export const MAX_RANGE_BARS=200;
 export const MIN_RANGE_BARS=2;
-export type RangeReport=Readonly<{scope:string;first:number;last:number;count:number;open:number;high:number;low:number;close:number;changePct:number;spanPct:number;volume:number;up:number;down:number;flat:number;realizedPct:number;confirmedHighs:number;confirmedLows:number}>;
+export type RangeReport=Readonly<{scope:string;first:number;last:number;count:number;open:number;high:number;low:number;close:number;changePct:number;spanPct:number;volume:number;up:number;down:number;flat:number;realizedPct:number;confirmedHighs:number;confirmedLows:number;structure:RangeStructure|null}>;
 function validBar(b:RangeBar):boolean{
  return Number.isSafeInteger(b.openTime)&&Number.isSafeInteger(b.closeTime)&&b.openTime>0&&b.closeTime>=b.openTime&&
  [b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=Math.max(b.open,b.close,b.low)&&b.low<=Math.min(b.open,b.close)&&Number.isFinite(b.volume)&&b.volume>=0;
@@ -32,7 +38,8 @@ export function analyzeSelectedRange(rows:readonly RangeBar[],selection:RangeSel
  if(!bars.every((v,i)=>validBar(v)&&v.closeTime<cutoff&&v.closeTime>=v.openTime+span-1&&v.closeTime<=v.openTime+span&&(i===0||v.openTime-bars[i-1]!.openTime===span&&v.closeTime>bars[i-1]!.closeTime)))return null;
  const first=bars[0]!,last=bars.at(-1)!;
  const high=Math.max(...bars.map(x=>x.high)),low=Math.min(...bars.map(x=>x.low));
- let volume=0,up=0,down=0,flat=0,variance=0,confirmedHighs=0,confirmedLows=0;
+ let volume=0,up=0,down=0,flat=0,variance=0;
+ const highs:AutoChartPivot[]=[],lows:AutoChartPivot[]=[];
  for(let i=0;i<bars.length;i++){
   const bar=bars[i]!;
   volume+=bar.volume;
@@ -40,13 +47,22 @@ export function analyzeSelectedRange(rows:readonly RangeBar[],selection:RangeSel
   if(i>0){const r=Math.log(bar.close)-Math.log(bars[i-1]!.close);variance+=r*r;}
   if(i>=3&&i+3<bars.length){
    const neighbors=bars.slice(i-3,i+4).filter((_,j)=>j!==3);
-   if(neighbors.every(x=>bar.high>x.high))confirmedHighs++;
-   if(neighbors.every(x=>bar.low<x.low))confirmedLows++;
+   if(neighbors.every(x=>bar.high>x.high))highs.push({index:i,price:bar.high,time:bar.closeTime});
+   if(neighbors.every(x=>bar.low<x.low))lows.push({index:i,price:bar.low,time:bar.closeTime});
   }
  }
  const changePct=(last.close/first.open-1)*100,spanPct=(high/low-1)*100,realizedPct=Math.sqrt(variance)*100;
  if(![volume,changePct,spanPct,realizedPct].every(Number.isFinite))return null;
- return Object.freeze({scope:s.scope,first:s.first,last:s.last,count:bars.length,open:first.open,high,low,close:last.close,changePct,spanPct,volume,up,down,flat,realizedPct,confirmedHighs,confirmedLows});
+ // Run the existing native detector on local pivots and local rows only.
+ // No full-slice ATR, pre-A direction or post-B confirmation can enter.
+ let structure:RangeStructure|null=null;
+ if(bars.length>=MIN_CHART_STRUCTURE_BARS){
+  const native=analyzeChartStructure({status:"READY",rows:bars,latestPrice:last.close,atr14:null,confirmedHighs:highs,confirmedLows:lows});
+  const events=native.events.map(e=>Object.freeze({kind:e.kind,time:e.time,close:e.close,pivotTime:e.brokenPivot.time,pivotConfirmedAt:bars[e.brokenPivot.index+3]!.closeTime,pivotPrice:e.brokenPivot.price,tolerance:e.breakTolerance??null}));
+  const failedBreaks=(native.failedBreaks??[]).map(e=>Object.freeze({direction:e.direction,breakTime:e.breakTime,time:e.time,close:e.close,pivotPrice:e.pivotPrice}));
+  structure=Object.freeze({events:Object.freeze(events),failedBreaks:Object.freeze(failedBreaks),latestSwingState:native.latestSwingState});
+ }
+ return Object.freeze({scope:s.scope,first:s.first,last:s.last,count:bars.length,open:first.open,high,low,close:last.close,changePct,spanPct,volume,up,down,flat,realizedPct,confirmedHighs:highs.length,confirmedLows:lows.length,structure});
 }
 /** Return clipped indices for shading only; never place a mark in future space. */
 export function visibleRangeIndices(rows:readonly RangeBar[],selection:RangeSelection|null,start:number,end:number):{start:number;end:number}|null{

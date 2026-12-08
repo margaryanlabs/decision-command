@@ -50,3 +50,41 @@ test("range cap and plot clipping never invent future bars",()=>{
  assert.equal(visibleRangeIndices(bars,selection,5,7),null);
  assert.equal(visibleRangeIndices(bars,selection,0,8),null);
 });
+
+// Cycle 041: the range uses the real native structure engine on its own prefix.
+const localStructureBars=Array.from({length:70},(_,i)=>{
+ const close=i===12?112:i===24?88:100;
+ return {openTime:start+i*span,closeTime:start+(i+1)*span-1,open:100,high:i===8?110:i===12?113:101,low:i===20?90:i===24?87:99,close,volume:10};
+});
+const reportFor=(rows,first=0,last=rows.length-1)=>analyzeSelectedRange(rows,{scope,first:rows[first].closeTime,last:rows[last].closeTime},scope,rows.at(-1).closeTime+1,span);
+test("native range structure identifies BOS, candidate shift and observed failed breaks",()=>{
+ const report=reportFor(localStructureBars);
+ assert.ok(report.structure);
+ const {events,failedBreaks}=report.structure;
+ assert.deepEqual(events.map(e=>e.kind),["BOS_UP","SHIFT_CANDIDATE_DOWN"]);
+ assert.equal(events[0].pivotTime,localStructureBars[8].closeTime);
+ assert.equal(events[0].pivotConfirmedAt,localStructureBars[11].closeTime);
+ assert.equal(events[0].time,localStructureBars[12].closeTime);
+ assert.equal(events[0].close,112);
+ assert.ok(events[0].tolerance>0);
+ assert.equal(events[1].pivotTime,localStructureBars[20].closeTime);
+ assert.deepEqual(failedBreaks.map(e=>e.time),[localStructureBars[13].closeTime,localStructureBars[25].closeTime]);
+ assert.ok(Object.isFrozen(events)&&Object.isFrozen(events[0]));
+});
+test("short range is explicitly insufficient rather than an empty native event list",()=>{
+ assert.equal(reportFor(localStructureBars,0,63).structure,null);
+ assert.ok(reportFor(localStructureBars,0,64).structure);
+});
+test("wick-only movement does not create a close-based BOS",()=>{
+ const wickOnly=localStructureBars.map(b=>({...b,close:100}));
+ const r=reportFor(wickOnly);
+ assert.deepEqual(r.structure.events,[]);
+ assert.deepEqual(r.structure.failedBreaks,[]);
+});
+test("no pre-A or post-B observations enter structure evidence",()=>{
+ const first=2,last=66,base=reportFor(localStructureBars,first,last);
+ const changed=localStructureBars.map((b,i)=>i<first||i>last?{...b,high:999999,low:1,close:50000,volume:99999}:b);
+ assert.deepEqual(reportFor(changed,first,last),base);
+ assert.ok(base.structure.events.every(e=>e.pivotTime>=base.first&&e.pivotConfirmedAt<e.time&&e.time<=base.last));
+ assert.ok(base.structure.failedBreaks.every(e=>e.breakTime>=base.first&&e.time<=base.last));
+});
