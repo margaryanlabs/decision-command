@@ -32,7 +32,7 @@ export function VetoGenesisProof({ru,playback,dispatch}:Props){
 }
 export function VetoGenesisAtlas({ru}:{ru:boolean}){
  const [opened,setOpened]=useState(false);const {locale}=useI18n();
- return <section data-genesis-chapter="06" id="veto-atlas-showcase" className="genesis-band genesis-living" aria-labelledby="genesis-atlas-title"><div className="genesis-shell genesis-living-grid">
+ return <section data-genesis-chapter="06" id="veto-eye" className="genesis-band genesis-living" aria-labelledby="genesis-atlas-title"><div className="genesis-shell genesis-living-grid">
  <header><p className="genesis-kicker">06 / VETO ATLAS</p><h2 id="genesis-atlas-title">{ru?"Мир в контексте.":"The world in context."}</h2><p>{ru?"Публикации, источники и связи между темами. Не глобус и не предсказание цены.":"Publications, sources and topic connections. Not a globe or price forecast."}</p><a className="genesis-link" href={localizedPublicHref("/eye-lite",locale)}>{ru?"Открыть ATLAS":"Open ATLAS"}<ArrowUpRight size={15}/></a></header>
  <div className="genesis-memory-record"><div className="genesis-analysis-brand"><strong>ATLAS / GLOBAL OBSERVATION</strong></div><button type="button" className="genesis-button" onClick={()=>setOpened(x=>!x)} aria-expanded={opened}>{opened?(ru?"Закрыть поток":"Close stream"):(ru?"Загрузить публикации":"Load publications")}</button>
  {opened?<Suspense fallback={<p role="status">{ru?"Подключаем источники…":"Connecting sources…"}</p>}><AtlasPreview ru={ru}/></Suspense>:<p className="genesis-research-note">{ru?"Поток подключается только после вашего действия.":"The stream connects only on your request."}</p>}</div>
