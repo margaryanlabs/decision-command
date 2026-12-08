@@ -24,7 +24,9 @@ export function createHelixResearchOrchestrator({concurrency=1}={}){
   if(j.receipt)return;
   clearTimeout(j.timer);j.state=status;j.input=null;j.child=null;
   const body={schema:"HELIX_RESEARCH_JOB_RECEIPT_V1",jobId:j.id,requestSha256:j.requestSha256,status,reason,report,reportSha256:report?hash(report):null,networkIsolationVerified:false,osSandboxVerified:false,holdoutAccessGranted:false,paperAuthorized:false,liveAuthorized:false};
-  j.receipt=freeze({...body,receiptSha256:hash(body)});j.resolve(j.receipt);
+  j.receipt=freeze({...body,receiptSha256:hash(body)});
+  if(j.closeEvent){const observation={schema:"HELIX_LOCAL_CHILD_CLOSE_V1",jobId:j.id,requestSha256:j.requestSha256,receiptSha256:j.receipt.receiptSha256,...j.closeEvent,classification:"LOCAL_SUPERVISOR_OBSERVATION",independentTerminationVerified:false};j.observation=freeze({...observation,observationSha256:hash(observation)});}
+  j.resolve(j.receipt);
  }
  function stop(j,status,reason){
   if(j.receipt||j.stop)return false;
@@ -42,7 +44,8 @@ export function createHelixResearchOrchestrator({concurrency=1}={}){
   let p;
   try{p=spawn(process.execPath,args,{cwd:root,env:{},stdio:["pipe","pipe","pipe"],shell:false,windowsHide:true});}
   catch{active--;settle(j,"FAILED","PROCESS_START_FAILED");return;}
-  j.child=p;let bytes=0,stderrBytes=0;const stdout=[];
+  j.child=p;let bytes=0,stderrBytes=0,spawnObserved=false;const stdout=[];
+  p.once("spawn",()=>{spawnObserved=true;});
   p.stdout.on("data",b=>{
    if(j.stop)return;bytes+=b.length;
    if(bytes+stderrBytes>MAX_OUTPUT){stop(j,"FAILED","OUTPUT_LIMIT");return;}stdout.push(b);
@@ -50,7 +53,8 @@ export function createHelixResearchOrchestrator({concurrency=1}={}){
   p.stderr.on("data",b=>{if(j.stop)return;stderrBytes+=b.length;if(bytes+stderrBytes>MAX_OUTPUT)stop(j,"FAILED","OUTPUT_LIMIT");});
   p.stdin.on("error",()=>{if(!j.stop)stop(j,"FAILED","INPUT_PIPE_ERROR");});
   p.on("error",()=>{if(!j.stop)stop(j,"FAILED","PROCESS_ERROR");});
-  p.once("close",(code)=>{
+  p.once("close",(code,signal)=>{
+   if(spawnObserved&&((Number.isSafeInteger(code)&&code>=0&&signal===null)||(code===null&&typeof signal==="string"&&/^SIG[A-Z0-9]+$/.test(signal))))j.closeEvent={exitCode:code,signal};
    active--;
    if(j.stop)settle(j,j.stop.status,j.stop.reason);
    else if(performance.now()>=j.deadline)settle(j,"TIMED_OUT","DEADLINE_EXCEEDED");
@@ -79,5 +83,5 @@ export function createHelixResearchOrchestrator({concurrency=1}={}){
    return Object.freeze({accepted:true,jobId,requestSha256:j.requestSha256,result});
   }catch{return reject("INVALID_REQUEST");}
  }
- return Object.freeze({submit,cancel:jobId=>{const j=jobs.get(jobId);return !!j&&stop(j,"CANCELLED","USER_CANCELLED");},snapshot:()=>freeze({active,queued:queue.length,capacity:MAX_JOBS,jobs:[...jobs.values()].map(j=>({jobId:j.id,requestSha256:j.requestSha256,status:j.state,receiptSha256:j.receipt?.receiptSha256??null}))}),receipt:jobId=>jobs.get(jobId)?.receipt??null});
+ return Object.freeze({submit,cancel:jobId=>{const j=jobs.get(jobId);return !!j&&stop(j,"CANCELLED","USER_CANCELLED");},snapshot:()=>freeze({active,queued:queue.length,capacity:MAX_JOBS,jobs:[...jobs.values()].map(j=>({jobId:j.id,requestSha256:j.requestSha256,status:j.state,receiptSha256:j.receipt?.receiptSha256??null}))}),receipt:jobId=>jobs.get(jobId)?.receipt??null,closeObservation:jobId=>jobs.get(jobId)?.observation??null});
 }
