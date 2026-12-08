@@ -31,7 +31,7 @@ export function VetoEyeMarketPulse({
   marketState:EyeMarketLoadState;data:EyeLiveContext;
   snapshotState:"loading"|"ready"|"stale"|"error";
   onInspect:(id:string)=>void;
-  connectionRequest?:{revision:number;focus:AtlasConnectionFocus}|null;
+  connectionRequest?:{revision:number;focus:AtlasConnectionFocus|null}|null;
 }){
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
