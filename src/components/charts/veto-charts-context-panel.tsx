@@ -1,3 +1,5 @@
+import {isKeyLevelsQuestion,buildKeyLevelsPlan,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
+import type {ChartCandleSource} from "@/domain/chart-intelligence";
 import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
 import {chartAiAssetHref,decisionAiNavigationAvailable} from "@/domain/veto-pcc-ai-handoff";
 import {chartsProductSite} from "@/lib/veto-charts-public-seo";
@@ -106,6 +108,7 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
+  keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
   copilotProjection,
   copilotStrategyReview=false,
   sentinelMode="Clean",
@@ -142,6 +145,9 @@ export function VetoChartsContextPanel({
   onContextTarget?:(node:HTMLDivElement|null)=>void;
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
+  keyLevelsScope?:string|null;
+  keyLevelsSource?:ChartCandleSource;
+  onApplyKeyLevels?:(proposal:KeyLevelsPlan)=>boolean;
   copilotProjection?: CopilotProjection;
   copilotStrategyReview?:boolean;
   sentinelMode?:"Clean"|"Smart"|"Pro";
@@ -287,7 +293,7 @@ export function VetoChartsContextPanel({
   const activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel?pinChange.change:null;
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string; keyLevels?:KeyLevelsPlan }>>([]);
   const nextTurnId=useRef(0);
   const previousRevealTurns=useRef(turns);
   const [revealId,setRevealId]=useState<number|null>(null);
@@ -616,6 +622,17 @@ export function VetoChartsContextPanel({
     setInput("");
     const baseline = askChartEvidence(q, context, ru, level, Date.now());
     const id=++nextTurnId.current;
+    if(isKeyLevelsQuestion(q)){
+      const plan=keyLevelsScope&&keyLevelsSource?buildKeyLevelsPlan(context,keyLevelsSource,keyLevelsScope,key):null;
+      const levels=plan?plan.ids.map(id=>context.objects.find(o=>o.id===id)!):[];
+      const answer:EvidenceReply={...baseline,action:null,evidenceIds:plan?[...plan.ids]:[],
+        conclusion:plan?(ru?"Подтверждённые ключевые уровни: ":"Confirmed key levels: ")+levels.length:(ru?"Достаточных подтверждённых уровней нет.":"Insufficient confirmed levels."),
+        evidence:levels.map(o=>(o.side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance"))+" · "+fmt(o.price)+" · "+o.anchors.length+(ru?" опор · ":" pivots · ")+o.source+" · "+date(o.confirmedAt,ru)),
+        limitations:ru?"Рейтинг значимости AutoCharts, минимум две подтверждённые опоры. Не вероятность и не торговая рекомендация. Слой временный и относится только к этому срезу.":"AutoCharts salience ranking, at least two confirmed pivots. Not a probability or trading recommendation. Temporary layer for this snapshot only.",
+      };
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer,...(plan?{keyLevels:plan}:{})}]);
+      return;
+    }
     if(isSelectedLevelBreakoutQuestion(q)){
       setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:baseline,pinScope,fusionOwner:copilotOwnerKey}]);
       return;
@@ -1799,6 +1816,7 @@ export function VetoChartsContextPanel({
               {activePinArchive?.state==="BLOCKED"&&<small role="alert">{ru?"Хранилище недоступно или изменилось в другой вкладке. Перезагрузите страницу; прежние записи не перезаписаны.":"Storage unavailable or changed in another tab. Reload; previous records were not overwritten."}</small>}
               {(ru
                 ? [
+                    "Покажи сильные уровни",
                     "Почему это построение?",
                     "Где BOS?",
                     "Что может опровергнуть анализ?",
@@ -1882,6 +1900,7 @@ export function VetoChartsContextPanel({
                       <ArrowUpRight size={11} />
                     </button>
                   ))}
+                  {turn.keyLevels&&onApplyKeyLevels&&<button type="button" className="v10-action" data-veto-key-levels-apply disabled={!ready||turn.keyLevels.scope!==keyLevelsScope||turn.keyLevels.contextKey!==key} onClick={()=>onApplyKeyLevels(turn.keyLevels!)}>{ru?"Показать уровни на графике":"Show levels on chart"} <ArrowUpRight size={12}/></button>}
                   {turn.answer.contextKey !== key || !ready ? (
                     <small className="v10-stale-answer">
                       {ru
