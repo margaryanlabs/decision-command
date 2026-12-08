@@ -264,6 +264,10 @@ C225/C227/R115 advance within PARTIAL: bounded predeclared Cartesian parameter s
 
 C225/C226 advance within PARTIAL: bounded research family registry rebuilds declared attempts, tracks overlapping distinct candidate-cost policies separately from repeated attempts and declared/submitted/computed reference runs, retains negative, cancelled and unavailable outcomes. Hash-linked records and full numerical replay against separately supplied declarations and expected digest. No externally verified trial completeness, trusted preregistration, multiple-testing adjustment or final holdout. Six new local tests; combined isolated regression 86/86 PASS. See [Cycle 058](./FOUNDATION_CYCLE_058_20261208.md). No acceptance promotion.
 
+## Cycle 059 update
+
+C225/C226/R115 advance within PARTIAL: fail-closed final holdout preparation binds a complete replayed registry, exact candidate/cost scenario, dataset and declared code reference, exact reserved window and explicit acceptance criteria. Rejects incomplete/cancelled/unknown selections and impossible minimum-trade requirement; replay detects changes. All commitments BLOCKED, no data custody, trusted freeze, single-use evaluation or execution. Six new tests; isolated regression 92/92 PASS. See [Cycle 059](./FOUNDATION_CYCLE_059_20261208.md). No acceptance promotion.
+
 ## Known blockers and next priorities
 
 - PR #1079 base is a provisional documentation branch. Full source reconciliation and actual release baseline selection remain open; no merge.
