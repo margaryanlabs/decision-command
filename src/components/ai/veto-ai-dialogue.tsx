@@ -2,6 +2,7 @@ import {memo,useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
+import {continuityAiAsset,continuityHref} from "@/domain/veto-global-continuity";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
 import {dialogueAuthReturnPath} from "@/domain/veto-pcc-ai-handoff";
@@ -302,11 +303,13 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
  const Root=embedded?"section":"main";
+ const publicAsset=continuityAiAsset(asset);
  return <Root className="vai" data-vai-embedded={embedded?"true":undefined} data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setVetoAppearancePreference(theme==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
+  {!operatorPreview&&!embedded&&publicAsset&&<nav className="vai-public-nav" data-global-continuity aria-label={tr("Public asset navigation","Переходы по публичному активу")}><a href={continuityHref("charts",publicAsset,ru)!} referrerPolicy="no-referrer">Charts · {publicAsset}</a><a href={continuityHref("atlas",publicAsset,ru)!} referrerPolicy="no-referrer">ATLAS · {publicAsset}</a><small>{tr("Asset only · current research, not the same contract or historical cutoff.","Только актив · текущий анализ, не тот же контракт или исторический срез.")}</small></nav>}
   {access==="authorized"&&operatorAccess&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{actor.current&&token.current&&import.meta.env["VITE_VETO_UHI_FOUNDER_PREVIEW_ENABLED"]==="true"&&<VetoUhiFounderPanel key={actor.current} ru={ru} accessToken={token.current}/>}
    {typeof restrictedWorkspace==="function"?restrictedWorkspace(asset):restrictedWorkspace}</section>:
   <div className="vai-layout">
@@ -334,7 +337,6 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
     <div className="vai-messages" role="region" aria-label={tr("Conversation","Диалог")}>
      {access!=="authorized"?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("VETO AI · Your financial intelligence","VETO AI · Твой финансовый интеллект")}</p><p role="status">{access==="checking"?tr("Checking access…","Проверяем доступ…"):access==="signed-out"?tr("Sign in to your VETO account to start research.","Войди в аккаунт VETO, чтобы начать исследование."):access==="restricted"?tr("Closed research pilot. Public dialogue is not enabled yet.","Закрытый исследовательский пилот. Публичный диалог пока не открыт."):tr("The financial intelligence service is unavailable.","Финансовый интеллект недоступен.")}</p>
      {!operatorPreview&&access==="signed-out"&&<a className="vai-login-link" href={localizedPublicHref("/login",locale)}>{tr("Sign in with VETO ID","Войти с VETO ID")}</a>}
-     {!operatorPreview&&<nav aria-label={tr("Public research navigation","Открытая исследовательская навигация")} className="vai-public-nav"><a href={localizedPublicHref("/veto-charts",locale)}>{tr("Open Chart","Открыть график")}</a><a href={localizedPublicHref("/eye-lite",locale)}>VETO Eye</a></nav>}
      {!operatorPreview&&<div className="vai-public-capabilities"><p>{tr("Explore the financial intelligence workspace","Исследуй пространство финансового интеллекта")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div><small>{tr("Questions are not submitted until dialogue access is granted. No simulated answers.","Вопросы не отправляются до получения доступа к диалогу. Без имитации ответов.")}</small></div>}
      {operatorPreview&&access==="signed-out"&&<form className="vai-login" onSubmit={e=>void previewLogin(e)}>
       <label>{tr("Account email","Почта аккаунта")}<input type="email" required maxLength={254} autoComplete="email" value={loginEmail} disabled={loginBusy||loginSent} onChange={e=>setLoginEmail(e.target.value)}/></label>
