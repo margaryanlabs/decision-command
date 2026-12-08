@@ -16,7 +16,8 @@ import {VetoEyeOfficialMacro} from "./veto-eye-official-macro";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
-import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
+import {localizedPublicHref,chartsProductSite} from "@/lib/veto-charts-public-seo";
+import {VetoAtlasSentinelEvidence} from "./veto-atlas-sentinel-evidence";
 import {useOptionalI18n} from "@/lib/i18n";
 import "./veto-eye-market-pulse.css";
 
@@ -258,12 +259,13 @@ export function VetoEyeMarketPulse({
         </p>:null}
       </article>
     </div>
-    <VetoEyeRelationshipLab ru={ru} base={selectedMarket} onMeasured={onRelationshipMeasured}
+    <div id="atlas-relationship-lab"><VetoEyeRelationshipLab ru={ru} base={selectedMarket} onMeasured={onRelationshipMeasured}
       peers={current?market.markets.filter(item=>item.symbol!==selectedMarket&&
         Number.isSafeInteger(item.priceObservedAt)&&item.priceObservedAt>0&&
         Math.abs(item.priceObservedAt-market.observedAt)<=180000).map(item=>({
         symbol:item.symbol,change24hPct:item.change24hPct,
-        priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
+        priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/></div>
+    {chartsProductSite&&<VetoAtlasSentinelEvidence ru={ru} base={selectedMarket} relations={Object.values(observedRelationships)} now={evidenceNow}/>}
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
     <VetoEyeOfficialMacro ru={ru} exploreRevision={macroExploreRevision}/>
     <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}
