@@ -3,6 +3,7 @@ import {openHelixResearchCustody,createHelixResearchRecovery} from "./veto-helix
 import {createHelixResearchOrchestrator} from "./veto-helix-research-orchestrator.mjs";
 import {createHelixResearchDispatch} from "./veto-helix-research-dispatch.mjs";
 import {openHelixEvidenceJournal} from "./veto-helix-evidence-journal.mjs";
+import {openHelixJobInventory} from "./veto-helix-job-inventory.mjs";
 const blocked=reason=>({status:"BLOCKED",reason,record:null});
 const freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
 const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -10,14 +11,15 @@ const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function openHelixResearchRuntime(path,{concurrency=1,clock=Date.now}={}){
  if(typeof path!=="string"||!path.trim()||path===":memory:"||typeof clock!=="function")throw Error("INVALID_RUNTIME_CONFIG");
  const orchestrator=createHelixResearchOrchestrator({concurrency});
- let store,custody,journal,recovery;
+ const pending=new Map(),recent=[];let phase="OPEN",shutdownTask=null;
+ let store,custody,journal,recovery,inventory;
  try{
   store=openHelixResearchStateStore(path);custody=openHelixResearchCustody(path);
   journal=openHelixEvidenceJournal(path,{store,custody});
   const dispatch=createHelixResearchDispatch({store,orchestrator,clock,evidenceJournal:journal});
   recovery=createHelixResearchRecovery({custody,dispatch});
- }catch(error){for(const r of [journal,custody,store])try{r?.close();}catch{}throw error;}
- const pending=new Map(),recent=[];let phase="OPEN",shutdownTask=null;
+  inventory=openHelixJobInventory(path,{recovery,journal,clock,isLocalPending:(owner,job,worker,lease)=>{const p=pending.get(worker);return !!p&&p.owner===owner&&p.job===job&&p.leaseId===lease;}});
+ }catch(error){for(const r of [inventory,journal,custody,store])try{r?.close();}catch{}throw error;}
  const remember=x=>{recent.push(freeze(x));if(recent.length>16)recent.shift();};
  function summary(ownerId,jobId,workerJobId,outcome){return {ownerId,jobId,workerJobId,status:outcome?.status??"UNKNOWN",reason:outcome?.reason??null,jobStatus:outcome?.record?.state?.status??null,incident:outcome?.incident??null};}
  function call(method,args,readOnly=false){
@@ -32,7 +34,7 @@ export function openHelixResearchRuntime(path,{concurrency=1,clock=Date.now}={})
   }
   const worker=x.record.state.workerJobId;
   const result=Promise.resolve(x.result).catch(()=>blocked("SETTLEMENT_FAILED")).then(outcome=>{remember(summary(owner,job,worker,outcome));return outcome;}).finally(()=>pending.delete(worker));
-  pending.set(worker,{owner,job,result});return {...x,result};
+  pending.set(worker,{owner,job,leaseId:x.record.state.leaseId,result});return {...x,result};
  }
  function snapshot(){const o=orchestrator.snapshot();return freeze({phase,pending:pending.size,activeChildren:o.active,queuedWorkers:o.queued,workerJournalUsed:o.jobs.length,workerJournalCapacity:o.capacity,recent:[...recent],authenticationVerified:false,paperAuthorized:false,liveAuthorized:false});}
  function readEvidence(owner,job){if(!["OPEN","DRAINING"].includes(phase))return blocked("RUNTIME_"+phase);if(!id(owner)||!id(job))return blocked("INVALID_ID");try{const r=journal.read(owner,job);return {status:r?"FOUND":"NOT_FOUND",record:r};}catch{return blocked("EVIDENCE_STORAGE_OR_INTEGRITY_ERROR");}}
@@ -50,11 +52,11 @@ export function openHelixResearchRuntime(path,{concurrency=1,clock=Date.now}={})
    }finally{clearTimeout(timer);}
    const o=orchestrator.snapshot();
    if(pending.size||o.active||o.queued)return {status:"DRAINING",reason:"WORK_REMAINS",cancellation,snapshot:snapshot()};
-   let failed=false;for(const resource of [journal,custody,store])try{resource.close();}catch{failed=true;}
+   let failed=false;for(const resource of [inventory,journal,custody,store])try{resource.close();}catch{failed=true;}
    phase=failed?"CLOSE_FAILED":"CLOSED";
    return {status:phase,cancellation,snapshot:snapshot()};
   })().finally(()=>{shutdownTask=null;});
   return shutdownTask;
  }
- return Object.freeze({create:(...a)=>call("create",a),resumeCreation:(...a)=>call("resumeCreation",a),inspect:(...a)=>call("inspect",a,true),dispatch,cancel:(...a)=>call("cancel",a),retry:(...a)=>call("retry",a),reconcile:(...a)=>call("reconcile",a),readEvidence,snapshot,shutdown});
+ return Object.freeze({create:(...a)=>call("create",a),resumeCreation:(...a)=>call("resumeCreation",a),inspect:(...a)=>call("inspect",a,true),dispatch,cancel:(...a)=>call("cancel",a),retry:(...a)=>call("retry",a),reconcile:(...a)=>call("reconcile",a),readEvidence,listJobs:(owner,options)=>["OPEN","DRAINING"].includes(phase)?inventory.list(owner,options):blocked("RUNTIME_"+phase),snapshot,shutdown});
 }
