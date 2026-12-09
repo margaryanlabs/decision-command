@@ -3512,7 +3512,7 @@ export function VetoChartsExperience() {
                     <Link className="vcd-section-action" to="/support">{ru?"Помощь и поддержка":"Help & support"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                 </div>}
-            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{ru?"Виртуальная торговля":"Paper Workspace"}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
+            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{labels.paperWorkspace}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
