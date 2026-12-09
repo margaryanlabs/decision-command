@@ -299,7 +299,9 @@ export function VetoChartsContextPanel({
     setPinChange(old=>old?.scope===pinScope&&old.level===pinnedLevel&&change==="UNCHANGED"?old:{scope:pinScope,level:pinnedLevel,change});
   },[pinScope,pinnedLevel,pinReview,receipt]);
   const activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel?pinChange.change:null;
-  const historicalSeedApplied = useRef(false);
+  const historicalSeedApplied = useRef<{question:string;sliceKey:string;retired:boolean}|null>(null);
+  const composerOwnerRef = useRef(copilotOwnerKey);
+  const ignoredHistoricalSeedRef = useRef<typeof historicalAskSeed>(null);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string; keyLevels?:KeyLevelsPlan }>>([]);
   const nextTurnId=useRef(0);
@@ -426,19 +428,34 @@ export function VetoChartsContextPanel({
   },[revealId]);
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
-    // A seeded historical question is valid for one exact candle prefix. Clear
-    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
-    // The parent retires the seed so returning to this candle cannot restore it.
-    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
-      setInput(historicalAskSeed.question);
-      historicalSeedApplied.current = true;
+    // A seeded historical question is valid for one exact candle prefix.
+    // Preserve user edits on explicit seed retirement within that slice only.
+    if (composerOwnerRef.current !== copilotOwnerKey) {
+      composerOwnerRef.current = copilotOwnerKey;
+      ignoredHistoricalSeedRef.current = historicalAskSeed;
+      historicalSeedApplied.current = null;
+      setInput("");
       return;
     }
-    if (historicalSeedApplied.current) {
-      setInput("");
-      historicalSeedApplied.current = false;
+    if (historicalAskSeed !== ignoredHistoricalSeedRef.current) {
+      ignoredHistoricalSeedRef.current = null;
     }
-  }, [historicalAskSeed, context.replaying, activeSliceKey]);
+    if (historicalAskSeed !== ignoredHistoricalSeedRef.current &&
+        isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
+      setInput(historicalAskSeed.question);
+      historicalSeedApplied.current = { question:historicalAskSeed.question, sliceKey:activeSliceKey, retired:false };
+      return;
+    }
+    const applied = historicalSeedApplied.current;
+    if (!applied) return;
+    if (!context.replaying || applied.sliceKey !== activeSliceKey) {
+      historicalSeedApplied.current = null;
+      setInput("");
+    } else if (!applied.retired) {
+      historicalSeedApplied.current = { ...applied, retired:true };
+      setInput(old => old === applied.question ? "" : old);
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey, copilotOwnerKey]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -626,7 +643,7 @@ export function VetoChartsContextPanel({
     if (!q) return;
     // A sent Time Capsule suggestion must not erase a subsequent manually
     // composed question when the replay cursor moves.
-    historicalSeedApplied.current = false;
+    historicalSeedApplied.current = null;
     setInput("");
     const baseline = askChartEvidence(q, context, ru, level, Date.now());
     const id=++nextTurnId.current;
