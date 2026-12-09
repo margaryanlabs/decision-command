@@ -348,9 +348,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   // A pane uses its own local hover, never its own published cursor as an echo.
   const externalCursor=linked&&cursorOwner!==`comparison:${paneId}`?sharedCursor:null;
   useEffect(()=>{if(reviewLayout&&(expandedPane!==null?expandedPane!==paneIndex:activePane!==paneIndex))onCursor(paneId,null);},[reviewLayout,expandedPane,activePane,paneIndex,onCursor,paneId]);
-  const updateFullViewport=(next:ChartViewport)=>{
+  const updateFullViewport=(next:ChartViewport,intent?:"latest")=>{
     if(sameChartViewport(fullViewport,next))return;
-    const updated=updateWorkspacePaneViewport(pane,next,endTime);
+    const updated=updateWorkspacePaneViewport(pane,next,endTime,intent);
     onChange(updated);
     // Existing linked time contract: publish only a completed close, never a
     // containing candle or artificial right-offset slot. Zoom remains local.
