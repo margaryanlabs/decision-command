@@ -11,6 +11,8 @@ export function panPriceViewport(origin:PriceViewport,deltaCssPixels:number,plot
 }
 export function zoomPriceViewport(origin:PriceViewport,factor:number,anchorFraction=.5):PriceViewport{
  if(!validPriceViewport(origin)||!Number.isFinite(factor)||factor<=0||!Number.isFinite(anchorFraction))return origin;
+ // Avoid round-trip floating point drift on an unchanged price gesture.
+ if(factor===1)return origin;
  const fraction=Math.max(0,Math.min(1,anchorFraction));
  const span=(origin.high-origin.low)*Math.max(.05,Math.min(20,factor));
  const anchor=origin.high-(origin.high-origin.low)*fraction;
