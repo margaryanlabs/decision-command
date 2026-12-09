@@ -77,10 +77,13 @@ test("V61 UI is inside existing opt-in Candle X-Ray and NEVER on chart SVG",()=>
  const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
  const view=readFileSync(new URL("../src/components/charts/veto-charts-v61-candle-context.tsx",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../src/components/charts/veto-charts-v61-candle-context.css",import.meta.url),"utf8");
- assert.match(canvas,/candleDetailsOpen && \(/);
+ assert.match(canvas,/candleDetailsOpen && !inspectionBlocked && \(/);
+ assert.match(canvas,/aria-expanded=\{candleDetailsOpen&&!inspectionBlocked\}/);
+ assert.match(canvas,/useEffect\(\(\)=>\{if\(inspectionBlocked\)setCandleDetailsOpen\(false\);\},\[inspectionBlocked\]\)/);
  assert.match(canvas,/readV61CandleContext\(result\.rows,candle\.closeTime,interval\)/);
  assert.match(canvas,/data-v20-candle-inspector/);
- assert.match(canvas,/<VetoChartsV61CandleContext data=\{moveContext\}/);
+ assert.match(canvas,/<VetoChartsV61CandleContext data=\{moveContext\} ru=\{ru\} replaying=\{replaying\}/);
+ assert.match(canvas,/candle && result\.status==="READY"\s*\? readV61CandleContext/);
  assert.match(view,/data-v61-context-state/);
  assert.match(view,/data-v61-context-close-time/);
  assert.match(view,/20 предшествующих/);
