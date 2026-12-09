@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {deriveVetoLivePulse,VETO_LIVE_FRESH_MS} from "../src/domain/veto-live-pulse.ts";
-import {parseVetoLiveTrades} from "../src/domain/veto-live-market.ts";
+import {parseVetoLiveTrades,liveMarketStampCurrent} from "../src/domain/veto-live-market.ts";
 
 const now=1_800_000_000_000;
 const book=(bids=1000,asks=100)=>({
@@ -53,6 +53,35 @@ test("V55 keeps replay and current decision insulated from live observations",()
   assert.match(stream,/event\.data\.length>512_000/);
   assert.match(chart,/enabled=\{!replay && !!resolveVerifiedSelectedMarket/);
   assert.match(surface,/data-v55-pulse=\{pulse\.kind\}/);
-  assert.match(surface,/data-v55-current=\{state\.bookCurrent/);
+  assert.match(surface,/data-v55-current=\{bookCurrent\?"true":"false"\}/);
+  assert.match(surface,/data-v55-current=\{tradesCurrent\?"true":"false"\}/);
+  assert.match(surface,/derivePairedLivePulse\(\{symbol,now,tradesCurrent,bookCurrent,\s*prints:state\.flowPrints,book:currentBook\}\)/);
   assert.doesNotMatch(surface,/placeOrder|submitOrder|executeTrade|automaticTrade/i);
+});
+
+
+test("V55 display rejects stale, mismatched and disabled streams even if transport says current",()=>{
+  const surface=read("src/components/charts/veto-live-market-strip.tsx");
+  const block=surface.match(/  const current=enabled && state\.quote===quote[\s\S]*?const live=tradesCurrent&&bookCurrent;/)?.[0];
+  assert.ok(block);
+  const evaluate=new Function("enabled","state","quote","symbol","now","document","navigator","liveMarketStampCurrent",
+    block+"\nreturn {tradesCurrent,bookCurrent,live};");
+  const stamp=now-100;
+  const baseline={quote:"USD",status:"LIVE",tradesCurrent:true,bookCurrent:true,tradesAt:stamp,bookAt:stamp,
+    trades:[{symbol:"BTC",time:stamp}],book:{symbol:"BTC",observedAt:stamp}};
+  const run=(state=baseline,enabled=true,visible=true,online=true)=>
+    evaluate(enabled,state,"USD","BTC",now,{visibilityState:visible?"visible":"hidden"},{onLine:online},liveMarketStampCurrent);
+  const good={tradesCurrent:true,bookCurrent:true,live:true}, none={tradesCurrent:false,bookCurrent:false,live:false};
+  assert.deepEqual(run(),good);
+  assert.deepEqual(run(baseline,false),none);
+  assert.deepEqual(run(baseline,true,false),none);
+  assert.deepEqual(run(baseline,true,true,false),none);
+  assert.deepEqual(run({...baseline,quote:"USDC"}),none);
+  assert.deepEqual(run({...baseline,status:"CONNECTING"}),none);
+  assert.deepEqual(run({...baseline,status:"PAUSED"}),none);
+  assert.deepEqual(run({...baseline,bookAt:now-16_000,book:{symbol:"BTC",observedAt:now-16_000}}),{tradesCurrent:true,bookCurrent:false,live:false});
+  assert.deepEqual(run({...baseline,tradesAt:now-16_000,trades:[{symbol:"BTC",time:now-16_000}]}),{tradesCurrent:false,bookCurrent:true,live:false});
+  assert.deepEqual(run({...baseline,book:{symbol:"ETH",observedAt:stamp}}),{tradesCurrent:true,bookCurrent:false,live:false});
+  assert.deepEqual(run({...baseline,trades:[{symbol:"ETH",time:stamp}]}),{tradesCurrent:false,bookCurrent:true,live:false});
+  assert.deepEqual(run({...baseline,book:{symbol:"BTC",observedAt:stamp-1}}),{tradesCurrent:true,bookCurrent:false,live:false});
 });
