@@ -1597,6 +1597,7 @@ export function VetoChartsExperience() {
           s, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
         ) || !INTERVALS.includes(tf)) return;
     setRequestedSavedMarket(null);
+    setRequestedClose(null);
     setLinkedReplayClose(null);
     setLinkedReplayError(false);
     setSavedMarketLinkError(false);
