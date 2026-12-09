@@ -2,6 +2,16 @@ name: VETO Genesis and HELIX integration
 on:
   pull_request:
     paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tsconfig.charts-v10.json'
+      - 'scripts/generate-route-tree.mjs'
+      - 'scripts/renaissance-provider-preflight.mjs'
+      - 'src/domain/chart-viewport.ts'
+      - 'src/domain/chart-price-viewport.ts'
+      - 'src/domain/chart-workspace.ts'
+      - 'tests/veto-chart-layout-viewport.test.mjs'
       - 'services/veto_research/**'
       - 'docs/veto-ai/sql/UHI_*.sql'
       - 'docs/veto-ai/qa/**'
