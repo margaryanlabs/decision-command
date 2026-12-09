@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 137 — 2026-12-10
+Exact parent 3a612dc3919651066e5383270b4e9c51393be830; PR #1079; production HOLD.
+Hosted QA dpl_Fudo1TYmYKfdyfbNwCH9wpb18Jr2: auto-charts 335/335; prebuild 263/264. The sole failing owner localization contract asserted the old inline RU/EN Paper Workspace ternary replaced in cycle 136. Require actual rendered dictionary lookup and exact RU/EN entries in the shell dictionary; preserve every futures provenance and chart destination assertion. Evaluated the full extracted source-contract body (12 assertions) against exact parent source. No runtime changes, no skipped tests, no production deployment, no paid resources or acceptance promotion. Exact-head Node regression, browser/DB and GitHub Actions remain unverified.
