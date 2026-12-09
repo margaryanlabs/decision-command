@@ -209,7 +209,11 @@ test("QRE-017/019/020/021/022: primary scope, stale risk and live panel lifetime
  assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !binanceSelected"));
  assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !replay && binanceSelected"));
  assert.ok(decision.includes("const plan = available && currentTrack && evaluation"));
- assert.ok(decision.includes("now >= timeframes.observedAt"));
+ const mtfDomain=read("src/domain/chart-decision-cockpit.ts");
+ assert.ok(decision.includes("timeframes.scope===mtfScope && timeframes.asOf === context.asOf && cockpitMtfReceiptCurrent(timeframes.observedAt,now)"));
+ assert.ok(mtfDomain.includes("now>=observedAt&&now-observedAt<120_000"));
+ assert.ok(mtfDomain.includes("Number.isSafeInteger(observedAt)&&observedAt>0&&Number.isSafeInteger(now)"));
+ assert.ok(decision.includes("cockpitTimeframeCurrent(frame.view.close,frame.interval,now)"));
 });
 test("QRE-018: catalog paging resets filter and both scroll hosts",()=>{
  const picker=read("src/components/charts/veto-market-picker.tsx");
