@@ -562,18 +562,27 @@ export function VetoChartsContextPanel({
 
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    const panel = panelRef.current;
+    if (!panel) return;
     const update = () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      panel.style.setProperty("--v11-visual-height", `${viewport.height}px`);
+      const height = viewport?.height ?? window.innerHeight;
+      const inset = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
+      panel.style.setProperty("--v11-visual-height", `${height}px`);
       panel.style.setProperty("--v11-keyboard-inset", `${inset}px`);
       panel.dataset["keyboardOpen"] = String(inset > 120);
     };
     update();
-    viewport.addEventListener("resize", update);
-    return () => viewport.removeEventListener("resize", update);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      panel.style.removeProperty("--v11-visual-height");
+      panel.style.removeProperty("--v11-keyboard-inset");
+      delete panel.dataset["keyboardOpen"];
+    };
   }, []);
   useEffect(() => {
     if (!open || !mobile) return;
