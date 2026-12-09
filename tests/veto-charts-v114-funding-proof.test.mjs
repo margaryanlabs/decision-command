@@ -91,8 +91,10 @@ test("V114 provenance desk never equates 4h historical proxies to 1m server Pape
  const page=readFileSync(new URL("../src/components/charts/veto-charts-v112-trading-lab.tsx",import.meta.url),"utf8");
  const panel=readFileSync(new URL("../src/components/charts/veto-charts-v113-validation-panel.tsx",import.meta.url),"utf8");
  assert.match(page,/data-v114-forward-evidence/);
- assert.match(page,/Историческая модель ≠ реальная Paper-стратегия/);
- assert.match(page,/Недостаточно независимых доказательств/);
+ assert.match(page,/Historical test results are tracked separately from Paper Trading observations/);
+ assert.match(page,/Review each source of evidence separately\. Paper Trading P&L comes from the simulation ledger/);
+ assert.match(page,/Independent verification required · Live Trading disabled/);
+ assert.match(page,/Independent validation needs preregistered rules, a complete historical sample and a longer run with fixed parameters/);
  assert.match(panel,/fetchHyperliquidFundingHistory/);
  assert.match(panel,/наблюдённые почасовые ставки|Наблюдённые почасовые ставки/i);
  assert.match(panel,/fundingMethod==="OBSERVED_RATE_ESTIMATE"/);
