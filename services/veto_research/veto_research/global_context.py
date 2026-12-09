@@ -117,6 +117,36 @@ def cpi_yoy_comparison(receipt, previous):
             "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
 
 
+def project_signed_sec_context(raw, captured_ms, *, cik, tag):
+    """Separate research contract; not admitted into the legacy growth renderer.
+
+    Caller supplies an operator-controlled raw capture. No network or user
+    supplied financial estimates, no authority from this projection alone.
+    """
+    from .sec_signed_change import signed_annual_change, SIGNED_CONCEPTS
+    _timestamp(captured_ms)
+    url=sec.concept_url(cik,tag)
+    if tag not in SIGNED_CONCEPTS or not isinstance(raw,bytes) or not raw or len(raw)>sec.MAX_SOURCE_BYTES:
+        raise ValueError("unsupported signed SEC context")
+    document=json.loads(raw)
+    if not isinstance(document,dict):
+        raise ValueError("invalid SEC snapshot")
+    selected=sec._annual_facts(document,cik,tag,captured_ms)
+    if not selected or max(selected)-1 not in selected:
+        raise ValueError("missing comparable annual periods")
+    latest=max(selected)
+    prior,current=selected[latest-1],selected[latest]
+    metrics=signed_annual_change(tag,prior,current)
+    payload={"version":"sec-signed-annual-change-v1","source":"sec_edgar",
+             "source_url":url,"cik":cik,"captured_ms":captured_ms,
+             "available_at_ms":captured_ms,"raw_sha256":digest(raw),
+             "inputs":[prior,current],"values":metrics,
+             "historical_vintage_verified":False,"rights_status":"UNREVIEWED",
+             "admission":"NOT_ADMITTED","causal_attribution":False,
+             "grants_execution_authority":False}
+    return {**payload,"evidence_id":digest(canonical(payload))}
+
+
 def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     """Reuse official source parsers, not benchmark tasks or sealed gold."""
     return _project(source,raw,captured_ms,year=year,cik=cik,tag=tag)[0]
