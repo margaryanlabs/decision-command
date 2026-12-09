@@ -142,10 +142,10 @@ def explicit_native_symbol(question):
 def dialogue_topic(question):
     """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
-    from .unified_dialogue import FOLLOWUP
+    from .unified_dialogue import FOLLOWUP, prior_topic_candidate
     hits=matched_sections(current)
     # Only an explicit short follow-up may inherit a previous topic.
-    if hits or not previous or not FOLLOWUP.fullmatch(current.strip()) or fx_conversion.request(previous) is not None:
+    if hits or not prior_topic_candidate(previous) or not FOLLOWUP.fullmatch(current.strip()) or fx_conversion.request(previous) is not None:
         return current,hits
     prior_hits=matched_sections(previous)
     if not prior_hits and explicit_native_symbol(previous):
@@ -173,7 +173,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     follow-up can use an explicitly supplied prior topic, but an unrelated new question
     cannot silently inherit the previous topic. No provider or quota use here.
     """
-    from .unified_dialogue import GENERAL, CONCEPT, FOLLOWUP, MARKET
+    from .unified_dialogue import GENERAL, CONCEPT, FOLLOWUP, MARKET, prior_topic_candidate
     previous, current = split_dialogue_question(question)
     current = current.strip()
     if GENERAL.fullmatch(current):
@@ -198,7 +198,7 @@ def native_admission(question, scope, *, allow_deferred_context=False):
     if current.upper() in aliases:
         return "SCOPE_CONFLICT"
     if FOLLOWUP.fullmatch(current):
-        if previous and fx_conversion.request(previous) is None:
+        if prior_topic_candidate(previous) and fx_conversion.request(previous) is None:
             prior_symbol=explicit_native_symbol(previous)
             if prior_symbol is not None:
                 return None if prior_symbol==scope["symbol"] else "SCOPE_CONFLICT"
@@ -231,6 +231,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
+            and not split_dialogue_question(question)[0]
             and not native_scope_conflict(dialogue_topic(question)[0],scope["symbol"])
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
             and fx_conversion.request(split_dialogue_question(question)[0]) is None

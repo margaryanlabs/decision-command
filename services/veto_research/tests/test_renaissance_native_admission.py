@@ -71,6 +71,23 @@ class RenaissanceNativeAdmissionTests(unittest.TestCase):
         self.assertIsNone(a.cross_market.comparison_request(pair,SCOPE["symbol"]).reason)
         self.assertEqual(a.market_volatility.request(volatility,SCOPE["symbol"]).reason,"INSTRUMENT_MISMATCH")
 
+    def test_non_substantive_prior_is_not_a_native_topic(self):
+        for previous in ("what is inflation?", "что такое инфляция?", "hello", "why?"):
+            with self.subTest(previous=previous):
+                question=combined(previous,"why?")
+                self.assertEqual(a.native_admission(question,SCOPE),"CONTEXT_REQUIRED")
+                self.assertEqual(a.dialogue_topic(question),("why?",[]))
+                self.assertFalse(a.planner_allowed(question,SCOPE))
+
+    def test_combined_dialogue_stays_local_and_fresh_topic_wins(self):
+        for current in ("market overview","why?","macro"):
+            question=combined("market",current)
+            self.assertFalse(a.planner_allowed(question,SCOPE))
+            self.assertIsNone(a.native_admission(question,SCOPE))
+        self.assertEqual(a.dialogue_topic(combined("macro","market overview")),
+                         ("market overview",["market"]))
+        self.assertFalse(a.deep_research_requested(combined("market","deep research"),SCOPE))
+
     def test_deep_mode_retains_explicit_admission(self):
         with patch.object(a,"deep_research_requested",return_value=True):
             self.assertIsNone(a.native_admission("Deep research: BTC",SCOPE))

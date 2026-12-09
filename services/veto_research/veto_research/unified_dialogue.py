@@ -50,12 +50,22 @@ def clean_question(question):
 def is_followup(question):
     return FOLLOWUP.fullmatch(clean_question(question)) is not None
 
+def prior_topic_candidate(question):
+    """A prior topic must be a substantive turn, not a greeting/concept/follow-up."""
+    try:
+        text = clean_question(question)
+    except ValueError:
+        return False
+    return not any(pattern.fullmatch(text) for pattern in (GENERAL, CONCEPT, FOLLOWUP))
+
 def prior_from_history(rows, *, locale, pilot_symbols, validate_native):
     # Only latest completed turn; do not skip failed or pending turns to revive an older topic.
     if not rows:
         return None
     row = rows[-1]
     if row["state"] != "complete" or row["locale"] != locale or row["symbol"] not in pilot_symbols:
+        return None
+    if not prior_topic_candidate(row["question"]):
         return None
     validate_native(row["reply"])
     return PriorTurn(row["symbol"], clean_question(row["question"]))
@@ -74,7 +84,8 @@ def plan_turn(question, intent, symbol, *, pilot_symbols, prior=None):
         if (not isinstance(prior, PriorTurn) or prior.symbol not in pilot_symbols
                 or (symbol is not None and symbol != prior.symbol)):
             return TurnPlan(Target.SCOPE_CONFLICT, Coverage.GAP)
-        clean_question(prior.question)
+        if not prior_topic_candidate(prior.question):
+            return TurnPlan(Target.CONTEXT_REQUIRED, Coverage.GAP)
         return TurnPlan(Target.NATIVE_PILOT, Coverage.PARTIAL, prior.symbol, True)
     if CONCEPT.fullmatch(current):
         # Conceptual finance is not a market snapshot; never inherit chart scope.
