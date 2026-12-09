@@ -550,6 +550,10 @@ def render(sections,evidence,ru, *, macro_sources=(), comparison=None, volatilit
         elif tool=="macro":
             language=0 if ru else 1
             for source,r in data["facts"].items():
+                if source=="sec_edgar":
+                    from .sec_financial_reasoning import explain_annual_growth
+                    out.extend(line+f" [{r['evidence_id']}]" for line in explain_annual_growth(r,ru))
+                    continue
                 values=r["values"]
                 key={"bls_cpi":"yoy_pct","ecb_fx":"usd_per_eur","treasury_yields":"spread_bps","sec_edgar":"annual_change_pct"}[source]
                 unit={"bls_cpi":"%","ecb_fx":" USD/EUR","treasury_yields":" bps","sec_edgar":"%"}[source]
