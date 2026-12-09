@@ -117,6 +117,52 @@ def cpi_yoy_comparison(receipt, previous):
             "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
 
 
+def project_multi_metric_sec_context(captures, *, cik, revenue_tag):
+    """Offline research only: trusted per-concept (raw bytes, received ms) captures.
+
+    The earliest receipt sets the common filing-availability proxy cutoff;
+    the bundle itself is available no earlier than its latest receipt.
+    """
+    from .sec_multi_metric import analyze_aligned_annual_facts, metric_tags
+    if not isinstance(captures,dict):
+        raise ValueError("invalid SEC captures")
+    tags=metric_tags(revenue_tag,captures)
+    stamps=[]
+    for tag in tags:
+        sec.concept_url(cik,tag)
+        entry=captures[tag]
+        if not isinstance(entry,tuple) or len(entry)!=2:
+            raise ValueError("invalid SEC capture entry")
+        raw,stamp=entry
+        _timestamp(stamp)
+        if not isinstance(raw,bytes) or not raw or len(raw)>sec.MAX_SOURCE_BYTES:
+            raise ValueError("invalid SEC capture body")
+        stamps.append(stamp)
+    cutoff,available=min(stamps),max(stamps)
+    if available-cutoff>300000:
+        raise ValueError("SEC captures outside common five-minute window")
+    facts,receipts={},{}
+    for tag in tags:
+        raw,stamp=captures[tag]
+        document=json.loads(raw)
+        if not isinstance(document,dict):
+            raise ValueError("invalid SEC snapshot")
+        selected=sec._annual_facts(document,cik,tag,cutoff)
+        if not selected or max(selected)-1 not in selected:
+            raise ValueError("missing comparable annual periods")
+        latest=max(selected)
+        facts[tag]=(selected[latest-1],selected[latest])
+        receipts[tag]={"source_url":sec.concept_url(cik,tag),"raw_sha256":digest(raw),
+                       "captured_ms":stamp,"inputs":list(facts[tag])}
+    metrics=analyze_aligned_annual_facts(facts,revenue_tag,cutoff)
+    payload={"version":"sec-multi-metric-annual-v1","source":"sec_edgar",
+             "cik":cik,"common_filing_cutoff_ms":cutoff,"available_at_ms":available,
+             "receipts":receipts,"values":metrics,"historical_vintage_verified":False,
+             "rights_status":"UNREVIEWED","admission":"NOT_ADMITTED",
+             "grants_execution_authority":False}
+    return {**payload,"evidence_id":digest(canonical(payload))}
+
+
 def project_signed_sec_context(raw, captured_ms, *, cik, tag):
     """Separate research contract; not admitted into the legacy growth renderer.
 
