@@ -846,6 +846,7 @@ export function VetoChartsExperience() {
   useEffect(()=>setDrawingEditorExpanded(false),[selectedDrawingId]);
   const [storageReady, setStorageReady] = useState(false),
     [storageError, setStorageError] = useState(false);
+  const workspaceStoredRef=useRef<string|null|undefined>(undefined);
   const key = symbol + ":" + interval,
     view = views[key] ?? initialView(defaultCount, designRecovery ? 0.04 : 0.22),
     history = histories[key] ?? emptyDrawingHistory();
@@ -893,7 +894,8 @@ export function VetoChartsExperience() {
       // automatic filter + write would silently delete them on first mount.
       if (!isSupportedManualDrawingStore(stored)) throw new Error("UNSUPPORTED_DRAWING_STORE");
       setHistories(restoreDrawingHistories(stored));
-      const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
+      const workspaceRaw=localStorage.getItem(WORKSPACE_KEY);
+      const saved: unknown = JSON.parse(workspaceRaw ?? "null");
       if (saved && typeof saved === "object") {
         const item = saved as { symbol?: unknown; interval?: unknown; views?: unknown };
         if (isChartMarketCoin(item.symbol)) setSymbol(item.symbol);
@@ -943,7 +945,9 @@ export function VetoChartsExperience() {
         }
       } else if (window.matchMedia("(max-width: 700px)").matches)
         setViews({ "BTC:4h": { ...initialView(designRecovery ? 28 : 40, designRecovery ? 0.04 : 0.22) } });
+      workspaceStoredRef.current=workspaceRaw;
     } catch {
+      workspaceStoredRef.current=undefined;
       setStorageError(true);
     }
     setStorageReady(true);
@@ -992,8 +996,16 @@ export function VetoChartsExperience() {
     const payload=pendingWorkspaceRef.current;
     pendingWorkspaceRef.current=null;
     if(payload==null)return;
-    try{localStorage.setItem(WORKSPACE_KEY,payload);}
-    catch{setStorageError(true);}
+    try{
+      const baseline=workspaceStoredRef.current;
+      if(baseline===undefined||localStorage.getItem(WORKSPACE_KEY)!==baseline)throw new Error("WORKSPACE_STORE_CONFLICT");
+      localStorage.setItem(WORKSPACE_KEY,payload);
+      if(localStorage.getItem(WORKSPACE_KEY)!==payload)throw new Error("WORKSPACE_STORE_READBACK_FAILED");
+      workspaceStoredRef.current=payload;
+    }catch{
+      workspaceStoredRef.current=undefined;
+      setStorageError(true);
+    }
   },[]);
   useEffect(()=>{
     // A failed hydration is NOT permission to overwrite the user's saved data
