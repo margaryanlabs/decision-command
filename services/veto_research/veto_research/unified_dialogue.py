@@ -90,6 +90,20 @@ def plan_turn(question, intent, symbol, *, pilot_symbols, prior=None):
     if CONCEPT.fullmatch(current):
         # Conceptual finance is not a market snapshot; never inherit chart scope.
         return TurnPlan(Target.FINANCIAL_ENGINE_REQUIRED, Coverage.GAP)
+    # Share the dedicated Native comparison parser instead of rejecting a
+    # legitimate peer as a conflicting single-instrument request.
+    from .cross_market import comparison_request, explicit_comparison, SYMBOLS
+    if explicit_comparison(current):
+        if symbol is None:
+            return TurnPlan(Target.NEEDS_INSTRUMENT, Coverage.GAP)
+        if symbol not in pilot_symbols or symbol not in SYMBOLS:
+            return TurnPlan(Target.FINANCIAL_ENGINE_REQUIRED, Coverage.GAP, symbol)
+        comparison = comparison_request(current, symbol)
+        if comparison.reason == "ANCHOR_MISMATCH":
+            return TurnPlan(Target.SCOPE_CONFLICT, Coverage.GAP)
+        if comparison.reason is not None or comparison.peer not in pilot_symbols:
+            return TurnPlan(Target.FINANCIAL_ENGINE_REQUIRED, Coverage.GAP, symbol)
+        return TurnPlan(Target.NATIVE_PILOT, Coverage.PARTIAL, symbol)
     match = MARKET.fullmatch(current)
     # Auto accepts only a narrow full-match command with exact registry identity.
     # Unknown tokens are not silently resolved to another instrument.
