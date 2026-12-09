@@ -231,7 +231,7 @@ export function VetoChartsCanvas({
   onRangeBoundary?:(closeTime:number)=>void;
   onRangeClear?:()=>void;
   onRangeAsk?:()=>void;
-  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null;venue?:ChartCandleVenue};
+  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null;venue?:ChartCandleVenue}|undefined;
   evidenceNavigationScope?:string|null;
   evidenceNavigationRequest?:RangeEvidenceRequest|null;
   onEvidenceNavigationConsumed?:(nonce:number,applied:boolean)=>void;
