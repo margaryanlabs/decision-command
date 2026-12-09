@@ -9,7 +9,9 @@ const worker=readFileSync(new URL("../supabase/functions/veto-chart-paper-worker
 const css=readFileSync(new URL("../src/components/charts/veto-auto-paper-live.css",import.meta.url),"utf8");
 
 test("Auto Trade launches native VETO Paper Bot without any retrospective mode",()=>{
- assert.match(chart,/data-v74-auto-trade-entry/);
+ assert.match(chart,/designActive&&<details className="vcd-paper-workspace"/);
+ assert.match(chart,/\{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick=\{\(\)=>\{setPaperReview\(null\);setFocusedPaperRunId\(null\);setAutoTradeOpen\(true\);\}\}>Paper Bot/);
+ assert.match(chart,/\{memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>/);
  assert.match(chart,/VetoPrivateAutoTrade ru=\{ru\}/);
  assert.match(chart,/import\("\.\/veto-auto-paper-live"\)/);
  assert.match(paper,/export function VetoAutoPaperLive/);

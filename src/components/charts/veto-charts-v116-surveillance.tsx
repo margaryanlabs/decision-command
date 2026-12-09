@@ -3,9 +3,10 @@
  * Two fixed UTC-relative 24h windows; NO real orders, no automatic promotion.
  * Historical evaluator source tags are visible only if actually recorded.
  */
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,AlertTriangle,Clock3,Code2,RefreshCw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import "./veto-charts-v116-surveillance.css";
 type WindowEvidence={label:"LATEST_24H"|"PRIOR_24H";start_at:string;end_at:string;
  first_observed_at:string|null;last_observed_at:string|null;observed_ticks:number;
@@ -73,24 +74,39 @@ export function VetoChartsPaperSurveillance({runId,publicObserver}:{
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const sequence=useRef(0);
- const refresh=async()=>{
-  const n=++sequence.current;setLoading(true);setError("");
+ const verifiedOwner=useRef<string|null>(null);
+ const refresh=useCallback(async()=>{
+  const request=++sequence.current;setLoading(true);setError("");setData(null);
   try{
-   if(!api)throw Error("Сервер исследования временно не настроен.");
-   const result=await api.rpc("veto_chart_paper_surveillance",{p_run_id:runId});
+   if(!api)throw Error("PAPER_SERVER_NOT_CONFIGURED");
+   const before=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+   if(request!==sequence.current)return;
+   const owner=before.error?null:before.data.user?.id??null;
+   if(!owner)throw Error("PAPER_OWNER_UNVERIFIED");
+   verifiedOwner.current=owner;
+   const result=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_surveillance",{p_run_id:runId}).abortSignal(signal),12000);
+   if(request!==sequence.current)return;
    if(result.error)throw result.error;
+   const after=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+   if(request!==sequence.current)return;
+   if(after.error||after.data.user?.id!==owner||verifiedOwner.current!==owner)throw Error("PAPER_OWNER_CHANGED");
    const parsed=parse(result.data,runId,publicObserver);
-   if(n===sequence.current)setData(parsed);
-  }catch(e){
-   if(n===sequence.current){setData(null);setError(e instanceof Error?e.message:"Нет связи с монитором.");}
-  }finally{if(n===sequence.current)setLoading(false);}
- };
- useEffect(()=>{
-  void refresh();
-  return()=>{sequence.current++;};
- // Deliberately run on run identity changes, not on incidental renders.
- // eslint-disable-next-line react-hooks/exhaustive-deps
+   setData(parsed);
+  }catch{
+   if(request===sequence.current){verifiedOwner.current=null;setData(null);setError("Surveillance unavailable / Монитор недоступен.");}
+  }finally{if(request===sequence.current)setLoading(false);}
  },[runId,publicObserver]);
+ useEffect(()=>{
+  const subscription=api?.auth.onAuthStateChange((event,session)=>{
+   if(event==="INITIAL_SESSION")return;
+   const incoming=event==="SIGNED_OUT"?null:session?.user.id??null;
+   if(verifiedOwner.current!==null&&incoming===verifiedOwner.current)return;
+   sequence.current++;verifiedOwner.current=null;
+   setData(null);setLoading(false);setError("Session changed / Сессия изменилась. Обновите журнал.");
+  });
+  void refresh();
+  return()=>{sequence.current++;verifiedOwner.current=null;subscription?.data.subscription.unsubscribe();};
+ },[refresh]);
  return <section className="vc116-surveillance" data-v116-surveillance>
   <header><div><span><Activity size={16}/> VETO / STRATEGY SURVEILLANCE</span>
    <h4>Контроль стратегии · 48 часов</h4>

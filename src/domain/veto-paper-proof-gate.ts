@@ -67,7 +67,7 @@ export function evaluatePaperProofGate(
   nat(audit.recorded_events)&&nat(audit.invalid_chain_links)&&
   nat(audit.source_payload_mismatches)&&nat(audit.tagged_events)&&
   nat(audit.unversioned_events)&&
-  audit.tagged_events+audit.unversioned_events<=audit.recorded_events&&
+  audit.tagged_events+audit.unversioned_events===audit.recorded_events&&
   (audit.chain_head_sha256===null||hex(audit.chain_head_sha256))&&
   typeof evidence.feed_fresh==="boolean"&&
   typeof evidence.forward_sample_minimums_met==="boolean"&&
@@ -87,10 +87,11 @@ export function evaluatePaperProofGate(
   audit.invalid_chain_links===0&&audit.source_payload_mismatches===0;
  const tampered=audit.local_integrity==="MISMATCH_DETECTED"||
   audit.invalid_chain_links>0||audit.source_payload_mismatches>0||
-  (audit.local_integrity==="IN_DATABASE_CHAIN_MATCHES"&&!chain);
+  (audit.local_integrity==="IN_DATABASE_CHAIN_MATCHES"&&!chain)||
+  (audit.local_integrity==="NO_V117_EVENTS"&&(audit.recorded_events!==0||audit.chain_head_sha256!==null));
  const allSample=thirty&&oneHundred&&cover&&fresh;
  const sampleServer=evidence.forward_sample_minimums_met&&allSample;
- const versioned=chain&&audit.unversioned_events===0&&audit.tagged_events>0;
+ const versioned=chain&&audit.unversioned_events===0&&audit.tagged_events===audit.recorded_events;
  const gates:PaperGateItem[]=[
   gate("IDENTITY","PASS","Matched run ID, scope and read-only evidence schema"),
   gate("SOURCE_FRESHNESS",fresh?"PASS":"PENDING","Requires current, timestamped market observation"),

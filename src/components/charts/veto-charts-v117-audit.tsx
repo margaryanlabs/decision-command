@@ -4,6 +4,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {AlertTriangle,CheckCircle2,Database,FileCheck2,LockKeyhole,RefreshCcw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {evaluatePaperProofGate,type PaperProofSummary} from "@/domain/veto-paper-proof-gate";
 import "./veto-charts-v117-audit.css";
 
@@ -47,19 +48,39 @@ export function VetoChartsPaperAudit({runId,publicObserver,evidenceSummary}:{
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const epoch=useRef(0);
+ const verifiedOwner=useRef<string|null>(null);
  const load=useCallback(async()=>{
-  const request=++epoch.current;setBusy(true);setError("");
+  const request=++epoch.current;setBusy(true);setError("");setStatus(null);
   try{
-   if(!api)throw Error("Сервер VETO недоступен.");
-   const {data,error:rpcError}=await api.rpc("veto_chart_paper_audit_status",{p_run_id:runId});
-   if(rpcError)throw rpcError;
-   const parsed=decode(data,runId,publicObserver);
-   if(request===epoch.current)setStatus(parsed);
-  }catch(e){if(request===epoch.current){
-   setError(e instanceof Error?e.message:"Не удалось проверить архив.");setStatus(null);
-  }}finally{if(request===epoch.current)setBusy(false);}
+   if(!api)throw Error("PAPER_SERVER_NOT_CONFIGURED");
+   const before=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+   if(request!==epoch.current)return;
+   const owner=before.error?null:before.data.user?.id??null;
+   if(!owner)throw Error("PAPER_OWNER_UNVERIFIED");
+   verifiedOwner.current=owner;
+   const result=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_audit_status",{p_run_id:runId}).abortSignal(signal),12000);
+   if(request!==epoch.current)return;
+   if(result.error)throw result.error;
+   const after=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+   if(request!==epoch.current)return;
+   if(after.error||after.data.user?.id!==owner||verifiedOwner.current!==owner)throw Error("PAPER_OWNER_CHANGED");
+   const parsed=decode(result.data,runId,publicObserver);
+   setStatus(parsed);
+  }catch{
+   if(request===epoch.current){verifiedOwner.current=null;setStatus(null);setError("Audit unavailable / Проверка архива недоступна.");}
+  }finally{if(request===epoch.current)setBusy(false);}
  },[runId,publicObserver]);
- useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
+ useEffect(()=>{
+  const subscription=api?.auth.onAuthStateChange((event,session)=>{
+   if(event==="INITIAL_SESSION")return;
+   const incoming=event==="SIGNED_OUT"?null:session?.user.id??null;
+   if(verifiedOwner.current!==null&&incoming===verifiedOwner.current)return;
+   epoch.current++;verifiedOwner.current=null;
+   setStatus(null);setBusy(false);setError("Session changed / Сессия изменилась. Обновите журнал.");
+  });
+  void load();
+  return()=>{epoch.current++;verifiedOwner.current=null;subscription?.data.subscription.unsubscribe();};
+ },[load]);
  const combined=evaluatePaperProofGate(evidenceSummary,status);
  const mismatch=status?.local_integrity==="MISMATCH_DETECTED";
  const verified=status?.local_integrity==="IN_DATABASE_CHAIN_MATCHES";
