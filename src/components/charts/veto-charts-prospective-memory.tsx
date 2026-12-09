@@ -73,6 +73,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       const client = vetoChartsSupabase();
       const before = await client?.auth.getUser();
       const verifiedOwner = before?.data.user?.id;
+      if(signal?.aborted||request!==revision.current)return;
       const session = await client?.auth.getSession();
       const token = session?.data.session?.access_token;
       if (!token || before?.error || session?.error || !verifiedOwner ||
