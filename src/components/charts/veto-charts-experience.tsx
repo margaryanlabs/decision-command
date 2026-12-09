@@ -807,6 +807,8 @@ export function VetoChartsExperience() {
       setFocus(false);
       exitOwnedFullscreen();
     } else {
+      // Focus owns the chart, not a previously selected auxiliary surface.
+      if(designRecovery&&!extendedResearch)designNavigate("chart");
       setFocus(true);
       setPanelOpen(false);
       setAnalysisFullscreen(false);
