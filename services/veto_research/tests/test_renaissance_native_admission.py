@@ -51,6 +51,26 @@ class RenaissanceNativeAdmissionTests(unittest.TestCase):
         with patch.object(a.fx_conversion,"request",side_effect=lambda text: object() if text=="previous FX conversion" else None):
             self.assertEqual(a.native_admission(combined("previous FX conversion","why?"),SCOPE),"CONTEXT_REQUIRED")
 
+    def test_foreign_symbol_in_natural_market_question(self):
+        for question in ("show ETH price today", "какая цена SOL сегодня?",
+                         "ETHUSDT market overview", "BTC and ETH market overview"):
+            with self.subTest(question=question):
+                self.assertEqual(a.native_admission(question,SCOPE),"SCOPE_CONFLICT")
+                self.assertFalse(a.planner_allowed(question,SCOPE))
+                self.assertEqual(a.native_admission(combined(question,"why?"),SCOPE),"SCOPE_CONFLICT")
+        for question in ("show BTC price today","какая цена BTC сегодня?","market overview"):
+            self.assertIsNone(a.native_admission(question,SCOPE))
+
+    def test_dedicated_pair_and_volatility_parsers_keep_scope_contract(self):
+        pair="correlation between BTC and ETH over 24h"
+        volatility="volatility of ETH over 24h"
+        self.assertIsNone(a.native_admission(pair,SCOPE))
+        self.assertIsNone(a.native_admission(volatility,SCOPE))
+        self.assertFalse(a.planner_allowed(pair,SCOPE))
+        self.assertFalse(a.planner_allowed(volatility,SCOPE))
+        self.assertIsNone(a.cross_market.comparison_request(pair,SCOPE["symbol"]).reason)
+        self.assertEqual(a.market_volatility.request(volatility,SCOPE["symbol"]).reason,"INSTRUMENT_MISMATCH")
+
     def test_deep_mode_retains_explicit_admission(self):
         with patch.object(a,"deep_research_requested",return_value=True):
             self.assertIsNone(a.native_admission("Deep research: BTC",SCOPE))

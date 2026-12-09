@@ -15,6 +15,7 @@ from . import copilot, market_brief as mb, global_context as gc, scenario_sentin
 from . import cross_market, fx_conversion, market_volatility
 from .market import canonical,digest
 from .objects import configured_objects
+from .native_symbol_scope import conflicting_pilot_symbols
 
 VERSION="contextual-agent-v1"
 TOOLS=("market","challenge","macro","memory","sentinel","microstructure")
@@ -157,6 +158,14 @@ def local_plan(question):
     return sections or ["market","challenge"]
 
 
+def native_scope_conflict(text, selected_symbol):
+    # Dedicated parsers already return explicit scope/unsupported reasons.
+    if (cross_market.comparison_request(text, selected_symbol) is not None
+            or market_volatility.request(text, selected_symbol) is not None):
+        return False
+    return bool(conflicting_pilot_symbols(text, selected_symbol, NATIVE_SYMBOL_ALIASES))
+
+
 def native_admission(question, scope, *, allow_deferred_context=False):
     """Fail closed at the consumer boundary instead of fabricating market intent.
 
@@ -180,6 +189,8 @@ def native_admission(question, scope, *, allow_deferred_context=False):
         if named != scope["symbol"]:
             return "SCOPE_CONFLICT"
         return None
+    if native_scope_conflict(current, scope["symbol"]):
+        return "SCOPE_CONFLICT"
     if deep_research_requested(question, scope) or matched_sections(current):
         return None
     if aliases.get(current.upper()) == scope["symbol"]:
@@ -193,6 +204,8 @@ def native_admission(question, scope, *, allow_deferred_context=False):
                 return None if prior_symbol==scope["symbol"] else "SCOPE_CONFLICT"
             if MARKET.fullmatch(previous.strip()):
                 return "CONTEXT_REQUIRED"
+            if native_scope_conflict(previous, scope["symbol"]):
+                return "SCOPE_CONFLICT"
             if matched_sections(previous):
                 return None
         if allow_deferred_context and not previous:
@@ -218,6 +231,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
+            and not native_scope_conflict(dialogue_topic(question)[0],scope["symbol"])
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
             and fx_conversion.request(split_dialogue_question(question)[0]) is None
             and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
