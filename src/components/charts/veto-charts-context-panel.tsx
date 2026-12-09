@@ -446,6 +446,11 @@ export function VetoChartsContextPanel({
       historicalSeedApplied.current = { question:historicalAskSeed.question, sliceKey:activeSliceKey, retired:false };
       return;
     }
+    // A seed rejected by this candle prefix must not revive if the cursor returns
+    // before the parent has retired it. Only a new explicit seed may be admitted.
+    if (historicalAskSeed && !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
+      ignoredHistoricalSeedRef.current = historicalAskSeed;
+    }
     const applied = historicalSeedApplied.current;
     if (!applied) return;
     if (!context.replaying || applied.sliceKey !== activeSliceKey) {
