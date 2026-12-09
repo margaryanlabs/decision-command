@@ -14,29 +14,29 @@ export function parseManagedFuturesEvidence(raw:unknown):ManagedFuturesEvidence[
  if(!Array.isArray(raw)||raw.length>100)return null;
  const result:ManagedFuturesEvidence[]=[],seen=new Set<string>();
  for(const r of raw){
-  if(!obj(r)||!uuid(r.id)||seen.has(r.id)||!uuid(r.accountId)||typeof r.strategy!=="string"||!strategies.has(r.strategy)||
-   typeof r.instrument!=="string"||!/^[A-Z0-9]{2,14}USDT$/.test(r.instrument)||
-   typeof r.action!=="string"||!r.action||r.action.length>40||
-   typeof r.side!=="string"||!r.side||r.side.length>12||
-   typeof r.state!=="string"||!states.has(r.state)||!decimal(r.filled)||r.filled.startsWith("-")||
-   !(r.orderId===null||(typeof r.orderId==="string"&&r.orderId.length>0&&r.orderId.length<=128))||
-   !time(r.updatedAt)||!(r.fillVerifiedAt===null||time(r.fillVerifiedAt))||
-   !(r.realizedPnl===null||decimal(r.realizedPnl)))return null;
+  if(!obj(r)||!uuid(r["id"])||seen.has(r["id"])||!uuid(r["accountId"])||typeof r["strategy"]!=="string"||!strategies.has(r["strategy"])||
+   typeof r["instrument"]!=="string"||!/^[A-Z0-9]{2,14}USDT$/.test(r["instrument"])||
+   typeof r["action"]!=="string"||!r["action"]||r["action"].length>40||
+   typeof r["side"]!=="string"||!r["side"]||r["side"].length>12||
+   typeof r["state"]!=="string"||!states.has(r["state"])||!decimal(r["filled"])||r["filled"].startsWith("-")||
+   !(r["orderId"]===null||(typeof r["orderId"]==="string"&&r["orderId"].length>0&&r["orderId"].length<=128))||
+   !time(r["updatedAt"])||!(r["fillVerifiedAt"]===null||time(r["fillVerifiedAt"]))||
+   !(r["realizedPnl"]===null||decimal(r["realizedPnl"])))return null;
   let fees:Record<string,string>|null=null;
-  if(r.fees!==null){
-   if(!obj(r.fees)||Object.keys(r.fees).length>64)return null;
+  if(r["fees"]!==null){
+   if(!obj(r["fees"])||Object.keys(r["fees"]).length>64)return null;
    fees={};
-   for(const [asset,value] of Object.entries(r.fees)){
+   for(const [asset,value] of Object.entries(r["fees"])){
     if(!/^[A-Z0-9]{1,16}$/.test(asset)||!decimal(value))return null;
     fees[asset]=value;
    }
   }
-  const hasFill=Number(r.filled)>0;
-  if((r.state==="FILLED"||r.state==="PARTIAL"||r.state==="PARTIAL_CANCELLED")&&!hasFill)return null;
-  if(r.fillVerifiedAt===null&&(r.realizedPnl!==null||fees!==null))return null;
-  if(r.fillVerifiedAt!==null&&(!hasFill||r.realizedPnl===null||fees===null||!Object.keys(fees).length))return null;
-  seen.add(r.id);
-  result.push({id:r.id,accountId:r.accountId,strategy:r.strategy as HelixBotId,instrument:r.instrument,action:r.action,side:r.side,state:r.state,filled:r.filled,orderId:r.orderId,realizedPnl:r.realizedPnl,fees,updatedAt:r.updatedAt,fillVerifiedAt:r.fillVerifiedAt});
+  const hasFill=Number(r["filled"])>0;
+  if((r["state"]==="FILLED"||r["state"]==="PARTIAL"||r["state"]==="PARTIAL_CANCELLED")&&!hasFill)return null;
+  if(r["fillVerifiedAt"]===null&&(r["realizedPnl"]!==null||fees!==null))return null;
+  if(r["fillVerifiedAt"]!==null&&(!hasFill||r["realizedPnl"]===null||fees===null||!Object.keys(fees).length))return null;
+  seen.add(r["id"]);
+  result.push({id:r["id"],accountId:r["accountId"],strategy:r["strategy"] as HelixBotId,instrument:r["instrument"],action:r["action"],side:r["side"],state:r["state"],filled:r["filled"],orderId:r["orderId"],realizedPnl:r["realizedPnl"],fees,updatedAt:r["updatedAt"],fillVerifiedAt:r["fillVerifiedAt"]});
  }
  return result;
 }

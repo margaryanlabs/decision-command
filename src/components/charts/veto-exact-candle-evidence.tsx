@@ -2,7 +2,7 @@ import type {ExactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
 import {useState} from "react";
 const utc=(ms:number)=>{const d=new Date(ms);return Number.isFinite(d.getTime())?d.toISOString():String(ms)+" ms";};
 /** Exact values from the admitted in-memory series, not provider attestation. */
-export function VetoExactCandleEvidence({bar,source,ru,label,onNavigate}:{bar:ExactCandleEvidence|null;source:string;ru:boolean;label:string;onNavigate?:(bar:ExactCandleEvidence)=>boolean}){
+export function VetoExactCandleEvidence({bar,source,ru,label,onNavigate}:{bar:ExactCandleEvidence|null;source:string;ru:boolean;label:string;onNavigate?:((bar:ExactCandleEvidence)=>boolean)|undefined}){
  const [failedTime,setFailedTime]=useState<number|null>(null);
  return <details data-veto-exact-candle-evidence>
   <summary>{label}</summary>

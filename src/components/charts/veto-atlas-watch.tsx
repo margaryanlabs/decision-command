@@ -4,7 +4,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {atlasWatchKey,readAtlasWatch,mutateAtlasWatch,makeAtlasBookmark,ATLAS_TOPICS,ATLAS_BOOKMARK_LIMIT,type AtlasWatch,type AtlasWatchAction} from "@/domain/veto-atlas-watch";
 import {atlasStream,type AtlasStory} from "@/domain/veto-atlas-stream";
-import {matchesAtlasConnection} from "@/domain/veto-atlas-connection-focus";
+import {atlasConnectionFocus,matchesAtlasConnection} from "@/domain/veto-atlas-connection-focus";
 import type {EyeGlobalDesk,EyeGlobalLensId} from "@/domain/eye-global-research";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import "./veto-atlas-watch.css";
@@ -70,8 +70,10 @@ function AtlasWatchPanel({ru,expectedOwner,desk,selected,onTopic}:Props){
    let mutation:AtlasWatchAction;
    if(action==="save"){
     if(initialScope!==scopeRef.current||!desk||!selected){setStatus("failed");return;}
-    const current=selected.lenses.flatMap(topic=>atlasStream(desk,now,topic)).find(item=>matchesAtlasConnection(selected,item));
-    const bookmark=current?makeAtlasBookmark(current,now):null;
+    const focus=atlasConnectionFocus(selected);
+    const current=focus?selected.lenses.flatMap(topic=>atlasStream(desk,now,topic)).find(item=>matchesAtlasConnection(focus,item)):undefined;
+    const admitted=current?atlasConnectionFocus(current):null;
+    const bookmark=current&&admitted?makeAtlasBookmark({...admitted,title:current.title,source:current.source},now):null;
     if(!bookmark){setStatus("failed");return;}
     mutation={kind:"save",bookmark};
    }else mutation=action;
