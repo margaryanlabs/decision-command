@@ -9,12 +9,14 @@ test("V112 adds navigable personal journal, research lab and readonly exchange",
  assert.match(page,/type AccountTab=ChartsAccountTab/);
  assert.match(routes,/"journal"\|"exchange"\|"quant"/);
  assert.match(routes,/accountHref\(view:ChartsAccountTab/);
- assert.match(page,/const href=accountHref\(next\)/);
+ assert.match(page,/const href=localizedPublicHref\(accountHref\(next,null,next==="bots"\?botMode:"paper"\),locale\)/);
  assert.match(page,/data-v112-paper-journal|VetoChartsPaperJournal/);
  assert.match(page,/VetoChartsExchangeReadOnly/);
  assert.match(page,/VetoChartsQuantLab/);
- assert.match(page,/aria-label="Дополнительные инструменты"/);
- assert.match(page,/setMobileMore\(false\)/);
+ assert.match(page,/<details className="vi-member-select"/);
+ assert.match(page,/aria-label=\{shell.sectionsLabel\}/);
+ assert.match(page,/if\(picker\)\{picker.open=false;picker.querySelector\("summary"\)\?\.focus\(\);\}/);
+ assert.match(page,/setTab\(id\)/);
 });
 test("User's exchange connection never asks for wallet signing or credentials",()=>{
  const page=source("src/components/charts/veto-charts-v112-trading-lab.tsx");
@@ -32,7 +34,11 @@ test("Owner's Paper ledger must be read from owner scoped RPC",()=>{
  assert.match(page,/api\.auth\.getUser\(\)/);
  assert.match(page,/auth\.data\.user\.id!==userId/);
  assert.match(page,/api\.rpc\("veto_chart_paper_dashboard"\)/);
- assert.match(page,/parseRuns\(response\.data,false\)/);
+ assert.match(page,/const mine=parsePrivateJournal\(response.data\)/);
+ assert.match(page,/const verified=await api.auth.getUser\(\);\s*if\(request!==epoch.current\)return;\s*if\(verified.error\|\|verified.data.user\?\.id!==userId\)throw Error\("PAPER_OWNER_CHANGED"\)/);
+ assert.match(page,/isPaperRunsEnvelope\(v,"private"\)/);
+ assert.match(page,/hasUniquePaperRunIds\(v.runs\)/);
+ assert.match(page,/\["public_observer"\]===false/);
  assert.match(page,/api\.rpc\("veto_chart_paper_public_runs"\)/);
  assert.match(page,/parseRuns\(reply\.data,true\)/);
  assert.doesNotMatch(page,/mockPnl|fakeTrades|demoEquity/i);
@@ -43,9 +49,10 @@ test("Strategy Lab labels research-only hypotheses and true execution limitation
  assert.match(page,/VP-02/);
  assert.match(page,/VP-03/);
  assert.match(page,/VP-04/);
- assert.match(page,/RESEARCH ONLY/);
- assert.match(page,/HFT и Real Trading пока недоступны/);
- assert.match(page,/вневыборочные/);
+ assert.match(page,/Experimental hypotheses/);
+ assert.match(page,/Historical test results are tracked separately from Paper Trading observations/);
+ assert.match(page,/Live Trading is disabled\. Past performance does not guarantee future results/);
+ assert.match(page,/Independent walk-forward and out-of-sample tests/);
 });
 test("Responsive trading panels avoid new hardcoded highlight colors outside VETO palette",()=>{
  const style=source("src/components/charts/veto-charts-v112-trading-lab.css");

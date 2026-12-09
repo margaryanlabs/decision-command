@@ -91,6 +91,17 @@ export function explainV96Scenario(
       exact.evidenceIds.some((id, index) => id !== item.evidenceIds[index]))
     return missing;
 
+  // A caller must not remove or substitute an opposing boundary while retaining
+  // the same scenario ID. Compare every authoritative scenario field before
+  // constructing a source-backed explanation.
+  const candidate = item.scenario;
+  const authoritative = exact.scenario;
+  const scenarioFields = ["id","category","direction","trigger","confirmation","invalidation",
+    "horizonBars","createdAt","source","algorithmVersion","state","evidenceObjectId",
+    "opposingEvidenceObjectId","contextKey","historicalOutcome"] as const;
+  if (candidate && (!authoritative || scenarioFields.some(field => candidate[field] !== authoritative[field])))
+    return missing;
+
   if (item.scenario && (item.scenario.contextKey !== chartSliceKey(context) ||
       item.scenario.state !== "CONDITIONAL" ||
       item.scenario.source !== "RECONSTRUCTED_CANDLE_SLICE" ||
