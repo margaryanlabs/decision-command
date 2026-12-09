@@ -44,9 +44,10 @@ test("V90: hero remains on the supported legacy route while replay chrome adopts
  assert.doesNotMatch(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
- assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
+ assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/,
     "landing registration remains gated in existing-user-only QA mode");
- assert.match(landing,/<Link to="\/veto-charts"/);
+ assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+ assert.match(landing,/<VetoGenesisHero ru=\{ru\} account=\{local\(account\)\}/);
 });
 
 test("V90: responsive red brand does not change the real trading terminal or signup logic",()=>{
@@ -58,8 +59,14 @@ test("V90: responsive red brand does not change the real trading terminal or sig
  assert.match(chart,/prefers-reduced-motion: reduce/);
  assert.match(chart,/IntersectionObserver/);
  assert.match(chart,/нe котировки|не котировки и не торговый сигнал/i);
- assert.match(landing,/Вход по email с одноразовым кодом/);
- assert.match(landing,/VetoV87MotionChart/);
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ const copy=read("src/lib/veto-account-auth-copy.ts");
+ const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+ assert.match(account,/const auth=ACCOUNT_AUTH_COPY\[locale\]/);
+ assert.match(copy,/otpDesc: "Вход по одноразовой ссылке или коду"/);
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+ assert.match(explorer,/<VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
  assert.doesNotMatch(main,/(?:^|\n)\s*\.vc73-auth\s*\{/);
  assert.doesNotMatch(main,/(?:^|\n)\s*\.v10-workspace\s*\{/);
 });

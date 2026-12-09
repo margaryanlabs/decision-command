@@ -58,7 +58,11 @@ test("V90 demo chart keeps market candle semantics and brand-safe research accen
 test("V90 mobile presentation remains functional, honest and reduced-motion-safe",()=>{
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-charts-v88-brand.css");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/Verified historical data is unavailable/);
   assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/href=\{account\}/);
