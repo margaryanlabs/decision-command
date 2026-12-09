@@ -180,7 +180,8 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/if\(!memberExperienceEnabled\)return/);
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
- assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <Link to="\/charts-bots" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>/);
+ assert.equal([...chart.matchAll(/memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick=\{\(\)=>\{setPaperReview\(null\);setFocusedPaperRunId\(null\);setAutoTradeOpen\(true\);\}\}>Paper Bot/g)].length,1);
  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
@@ -218,10 +219,13 @@ test("V134 controlled Paper auth uses one account code flow, not unverified magi
  assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
 });
 
-test("V137 one Paper Bot button remains in the terminal header",()=>{
+test("V137 one named Paper Bot entry opens the native terminal workspace",()=>{
  const chart=read("../src/components/charts/veto-charts-experience.tsx");
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
- assert.match(chart,/className="v74-auto-trade-entry"/);
+ assert.equal([...chart.matchAll(/memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick=\{\(\)=>\{setPaperReview\(null\);setFocusedPaperRunId\(null\);setAutoTradeOpen\(true\);\}\}>Paper Bot/g)].length,1);
+ assert.match(chart,/memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>/);
+ assert.match(chart,/<VetoPrivateAutoTrade ru=\{ru\} initialSymbol=\{symbol\}/);
+ assert.doesNotMatch(chart,/className="v74-auto-trade-entry"/);
  assert.doesNotMatch(chart,/data-v136-paper-entry|data-v136-open-paper/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
  assert.match(chart,/existingUserOnly\?"\/login":"\/register"/);
