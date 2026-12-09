@@ -553,11 +553,12 @@ export function VetoTerminalIntelligence({
       </div>
     </div>
     <button type="button" className="v47-context-toggle"
+      data-v47-embedded={embedded?"true":undefined}
       aria-controls="v47-market-context-details"
       aria-expanded={contextVisible}
       onClick={() => setMoreContextOpen(open => !open)}>
       <span>{ru ? "RSI · ATR · структура рынка" : "RSI · ATR · Market structure"}</span>
-      <strong>{moreContextOpen ? (ru ? "Свернуть" : "Collapse") :
+      <strong>{contextVisible ? (ru ? "Свернуть" : "Collapse") :
         (ru ? "Показать детали" : "Show details")}</strong>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
