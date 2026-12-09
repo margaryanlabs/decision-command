@@ -28,19 +28,29 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
   const [workspace, setWorkspace] = useState(() => readChartWorkspace(null));
   const [savedSnapshot,setSavedSnapshot]=useState<string|null>(null);
   const [saveFailed,setSaveFailed]=useState(false);
+  const storedRef=useRef<string|null|undefined>(undefined);
   const serialized=JSON.stringify(workspace);
   useEffect(() => {
-    try { setWorkspace(readChartWorkspace(JSON.parse(localStorage.getItem(CHART_WORKSPACE_KEY) ?? "null"))); }
-    catch { /* Invalid or unavailable preferences fall back to one chart. */ }
+    try {
+      const raw=localStorage.getItem(CHART_WORKSPACE_KEY);
+      setWorkspace(readChartWorkspace(JSON.parse(raw ?? "null")));
+      storedRef.current=raw;
+    } catch {
+      storedRef.current=undefined;
+      setSaveFailed(true);
+    }
     setReady(true);
   }, []);
   useEffect(() => {
     if (!ready) return;
     try {
+      const baseline=storedRef.current;
+      if(baseline===undefined||localStorage.getItem(CHART_WORKSPACE_KEY)!==baseline)throw new Error("WORKSPACE_STORE_CONFLICT");
       localStorage.setItem(CHART_WORKSPACE_KEY, serialized);
       if(localStorage.getItem(CHART_WORKSPACE_KEY)!==serialized)throw new Error("WORKSPACE_SAVE_UNVERIFIED");
+      storedRef.current=serialized;
       setSavedSnapshot(serialized);setSaveFailed(false);
-    } catch { setSavedSnapshot(null);setSaveFailed(true); }
+    } catch { storedRef.current=undefined;setSavedSnapshot(null);setSaveFailed(true); }
   }, [ready, serialized]);
   return [workspace, setWorkspace, saveFailed?"unavailable":savedSnapshot===serialized?"saved":"pending"];
 }
