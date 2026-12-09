@@ -1344,7 +1344,7 @@ export function VetoChartsExperience() {
   function clearRange(){setRangeSelection(null);setRangeAsk(null);}
   function askRange(){
     if(!selectedRange||selectedRange.last===null||!rangeScope)return;
-    setRangeAsk(selectedRange);setPointAsk(null);openTab("ask");
+    setRangeAsk(selectedRange);setPointAsk(null);setHistoricalAskSeed(null);openTab("ask");
   }
   const [pointAsk,setPointAsk]=useState<CopilotPoint|null>(null);
   const pointNonce=useRef(0);
@@ -1544,6 +1544,7 @@ export function VetoChartsExperience() {
     const valid=!liveSourceUntrusted&&(!nativePrimaryActive||!!rangeScope&&(!!replay||!current.pending&&!current.failed)&&drawingTool==="cursor")&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
       projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE";
     setRangeAsk(null);
+    setHistoricalAskSeed(null);
     setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current,retired:!valid});
     openTab("ask");
   }
@@ -1559,6 +1560,7 @@ export function VetoChartsExperience() {
     const question = ru
       ? "Что подтверждено по структуре на этом историческом срезе, и какие есть ограничения?"
       : "What structure is confirmed at this historical snapshot, and what are its limitations?";
+    setRangeAsk(null);setPointAsk(null);
     setHistoricalAskSeed((old) => ({
       nonce: (old?.nonce ?? 0) + 1,
       question,
