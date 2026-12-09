@@ -68,3 +68,12 @@ test("V66 strict Linux browser workflow runs for stacked chart PR branches",()=>
   assert.match(workflow,/npm run qa:charts:production/);
   assert.doesNotMatch(workflow,/continue-on-error:\s*true/);
 });
+
+import "./charts-browser-host-policy.test.mjs";
+
+test("V66 workstation browser preflight must pass before the real-market browser gate",()=>{
+  assert.equal(scripts["postbuild:charts-review"],"node scripts/charts-browser-host-preflight.mjs && VETO_REAL_MARKET_QA=1 node tests/veto-chart-workstation-browser.mjs");
+  const preflight=read("scripts/charts-browser-host-preflight.mjs");
+  assert.match(preflight,/requireSuccess\("CHROMIUM_HOST_PREFLIGHT_FAILED",check\)/);
+  assert.match(preflight,/await browser\.close\(\)/);
+});
