@@ -3,12 +3,13 @@
 
 def select_annual_vintages(candidates):
     selected = {}
+    accession_metadata = {}
     for year, rows in candidates.items():
         periods = {(row['start'], row['end']) for row in rows}
         if len(periods) != 1:
             raise ValueError('conflicting SEC annual periods within end year')
-        # A single accession cannot acquire a different filing date or form.
-        accession_metadata = {}
+        # One accession may report several annual periods, but its filing
+        # date and form must remain consistent across the entire concept.
         for row in rows:
             identity = row['accn']
             metadata = (row['filed'], row['form'])
