@@ -2541,8 +2541,8 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
-            {chartsProductSite&&!standaloneReview&&memberOwnerId&&selectedIdentityReady&&!replay&&!extendedResearch&&<VetoSaveTodayResume owner={memberOwnerId} symbol={symbol} interval={interval} ru={ru}/>}
-            {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
+            {chartsProductSite&&!standaloneReview&&memberOwnerId&&currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&!extendedResearch&&<VetoSaveTodayResume owner={memberOwnerId} symbol={symbol} interval={interval} ru={ru}/>}
+            {memberExperienceEnabled && currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError) && <a className="vcom-chart-share-idea"
               href={accountAssetHref(symbol, interval) ?? "/account"}>
               <Globe2 size={15} aria-hidden="true"/>{ru ? "Анализ рынка" : "Asset intelligence"}<ArrowUpRight size={13}/>
             </a>}

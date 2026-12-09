@@ -38,7 +38,10 @@ test("storage failures do not report success",()=>{
 test("Today UI has explicit owner and replay guards, not a shared chart storage import",()=>{
  const read=p=>readFileSync(new URL("../src/components/charts/"+p,import.meta.url),"utf8");
  const chart=read("veto-charts-experience.tsx"),account=read("veto-charts-account.tsx"),ui=read("veto-today-resume.tsx"),brief=read("veto-account-market-brief.tsx");
- assert.ok(chart.includes('memberOwnerId&&selectedIdentityReady&&!replay&&!extendedResearch&&<VetoSaveTodayResume'));
+ const continuity='currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)';
+ assert.ok(chart.includes('memberOwnerId&&'+continuity+'&&!extendedResearch&&<VetoSaveTodayResume'));
+ assert.ok(chart.includes('memberExperienceEnabled && '+continuity+' && <a className="vcom-chart-share-idea"'));
+ assert.equal(chart.split(continuity).length-1,5);
  assert.ok(account.includes('useTodayResume(member?.user.id??null)'));
  assert.ok(ui.includes('verified.data.user?.id!==owner'));
  assert.ok(ui.includes('generation.current!==request'));

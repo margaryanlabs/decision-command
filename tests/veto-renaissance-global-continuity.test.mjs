@@ -28,3 +28,10 @@ test("current handoff requires verified identity and no pending or active Replay
  assert.equal(currentContinuityAllowed(null,close,true),false);
  assert.equal(currentContinuityAllowed(null,null,false),false);
 });
+
+test("live navigation is closed throughout linked Replay resolution and errors",()=>{
+ for(const replay of [null,{}])for(const requestedClose of [null,close])for(const linkedClose of [null,close])for(const verified of [true,false])for(const replayError of [true,false])for(const marketError of [true,false]){
+  const allowed=currentContinuityAllowed(replay,requestedClose??linkedClose,verified&&!replayError&&!marketError);
+  assert.equal(allowed,replay===null&&requestedClose===null&&linkedClose===null&&verified&&!replayError&&!marketError);
+ }
+});
