@@ -542,7 +542,13 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   const panes = workspace.layouts[size];
   const activeSecondaryIndex=reviewLayout&&activePane>0&&activePane<size?activePane-1:-1;
   const activeSecondary=panes[activeSecondaryIndex];
-  const updatePane=(index:number,next:WorkspacePane)=>onChange(previous=>previous.size!==size?previous:({...previous,layouts:{...previous.layouts,[size]:previous.layouts[size].map((item,i)=>i===index?next:item)}}));
+  const updatePane=(index:number,next:WorkspacePane)=>onChange(previous=>{
+    if(previous.size!==size)return previous;
+    const expected=panes[index],current=previous.layouts[size][index];
+    // A queued gesture must not restore a superseded market or interval.
+    if(!expected||!current||current.market!==expected.market||current.interval!==expected.interval)return previous;
+    return {...previous,layouts:{...previous.layouts,[size]:previous.layouts[size].map((item,i)=>i===index?next:item)}};
+  });
   const commonInterval=WORKSPACE_INTERVALS.find(tf=>tf===interval);
   const nearestRange=WORKSPACE_PANE_RANGES.reduce((best,n)=>Math.abs(n-primaryBars)<Math.abs(best-primaryBars)?n:best);
   const historical=endTime!==null||panes.some(p=>p.end!==undefined);
