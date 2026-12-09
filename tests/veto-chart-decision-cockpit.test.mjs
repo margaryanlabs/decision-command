@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfReceiptCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
 
 import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
@@ -424,4 +424,27 @@ test("Observation sessions isolate owners, market, timeframe and replay; restore
   if(variant!=="retired")assert.equal(busy.at(-1),false);
   if(["foreign","wrong-market","wrong-interval","missing"].includes(variant))assert.equal(notices.at(-1),"unavailable");
  }
+});
+
+test("MTF receipt rejects future, expired and invalid clocks without using stale chart clock",()=>{
+ const observed=1800000000000;
+ assert.equal(cockpitMtfReceiptCurrent(observed,observed-1),false);
+ assert.equal(cockpitMtfReceiptCurrent(observed,observed),true);
+ assert.equal(cockpitMtfReceiptCurrent(observed,observed+119999),true);
+ assert.equal(cockpitMtfReceiptCurrent(observed,observed+120000),false);
+ for(const bad of [NaN,Infinity,0,-1,observed+.5]){
+  assert.equal(cockpitMtfReceiptCurrent(bad,observed),false);
+  assert.equal(cockpitMtfReceiptCurrent(observed,bad),false);
+ }
+});
+test("MTF commit samples the actual clock before publishing and retires its local ticker",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const s=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.ok(s.includes("const now=mtfNow??parentNow"));
+ assert.ok(s.includes("setMtfNow(Date.now());\n      setTimeframes"));
+ assert.ok(s.includes("cockpitMtfReceiptCurrent(timeframes.observedAt,now)"));
+ assert.ok(s.includes("window.setInterval(tick,1000)"));
+ assert.ok(s.includes("window.clearInterval(timer)"));
+ assert.ok(s.includes("document.removeEventListener(\"visibilitychange\",tick)"));
+ assert.ok(s.includes("setTimeframes(null);setMtfNow(null)"));
 });

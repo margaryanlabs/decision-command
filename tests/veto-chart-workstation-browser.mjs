@@ -303,7 +303,10 @@ try {
   await cockpit.locator(":scope > details > summary").click();
   await cockpit.getByText("Research setup · trade authorization not requested").waitFor();
   await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
-  await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  const mtf=page.locator(".vdc-mtf[data-mtf-receipt='current']");
+  await mtf.waitFor();
+  assert.deepEqual(await mtf.locator("[data-mtf-interval]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-mtf-interval"))),["5m","15m","1h","4h","1d"]);
+  await mtf.getByText("1D", { exact: true }).waitFor();
   const historical = cockpit.locator("[data-chart-historical-proof]");
   await historical.getByRole("button", { name: "Run study" }).click();
   await historical.getByText("Later cohort", { exact: true }).waitFor();

@@ -245,6 +245,10 @@ export function cockpitTimeframeCurrent(close:number,interval:AutoChartInterval,
     !Number.isSafeInteger(now)||now<close||close%span!==0)return false;
   return close>=Math.floor((now-2000)/span)*span;
 }
+/** A receipt is valid only against an actual observation clock, never a future timestamp. */
+export function cockpitMtfReceiptCurrent(observedAt:number,now:number):boolean{
+  return Number.isSafeInteger(observedAt)&&observedAt>0&&Number.isSafeInteger(now)&&now>=observedAt&&now-observedAt<120_000;
+}
 export function cockpitMtfScope(symbol:string,interval:AutoChartInterval,sliceKey:string,spot:boolean,owner:string|null):string{
   return JSON.stringify([symbol,interval,sliceKey,spot,owner]);
 }
