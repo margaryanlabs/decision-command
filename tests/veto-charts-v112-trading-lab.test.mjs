@@ -35,10 +35,11 @@ test("Owner's Paper ledger must be read from owner scoped RPC",()=>{
  assert.match(page,/auth\.data\.user\.id!==userId/);
  assert.match(page,/api\.rpc\("veto_chart_paper_dashboard"\)/);
  assert.match(page,/const mine=parsePrivateJournal\(response.data\)/);
+ assert.match(page,/return parseRuns\(v,false\)/);
  assert.match(page,/const verified=await api.auth.getUser\(\);\s*if\(request!==epoch.current\)return;\s*if\(verified.error\|\|verified.data.user\?\.id!==userId\)throw Error\("PAPER_OWNER_CHANGED"\)/);
- assert.match(page,/isPaperRunsEnvelope\(v,"private"\)/);
+ assert.match(page,/isPaperRunsEnvelope\(v,publicOnly\?"public":"private"\)/);
  assert.match(page,/hasUniquePaperRunIds\(v.runs\)/);
- assert.match(page,/\["public_observer"\]===false/);
+ assert.match(page,/\["public_observer"\]===publicOnly/);
  assert.match(page,/api\.rpc\("veto_chart_paper_public_runs"\)/);
  assert.match(page,/parseRuns\(reply\.data,true\)/);
  assert.doesNotMatch(page,/mockPnl|fakeTrades|demoEquity/i);
@@ -87,4 +88,17 @@ test("V112 retires in-flight public wallet data on edit or clear",async()=>{
  }
  assert.match(exchange,/onChange=\{e=>editAddress\(e.target.value\)\}/);
  assert.match(exchange,/<bdi>\{result.address\}<\/bdi>/);
+});
+
+test("Quant Lab bounds public requests, rejects invalid scopes and distinguishes errors from empty evidence",()=>{
+ const page=source("src/components/charts/veto-charts-v112-trading-lab.tsx");
+ assert.match(page,/withPaperReadDeadline\(signal=>api\.rpc\("veto_chart_paper_public_runs"\)\.abortSignal\(signal\),12000\)/);
+ assert.match(page,/!hasUniquePaperRunIds\(v\.runs\)/);
+ assert.match(page,/isPaperTransportRun\(row\)/);
+ assert.match(page,/\["public_observer"\]===publicOnly/);
+ assert.match(page,/throw Error\("PAPER_UNVERIFIED_DASHBOARD"\)/);
+ assert.match(page,/setEvidenceRun\(previous=>verified\.some/);
+ assert.match(page,/setRuns\(\[\]\);setEvidenceRun\(null\)/);
+ assert.match(page,/Observations not verified/);
+ assert.match(page,/Data unavailable/);
 });

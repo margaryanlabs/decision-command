@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 162 — 2026-12-10
+Exact parent 977a5521655945f8f943c0f8893be384d5e26631; PR #1079; production HOLD.
+Quant Lab: use shared strict Paper transport validation for public and private summaries, reject malformed/duplicate/wrong-scope records, normalize validated numerics, bound public RPC reads to 12 seconds, retire obsolete evidence selection, distinguish error/loading from genuine no-run results. No SQL or exchange writes. Source contract regression added; full CI/browser/DB acceptance pending. Existing Actions startup_failure on parent. Public RPC compatibility must be verified in hosted QA before acceptance.
