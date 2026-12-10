@@ -30,8 +30,7 @@ function call(label, cmd, args, limit) {
     // Node assertion errors may include the entire rendered page. Preserve the
     // first error and source location as well as the tail, without flooding logs.
     outputHead: outputs.slice(0, 1800),
-    failureFrame: outputs.split(/\r?\
-/).find(line=>/\bat .*\.mjs:\d+:\d+/.test(line))?.trim().slice(0, 300) ?? null,
+    failureFrame: outputs.split(/\r?\n/).find(line=>/\bat .*\.mjs:\d+:\d+/.test(line))?.trim().slice(0, 300) ?? null,
     outputTail: outputs.slice(-maxTail),
   };
   console.log("@@CHARTS_BROWSER_" + label + " " + JSON.stringify(record));
