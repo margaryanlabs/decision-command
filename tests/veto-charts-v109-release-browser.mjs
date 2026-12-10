@@ -419,9 +419,16 @@ try{
         lastEvaluatedAt:watchAnchor,consecutiveCloses:0,confirmingBars:[],
         status:"WATCHING",confirmedAt:null,source:"LOCAL_ONLY",
       };
-      await page.evaluate(w=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
-      },deviceWatch);
+      const watchKey="veto-charts-scenario-watches-v1:v2:account:"+encodeURIComponent(fakeUserId);
+      const legacyKey="veto-charts-scenario-watches-v1";
+      const otherWatchKey=legacyKey+":v2:account:00000000-0000-4000-a000-000000000999";
+      const legacyWatch=JSON.stringify([{...deviceWatch,id:"qa-legacy-watch",threshold:777.77}]);
+      const otherWatch=JSON.stringify([{...deviceWatch,id:"qa-other-watch",threshold:888.88}]);
+      await page.evaluate(({key,w,legacyKey,legacyWatch,otherWatchKey,otherWatch})=>{
+        window.localStorage.setItem(key,JSON.stringify([w]));
+        window.localStorage.setItem(legacyKey,legacyWatch);
+        window.localStorage.setItem(otherWatchKey,otherWatch);
+      },{key:watchKey,w:deviceWatch,legacyKey,legacyWatch,otherWatchKey,otherWatch});
       await selectMemberSection("watch");
       const watchCenter=page.locator('[data-v127-watch-center="ready"]');
       await watchCenter.waitFor({state:"visible",timeout:15000});
@@ -429,26 +436,35 @@ try{
         "V127 shows the one source-valid saved device watch");
       assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
         "Watch Center reveals the observed instrument, not an inferred signal");
-      assert.match(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),
-        /market=BTC&interval=4h$/,
-        "a saved 4H watch opens the same verified market and timeframe");
+      const watchLink=new URL(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),memberAddress);
+      assert.equal(watchLink.pathname,"/veto-charts");
+      assert.equal(watchLink.searchParams.get("market"),"BTC");
+      assert.equal(watchLink.searchParams.get("interval"),"4h");
+      assert.equal(watchLink.searchParams.get("lang"),"ru");
+      assert.doesNotMatch(await watchCenter.innerText(),/777[.,]77|888[.,]88/,"legacy and other-owner watches are excluded");
       assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
         "Watch Center discloses that background monitoring is unavailable");
       const originalDeviceWatch=JSON.stringify([deviceWatch]);
-      await page.evaluate(()=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1","{BROKEN");
+      await page.evaluate(key=>{
+        window.localStorage.setItem(key,"{BROKEN");
         window.dispatchEvent(new Event("focus"));
-      });
+      },watchKey);
       await page.locator('[data-v127-watch-center="blocked"]')
         .waitFor({state:"visible",timeout:15000});
       assert.match(await page.locator('[data-v127-watch-center="blocked"]').innerText(),/Архив наблюдений недоступен/,
         "corrupt archive is withheld rather than silently replaced");
-      assert.equal(await page.evaluate(()=>
-        window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
+      assert.equal(await page.evaluate(key=>
+        window.localStorage.getItem(key),watchKey),"{BROKEN",
         "account read-only Watch Center never rewrites corrupt data");
-      await page.evaluate(raw=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
-      },originalDeviceWatch);
+      await page.evaluate(({key,raw})=>{
+        window.localStorage.setItem(key,raw);
+        window.dispatchEvent(new Event("focus"));
+      },{key:watchKey,raw:originalDeviceWatch});
+      await watchCenter.waitFor({state:"visible",timeout:15000});
+      assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1);
+      assert.deepEqual(await page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),[legacyKey,otherWatchKey]),
+        [legacyWatch,otherWatch],"read-only recovery leaves other archives unchanged");
+      console.log("@@V109_WATCH PASS owner archive, isolated legacy and corrupt read-only recovery");
       // Public and private Paper responses are isolated in QA; no real runs are touched.
       const qaFill={id:"qa-paper-fill",action:"CLOSE",market_price:100,
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",

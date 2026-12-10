@@ -216,3 +216,18 @@ test("V109 uses owner-scoped Today resume and actual mobile member disclosure",(
  assert.ok(smoke.includes('await memberPicker.getAttribute("open"),null'));
  assert.doesNotMatch(smoke,/\.vi-member-select select/);
 });
+
+test("V109 verifies owner-scoped Watch archive without importing legacy or corrupt bytes",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const archive=read("src/domain/veto-watch-archive.ts");
+ const copy=read("src/lib/veto-watch-center-copy.ts");
+ assert.ok(archive.includes('VETO_WATCH_STORAGE_KEY+":v2:account:"+encodeURIComponent(owner)'));
+ assert.ok(smoke.includes('"veto-charts-scenario-watches-v1:v2:account:"+encodeURIComponent(fakeUserId)'));
+ assert.ok(smoke.includes("legacy and other-owner watches are excluded"));
+ assert.ok(smoke.includes('watchLink.searchParams.get("lang"),"ru"'));
+ assert.ok(smoke.includes('window.localStorage.setItem(key,"{BROKEN")'));
+ assert.ok(smoke.includes("read-only recovery leaves other archives unchanged"));
+ assert.ok(copy.includes("separated by account in this browser, not encrypted or synchronized"));
+ assert.ok(copy.includes("разделены по аккаунтам в этом браузере, но не зашифрованы"));
+ assert.doesNotMatch(copy,/Local records are not tied to your account|Локальные записи не привязаны к вашему аккаунту/);
+});
