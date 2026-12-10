@@ -61,3 +61,30 @@ test("Responsive trading panels avoid new hardcoded highlight colors outside VET
  assert.match(style,/vc112-metrics/);
  assert.match(style,/overflow-x:auto/);
 });
+
+test("V112 retires in-flight public wallet data on edit or clear",async()=>{
+
+ const page=source("src/components/charts/veto-charts-v112-trading-lab.tsx");
+ const exchange=page.slice(page.indexOf("export function VetoChartsExchangeReadOnly()"),page.indexOf("export function VetoChartsPaperJournal"));
+ const block=exchange.slice(exchange.indexOf("  const connect=async()=>{"),exchange.indexOf("  useEffect(()=>()=>"));
+ const js=block.replace("(value:string)","(value)");
+ assert.ok(js.includes("const retireAddress"));
+ const make=new Function("address","busy","revision","setBusy","setError","setResult","setAddress","isHyperliquidAddress","fetchHyperliquidAccount","localStorage","localKey",js+";return {connect,editAddress,clear};");
+ for(const mode of ["edit","clear","success"]){
+  const revision={current:0};
+  let busy=false,error="",result=null,address="0x"+"1".repeat(40),saved=null;
+  let resolve;
+  const deferred=new Promise(r=>resolve=r);
+  const api=make(address,busy,revision,v=>busy=v,v=>error=v,v=>result=v,v=>address=v,()=>true,()=>deferred,{setItem:(_k,v)=>saved=v,removeItem:()=>saved=null},"test");
+  const pending=api.connect();assert.equal(busy,true);
+  if(mode==="edit")api.editAddress("0x"+"2".repeat(40));
+  if(mode==="clear")api.clear();
+  if(mode!=="success")assert.equal(busy,false);
+  resolve({address:"0x"+"1".repeat(40)});await pending;
+  assert.equal(busy,false);assert.equal(error,"");
+  assert.equal(result?.address??null,mode==="success"?"0x"+"1".repeat(40):null);
+  assert.equal(saved,mode==="success"?"0x"+"1".repeat(40):null);
+ }
+ assert.match(exchange,/onChange=\{e=>editAddress\(e.target.value\)\}/);
+ assert.match(exchange,/<bdi>\{result.address\}<\/bdi>/);
+});

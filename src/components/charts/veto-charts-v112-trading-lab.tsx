@@ -106,8 +106,14 @@ export function VetoChartsExchangeReadOnly(){
     }catch(e){if(revision.current===current)setError(errorText(e));}
     finally{if(revision.current===current)setBusy(false);}
   };
+  const retireAddress=()=>{
+    ++revision.current;setResult(null);setError("");setBusy(false);
+  };
+  const editAddress=(value:string)=>{
+    retireAddress();setAddress(value.trim());
+  };
   const clear=()=>{
-    ++revision.current;setAddress("");setResult(null);setError("");
+    retireAddress();setAddress("");
     try{localStorage.removeItem(localKey);}catch{/* private mode */}
   };
   useEffect(()=>()=>{revision.current++;},[]);
@@ -119,7 +125,7 @@ export function VetoChartsExchangeReadOnly(){
     <div className="vc112-connect">
       <label htmlFor="vc112-address">Публичный адрес Hyperliquid (0x…)</label>
       <div><input id="vc112-address" value={address} autoComplete="off" spellCheck={false}
-        maxLength={42} placeholder="0x…" onChange={e=>setAddress(e.target.value.trim())}/>
+        maxLength={42} placeholder="0x…" onChange={e=>editAddress(e.target.value)}/>
         <button type="button" disabled={!isHyperliquidAddress(address)||busy} onClick={()=>void connect()}>
           <RefreshCw size={16}/>{busy?"Читаем…":"Подключить"}</button></div>
       <p>Адрес хранится только в этом браузере. Не передавайте приватные ключи: они здесь не нужны.
@@ -129,6 +135,7 @@ export function VetoChartsExchangeReadOnly(){
     {!result?<div className="vc112-empty"><Wallet size={26}/><strong>{busy?"Загружаем реальные данные…":"Портфель не открыт"}</strong>
       <p>Введите публичный адрес кошелька, чтобы посмотреть позиции и историю исполнений.</p></div>:<>
       <div className="vc112-status"><CheckCircle2 size={16}/> Источник: Hyperliquid Info API · {time(result.fetchedAt)}</div>
+      <p className="vc112-note">Адрес наблюдения: <bdi>{result.address}</bdi></p>
       <div className="vc112-metrics">
         <Metric name="Стоимость аккаунта" value={money(result.accountValue)}/>
         <Metric name="Свободные средства" value={money(result.withdrawable)}/>
