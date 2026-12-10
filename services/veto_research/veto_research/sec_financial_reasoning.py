@@ -38,7 +38,7 @@ def explain_annual_growth(receipt, ru):
         if (type(fact.get("val")) is not int or abs(fact["val"]) >= 10**22
                 or fact.get("form") not in ("10-K", "10-K/A")
                 or not isinstance(fact.get("accn"), str)
-                or not re.fullmatch(r"\d{10}-\d{2}-\d{6}", fact["accn"])):
+                or not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", fact["accn"])):
             raise ValueError("invalid annual financial fact")
     a, b = prior["val"], current["val"]
     if a <= 0 or b < 0 or values.get("prior_usd") != str(a) or values.get("current_usd") != str(b):
@@ -49,15 +49,19 @@ def explain_annual_growth(receipt, ru):
         pct = ((Decimal(b) / Decimal(a) - 1) * 100).quantize(
             Decimal("0.0001"), rounding=ROUND_HALF_EVEN)
     stated = values.get("annual_change_pct")
-    if not isinstance(stated, str) or not re.fullmatch(r"-?\d{1,25}\.\d{4}", stated) or Decimal(stated) != pct:
+    if not isinstance(stated, str) or not re.fullmatch(r"-?[0-9]{1,25}\.[0-9]{4}", stated) or Decimal(stated) != pct:
         raise ValueError("annual growth calculation mismatch")
     delta = b - a
+    # A rounded zero is not the same as no change in the underlying metric.
+    pct_display = f"{pct:+f}%" if pct != 0 else "0.0000%"
+    rounded_note = (" (округлено, изменение не равно нулю)" if ru else
+                    " (rounded; underlying change is nonzero)") if delta != 0 and pct == 0 else ""
     label = LABELS[concept][0 if ru else 1]
     if ru:
         return [
             f"{label} · CIK {cik:010d} · {prior['end']}: {a:,} USD → {current['end']}: {b:,} USD."
             .replace(",", " "),
-            f"Абсолютное изменение: {delta:+,} USD; годовое изменение: {pct:+f}%.".replace(",", " "),
+            f"Абсолютное изменение: {delta:+,} USD; годовое изменение: {pct_display}{rounded_note}.".replace(",", " "),
             f"Отчётность: {prior['form']} {prior['filed']} ({prior['accn']}); "
             f"{current['form']} {current['filed']} ({current['accn']}).",
             "Изменение одного показателя не устанавливает его причины, качество прибыли или оценку компании. "
@@ -65,7 +69,7 @@ def explain_annual_growth(receipt, ru):
         ]
     return [
         f"{label} · CIK {cik:010d} · {prior['end']}: {a:,} USD → {current['end']}: {b:,} USD.",
-        f"Absolute change: {delta:+,} USD; annual change: {pct:+f}%.",
+        f"Absolute change: {delta:+,} USD; annual change: {pct_display}{rounded_note}.",
         f"Filings: {prior['form']} {prior['filed']} ({prior['accn']}); "
         f"{current['form']} {current['filed']} ({current['accn']}).",
         "A change in one metric does not establish its drivers, earnings quality or company valuation. "

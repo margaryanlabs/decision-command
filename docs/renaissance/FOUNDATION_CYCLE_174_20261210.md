@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 174 — 2026-12-10
+Exact parent f11c5fc8554b1290deef140b5a6aca88e9425573; PR #1079; production HOLD.
+Local Python unittest 6/6 parent tests PASS, all 3 files matched Git blob IDs. Patch explicitly discloses rounded-zero percentages where absolute change is nonzero in RU/EN and rejects non-ASCII SEC accession numbers / numeric percentage strings. Patched suite 8/8 PASS. Tested blobs: periods bf09c28c96cdcc056cf8c7ac7e0f5efb1b1169e5, reasoning 2ebd17ede7cf7a6d90a884709f3d2a0943982c5d, tests ed243c861ce1a2a67e37510d69abf0d1b875f447. Isolated fixture tests only, no external source attestation or full CI. Parent Actions startup_failure; Vercel pending. No new paid resources or production changes.

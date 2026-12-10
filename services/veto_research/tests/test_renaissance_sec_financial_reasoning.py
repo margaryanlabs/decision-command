@@ -90,3 +90,23 @@ class SecFinancialReasoningTests(unittest.TestCase):
         for item in invalid:
             with self.subTest(item=item), self.assertRaises(ValueError):
                 explain_annual_growth(item, False)
+
+    def test_rounded_zero_does_not_hide_nonzero_absolute_change(self):
+        for delta in (-1, 1):
+            for ru in (False, True):
+                with self.subTest(delta=delta, ru=ru):
+                    lines = explain_annual_growth(receipt(prior=10**20, current=10**20+delta,
+                                                          pct="0.0000"), ru)
+                    self.assertIn(f"{delta:+d} USD", lines[1])
+                    self.assertIn("0.0000%", lines[1])
+                    self.assertIn("округлено" if ru else "rounded", lines[1])
+        self.assertNotIn("rounded", explain_annual_growth(receipt(current=100, pct="0.0000"), False)[1])
+
+    def test_non_ascii_financial_identifiers_and_percentages_rejected(self):
+        r = receipt()
+        r["inputs"][1]["accn"] = "０００００００００１-26-000002"
+        with self.assertRaises(ValueError):
+            explain_annual_growth(r, False)
+        r = receipt(pct="２０.0000")
+        with self.assertRaises(ValueError):
+            explain_annual_growth(r, False)
