@@ -131,3 +131,15 @@ test("legacy mobile More exposes the same persisted theme control without restor
  assert.ok(smoke.includes('mobile theme survives reload'));
  assert.ok(smoke.includes('changing theme cannot mutate the source data'));
 });
+
+test("V109 selects the direct Paper Workspace disclosure rather than nested HELIX summary",()=>{
+ const browser=read("tests/veto-charts-v109-release-browser.mjs");
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ assert.ok(shell.includes('className="vcd-paper-workspace"'));
+ assert.ok(shell.includes('<summary>{labels.paperWorkspace}</summary>'));
+ assert.ok(shell.includes('{helixJournal}</details>'));
+ assert.ok(browser.includes('paperWorkspace.locator(":scope > summary")'));
+ assert.ok(browser.includes('await paperSummary.count(),1'));
+ assert.ok(browser.includes('await paperWorkspace.getAttribute("open"),""'));
+ assert.ok(browser.includes('getByRole("button",{name:"Paper Bot",exact:true})'));
+});

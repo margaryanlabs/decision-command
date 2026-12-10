@@ -167,7 +167,10 @@ try{
       : professional.locator('[data-vcd-group="more"] .vcd-desktop-toggle');
     await more.click();
     const paperWorkspace=professional.locator(".vcd-paper-workspace");
-    await paperWorkspace.locator("summary").click();
+    const paperSummary=paperWorkspace.locator(":scope > summary");
+    assert.equal(await paperSummary.count(),1,"Paper Workspace owns exactly one direct disclosure");
+    await paperSummary.click();
+    assert.equal(await paperWorkspace.getAttribute("open"),"","Paper Workspace opens independently of HELIX Paper");
     const entry=paperWorkspace.getByRole("button",{name:"Paper Bot",exact:true});
     assert.equal(await entry.count(),1,"member-enabled professional review exposes one paper CTA");
     await entry.click();
