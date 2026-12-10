@@ -222,6 +222,19 @@ def checked_plan(sections, allowed):
     return [x for x in allowed if x in sections]
 
 
+def _planner_topic_admitted(question, scope):
+    # Do not call native_admission here: Deep Research admission itself uses planner_allowed.
+    from .unified_dialogue import GENERAL, CONCEPT, FOLLOWUP, MARKET
+    current = question.strip()
+    if any(pattern.fullmatch(current) for pattern in (GENERAL, CONCEPT, FOLLOWUP)):
+        return False
+    match = MARKET.fullmatch(current)
+    if match:
+        return NATIVE_SYMBOL_ALIASES.get(match.group(1).upper()) == scope["symbol"]
+    return bool(matched_sections(current) or DEEP_RESEARCH_QUESTION.search(current)
+                or NATIVE_SYMBOL_ALIASES.get(current.upper()) == scope["symbol"])
+
+
 def planner_allowed(question,scope):
     """Only explicitly public market context is eligible for external routing."""
     return (isinstance(question,str) and 3<=len(question.strip())<=1600
@@ -232,9 +245,10 @@ def planner_allowed(question,scope):
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
             and not split_dialogue_question(question)[0]
+            and _planner_topic_admitted(question,scope)
             and not native_scope_conflict(dialogue_topic(question)[0],scope["symbol"])
             and not macro_snapshot_plan(dialogue_topic(question)[0])[0]
-            and fx_conversion.request(split_dialogue_question(question)[0]) is None
+            and fx_conversion.request(split_dialogue_question(question)[1]) is None
             and cross_market.comparison_request(dialogue_topic(question)[0],scope["symbol"]) is None
             and market_volatility.request(dialogue_topic(question)[0],scope["symbol"]) is None
             and not MARKET_CHANGE_QUESTION.search(dialogue_topic(question)[0])

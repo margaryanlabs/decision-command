@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 180 — 2026-12-11
+Exact parent eeacbc3b6866b92c9749dd11b295b9c86cc8443b; PR #1079; production HOLD.
+Native/Hybrid external planner now has a non-recursive topic gate: rejects greetings, conceptual and contextless follow-ups, unsupported exact instruments and unmatched topics; preserves explicit deep research and selected-symbol market requests. Fixes FX exclusion to inspect the current turn, not the empty previous turn. Added ten negative and four positive admission cases with provider setup denied for rejected requests. Full Python regression not executed in this cycle. Parent Actions startup_failure, Vercel pending. No external model calls or new paid resources.

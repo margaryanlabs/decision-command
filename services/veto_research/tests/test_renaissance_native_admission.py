@@ -88,6 +88,20 @@ class RenaissanceNativeAdmissionTests(unittest.TestCase):
                          ("market overview",["market"]))
         self.assertFalse(a.deep_research_requested(combined("market","deep research"),SCOPE))
 
+    def test_external_planner_rejects_unqualified_or_dedicated_requests(self):
+        for question in ("hello", "Привет!", "why?", "подробнее", "what is inflation?",
+                         "что такое облигация?", "write an essay", "analyze AAPL",
+                         "convert 100 EUR to USD", "convert 100 GBP to JPY"):
+            with self.subTest(question=question):
+                self.assertFalse(a.planner_allowed(question,SCOPE))
+                with patch.object(a.copilot,"configured_model") as model:
+                    with self.assertRaises(ValueError):
+                        a.external_plan(None,"unused",question,SCOPE)
+                    model.assert_not_called()
+        for question in ("market overview","analyze BTC","BTC","deep research"):
+            with self.subTest(question=question):
+                self.assertTrue(a.planner_allowed(question,SCOPE))
+
     def test_deep_mode_retains_explicit_admission(self):
         with patch.object(a,"deep_research_requested",return_value=True):
             self.assertIsNone(a.native_admission("Deep research: BTC",SCOPE))
