@@ -1,5 +1,7 @@
 import unittest
-from veto_research.planner_response import decode_planner_response
+import json
+from unittest.mock import Mock
+from veto_research.planner_response import decode_planner_response, read_planner_response, MAX_PLANNER_BYTES
 
 
 def response(text='{"sections":["market"]}'):
@@ -50,3 +52,32 @@ class PlannerResponseTests(unittest.TestCase):
                      '{"sections":[],"extra":1}', 'invalid'):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 decode_planner_response(response(text))
+
+    def test_streamed_response_and_size_limit(self):
+        raw = json.dumps(response()).encode()
+        stream = Mock()
+        stream.headers = {"content-type": "application/json"}
+        stream.iter_bytes.return_value = [raw[:5], raw[5:]]
+        self.assertEqual(read_planner_response(stream), ["market"])
+        stream.iter_bytes.assert_called_once_with(chunk_size=4096)
+        stream.iter_bytes.return_value = [b"x"*MAX_PLANNER_BYTES, b"x"]
+        with self.assertRaisesRegex(ValueError, "oversized"):
+            read_planner_response(stream)
+
+    def test_reject_headers_before_reading(self):
+        for headers in ({"content-type":"text/html"},
+                        {"content-type":"application/json", "content-length":str(MAX_PLANNER_BYTES+1)},
+                        {"content-type":"application/json", "content-length":"-1"}):
+            stream = Mock()
+            stream.headers = headers
+            with self.assertRaises(ValueError):
+                read_planner_response(stream)
+            stream.iter_bytes.assert_not_called()
+
+    def test_outer_json_duplicate_keys_and_invalid_utf8(self):
+        for raw in (b'{"output":[],"output":[]}', b'\xff'):
+            stream = Mock()
+            stream.headers = {"content-type":"application/json"}
+            stream.iter_bytes.return_value = [raw]
+            with self.assertRaises(ValueError):
+                read_planner_response(stream)

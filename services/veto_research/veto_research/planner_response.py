@@ -39,3 +39,22 @@ def decode_planner_response(body):
     if not isinstance(payload, dict) or set(payload) != {"sections"}:
         raise ValueError("invalid planner envelope")
     return payload["sections"]
+
+MAX_PLANNER_BYTES = 64 * 1024
+
+
+def read_planner_response(response):
+    """Read a streamed HTTP response; enforce the cap before JSON decoding."""
+    response.raise_for_status()
+    if response.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise ValueError("invalid planner content type")
+    declared = response.headers.get("content-length")
+    if declared is not None and (not declared.isascii() or not declared.isdecimal()
+                                 or len(declared) > 10 or int(declared) > MAX_PLANNER_BYTES):
+        raise ValueError("invalid or oversized planner content length")
+    raw = bytearray()
+    for chunk in response.iter_bytes(chunk_size=4096):
+        if len(raw) + len(chunk) > MAX_PLANNER_BYTES:
+            raise ValueError("oversized planner response")
+        raw.extend(chunk)
+    return decode_planner_response(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
