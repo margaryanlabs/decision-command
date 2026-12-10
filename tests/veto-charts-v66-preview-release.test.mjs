@@ -203,3 +203,16 @@ test("V109 isolated member fixture cannot weaken production identity or publish 
  assert.ok(origin.includes('if (pageOrigin !== VETO_CHARTS_QA_SITE) return null'));
  assert.ok(smoke.includes('memberAddress+"/account"'));
 });
+
+test("V109 uses owner-scoped Today resume and actual mobile member disclosure",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.ok(smoke.includes('"veto:today:resume:v1:"+fakeUser.id'));
+ assert.ok(smoke.includes("another owner's shortcut never appears"));
+ assert.ok(smoke.includes('target.searchParams.get("market"),"BTC"'));
+ assert.ok(smoke.includes('target.searchParams.get("interval"),"4h"'));
+ assert.ok(account.includes('data-pcc-mobile-nav={id}'));
+ assert.ok(smoke.includes('memberPicker.locator(":scope > summary")'));
+ assert.ok(smoke.includes('await memberPicker.getAttribute("open"),null'));
+ assert.doesNotMatch(smoke,/\.vi-member-select select/);
+});

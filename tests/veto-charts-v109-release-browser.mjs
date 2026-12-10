@@ -373,9 +373,12 @@ try{
           access_token:fakeJwt,token_type:"bearer",
           refresh_token:"qa-refresh-token",expires_in:86400,expires_at:exp,user:fakeUser,
         }));
-        localStorage.setItem("veto-charts-workspace-v10",JSON.stringify({
-          symbol:"BTC",interval:"4h",
-          views:{"BTC:4h":{mode:"intelligence",layers:["levels","structure"]}},
+        // Today resume is explicit and owner-scoped, not the shared chart cache.
+        localStorage.setItem("veto:today:resume:v1:"+fakeUser.id,JSON.stringify({
+          symbol:"BTC",interval:"4h",savedAt:Date.now(),
+        }));
+        localStorage.setItem("veto:today:resume:v1:00000000-0000-4000-a000-000000000999",JSON.stringify({
+          symbol:"ETH",interval:"1h",savedAt:Date.now(),
         }));
         localStorage.setItem("veto-terminal-v19-theme","dark");
       },{fakeJwt,exp,fakeUser});
@@ -384,10 +387,27 @@ try{
       await memberArea.waitFor({state:"visible",timeout:15000});
       assert.match(await memberArea.innerText(),/QA Researcher/,
         "signed-in dashboard must use persisted profile, not synthetic UI stats");
-      assert.match(await memberArea.innerText(),/BTC \/ 4H/,
-        "continue-chart card reads the actual device's saved preferences");
-      assert.equal(await page.locator(".vi-member-select").isVisible(),true,
-        "member area exposes functional bottom navigation on phones");
+      const resume=memberArea.locator(".ve-resume");
+      await resume.getByText("BTC · 4H",{exact:true}).waitFor({state:"visible",timeout:15000});
+      assert.doesNotMatch(await resume.innerText(),/ETH · 1H/,"another owner's shortcut never appears");
+      const resumeLink=await resume.getByRole("link").getAttribute("href");
+      const target=new URL(resumeLink,memberAddress);
+      assert.equal(target.pathname,"/veto-charts");
+      assert.equal(target.searchParams.get("market"),"BTC");
+      assert.equal(target.searchParams.get("interval"),"4h");
+      const memberPicker=memberArea.locator("details.vi-member-select");
+      assert.equal(await memberPicker.isVisible(),true,
+        "member area exposes the responsive section picker on phones");
+      const selectMemberSection=async id=>{
+        if(await memberPicker.getAttribute("open")===null)await memberPicker.locator(":scope > summary").click();
+        const item=memberPicker.locator('[data-pcc-mobile-nav="'+id+'"]');
+        assert.equal(await item.count(),1,"unique mobile navigation item");
+        await item.click();
+        await memberArea.locator('[data-pcc-section="'+id+'"]').waitFor({state:"visible",timeout:15000});
+        assert.equal(await memberPicker.getAttribute("open"),null,"picker closes after selection");
+        assert.equal(await item.getAttribute("aria-current"),"page");
+      };
+      console.log("@@V109_MEMBER PASS verified profile and owner-scoped Today shortcut");
       // V127: real React Watch Center reads the same validated browser archive.
       // Neither the cabinet nor a mock server advances or writes the watch.
       const watchSpan=14_400_000;
@@ -402,7 +422,7 @@ try{
       await page.evaluate(w=>{
         window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
       },deviceWatch);
-      await page.locator(".vi-member-select select").selectOption("watch");
+      await selectMemberSection("watch");
       const watchCenter=page.locator('[data-v127-watch-center="ready"]');
       await watchCenter.waitFor({state:"visible",timeout:15000});
       assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
@@ -540,7 +560,7 @@ try{
           body:JSON.stringify(payload)});
       });
       // V125 account separates the owner Paper control plane from the public observer.
-      await page.locator(".vi-member-select select").selectOption("bots");
+      await selectMemberSection("bots");
       const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
       await inlinePaper.waitFor({state:"visible",timeout:15000});
       assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
@@ -554,7 +574,7 @@ try{
       await ownerRuns.first().click();
       assert.match(await inlinePaper.innerText(),/QA_WAIT/,
         "Paper view explains the real owner-selected decision fixture");
-      await page.locator(".vi-member-select select").selectOption("overview");
+      await selectMemberSection("overview");
       await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
         "Command Center counts only owner-scoped Paper runs, not public observers");
@@ -570,8 +590,8 @@ try{
       // A mixed public/private response must fail closed, NOT silently filter
       // the public run into an apparently verified personal dashboard.
       privatePaperResponse="mixed";
-      await page.locator(".vi-member-select select").selectOption("bots");
-      await page.locator(".vi-member-select select").selectOption("overview");
+      await selectMemberSection("bots");
+      await selectMemberSection("overview");
       const blockedPulse=page.locator('[data-v125-pulse="error"]');
       await blockedPulse.waitFor({state:"visible",timeout:15000});
       assert.equal(await blockedPulse.locator("[data-v128-bot-card]").count(),0,
@@ -748,7 +768,7 @@ try{
         "keyboard Enter selects the correct Paper risk profile");
       await settings.locator(".v75-drawer-header button").click();
       await page.setViewportSize({width,height:900});
-      await page.locator(".vi-member-select select").selectOption("journal");
+      await selectMemberSection("journal");
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
       assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
@@ -782,7 +802,7 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vi-member-select select").selectOption("quant");
+      await selectMemberSection("quant");
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -807,11 +827,11 @@ try{
         "public evidence is clearly distinguished from user-owned paper fills");
       assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
         "full history never unlocks real money");
-      await page.locator(".vi-member-select select").selectOption("cloud");
+      await selectMemberSection("cloud");
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
       assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
         "cloud remains isolated preference backup");
-      await page.locator(".vi-member-select select").selectOption("watchlist");
+      await selectMemberSection("watchlist");
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
@@ -824,7 +844,7 @@ try{
         await route.fulfill({status:body===null?400:200,contentType:"application/json",
           body:JSON.stringify(body)});
       });
-      await page.locator(".vi-member-select select").selectOption("exchange");
+      await selectMemberSection("exchange");
       const exchange=page.locator("[data-v112-exchange-readonly]");
       await exchange.waitFor({state:"visible"});
       assert.match(await exchange.innerText(),/READ ONLY/);
@@ -859,7 +879,7 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vi-member-select select").selectOption("quant");
+      await selectMemberSection("quant");
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);

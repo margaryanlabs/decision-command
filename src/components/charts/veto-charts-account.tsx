@@ -784,7 +784,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 </summary>
                 <nav aria-label={shell.sectionsLabel}>
                   {workspaceSections.map(({id,Icon})=><button type="button" key={id}
-                    aria-current={id===tab?"page":undefined} onClick={event=>{
+                    data-pcc-mobile-nav={id} aria-current={id===tab?"page":undefined} onClick={event=>{
                       const picker=event.currentTarget.closest("details");
                       if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
                       setTab(id);
