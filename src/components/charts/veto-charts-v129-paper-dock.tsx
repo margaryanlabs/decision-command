@@ -4,6 +4,7 @@ import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {choosePaperDockRun,parseVerifiedPrivatePaperPulse,paperDockOwnerRunLink,
  paperDockRunStatus,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 type State={kind:"loading"|"signed-out"|"ready"|"error";runs:PaperDockRun[];ownerId:string|null};
 const client=vetoChartsSupabase();
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",
@@ -13,32 +14,38 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
 }){
  const [state,setState]=useState<State>({kind:"loading",runs:[],ownerId:null});
  const [now,setNow]=useState(()=>Date.now());
+ const [retryRevision,setRetryRevision]=useState(0);
  const [requestedRunId,setRequestedRunId]=useState<string|null>(null);
  // The selected bot belongs to a specific verified market; changing symbol
  // must never carry a prior-market run into the next instrument.
  useEffect(()=>setRequestedRunId(null),[symbol]);
  useEffect(()=>{
   let active=true,version=0;
+  let activeRequest:number|null=null;
   const load=async()=>{
+   if(!active||activeRequest!==null)return;
    const seq=++version;
+   activeRequest=seq;
    try{
     if(!client)throw Error("PAPER_NOT_CONFIGURED");
-    const auth=await client.auth.getUser();
+    const auth=await withPaperReadDeadline(()=>client.auth.getUser(),12000);
     if(!active||seq!==version)return;
-    if(auth.error||!auth.data.user){
+    if(auth.error)throw auth.error;
+    if(!auth.data.user){
       setState({kind:"signed-out",runs:[],ownerId:null});return;
     }
     const ownerId=auth.data.user.id;
     setState(previous=>previous.ownerId===ownerId?previous:
       {kind:"loading",runs:[],ownerId:null});
-    const answer=await client.rpc("veto_chart_paper_dashboard");
+    const answer=await withPaperReadDeadline(signal=>client.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000);
     if(!active||seq!==version)return;
     if(answer.error)throw answer.error;
-    const verify=await client.auth.getUser();
+    const verify=await withPaperReadDeadline(()=>client.auth.getUser(),12000);
     if(!active||seq!==version)return;
     if(verify.error||verify.data.user?.id!==ownerId)throw Error("PAPER_OWNER_CHANGED");
     setState({kind:"ready",ownerId,runs:parseVerifiedPrivatePaperPulse(answer.data)});
    }catch{if(active&&seq===version)setState({kind:"error",ownerId:null,runs:[]});}
+   finally{if(activeRequest===seq)activeRequest=null;}
   };
   void load();
   const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},45000);
@@ -51,6 +58,7 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
     // Clear the previous owner's information immediately, then defer
     // getUser() until the auth callback releases the internal auth lock.
     version++;
+    activeRequest=null;
     if(active){
       setState({kind:"loading",ownerId:null,runs:[]});
       setRequestedRunId(null);
@@ -61,12 +69,12 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
       if(active)void load();
     },0);
   });
-  return()=>{active=false;version++;window.clearInterval(poll);window.clearInterval(clock);
+  return()=>{active=false;version++;activeRequest=null;window.clearInterval(poll);window.clearInterval(clock);
     document.removeEventListener("visibilitychange",recheck);
     window.removeEventListener("focus",recheck);
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();};
- },[]);
+ },[retryRevision]);
  const sameMarket=state.kind==="ready"?
    state.runs.filter(r=>r.symbol===symbol):[];
  const run=sameMarket.find(r=>r.id===requestedRunId)??
@@ -83,16 +91,20 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
   <header><div><Bot size={15}/><span>VETO Bots</span></div>
     <span className="v129-paper-flag">{ru?"Виртуальная торговля":"Paper trading"}</span></header>
   {state.kind==="loading"?<p role="status">{ru?"Проверяем серверный журнал…":"Verifying server ledger…"}</p>:
-   state.kind==="error"?<p role="status"><ShieldAlert size={15}/>
-     {ru?"Сервер недоступен. Состояние ботов неизвестно.":"Server unavailable. Bot status unknown."}</p>:
+   state.kind==="error"?<div className="v129-paper-empty"><p role="status"><ShieldAlert size={15}/>
+     {ru?"Не удалось подтвердить журнал. Состояние ботов неизвестно.":"Ledger could not be verified. Bot status unknown."}</p>
+     <button type="button" onClick={()=>{setState({kind:"loading",ownerId:null,runs:[]});setRequestedRunId(null);setRetryRevision(n=>n+1);}}>{ru?"Повторить проверку":"Retry verification"}</button>
+   </div>:
+   state.kind==="signed-out"?<div className="v129-paper-empty"><p>{ru?"Войдите для просмотра личных Paper-стратегий.":"Sign in to view your private Paper strategies."}</p>
+     <a href="/login/?returnTo=%2Faccount%3Fview%3Dbots">{ru?"Войти":"Sign in"}<ArrowUpRight size={14}/></a></div>:
    !run?<div className="v129-paper-empty" data-v189-paper-start>
      <div>
-       <strong>{ru?"Автоматизация торговли и исполнение стратегий":"Automated Trading & Strategy Execution"}</strong>
+       <strong>{ru?"Нет личных Paper-запусков для этого рынка":"No private Paper runs for this market"}</strong>
        <p>{ru
-         ?"Выберите стратегии VETO или HELIX Private, затем Paper или Live."
-         :"Choose VETO strategies or HELIX Private, then Paper or Live."}</p>
+         ?"Откройте личный кабинет для управления виртуальными стратегиями. Реальные ордера не выполняются."
+         :"Manage virtual strategies in your account. No live orders are placed."}</p>
      </div>
-     <a href="/charts-bots">{ru?"Открыть VETO Bots":"Open VETO Bots"}<ArrowUpRight size={14}/></a>
+     <a href="/account/?view=bots">{ru?"Открыть Paper Workspace":"Open Paper Workspace"}<ArrowUpRight size={14}/></a>
    </div>:
    <div className="v129-paper-body">
     {sameMarket.length>1&&<div className="v131-paper-switcher" data-v131-paper-switcher>

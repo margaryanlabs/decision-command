@@ -448,3 +448,17 @@ test("Review decisions expose ordered scenarios and separate localized risk diag
  assert.ok(risk.includes('vcd-risk-diagnostics'));
  assert.ok(risk.includes('Server Risk Firewall not requested. No trade admission.'));
 });
+
+test("V129 Paper Dock bounds owner reads, retires old requests and offers a truthful recovery route",()=>{
+ const dock=read("../src/components/charts/veto-charts-v129-paper-dock.tsx");
+ assert.match(dock,/if\(!active\|\|activeRequest!==null\)return/);
+ assert.match(dock,/withPaperReadDeadline\(\(\)=>client\.auth\.getUser\(\),12000\)/);
+ assert.match(dock,/withPaperReadDeadline\(signal=>client\.rpc\("veto_chart_paper_dashboard"\)\.abortSignal\(signal\),12000\)/);
+ assert.match(dock,/finally\{if\(activeRequest===seq\)activeRequest=null;\}/);
+ assert.match(dock,/version\+\+;\s*activeRequest=null;/);
+ assert.match(dock,/if\(auth\.error\)throw auth\.error/);
+ assert.match(dock,/setRetryRevision\(n=>n\+1\)/);
+ assert.match(dock,/href="\/account\/\?view=bots"/);
+ assert.match(dock,/href="\/login\/\?returnTo=%2Faccount%3Fview%3Dbots"/);
+ assert.doesNotMatch(dock,/href="\/charts-bots"|then Paper or Live/);
+});
