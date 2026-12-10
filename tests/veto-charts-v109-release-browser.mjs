@@ -862,8 +862,13 @@ try{
       await selectMemberSection("watchlist");
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
+      const readOnlyRequests=[];
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
         const request=route.request().postDataJSON();
+        if(["clearinghouseState","frontendOpenOrders","userFills"].includes(request.type)){
+          assert.equal(request.user,"0x"+"1".repeat(40),"only the synthetic public wallet may be queried");
+          readOnlyRequests.push(request.type);
+        }
         const body=request.type==="clearinghouseState"?
           {assetPositions:[],marginSummary:{accountValue:"100",totalNtlPos:"0",totalMarginUsed:"0"},withdrawable:"100"}:
           request.type==="frontendOpenOrders"?[]:
@@ -873,14 +878,23 @@ try{
           body:JSON.stringify(body)});
       });
       await selectMemberSection("exchange");
-      const exchange=page.locator("[data-v112-exchange-readonly]");
-      await exchange.waitFor({state:"visible"});
+      const exchangeDisclosure=memberArea.locator("details.vc-ex-legacy-readonly");
+      await exchangeDisclosure.waitFor({state:"visible",timeout:15000});
+      const exchangeSummary=exchangeDisclosure.locator(":scope > summary");
+      assert.equal(await exchangeSummary.count(),1);
+      assert.match(await exchangeSummary.innerText(),/Hyperliquid Mainnet/);
+      if(await exchangeDisclosure.getAttribute("open")===null)await exchangeSummary.click();
+      assert.equal(await exchangeDisclosure.getAttribute("open"),"");
+      const exchange=exchangeDisclosure.locator("[data-v112-exchange-readonly]");
+      await exchange.waitFor({state:"visible",timeout:15000});
       assert.match(await exchange.innerText(),/READ ONLY/);
       await exchange.locator("#vc112-address").fill("0x"+"1".repeat(40));
       await exchange.getByRole("button",{name:"Подключить"}).click();
       await exchange.locator(".vc112-metrics").first().waitFor({state:"visible",timeout:12000});
       assert.match(await exchange.innerText(),/\$100\.00/,
         "readonly Hyperliquid connects with public address and displays observed balance");
+      assert.deepEqual([...new Set(readOnlyRequests)].sort(),["clearinghouseState","frontendOpenOrders","userFills"].sort());
+      console.log("@@V109_EXCHANGE PASS public address read-only portfolio and observed fixture balance");
       // V113 must render RESEARCH ONLY from completed Hyperliquid-like OHLCV.
       // The smoke fixture is deliberately isolated, never displayed as public results.
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{

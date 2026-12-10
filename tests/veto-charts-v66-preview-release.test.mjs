@@ -265,3 +265,16 @@ test("hosted browser probe emits failure and progress as separate bounded log ev
  const tail=records.filter(x=>x.startsWith("@@CHARTS_BROWSER_FAILURE_TAIL ")).map(x=>JSON.parse(x.split("_TAIL ")[1]).text).join("");
  assert.equal(tail,outputs.slice(-4200));
 });
+
+test("V109 opens the real read-only Hyperliquid disclosure and checks only public wallet reads",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.ok(account.includes('className="vc-ex-legacy-readonly" open={legacyExchangeOpen}'));
+ assert.ok(account.includes('{legacyExchangeOpen&&<VetoChartsExchangeReadOnly/>}'));
+ assert.ok(smoke.includes('exchangeDisclosure.locator(":scope > summary")'));
+ assert.ok(smoke.includes('await exchangeDisclosure.getAttribute("open"),""'));
+ assert.ok(smoke.includes('exchangeDisclosure.locator("[data-v112-exchange-readonly]")'));
+ assert.ok(smoke.includes('assert.equal(request.user,"0x"+"1".repeat(40)'));
+ assert.ok(smoke.includes('new Set(readOnlyRequests)'));
+ assert.ok(smoke.includes('@@V109_EXCHANGE PASS'));
+});
