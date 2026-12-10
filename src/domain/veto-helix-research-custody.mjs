@@ -1,0 +1,28 @@
+import {createHash} from "node:crypto";
+import {DatabaseSync} from "node:sqlite";
+const hash=s=>createHash("sha256").update(s,"utf8").digest("hex");
+const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+const sha=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const keys=["operation","manifest","rows","expectedDatasetSha256","planInput","config","expectedPlanSha256"];
+const MAX_BYTES=4*1024*1024,MAX_TOTAL=32*1024*1024,MAX_JOBS=32;
+const blocked=(reason,record=null)=>({status:"BLOCKED",reason,record});
+function valid(x){return x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k))&&x.operation==="SYNTHETIC_SENSITIVITY"&&x.manifest?.datasetKind==="SYNTHETIC"&&Array.isArray(x.rows)&&x.rows.length>0&&x.rows.length<=20000&&sha(x.expectedDatasetSha256)&&sha(x.expectedPlanSha256);}
+function encode(x){try{const raw=JSON.stringify(x);if(!raw||Buffer.byteLength(raw)>MAX_BYTES||!valid(JSON.parse(raw)))return null;return raw;}catch{return null;}}
+/** Local, bounded, immutable request custody. Not authentication, encryption or a distributed quota. */
+export function openHelixResearchCustody(path){
+ const db=new DatabaseSync(path);db.exec("PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS research_requests(owner TEXT NOT NULL,job TEXT NOT NULL,command TEXT NOT NULL,digest TEXT NOT NULL,payload TEXT NOT NULL,bytes INTEGER NOT NULL,PRIMARY KEY(owner,job)) STRICT");
+ const select=db.prepare("SELECT command,digest,payload,bytes FROM research_requests WHERE owner=? AND job=?"),insert=db.prepare("INSERT INTO research_requests VALUES(?,?,?,?,?,?)"),usage=db.prepare("SELECT COUNT(*) AS jobs,COALESCE(SUM(bytes),0) AS bytes FROM research_requests");
+ function load(owner,job){const r=select.get(owner,job);if(!r)return null;if(!id(r.command)||!sha(r.digest)||r.bytes!==Buffer.byteLength(r.payload)||r.bytes>MAX_BYTES||hash(r.payload)!==r.digest)throw Error("CORRUPT_CUSTODY");const request=JSON.parse(r.payload);if(!valid(request)||JSON.stringify(request)!==r.payload)throw Error("CORRUPT_CUSTODY");return {ownerId:owner,jobId:job,commandId:r.command,requestSha256:r.digest,request};}
+ function put(owner,job,command,request){if(!id(owner)||!id(job)||!id(command))return blocked("INVALID_ID");const raw=encode(request);if(raw===null)return blocked("INVALID_REQUEST");const digest=hash(raw),bytes=Buffer.byteLength(raw);let tx=false;try{db.exec("BEGIN IMMEDIATE");tx=true;const prior=load(owner,job);let result;if(prior){result=prior.commandId===command&&prior.requestSha256===digest?{status:"DUPLICATE",record:prior}:blocked("CUSTODY_CONFLICT");}else{const u=usage.get();if(u.jobs>=MAX_JOBS||u.bytes+bytes>MAX_TOTAL)result=blocked("CUSTODY_CAPACITY");else{insert.run(owner,job,command,digest,raw,bytes);result={status:"RECORDED",record:load(owner,job)};}}db.exec("COMMIT");tx=false;return result;}catch{if(tx)try{db.exec("ROLLBACK");}catch{}return blocked("CUSTODY_STORAGE_OR_INTEGRITY_ERROR");}}
+ return Object.freeze({put,read:(owner,job)=>id(owner)&&id(job)?load(owner,job):null,close:()=>db.close()});
+}
+/** No automatic restart or orphan retry. State creation is an explicit second step after payload custody. */
+export function createHelixResearchRecovery({custody,dispatch}={}){
+ if(!custody?.put||!custody?.read||!["create","read","dispatch","reconcile","retry","cancel"].every(k=>typeof dispatch?.[k]==="function"))throw Error("INVALID_RECOVERY_DEPENDENCIES");
+ function guard(owner,job,fn){if(!id(owner)||!id(job))return blocked("INVALID_ID");try{return fn();}catch{return blocked("RECOVERY_STORAGE_OR_INTEGRITY_ERROR");}}
+ function inspect(owner,job){const c=custody.read(owner,job),s=dispatch.read(owner,job);if(s.status!=="READ")return blocked("STATE_UNAVAILABLE");const r=s.record;if(!c&&!r)return {status:"NOT_FOUND",record:null};if(!c)return blocked("CUSTODY_MISSING",r);if(!r)return {status:"STAGED",record:null};if(r.state.requestSha256!==c.requestSha256||r.state.datasetSha256!==c.request.expectedDatasetSha256||r.state.planSha256!==c.request.expectedPlanSha256||r.events[0].command.commandId!==c.commandId)return blocked("CUSTODY_STATE_MISMATCH",r);return {status:"MATCHED",record:r};}
+ function resumeCreation(owner,job,commandId){return guard(owner,job,()=>{const c=custody.read(owner,job);if(!c||c.commandId!==commandId)return blocked("CUSTODY_COMMAND_MISMATCH");const s=inspect(owner,job);if(s.status==="MATCHED")return {status:"DUPLICATE",record:s.record};if(s.status!=="STAGED")return s;return dispatch.create(owner,job,c.request,commandId);});}
+ function create(owner,job,request,commandId){return guard(owner,job,()=>{const s=dispatch.read(owner,job);if(s.status!=="READ")return blocked("STATE_UNAVAILABLE");if(s.record&&!custody.read(owner,job))return blocked("EXISTING_STATE_WITHOUT_CUSTODY",s.record);const c=custody.put(owner,job,commandId,request);if(!["RECORDED","DUPLICATE"].includes(c.status))return c;return resumeCreation(owner,job,commandId);});}
+ function matched(owner,job,fn){return guard(owner,job,()=>{const s=inspect(owner,job);if(s.status!=="MATCHED")return blocked(s.reason??s.status,s.record);return fn(s.record);});}
+ return Object.freeze({create,resumeCreation,inspect:(owner,job)=>guard(owner,job,()=>inspect(owner,job)),dispatch:(owner,job,options)=>matched(owner,job,r=>r.state.status==="QUEUED"?dispatch.dispatch(owner,job,custody.read(owner,job).request,options):blocked("NOT_QUEUED",r)),reconcile:(owner,job)=>matched(owner,job,()=>dispatch.reconcile(owner,job)),retry:(owner,job)=>matched(owner,job,r=>r.state.status==="ORPHANED"?blocked("ORPHAN_REQUIRES_TERMINATION_EVIDENCE",r):dispatch.retry(owner,job)),cancel:(owner,job)=>matched(owner,job,()=>dispatch.cancel(owner,job))});
+}
