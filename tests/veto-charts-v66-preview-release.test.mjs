@@ -186,3 +186,20 @@ test("V109 opens real secondary research before decision and owner Paper checks"
  assert.ok(smoke.includes('ownerResearch.locator(\'[data-v129-paper-state="ready"]\')'));
  assert.ok(smoke.includes('await radar.getAttribute("data-v126-radar"),"UNAVAILABLE"'));
 });
+
+test("V109 isolated member fixture cannot weaken production identity or publish synthetic credentials",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const origin=read("src/domain/veto-charts-public-origin.ts");
+ assert.ok(smoke.includes('mkdtempSync(join(tmpdir(),"veto-v109-member-"))'));
+ assert.ok(smoke.includes('"--outDir",memberDir'));
+ assert.ok(smoke.includes('VITE_VETO_CHARTS_ISOLATED_QA_IDENTITY:"true"'));
+ assert.ok(smoke.includes('sb_publishable_V109_FIXTURE_NOT_A_REAL_KEY'));
+ assert.ok(smoke.includes('await ctx.route("**/*",route=>route.abort("blockedbyclient"))'));
+ assert.ok(smoke.includes('await ctx.routeWebSocket("**/*",socket=>socket.close())'));
+ assert.ok(smoke.includes('fetch(memberLocal+requested.pathname+requested.search,{redirect:"manual"})'));
+ assert.ok(smoke.includes('const memberAddress=width===390?memberSite:address'));
+ assert.ok(smoke.includes('sb-gwkuwnjwlquolcnwlxug-auth-token'));
+ assert.ok(smoke.includes('rmSync(memberDir,{recursive:true,force:true})'));
+ assert.ok(origin.includes('if (pageOrigin !== VETO_CHARTS_QA_SITE) return null'));
+ assert.ok(smoke.includes('memberAddress+"/account"'));
+});

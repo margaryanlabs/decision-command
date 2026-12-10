@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {readFileSync} from "node:fs";
 import {mkdir} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
@@ -16,6 +19,10 @@ import {chromium} from "playwright";
  */
 const root=fileURLToPath(new URL("../",import.meta.url));
 const address="http://127.0.0.1:4459";
+const memberLocal="http://127.0.0.1:4460";
+const memberSite="https://veto-charts-decision-cockpit-qa.onrender.com";
+const memberApi="https://gwkuwnjwlquolcnwlxug.supabase.co";
+let memberDir,memberServer;
 const captured=JSON.parse(readFileSync(root+"tests/fixtures/charts-hyperliquid-request.json","utf8")).req.endTime;
 const raw=readFileSync(root+"tests/fixtures/charts-hyperliquid-btc-4h.json","utf8");
 const fixture=JSON.parse(raw);
@@ -35,6 +42,34 @@ try{
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   assert.ok(ready,"V109 preview unavailable: "+serverErrors.join(""));
+  // Separate, disposable member fixture. Never modify the release artifact or
+  // weaken the production origin/key checks. The QA site's TLS origin below
+  // exists only inside Playwright interception; no hosted QA site is contacted.
+  memberDir=mkdtempSync(join(tmpdir(),"veto-v109-member-"));
+  const fixtureBuild=spawnSync(process.execPath,[
+    root+"node_modules/vite/bin/vite.js","build","--config","review/charts/vite.config.ts",
+    "--outDir",memberDir,"--emptyOutDir",
+  ],{cwd:root,encoding:"utf8",timeout:180000,maxBuffer:8_000_000,env:{
+    ...process.env,
+    VITE_VETO_CHARTS_ISOLATED_QA_IDENTITY:"true",
+    VITE_VETO_CHARTS_SUPABASE_URL:memberApi,
+    VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_V109_FIXTURE_NOT_A_REAL_KEY",
+    VITE_VETO_CHARTS_EXISTING_USER_ONLY:"false",
+    VITE_VETO_CHARTS_EXISTING_USER_QA:"false",
+  }});
+  assert.equal(fixtureBuild.status,0,"isolated member fixture build failed: "+(fixtureBuild.stderr??"").slice(-1800));
+  memberServer=spawn(process.execPath,[
+    root+"node_modules/vite/bin/vite.js","preview","--config","review/charts/vite.config.ts",
+    "--outDir",memberDir,"--host","127.0.0.1","--port","4460","--strictPort",
+  ],{cwd:root,stdio:"ignore"});
+  let memberReady=false;
+  for(let attempt=0;attempt<120;attempt++){
+    try{memberReady=(await fetch(memberLocal+"/")).ok;}catch{}
+    if(memberReady)break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(memberReady,"isolated member fixture preview unavailable");
+  console.log("@@V109_MEMBER_FIXTURE PASS disposable local build");
   browser=await chromium.launch({
     executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
     headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
@@ -43,8 +78,24 @@ try{
     const ctx=await browser.newContext({
       viewport:{width,height:width===829?690:900},isMobile:width<700||width===829,
       hasTouch:width<700||width===829,deviceScaleFactor:width===829?2.625:1,
-      reducedMotion:"reduce",locale:"en-US",
+      reducedMotion:"reduce",locale:"en-US",serviceWorkers:"block",
     });
+    if(width===390){
+      // Default deny before specific handlers (Playwright uses last matching
+      // route first). Neither production nor QA Supabase receives real calls.
+      await ctx.route("**/*",route=>route.abort("blockedbyclient"));
+      await ctx.route(address+"/**",route=>route.continue());
+      await ctx.route(memberSite+"/**",async route=>{
+        const requested=new URL(route.request().url());
+        assert.equal(requested.origin,memberSite);
+        if(route.request().method()!=="GET")return route.abort("blockedbyclient");
+        const response=await fetch(memberLocal+requested.pathname+requested.search,{redirect:"manual"});
+        const headers=Object.fromEntries(response.headers);
+        delete headers["content-encoding"];delete headers["content-length"];
+        await route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
+      });
+      await ctx.routeWebSocket("**/*",socket=>socket.close());
+    }
     // Deterministic exchange fixture; never substitute a fabricated quotation.
     // The public Paper RPC is NOT mocked in this test. Its live availability
     // remains a separate backend/operational acceptance check.
@@ -209,7 +260,8 @@ try{
 
     // Signup/login and legal routes must resolve; no external email delivery
     // should be triggered in this deterministic UI-only test.
-    await page.goto(address+"/register/");
+    const memberAddress=width===390?memberSite:address;
+    await page.goto(memberAddress+"/register/");
     const account=page.locator("[data-v73-account]");
     await account.waitFor({state:"visible",timeout:15000});
     assert.equal(await account.locator("#vc73-email").count(),1);
@@ -223,9 +275,13 @@ try{
       // delivered; this checks the real UI request mutex, not SMTP readiness.
       let otpRequests=0;
       await ctx.route(/\/auth\/v1\/otp(?:\?.*)?$/,async route=>{
-        if(route.request().method()!=="POST")return route.continue();
+        if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:{
+          "access-control-allow-origin":"*","access-control-allow-methods":"POST,OPTIONS",
+          "access-control-allow-headers":"apikey,authorization,content-type,x-client-info,x-supabase-api-version",
+        }});
+        if(route.request().method()!=="POST")return route.abort("blockedbyclient");
         otpRequests++;
-        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),address+"/account",
+        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),memberAddress+"/account",
           "OTP confirmation must return to the requesting site, never localhost defaults");
         await new Promise(resolve=>setTimeout(resolve,250));
         await route.fulfill({status:200,contentType:"application/json",
@@ -257,17 +313,17 @@ try{
       await code.fill("1234567");
       assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),true,
         "unsupported seven-digit OTP is withheld");
-      await page.goto(address+"/account/");
+      await page.goto(memberAddress+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
       assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
         "private dashboard is never displayed without a verified session");
     }
-    await page.goto(address+"/login/");
+    await page.goto(memberAddress+"/login/");
     await account.waitFor({state:"visible",timeout:15000});
     assert.equal(await account.getByRole("button",{name:authLabels.signIn,exact:true})
       .getAttribute("aria-pressed"),"true");
     console.log("@@V109_AUTH PASS signup/login mode; "+accountLocale+"; "+width+"px");
-    await page.goto(address+"/privacy/");
+    await page.goto(memberAddress+"/privacy/");
     await page.locator("main").first().waitFor({state:"visible",timeout:15000});
     assert.ok((await page.locator("main").first().innerText()).length>200,
       "Privacy must contain real policy content");
@@ -313,7 +369,7 @@ try{
       const fakeJwt="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."+
         Buffer.from(JSON.stringify({sub:fakeUserId,role:"authenticated",exp})).toString("base64url")+".qa";
       await page.evaluate(({fakeJwt,exp,fakeUser})=>{
-        localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token",JSON.stringify({
+        localStorage.setItem("sb-gwkuwnjwlquolcnwlxug-auth-token",JSON.stringify({
           access_token:fakeJwt,token_type:"bearer",
           refresh_token:"qa-refresh-token",expires_in:86400,expires_at:exp,user:fakeUser,
         }));
@@ -323,7 +379,7 @@ try{
         }));
         localStorage.setItem("veto-terminal-v19-theme","dark");
       },{fakeJwt,exp,fakeUser});
-      await page.goto(address+"/account/");
+      await page.goto(memberAddress+"/account/");
       const memberArea=page.locator("[data-v111-member-shell]");
       await memberArea.waitFor({state:"visible",timeout:15000});
       assert.match(await memberArea.innerText(),/QA Researcher/,
@@ -847,7 +903,7 @@ try{
           return route.fulfill({status:200,contentType:"application/json",body:raw});
         return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
       });
-      await page.goto(address+"/veto-charts/");
+      await page.goto(memberAddress+"/veto-charts/");
       try{
         await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
       }catch(e){
@@ -913,4 +969,6 @@ try{
 }finally{
   await browser?.close();
   server.kill("SIGTERM");
+  memberServer?.kill("SIGTERM");
+  if(memberDir)rmSync(memberDir,{recursive:true,force:true});
 }

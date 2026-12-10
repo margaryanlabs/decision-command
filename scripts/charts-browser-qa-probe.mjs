@@ -40,7 +40,7 @@ const installed = call("INSTALL",
   process.execPath, ["node_modules/playwright/cli.js", "install", "chromium"],
   160_000);
 const test = installed.success
-  ? call("TEST", process.execPath, ["tests/veto-charts-v109-release-browser.mjs"], 150_000)
+  ? call("TEST", process.execPath, ["tests/veto-charts-v109-release-browser.mjs"], 420_000)
   : null;
 const missingLibrary = /error while loading shared libraries|libnspr4[.]so|libnss3[.]so|libatk-1[.]0/i
   .test([test?.record.outputHead,test?.record.outputTail].filter(Boolean).join("\n"));
