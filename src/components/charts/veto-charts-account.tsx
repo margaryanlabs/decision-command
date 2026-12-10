@@ -905,7 +905,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   <div className="vi-actions"><button type="button" className="vi-action" onClick={()=>setTab("watch")}>{ru?"Наблюдения":"Observations"}</button>{decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vi-action" href={localizedPublicHref("/veto-ai",member.locale)} referrerPolicy="no-referrer">{ru?"VETO AI · архив диалогов":"VETO AI · saved chats"}</a>}</div>
                 </section>
                 <VetoChartsProspectiveMemory ownerId={member.user.id} ru={ru}/>
-                <VetoChartsPaperJournal userId={member.user.id}/>
+                <VetoChartsPaperJournal key={member.user.id} userId={member.user.id}/>
               </div>:
                 <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>

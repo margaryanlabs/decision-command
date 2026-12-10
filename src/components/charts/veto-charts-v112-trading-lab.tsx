@@ -161,12 +161,14 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
     const request=++epoch.current;setBusy(true);setError("");
     try{
       if(!api)throw Error("Сервер Paper Bot недоступен.");
-      const auth=await api.auth.getUser();
+      const auth=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+      if(request!==epoch.current)return;
       if(auth.error||!auth.data.user||auth.data.user.id!==userId)
         throw Error("Сессия истекла. Выполните вход повторно.");
       const response=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000);
+      if(request!==epoch.current)return;
       if(response.error)throw response.error;
-      const verified=await api.auth.getUser();
+      const verified=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
       if(request!==epoch.current)return;
       if(verified.error||verified.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
       const mine=parsePrivateJournal(response.data);

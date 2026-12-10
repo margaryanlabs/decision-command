@@ -36,7 +36,7 @@ test("Owner's Paper ledger must be read from owner scoped RPC",()=>{
  assert.match(page,/api\.rpc\("veto_chart_paper_dashboard"\)/);
  assert.match(page,/const mine=parsePrivateJournal\(response.data\)/);
  assert.match(page,/return parseRuns\(v,false\)/);
- assert.match(page,/const verified=await api.auth.getUser\(\);\s*if\(request!==epoch.current\)return;\s*if\(verified.error\|\|verified.data.user\?\.id!==userId\)throw Error\("PAPER_OWNER_CHANGED"\)/);
+ assert.match(page,/const verified=await withPaperReadDeadline\(\(\)=>api\.auth\.getUser\(\),12000\);\s*if\(request!==epoch.current\)return;\s*if\(verified.error\|\|verified.data.user\?\.id!==userId\)throw Error\("PAPER_OWNER_CHANGED"\)/);
  assert.match(page,/isPaperRunsEnvelope\(v,publicOnly\?"public":"private"\)/);
  assert.match(page,/hasUniquePaperRunIds\(v.runs\)/);
  assert.match(page,/\["public_observer"\]===publicOnly/);
@@ -101,4 +101,37 @@ test("Quant Lab bounds public requests, rejects invalid scopes and distinguishes
  assert.match(page,/setRuns\(\[\]\);setEvidenceRun\(null\)/);
  assert.match(page,/Observations not verified/);
  assert.match(page,/Data unavailable/);
+});
+
+test("Personal journal remounts by owner and retires reads before each next stage",async()=>{
+ const page=source("src/components/charts/veto-charts-v112-trading-lab.tsx");
+ const account=source("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/<VetoChartsPaperJournal key=\{member.user.id\} userId=\{member.user.id\}\/>/);
+ const block=page.slice(page.indexOf("  const reload=useCallback(async()=>{",page.indexOf("export function VetoChartsPaperJournal")),page.indexOf("  },[userId]);",page.indexOf("export function VetoChartsPaperJournal")));
+ const body=block.slice(block.indexOf("async()=>{")+"async()=>{".length);
+ const make=new Function("api","epoch","userId","withPaperReadDeadline","setBusy","setError","setRuns","setSelected","parsePrivateJournal","return async()=>{"+body+"}");
+ for(const phase of ["first-auth","rpc","second-auth","success","timeout"]){
+   const epoch={current:0};let authCalls=0,rpcCalls=0,runs=[],error="",busy=false,selected="";
+   let resume;
+   const held=new Promise(resolve=>resume=resolve);
+   const user={data:{user:{id:"owner"}},error:null};
+   const reply={data:{runs:[{id:"run"}]},error:null};
+   const api={auth:{getUser:()=>{authCalls++;return phase==="first-auth"&&authCalls===1||phase==="second-auth"&&authCalls===2?held:Promise.resolve(user);}},rpc:()=>{rpcCalls++;return {abortSignal:()=>phase==="rpc"?held:Promise.resolve(reply)};}};
+   const reload=make(api,epoch,"owner",(read,ms)=>{assert.equal(ms,12000);return phase==="timeout"?Promise.reject(Error("timeout")):read({});},v=>busy=v,v=>error=v,v=>runs=v,v=>selected=typeof v==="function"?v(selected):v,v=>v.runs);
+   const task=reload();
+   if(["first-auth","rpc","second-auth"].includes(phase)){
+     await new Promise(resolve=>setImmediate(resolve));
+     epoch.current++;
+     resume(phase==="rpc"?reply:user);
+     await task;
+     assert.deepEqual(runs,[]);
+     assert.equal(authCalls,phase==="second-auth"?2:1);
+     assert.equal(rpcCalls,phase==="first-auth"?0:1);
+   }else{
+     await task;
+     assert.equal(busy,false);
+     assert.equal(runs.length,phase==="success"?1:0);
+     assert.equal(Boolean(error),phase==="timeout");
+   }
+ }
 });
