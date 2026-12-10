@@ -599,15 +599,22 @@ try{
       await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
         "Command Center counts only owner-scoped Paper runs, not public observers");
-      assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
+      const pulse=page.locator('[data-v125-pulse="ready"]');
+      const pulseStats=pulse.locator(".vc125-pulse-stats > div");
+      assert.equal(await pulseStats.nth(1).locator("strong").innerText(),"0","no fresh owner runs");
+      assert.equal(await pulseStats.nth(2).locator("strong").innerText(),"1","one stale owner run");
+      assert.match(await pulseStats.nth(2).innerText(),/ОЖИДАЮТ ОБНОВЛЕНИЯ/,
         "stale Paper heartbeat remains visibly stale");
       const botPreview=page.locator("[data-v128-bot-card]");
       assert.equal(await botPreview.count(),1,
         "V128 shows exactly one owner-scoped Paper run, not the public observer");
       assert.match(await botPreview.innerText(),/MOMENTUM|Momentum 5\/20/,
         "per-bot card shows its real server-side strategy");
-      assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
+      assert.equal(await botPreview.getAttribute("data-v128-bot-status"),"not-live");
+      assert.equal(await botPreview.locator('[data-v175-paper-snapshot="historical"]').count(),1);
+      assert.match(await botPreview.innerText(),/ОЖИДАНИЕ СЕРВЕРА/,
         "stale Paper runs cannot look live in the dashboard");
+      console.log("@@V109_PULSE PASS owner-only stale ledger and historical disclosure");
       // A mixed public/private response must fail closed, NOT silently filter
       // the public run into an apparently verified personal dashboard.
       privatePaperResponse="mixed";

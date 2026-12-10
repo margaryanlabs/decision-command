@@ -231,3 +231,16 @@ test("V109 verifies owner-scoped Watch archive without importing legacy or corru
  assert.ok(copy.includes("разделены по аккаунтам в этом браузере, но не зашифрованы"));
  assert.doesNotMatch(copy,/Local records are not tied to your account|Локальные записи не привязаны к вашему аккаунту/);
 });
+
+test("V109 verifies actual owner heartbeat state and localized stale disclosure",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const pulse=read("src/components/charts/veto-charts-paper-pulse.tsx");
+ const validator=read("src/domain/veto-paper-surveillance-windows.ts");
+ assert.ok(smoke.includes('pulseStats.nth(1).locator("strong").innerText(),"0"'));
+ assert.ok(smoke.includes('pulseStats.nth(2).locator("strong").innerText(),"1"'));
+ assert.ok(smoke.includes('botPreview.getAttribute("data-v128-bot-status"),"not-live"'));
+ assert.ok(smoke.includes('data-v175-paper-snapshot="historical"'));
+ assert.ok(pulse.includes("ОЖИДАЮТ ОБНОВЛЕНИЯ"));
+ assert.ok(pulse.includes("ОЖИДАНИЕ СЕРВЕРА"));
+ assert.doesNotMatch(validator,/\b(?:value|w)\.[A-Za-z_]/);
+});
