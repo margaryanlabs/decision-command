@@ -259,7 +259,8 @@ def external_plan(client,key,question,scope):
     """One bounded planner call; question+public scope only, no tool payloads."""
     if not planner_allowed(question,scope):
         raise ValueError("external planner input not eligible")
-    from .planner_response import read_planner_response
+    from .planner_response import read_planner_response, planner_deadline, check_planner_deadline
+    deadline=planner_deadline()
     with client.stream("POST",copilot.PROVIDER,headers={"Authorization":"Bearer "+key},follow_redirects=False,json={
         "model":copilot.configured_model(),"store":False,"max_output_tokens":200,
         "reasoning":{"effort":"none"},
@@ -267,7 +268,9 @@ def external_plan(client,key,question,scope):
         "input":[{"role":"user","content":canonical({"question":question,"scope":scope}).decode()}],
         "text":{"format":{"type":"json_schema","name":"research_sections","strict":True,
           "schema":{"type":"object","properties":{"sections":{"type":"array","items":{"type":"string","enum":list(PUBLIC_TOOLS)}}},"required":["sections"],"additionalProperties":False}}}}) as response:
-        return checked_plan(read_planner_response(response),PUBLIC_TOOLS)
+        sections=checked_plan(read_planner_response(response,deadline=deadline),PUBLIC_TOOLS)
+    check_planner_deadline(deadline)
+    return sections
 
 
 def observation_index(conn,symbol,as_of_ms, *, observed_ms=None):

@@ -1,6 +1,6 @@
 import unittest
 import json
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from veto_research.planner_response import decode_planner_response, read_planner_response, MAX_PLANNER_BYTES
 
 
@@ -81,3 +81,32 @@ class PlannerResponseTests(unittest.TestCase):
             stream.iter_bytes.return_value = [raw]
             with self.assertRaises(ValueError):
                 read_planner_response(stream)
+
+    def test_expired_before_read_never_consumes_body(self):
+        stream = Mock()
+        with patch("veto_research.planner_response.monotonic", return_value=12):
+            with self.assertRaisesRegex(TimeoutError, "deadline"):
+                read_planner_response(stream, deadline=12)
+        stream.iter_bytes.assert_not_called()
+
+    def test_late_chunk_and_late_eof_rejected(self):
+        raw = json.dumps(response()).encode()
+        for times in ([0, 12], [0, 1, 12]):
+            stream = Mock()
+            stream.headers = {"content-type": "application/json"}
+            stream.iter_bytes.return_value = [raw]
+            with patch("veto_research.planner_response.monotonic", side_effect=times):
+                with self.assertRaisesRegex(TimeoutError, "deadline"):
+                    read_planner_response(stream, deadline=12)
+
+    def test_late_decode_is_not_returned_as_success(self):
+        stream = Mock()
+        stream.headers = {"content-type": "application/json"}
+        stream.iter_bytes.return_value = [json.dumps(response()).encode()]
+        for times, succeeds in (([0, 1, 2, 11.99], True), ([0, 1, 2, 12], False)):
+            with patch("veto_research.planner_response.monotonic", side_effect=times):
+                if succeeds:
+                    self.assertEqual(read_planner_response(stream, deadline=12), ["market"])
+                else:
+                    with self.assertRaisesRegex(TimeoutError, "deadline"):
+                        read_planner_response(stream, deadline=12)

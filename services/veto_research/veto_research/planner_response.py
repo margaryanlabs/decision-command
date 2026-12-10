@@ -1,5 +1,6 @@
 """Bounded external planner response decoder; never an execution authority."""
 import json
+from time import monotonic
 
 
 def _unique_object(pairs):
@@ -41,10 +42,23 @@ def decode_planner_response(body):
     return payload["sections"]
 
 MAX_PLANNER_BYTES = 64 * 1024
+PLANNER_DEADLINE_SECONDS = 12
 
 
-def read_planner_response(response):
-    """Read a streamed HTTP response; enforce the cap before JSON decoding."""
+def planner_deadline():
+    return monotonic() + PLANNER_DEADLINE_SECONDS
+
+
+def check_planner_deadline(deadline):
+    if monotonic() >= deadline:
+        raise TimeoutError("planner deadline exceeded")
+
+
+def read_planner_response(response, *, deadline=None):
+    """Bound response bytes and reject expired results at each observable boundary."""
+    if deadline is None:
+        deadline = planner_deadline()
+    check_planner_deadline(deadline)
     response.raise_for_status()
     if response.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise ValueError("invalid planner content type")
@@ -54,7 +68,11 @@ def read_planner_response(response):
         raise ValueError("invalid or oversized planner content length")
     raw = bytearray()
     for chunk in response.iter_bytes(chunk_size=4096):
+        check_planner_deadline(deadline)
         if len(raw) + len(chunk) > MAX_PLANNER_BYTES:
             raise ValueError("oversized planner response")
         raw.extend(chunk)
-    return decode_planner_response(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
+    check_planner_deadline(deadline)
+    sections = decode_planner_response(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
+    check_planner_deadline(deadline)
+    return sections
