@@ -9,13 +9,15 @@ SIGNED_CONCEPTS = frozenset({"NetIncomeLoss", "OperatingIncomeLoss",
 
 def signed_annual_change(concept, prior, current):
     """Compute from two already source-selected annual facts, not user estimates."""
-    if concept not in SIGNED_CONCEPTS or not comparable_annual_periods(prior, current):
+    if (not isinstance(concept, str) or concept not in SIGNED_CONCEPTS
+            or not isinstance(prior, dict) or not isinstance(current, dict)
+            or not comparable_annual_periods(prior, current)):
         raise ValueError("unsupported concept or noncomparable periods")
     for row in (prior, current):
-        if (type(row["val"]) is not int or abs(row["val"]) >= 10**22
+        if (type(row.get("val")) is not int or abs(row["val"]) >= 10**22
                 or row.get("form") not in ("10-K", "10-K/A")
                 or not isinstance(row.get("accn"), str)
-                or not re.fullmatch(r"\d{10}-\d{2}-\d{6}", row["accn"])):
+                or not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}", row["accn"])):
             raise ValueError("invalid annual financial fact")
     a, b = prior["val"], current["val"]
     delta = b - a

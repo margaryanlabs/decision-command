@@ -59,3 +59,19 @@ class SignedChangeTests(unittest.TestCase):
                                   (1, -1, "NEGATIVE_CURRENT", None), (1, 0, "COMPUTED", "-100.0000")):
             r = signed_annual_change("NetIncomeLoss", *facts(a, b))
             self.assertEqual((r["percentage_status"], r["annual_change_pct"]), (reason, pct))
+
+    def test_invalid_shapes_and_non_ascii_accession_fail_closed(self):
+        a, b = facts(10, 20)
+        for concept in (None, [], {}, 1):
+            with self.subTest(concept=concept), self.assertRaises(ValueError):
+                signed_annual_change(concept, a, b)
+        for prior, current in ((None, b), (a, []), (a, None), ([], b)):
+            with self.assertRaises(ValueError):
+                signed_annual_change("NetIncomeLoss", prior, current)
+        for key in ("start", "end", "filed", "val", "accn", "form"):
+            malformed = dict(b)
+            del malformed[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                signed_annual_change("NetIncomeLoss", a, malformed)
+        with self.assertRaises(ValueError):
+            signed_annual_change("NetIncomeLoss", a, dict(b, accn="０００００００００１-26-000001"))
