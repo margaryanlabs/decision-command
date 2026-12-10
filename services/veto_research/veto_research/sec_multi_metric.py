@@ -1,5 +1,6 @@
 """Aligned annual SEC metric arithmetic; no earnings-quality rating or valuation."""
 from decimal import Decimal, localcontext, ROUND_HALF_EVEN
+from datetime import date
 from .sec_annual_periods import comparable_annual_periods
 from .sec_signed_change import signed_annual_change
 
@@ -10,19 +11,32 @@ OPERATING = "OperatingIncomeLoss"
 
 
 def metric_tags(revenue_tag, tags):
+    if not isinstance(revenue_tag, str) or revenue_tag not in REVENUE_TAGS:
+        raise ValueError("unsupported financial metric set")
+    if not isinstance(tags, (dict, list, tuple, set, frozenset)) or not all(isinstance(tag, str) for tag in tags):
+        raise ValueError("unsupported financial metric set")
     required = {revenue_tag, NET, CASH}
-    if revenue_tag not in REVENUE_TAGS or set(tags) not in (required, required | {OPERATING}):
+    if set(tags) not in (required, required | {OPERATING}) or len(tags) != len(set(tags)):
         raise ValueError("unsupported financial metric set")
     return (revenue_tag, NET, CASH) + ((OPERATING,) if OPERATING in tags else ())
 
 
 def _identity(row):
-    return tuple(row[k] for k in ("start", "end", "filed", "accn", "form", "available_at_ms"))
+    fields = ("start", "end", "filed", "accn", "form", "available_at_ms")
+    if not isinstance(row, dict) or not all(k in row for k in fields):
+        raise ValueError("invalid annual filing vintage")
+    return tuple(row[k] for k in fields)
 
 
 def analyze_aligned_annual_facts(facts, revenue_tag, cutoff):
     """Trusted source-selected pairs only; exact filing identity in each period."""
+    if not isinstance(facts, dict):
+        raise ValueError("unsupported financial metric set")
     tags = metric_tags(revenue_tag, facts)
+    for tag in tags:
+        pair = facts[tag]
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2 or not all(isinstance(row, dict) for row in pair):
+            raise ValueError("invalid annual fact pair")
     if type(cutoff) is not int or cutoff <= 0:
         raise ValueError("invalid common cutoff")
     prior, current = facts[revenue_tag]
@@ -38,6 +52,10 @@ def analyze_aligned_annual_facts(facts, revenue_tag, cutoff):
             t = row["available_at_ms"]
             if type(t) is not int or not 0 < t <= cutoff:
                 raise ValueError("fact unavailable at common cutoff")
+            # UTC midnight is only a lower bound, not proof of dissemination.
+            filed_floor = (date.fromisoformat(row["filed"]) - date(1970, 1, 1)).days * 86400000
+            if t < filed_floor:
+                raise ValueError("fact availability precedes filing date")
         # Reuse the existing integer, filing-form and accession checks even for
         # revenue, whose numerical domain is separately constrained below.
         change = signed_annual_change(tag if tag != revenue_tag else NET, a, b)

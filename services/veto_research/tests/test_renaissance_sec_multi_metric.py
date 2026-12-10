@@ -79,3 +79,28 @@ class MultiMetricTests(unittest.TestCase):
         f[CASH][0]["val"] = True
         with self.assertRaisesRegex(ValueError, "financial fact"):
             analyze_aligned_annual_facts(f, REVENUE, CUTOFF)
+
+    def test_malformed_metric_shapes_and_missing_identity(self):
+        for malformed in (None, [], "facts"):
+            with self.assertRaises(ValueError):
+                analyze_aligned_annual_facts(malformed, REVENUE, CUTOFF)
+        for revenue in (None, [], {}):
+            with self.assertRaises(ValueError):
+                analyze_aligned_annual_facts(facts(), revenue, CUTOFF)
+        for value in (None, [], [{}], [{}, None]):
+            f = facts()
+            f[CASH] = value
+            with self.assertRaises(ValueError):
+                analyze_aligned_annual_facts(f, REVENUE, CUTOFF)
+        for key in ("start", "end", "filed", "accn", "form", "available_at_ms", "val"):
+            f = facts()
+            del f[CASH][1][key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                analyze_aligned_annual_facts(f, REVENUE, CUTOFF)
+
+    def test_pre_filing_availability_rejected_even_when_all_metrics_agree(self):
+        f = facts()
+        for pair in f.values():
+            pair[1]["available_at_ms"] = 1
+        with self.assertRaisesRegex(ValueError, "precedes filing"):
+            analyze_aligned_annual_facts(f, REVENUE, CUTOFF)
