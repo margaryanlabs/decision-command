@@ -120,11 +120,21 @@ try{
       assert.equal(await page.locator(".v54-details").isVisible(),true,
         "Radar drill-down opens the actual source-bound Flow panel");
     }
-    const theme=page.locator("[data-v43-theme-toggle]");
-    await theme.waitFor();
     const workspace=page.locator(".v10-workspace");
+    const theme=workspace.locator("[data-v43-theme-toggle]");
+    const switchTheme=async()=>{
+      if(await theme.isVisible())await theme.click();
+      else{
+        const more=workspace.locator('.v10-mobile-dock button[aria-expanded]').filter({hasText:/^More$/});
+        await more.click();
+        const option=workspace.locator("#v64-mobile-more [data-vcd-mobile-theme]");
+        await option.waitFor({state:"visible",timeout:10000});
+        await option.click();
+        await workspace.locator("#v64-mobile-more").waitFor({state:"detached"});
+      }
+    };
     assert.equal(await workspace.getAttribute("data-theme"),"dark");
-    await theme.click();
+    await switchTheme();
     assert.equal(await workspace.getAttribute("data-theme"),"light");
     assert.equal(await chart.getAttribute("data-v19-chart-theme"),"light");
     assert.equal(Number(await chart.getAttribute("data-end")),end,
@@ -135,8 +145,9 @@ try{
       assert.equal(await workspace.getAttribute("data-theme"),"light",
         "mobile theme survives reload");
     }
-    await theme.click();
+    await switchTheme();
     assert.equal(await workspace.getAttribute("data-theme"),"dark");
+    console.log("@@V109_THEME PASS chart state and theme controls; "+width+"px");
 
     // Browser mobile overflow check uses the actual chart viewport, not the
     // size of labels or detached offscreen rendering assets.

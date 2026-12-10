@@ -4169,6 +4169,12 @@ export function VetoChartsExperience() {
         <div id="v64-mobile-more" className="v10-more-menu" ref={morePanelRef}
           role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
           <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
+          {!designActive&&<button type="button" data-vcd-mobile-theme={terminalTheme}
+            aria-label={terminalTheme==="dark"?labels.switchLight:labels.switchDark}
+            onClick={()=>{chooseTerminalTheme(terminalTheme==="dark"?"light":"dark");setMoreOpen(false);requestAnimationFrame(()=>moreTriggerRef.current?.focus({preventScroll:true}));}}>
+            {terminalTheme==="dark"?<Sun size={17}/>:<Moon size={17}/>}
+            {terminalTheme==="dark"?labels.switchLight:labels.switchDark}
+          </button>}
           {designActive&&<button type="button" onClick={()=>setAssetOpen(true)}>
             <Search size={17}/>{ru?"Поиск инструментов":"Asset search"}
           </button>}

@@ -118,3 +118,16 @@ test("archive provenance remains visible at 390px and below",()=>{
   assert.ok(browser.includes('await archive.waitFor({state:"visible"'));
   assert.ok(browser.includes("archive.boundingBox()"));
 });
+
+test("legacy mobile More exposes the same persisted theme control without restoring a crowded header",()=>{
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ assert.ok(shell.includes('!designActive&&<button type="button" data-vcd-mobile-theme={terminalTheme}'));
+ assert.ok(shell.includes('chooseTerminalTheme(terminalTheme==="dark"?"light":"dark");setMoreOpen(false)'));
+ assert.ok(shell.includes('setVetoAppearancePreference(value)'));
+ assert.ok(shell.includes('aria-label={terminalTheme==="dark"?labels.switchLight:labels.switchDark}'));
+ assert.ok(smoke.includes('if(await theme.isVisible())await theme.click()'));
+ assert.ok(smoke.includes('#v64-mobile-more [data-vcd-mobile-theme]'));
+ assert.ok(smoke.includes('mobile theme survives reload'));
+ assert.ok(smoke.includes('changing theme cannot mutate the source data'));
+});
