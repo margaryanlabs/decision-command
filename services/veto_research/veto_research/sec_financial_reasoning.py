@@ -20,29 +20,35 @@ LABELS = {
 
 
 def explain_annual_growth(receipt, ru):
-    values = receipt["values"]
-    concept, cik = values["concept"], values["cik"]
-    prior, current = receipt["inputs"]
-    if (receipt["source"] != "sec_edgar" or receipt["metric"] != "SEC_ANNUAL_GROWTH"
-            or concept not in LABELS or type(cik) is not int or not 1 <= cik <= 9999999999
+    if not isinstance(receipt, dict):
+        raise ValueError("invalid annual financial receipt")
+    values, inputs = receipt.get("values"), receipt.get("inputs")
+    if (not isinstance(values, dict) or not isinstance(inputs, list) or len(inputs) != 2
+            or not all(isinstance(fact, dict) for fact in inputs)):
+        raise ValueError("invalid annual financial receipt shape")
+    concept, cik = values.get("concept"), values.get("cik")
+    prior, current = inputs
+    if (receipt.get("source") != "sec_edgar" or receipt.get("metric") != "SEC_ANNUAL_GROWTH"
+            or not isinstance(concept, str) or concept not in LABELS
+            or type(cik) is not int or not 1 <= cik <= 9999999999
             or not comparable_annual_periods(prior, current)
-            or receipt["observation_period"] != current["end"]):
+            or receipt.get("observation_period") != current.get("end")):
         raise ValueError("invalid annual financial context")
     for fact in (prior, current):
-        if (type(fact["val"]) is not int or abs(fact["val"]) >= 10**22
-                or fact["form"] not in ("10-K", "10-K/A")
-                or not isinstance(fact["accn"], str)
+        if (type(fact.get("val")) is not int or abs(fact["val"]) >= 10**22
+                or fact.get("form") not in ("10-K", "10-K/A")
+                or not isinstance(fact.get("accn"), str)
                 or not re.fullmatch(r"\d{10}-\d{2}-\d{6}", fact["accn"])):
             raise ValueError("invalid annual financial fact")
     a, b = prior["val"], current["val"]
-    if a <= 0 or b < 0 or values["prior_usd"] != str(a) or values["current_usd"] != str(b):
+    if a <= 0 or b < 0 or values.get("prior_usd") != str(a) or values.get("current_usd") != str(b):
         raise ValueError("unsupported annual growth baseline or mismatched values")
     # Same rounding policy as the existing projection for admitted receipts.
     with localcontext() as ctx:
         ctx.prec = 50
         pct = ((Decimal(b) / Decimal(a) - 1) * 100).quantize(
             Decimal("0.0001"), rounding=ROUND_HALF_EVEN)
-    stated = values["annual_change_pct"]
+    stated = values.get("annual_change_pct")
     if not isinstance(stated, str) or not re.fullmatch(r"-?\d{1,25}\.\d{4}", stated) or Decimal(stated) != pct:
         raise ValueError("annual growth calculation mismatch")
     delta = b - a

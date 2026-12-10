@@ -64,3 +64,29 @@ class SecFinancialReasoningTests(unittest.TestCase):
         for a, b in ((0, 1), (-100, 50), (100, -5)):
             with self.assertRaises(ValueError):
                 explain_annual_growth(receipt("NetIncomeLoss", a, b), False)
+
+    def test_malformed_receipt_shapes_are_consistently_rejected(self):
+        invalid = [None, [], {}, {"values": [], "inputs": []}]
+        for key, value in (("inputs", None), ("inputs", [{}]), ("inputs", [{}, None]),
+                           ("values", [])):
+            r = receipt()
+            r[key] = value
+            invalid.append(r)
+        for key in ("source", "metric", "observation_period"):
+            r = receipt()
+            del r[key]
+            invalid.append(r)
+        for key in ("concept", "cik", "prior_usd", "current_usd", "annual_change_pct"):
+            r = receipt()
+            del r["values"][key]
+            invalid.append(r)
+        r = receipt()
+        r["values"]["concept"] = ["Revenues"]
+        invalid.append(r)
+        for key in ("start", "end", "filed", "val", "accn", "form"):
+            r = receipt()
+            del r["inputs"][1][key]
+            invalid.append(r)
+        for item in invalid:
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                explain_annual_growth(item, False)
