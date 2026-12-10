@@ -38,7 +38,7 @@ ALLOWED_TAGS = frozenset({
     "NetCashProvidedByUsedInOperatingActivities",
 })
 ALLOWED_FORMS = frozenset({"10-K", "10-K/A"})
-ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+ACCESSION = re.compile(r"^[0-9]{10}-[0-9]{2}-[0-9]{6}$")
 UA_CONTACT = re.compile(r"^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
@@ -68,7 +68,7 @@ def _normalized_cik(cik: Any) -> int:
 
 def concept_url(cik: int, tag: str) -> str:
     number = _normalized_cik(cik)
-    if tag not in ALLOWED_TAGS:
+    if not isinstance(tag, str) or tag not in ALLOWED_TAGS:
         raise ValueError("SEC concept not on bounded allowlist")
     return f"{BASE}/CIK{number:010d}/us-gaap/{tag}.json"
 
@@ -129,9 +129,12 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
     candidates: dict[int, list[dict[str, Any]]] = {}
     duplicate: dict[tuple[Any, ...], int] = {}
     for item in values:
-        if not isinstance(item, dict) or item.get("form") not in ALLOWED_FORMS:
+        if not isinstance(item, dict) or item.get("fp") != "FY":
             continue
-        if item.get("fp") != "FY":
+        form = item.get("form")
+        if not isinstance(form, str):
+            raise ValueError("invalid SEC annual filing form")
+        if form not in ALLOWED_FORMS:
             continue
         # Filter on the existing availability proxy before inspecting the
         # financial fields of a revision not yet eligible at the cutoff.

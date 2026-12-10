@@ -59,3 +59,23 @@ class AccessionConsistencyTests(unittest.TestCase):
         for consumer in self.consumers(rows, "2026-04-03"):
             with self.assertRaisesRegex(ValueError, "accession metadata"):
                 consumer()
+
+    def test_noncanonical_accession_rejected_by_both_consumers(self):
+        rows = facts()
+        rows[1]["accn"] = "０００００００００１-26-000001"
+        for consumer in self.consumers(rows):
+            with self.assertRaisesRegex(ValueError, "accession number"):
+                consumer()
+
+    def test_malformed_annual_filing_form_is_not_an_unhandled_type_error(self):
+        for form in (None, [], {}, True):
+            rows = facts()
+            rows[1]["form"] = form
+            for consumer in self.consumers(rows):
+                with self.subTest(form=form), self.assertRaisesRegex(ValueError, "filing form"):
+                    consumer()
+
+    def test_invalid_concept_types_fail_closed_before_url_creation(self):
+        for tag in (None, [], {}, 42):
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "allowlist"):
+                sec.concept_url(1, tag)
