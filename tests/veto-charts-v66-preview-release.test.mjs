@@ -108,3 +108,13 @@ test("V109 exercises current professional Paper workspace without the removed le
   assert.ok(smoke.includes('locator("[data-v74-native-host]").waitFor({state:"detached"})'));
   assert.doesNotMatch(smoke,/\[data-v74-auto-trade-entry\]/);
 });
+
+test("archive provenance remains visible at 390px and below",()=>{
+  const css=read("src/components/charts/veto-landing-film-v2.css");
+  const browser=read("tests/veto-charts-v109-release-browser.mjs");
+  assert.doesNotMatch(css,/\.vl-film-caption span\s*\{\s*display:\s*none/);
+  assert.match(css,/@media \(max-width: 390px\)[\s\S]*?\.vl-film-caption \[data-landing-archive-disclosure\]\s*\{\s*display: block;/);
+  assert.match(css,/overflow-wrap: anywhere/);
+  assert.ok(browser.includes('await archive.waitFor({state:"visible"'));
+  assert.ok(browser.includes("archive.boundingBox()"));
+});

@@ -78,6 +78,9 @@ try{
       "landing links to the live terminal");
     const archive=landing.locator('[data-landing-chart-source="archive"] [data-landing-archive-disclosure]');
     await archive.waitFor({state:"visible",timeout:15000});
+    const archiveBounds=await archive.boundingBox();
+    assert.ok(archiveBounds&&archiveBounds.width>0&&archiveBounds.x>=-1&&archiveBounds.x+archiveBounds.width<=width+1,
+      "Archive disclosure must fit the viewport without clipping");
     assert.match(await archive.innerText(),/recorded evidence.*not live quotes/i,
       "historical market replay is explicitly disclosed, not a market feed");
     assert.ok(await landing.locator(".vl-kinetic__topline").filter({hasText:/ILLUSTRATIVE/}).count()>0,
