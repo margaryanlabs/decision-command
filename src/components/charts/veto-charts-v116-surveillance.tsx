@@ -7,6 +7,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,AlertTriangle,Clock3,Code2,RefreshCw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
+import {validPaperSurveillanceWindows} from "@/domain/veto-paper-surveillance-windows";
 import "./veto-charts-v116-surveillance.css";
 type WindowEvidence={label:"LATEST_24H"|"PRIOR_24H";start_at:string;end_at:string;
  first_observed_at:string|null;last_observed_at:string|null;observed_ticks:number;
@@ -49,7 +50,7 @@ function parse(value:unknown,runId:string,publicOnly:boolean):Surveillance{
   x.eligible_for_real_trading!==false||x.statistical_significance_verified!==false||
   x.historical_strategy_changes_verified!==false||
   x.execution_risk_policy_version!=="NOT_ATTESTED"||
-  !Array.isArray(x.windows)||x.windows.length!==2||
+  !validPaperSurveillanceWindows(x)||!Array.isArray(x.windows)||x.windows.length!==2||
   typeof x.needs_review!=="boolean"||typeof x.review_reason!=="string"||
   typeof x.evaluator_source_version_status!=="string"||
   !numeric(x.versioned_ticks_48h)||!numeric(x.unversioned_ticks_48h))

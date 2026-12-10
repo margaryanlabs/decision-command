@@ -533,20 +533,25 @@ try{
         const data=route.request().postDataJSON();
         const publicObserver=data.p_run_id==="qa-public-run";
         const at="2026-11-02T12:00:00Z";
-        const windows=[0,1].map(i=>({
-          label:i===0?"LATEST_24H":"PRIOR_24H",
-          start_at:at,end_at:at,first_observed_at:at,last_observed_at:at,
-          observed_ticks:1435-i,coverage_pct:99.65-i/10,closed_trades:20-i,
-          first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
-          max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
-        }));
+        const windows=[0,1].map(i=>{
+          const end=Date.parse(at)-i*86400000,start=end-86400000;
+          const ticks=1435-i;
+          return {
+            label:i===0?"LATEST_24H":"PRIOR_24H",
+            start_at:new Date(start).toISOString(),end_at:new Date(end).toISOString(),
+            first_observed_at:new Date(start).toISOString(),last_observed_at:new Date(end-60000).toISOString(),
+            observed_ticks:ticks,coverage_pct:Number((ticks*100/1440).toFixed(2)),closed_trades:5-i,
+            first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
+            max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
+          };
+        });
         const payload={schema_version:1,mode:"PAPER_RESEARCH_SURVEILLANCE",
           run_id:data.p_run_id,public_observer:publicObserver,
           symbol:"BTC",strategy:publicObserver?"VETO_GUARDED":"MOMENTUM",
           as_of:at,fresh:true,windows,review_reason:"INSUFFICIENT_CLOSED_TRADES",
           needs_review:false,evaluator_source_version:null,
           evaluator_source_version_status:"UNATTESTED_HISTORY",
-          versioned_ticks_48h:0,unversioned_ticks_48h:2799,
+          versioned_ticks_48h:0,unversioned_ticks_48h:2869,
           distinct_evaluator_versions_48h:0,
           execution_risk_policy_version:"NOT_ATTESTED",
           historical_strategy_changes_verified:false,
