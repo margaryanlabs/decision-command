@@ -267,14 +267,8 @@ def external_plan(client,key,question,scope):
         "text":{"format":{"type":"json_schema","name":"research_sections","strict":True,
           "schema":{"type":"object","properties":{"sections":{"type":"array","items":{"type":"string","enum":list(PUBLIC_TOOLS)}}},"required":["sections"],"additionalProperties":False}}}})
     response.raise_for_status()
-    texts=[part["text"] for item in response.json().get("output",[]) if item.get("type")=="message"
-           for part in item.get("content",[]) if part.get("type")=="output_text"]
-    if len(texts)!=1 or len(texts[0])>1024:
-        raise ValueError("invalid planner output")
-    payload=json.loads(texts[0])
-    if not isinstance(payload,dict) or set(payload)!={"sections"}:
-        raise ValueError("invalid planner envelope")
-    return checked_plan(payload["sections"],PUBLIC_TOOLS)
+    from .planner_response import decode_planner_response
+    return checked_plan(decode_planner_response(response.json()),PUBLIC_TOOLS)
 
 
 def observation_index(conn,symbol,as_of_ms, *, observed_ms=None):
