@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 171 — 2026-12-10
+Exact parent bce64428e1f337bea053bbd754af45d3ab6d7bcb; PR #1079; production HOLD.
+Command read model rejects inventory owner mismatch, checks record owner/job/version/status before treating a matching hash as current, and checks receipt digest shape and report status before exposing terminal counts. Exact patched function executed with synthetic records: 17/17 assertions PASS. Added SQLite-backed regression for owner and identity mismatch; full Node/SQLite suite not executed here. Parent CI startup_failure and Vercel pending. No production or paid resources.

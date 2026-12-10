@@ -35,3 +35,15 @@ test("local command page counts only current page; no raw request or fabricated 
 test("actual synthetic computation exposes bounded receipt-backed run counts only",async t=>{const r=setup(t);r.create("owner","a",request,"a");const j=r.dispatch("owner","a");assert.equal(readHelixCommandPage(r,"owner").page.counts.active,1);await j.result;const p=readHelixCommandPage(r,"owner").page;assert.equal(p.counts.terminal,1);const result=p.items[0].result;assert.ok(result);assert.equal(result.computedRuns,result.expectedRuns);assert.ok(result.expectedRuns>0);assert.equal(result.classification,"SYNTHETIC_DEVELOPMENT_GRID_DIAGNOSTICS");assert.equal(Object.hasOwn(result,"report"),false);assert.equal(p.validatedProfitability,false);});
 test("changed state during projection is flagged, never exposed as a verified result",t=>{const r=setup(t);r.create("owner","a",request,"a");const p=readHelixCommandPage({listJobs:r.listJobs,inspect:()=>({status:"MATCHED",record:{headSha256:"b".repeat(64)}})},"owner").page;assert.equal(p.items[0].diagnosis,"REFRESH_REQUIRED");assert.equal(p.items[0].result,null);assert.equal(p.counts.attention,1);});
 test("closed runtime and invalid owner are unavailable, not empty successful pages",async t=>{const r=setup(t);assert.equal(readHelixCommandPage(r,"bad owner").status,"BLOCKED");await r.shutdown();assert.deepEqual(readHelixCommandPage(r,"owner"),{status:"BLOCKED",reason:"RUNTIME_CLOSED",page:null});});
+
+test("inventory owner cannot be relabelled and mismatched records cannot be certified",t=>{
+ const r=setup(t);r.create("owner","a",request,"a");r.create("other","b",request,"b");
+ const wrong=readHelixCommandPage({listJobs:()=>r.listJobs("other"),inspect:r.inspect},"owner");
+ assert.deepEqual(wrong,{status:"BLOCKED",reason:"INVENTORY_OWNER_MISMATCH",page:null});
+ const x=r.inspect("owner","a");
+ for(const patch of [{ownerId:"other"},{jobId:"b"},{version:x.record.version+1},{state:{...x.record.state,status:"COMPLETED"}}]){
+  const p=readHelixCommandPage({listJobs:r.listJobs,inspect:()=>({...x,record:{...x.record,...patch}})},"owner").page;
+  assert.equal(p.items[0].diagnosis,"REFRESH_REQUIRED");
+  assert.equal(p.items[0].result,null);assert.equal(p.counts.attention,1);
+ }
+});
