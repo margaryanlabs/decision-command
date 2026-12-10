@@ -2,6 +2,15 @@
  * On a phone, show the observed condition and its verification path first.
  * Secondary metrics remain accessible from an explicit disclosure. */
 .v10-workspace[data-theme] .v47-context-toggle { display:none; }
+/* Embedded Intelligence is compact even on desktop; its disclosure must remain reachable. */
+.v10-workspace[data-theme] .v47-context-toggle[data-v47-embedded="true"] {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:9px;width:100%;min-height:47px;padding:10px 12px;
+    margin:0 0 12px;
+    border:1px solid var(--v19-line);border-radius:11px;
+    background:var(--v19-control);color:var(--v19-text);
+    text-align:left;box-shadow:none;
+  }
 .v10-workspace[data-theme] .v47-context-details[hidden] { display:none; }
 .v10-workspace[data-theme] .v47-context-details { min-width:0; }
 .v10-workspace[data-theme] .v11-scenario-lab .v12-scenario-kicker[data-v47-scenario-status] {

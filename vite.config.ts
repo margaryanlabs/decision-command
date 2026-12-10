@@ -120,6 +120,7 @@ export default defineConfig({
     tanstackStart(),
     nitro({ routeRules: crawlerRouteRules, plugins: [
       "./plugins/charts-paper-research.ts",
+      "./plugins/helix-research-qa.ts",
       "./src/lib/telegram/plugin.ts",
     ] }),
     viteReact(), tailwindcss(), tsConfigPaths(), eyeNasaAssetsPlugin,

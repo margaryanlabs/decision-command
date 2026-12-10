@@ -1,0 +1,10 @@
+# Renaissance Foundation Cycle 007 — 2026-12-08
+Continued in new chat from exact PR #1079 head e9fecb34c78cb0d202e897c40dce0384f23ef21b; prior cycles 001–006 retained. Scope I-A/C202. No release merge, deployment request, new service, paid inference, billing, or migrations.
+## Source-level defect and repair
+The previous native admission accepted some explicit market commands but refused their short follow-ups when prior exact command or bare pilot alias had no keyword match. Conversely, a previous "price of ETH" could pass keyword admission in a BTC scope. This is a source-level defect, not a reproduced owner session.
+0cfe0b6e57fff40faa72ec2f104a38bd71bd8e1b adds a shared exact native alias resolver and explicit prior-instrument validation; same instrument retains the market section, a different registered instrument yields SCOPE_CONFLICT, unsupported exact prior command yields CONTEXT_REQUIRED. New independent questions still use their own topic. No change to external planner admission, provider access, quota configuration, live execution or instrument universe. This is narrow exact command handling, not arbitrary natural-language understanding.
+2d8083eee363690f05e6694d20a7ee640da24c03 adds two regression methods with 12 scenarios to existing native admission tests.
+## Verification and limits
+12/12 focused scenarios passed in local Python on manually transcribed logic and stubbed dependency functions; no exact-blob or full module execution claim. Committed unittest suite not run in this environment. GitHub Actions and Vercel previously failed on foundation head; exact new head CI results remain to be checked. No authenticated browser, SQL, provider or deployment acceptance.
+## Permanent register
+D001/D002/D006/D098/C201/C202/C203/C204/C248 PARTIAL (9); D082 SUPERSEDED by R111; 160 PLANNED; 0/170 accepted. All previous Native AI/QRE/SENTINEL registers preserved. Current draft PR #1079 remains HOLD. Next: exact-source offline gate, isolated PostgreSQL and dynamic QA runtime; authenticated gateway/session/quote/offer/consent/credit checks, provider config and display rights before activation. No parallel release candidate changes.

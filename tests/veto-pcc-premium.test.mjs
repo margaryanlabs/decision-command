@@ -28,11 +28,12 @@ test("Titanium differentiates the existing fourteen sections without changing th
   assert.ok(account.includes('id:"'+section+'"'),section);
   assert.ok(css.includes('data-pcc-section="'+section+'"')||(section==="workspaces"&&css.includes(".pcc-workspaces-grid")),section);
  }
- for(const product of ["charts","ai","helix"]){
+ for(const product of ["charts","ai","atlas","helix"]){
   assert.ok(workspaces.includes('data-pcc-product="'+product+'"'));
   assert.ok(css.includes('data-pcc-product="'+product+'"'));
  }
- assert.equal((workspaces.match(/className="pcc-product-emblem" aria-hidden="true"/g)||[]).length,3);
+ assert.equal((workspaces.match(/className="pcc-product-emblem" aria-hidden="true"/g)||[]).length,4);
+ assert.match(workspaces,/\{chartsProductSite&&<article className="pcc-workspace-card" data-pcc-product="atlas">/);
  assert.match(css,/:root\[data-veto-appearance="light"\] .vc73-auth.vc111-auth \[data-pcc-premium\]/);
  assert.match(css,/@media\(max-width:700px\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);

@@ -10,6 +10,8 @@ import {
   shouldRecheckCatalogAfterResume,
 } from "../src/domain/veto-market-catalog-freshness.ts";
 
+import { closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
+
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
 test("verified market catalog expires after 15 minutes, not permanently", () => {
@@ -66,6 +68,17 @@ test("real V51 React effects keep cancellation, visibility and source credibilit
   assert.match(s,/shouldPollAfterResume\(now, lastResumePollRef\.current, networkRestored\)/);
   assert.match(s,/shouldRecheckCatalogAfterResume\(\s*catalogStatus, now, lastCatalogAttemptRef\.current, networkRestored,/);
   assert.match(s,/setPerpOk\(false\);\s*setSpotOk\(false\);/);
-  assert.match(s,/closedAutoChartCandles\(rows, interval, requestStartedAt - 1\)/);
+  assert.match(s,/closedAutoChartCandles\(rows, interval, requestStartedAt\)/);
+  assert.match(s,/closedNativeFixedCandles\(rows\.filter\(row=>row\.openTime<=requestStartedAt\),candleVenue,interval,requestStartedAt\)/);
+  assert.match(s,/const requestStartedAt = Date\.now\(\)/);
+  assert.match(read("src/domain/auto-chart-analysis.ts"),/c\.closeTime >= now/);
   assert.match(s,/current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/);
+});
+
+
+test("the exchange inclusive end is not closed until the following millisecond",()=>{
+  const span=300_000, start=6000*span;
+  const row={openTime:start,closeTime:start+span-1,open:100,high:103,low:99,close:102,volume:50,trades:5};
+  assert.deepEqual(closedAutoChartCandles([row],"5m",row.closeTime),[]);
+  assert.deepEqual(closedAutoChartCandles([row],"5m",row.closeTime+1),[row]);
 });

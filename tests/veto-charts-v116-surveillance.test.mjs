@@ -64,3 +64,35 @@ test("V116 UI is gated and integrated into BOTH public and owner Paper evidence"
  assert.match(ui,/RESEARCH ONLY/);
  assert.doesNotMatch(ui,/sendOrder|createOrder|privateKey|apiSecret/);
 });
+
+import {validPaperSurveillanceWindows} from "../src/domain/veto-paper-surveillance-windows.ts";
+test("V116 rejects contradictory window chronology, coverage and provenance",()=>{
+ const at=Date.parse("2026-11-02T12:00:00Z");
+ const iso=t=>new Date(t).toISOString();
+ const windows=[0,1].map(i=>{
+  const end=at-i*86400000,start=end-86400000;
+  return {label:i===0?"LATEST_24H":"PRIOR_24H",start_at:iso(start),end_at:iso(end),
+   first_observed_at:iso(start),last_observed_at:iso(end-60000),observed_ticks:1440,
+   coverage_pct:100,closed_trades:5,first_equity:1000,last_equity:999,
+   return_pct:-.1,max_drawdown_pct:1,largest_missing_minutes:0};
+ });
+ const good={as_of:iso(at),windows,versioned_ticks_48h:0,unversioned_ticks_48h:2880,
+   distinct_evaluator_versions_48h:0,evaluator_source_version_status:"UNATTESTED_HISTORY"};
+ assert.equal(validPaperSurveillanceWindows(good),true);
+ const empty={...windows[0],observed_ticks:0,coverage_pct:0,closed_trades:0,
+  first_observed_at:null,last_observed_at:null,first_equity:null,last_equity:null,return_pct:null};
+ assert.equal(validPaperSurveillanceWindows({...good,windows:[empty,windows[1]],unversioned_ticks_48h:1440}),true);
+ for(const bad of [
+  {...good,windows:[windows[0],windows[0]]},
+  {...good,windows:[windows[1],windows[0]]},
+  {...good,windows:[{...windows[0],start_at:windows[0].end_at},windows[1]]},
+  {...good,windows:[{...windows[0],last_observed_at:windows[0].end_at},windows[1]]},
+  {...good,windows:[{...windows[0],coverage_pct:50},windows[1]]},
+  {...good,windows:[{...windows[0],observed_ticks:1441},windows[1]]},
+  {...good,windows:[{...windows[0],first_equity:-1},windows[1]]},
+  {...good,windows:[{...empty,first_equity:0},windows[1]],unversioned_ticks_48h:1440},
+  {...good,unversioned_ticks_48h:2879},
+  {...good,distinct_evaluator_versions_48h:1},
+  {...good,evaluator_source_version_status:"SINGLE_EVALUATOR_SOURCE_TAG"}
+ ])assert.equal(validPaperSurveillanceWindows(bad),false);
+});

@@ -218,16 +218,26 @@ test("Community discovery interface offers 16-language introductions, navigation
   assert.match(view, /useChartsCommunity\(language\)/);
 });
 
-test("every terminal shell language provides translated header and replay controls", () => {
+test("every terminal shell language provides translated active header, Paper Workspace and replay controls", () => {
   const dictionary = read("src/lib/veto-terminal-shell-copy.ts");
   const terminal = read("src/components/charts/veto-charts-experience.tsx");
   for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
     assert.match(dictionary, new RegExp("^  " + code + ": \\{", "m"));
-  for (const key of ["openCommunity","academyTitle","openBots","quickNav","search","switchLight","switchDark",
-    "researchTools","shareIdea","inspector","accessAccount","linkedMarket","linkedMarketFailed","historicalReplay","backToLive"])
+  for (const key of ["academyTitle","paperWorkspace","quickNav","search","switchLight","switchDark",
+    "researchTools","inspector","accessAccount","linkedMarket","linkedMarketFailed","historicalReplay","backToLive"])
     assert.ok(terminal.includes("labels." + key), key);
   assert.match(terminal, /VETO_TERMINAL_SHELL\[locale\]/);
-  assert.match(terminal, /localizedPublicHref\(`\/community\?compose=1&symbol=/);
+  // The approved Renaissance public freeze removes old community/bots routes, not their stored translations.
+  for (const key of ["openCommunity","openBots","shareIdea"]) assert.ok(!terminal.includes("labels."+key), key);
+  assert.doesNotMatch(terminal, /(?:to|href)="\/(?:community|charts-bots|invest|portfolio|sculpt)(?:[/?"])/);
+  assert.doesNotMatch(terminal, /localizedPublicHref\(`\/community\?compose=/);
+  assert.match(terminal, /<summary>\{labels\.paperWorkspace\}<\/summary>/);
+  assert.match(terminal, /memberExperienceEnabled && autoTradeOpen && !researchOnlySelected/);
+  const shellRows=dictionary.slice(dictionary.indexOf("export const VETO_TERMINAL_SHELL:" )).split("\n};")[0];
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    const row=shellRows.split("\n").find(line=>line.startsWith("  "+code+": {"));
+    assert.ok(row&&/paperWorkspace: "[^"]+"/.test(row),code+" paperWorkspace");
+  }
   assert.match(terminal, /translate\("chartNavAccount"\)/);
 });
 

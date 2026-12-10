@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from decimal import Decimal
 import json
@@ -961,10 +961,12 @@ class AgentTests(unittest.TestCase):
     def test_planner_rejects_unknown_or_mutating_tool(self):
         for sections in (["submit_order"],["market","market"],["sentinel"],[],["unknown"]):
             response=Mock()
-            response.json.return_value={"output":[{"type":"message","content":[
+            body={"output":[{"type":"message","content":[
                 {"type":"output_text","text":json.dumps({"sections":sections})}]}]}
+            response.headers={"content-type":"application/json"}
+            response.iter_bytes.return_value=[json.dumps(body).encode()]
             client=Mock()
-            client.post.return_value=response
+            client.stream.side_effect=lambda *args,**kwargs: nullcontext(response)
             with self.assertRaises(ValueError):
                 a.external_plan(client,"fake","market",SCOPE)
 

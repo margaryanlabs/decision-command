@@ -28,19 +28,29 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
   const [workspace, setWorkspace] = useState(() => readChartWorkspace(null));
   const [savedSnapshot,setSavedSnapshot]=useState<string|null>(null);
   const [saveFailed,setSaveFailed]=useState(false);
+  const storedRef=useRef<string|null|undefined>(undefined);
   const serialized=JSON.stringify(workspace);
   useEffect(() => {
-    try { setWorkspace(readChartWorkspace(JSON.parse(localStorage.getItem(CHART_WORKSPACE_KEY) ?? "null"))); }
-    catch { /* Invalid or unavailable preferences fall back to one chart. */ }
+    try {
+      const raw=localStorage.getItem(CHART_WORKSPACE_KEY);
+      setWorkspace(readChartWorkspace(JSON.parse(raw ?? "null")));
+      storedRef.current=raw;
+    } catch {
+      storedRef.current=undefined;
+      setSaveFailed(true);
+    }
     setReady(true);
   }, []);
   useEffect(() => {
     if (!ready) return;
     try {
+      const baseline=storedRef.current;
+      if(baseline===undefined||localStorage.getItem(CHART_WORKSPACE_KEY)!==baseline)throw new Error("WORKSPACE_STORE_CONFLICT");
       localStorage.setItem(CHART_WORKSPACE_KEY, serialized);
       if(localStorage.getItem(CHART_WORKSPACE_KEY)!==serialized)throw new Error("WORKSPACE_SAVE_UNVERIFIED");
+      storedRef.current=serialized;
       setSavedSnapshot(serialized);setSaveFailed(false);
-    } catch { setSavedSnapshot(null);setSaveFailed(true); }
+    } catch { storedRef.current=undefined;setSavedSnapshot(null);setSaveFailed(true); }
   }, [ready, serialized]);
   return [workspace, setWorkspace, saveFailed?"unavailable":savedSnapshot===serialized?"saved":"pending"];
 }
@@ -338,9 +348,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   // A pane uses its own local hover, never its own published cursor as an echo.
   const externalCursor=linked&&cursorOwner!==`comparison:${paneId}`?sharedCursor:null;
   useEffect(()=>{if(reviewLayout&&(expandedPane!==null?expandedPane!==paneIndex:activePane!==paneIndex))onCursor(paneId,null);},[reviewLayout,expandedPane,activePane,paneIndex,onCursor,paneId]);
-  const updateFullViewport=(next:ChartViewport)=>{
+  const updateFullViewport=(next:ChartViewport,intent?:"latest")=>{
     if(sameChartViewport(fullViewport,next))return;
-    const updated=updateWorkspacePaneViewport(pane,next,endTime);
+    const updated=updateWorkspacePaneViewport(pane,next,endTime,intent);
     onChange(updated);
     // Existing linked time contract: publish only a completed close, never a
     // containing candle or artificial right-offset slot. Zoom remains local.
@@ -532,7 +542,13 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   const panes = workspace.layouts[size];
   const activeSecondaryIndex=reviewLayout&&activePane>0&&activePane<size?activePane-1:-1;
   const activeSecondary=panes[activeSecondaryIndex];
-  const updatePane=(index:number,next:WorkspacePane)=>onChange(previous=>previous.size!==size?previous:({...previous,layouts:{...previous.layouts,[size]:previous.layouts[size].map((item,i)=>i===index?next:item)}}));
+  const updatePane=(index:number,next:WorkspacePane)=>onChange(previous=>{
+    if(previous.size!==size)return previous;
+    const expected=panes[index],current=previous.layouts[size][index];
+    // A queued gesture must not restore a superseded market or interval.
+    if(!expected||!current||current.market!==expected.market||current.interval!==expected.interval)return previous;
+    return {...previous,layouts:{...previous.layouts,[size]:previous.layouts[size].map((item,i)=>i===index?next:item)}};
+  });
   const commonInterval=WORKSPACE_INTERVALS.find(tf=>tf===interval);
   const nearestRange=WORKSPACE_PANE_RANGES.reduce((best,n)=>Math.abs(n-primaryBars)<Math.abs(best-primaryBars)?n:best);
   const historical=endTime!==null||panes.some(p=>p.end!==undefined);

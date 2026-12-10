@@ -1,0 +1,10 @@
+# Renaissance Foundation Cycle 013 — 2026-12-08
+Continued draft PR #1079 from 901d8ad54d8af2b8881b8289ca2f0645366404e6 (cycle 012 strengthened SQL evidence). Owner explicitly deferred Twelve Data and OpenRouter connection until final integration. No live probes, provider activation, deployment, paid service, billing change or migration.
+## Native experience
+252c6eaac770b80791e5ed4b87248ec02af26ed8 updates embedded /_shell/ai route: exact BTC/ETH/SOL and USDT aliases accepted, shared pilotSymbol resolves scope, default BTC retained for unsupported/missing symbol. key={asset} matches existing standalone route behavior; changing URL asset remounts the dialogue (unsaved session-only state may be lost; saved server history not deleted). Existing q remains explicit suggested draft, not auto-submitted; noncommercial fallback preserved. Does not establish every Charts producer supplies symbol or multi-asset coverage.
+254d0c5bb932e4b60554fa138307abdcfda3c7df removes frozen Invest link in public AI navigation only; no deletion of existing product or route.
+08b90ea31acab8b5702d5e1d51b93e9356ec1b0d adds two source contract regression tests to existing four.
+## Verification
+Fetched exact remote SHA 08b90ea31acab8b5702d5e1d51b93e9356ec1b0d; six independently evaluated static JS source contract predicates all true, matching assertions in committed test file. Blobs route 33529016e2a4618beae84beef675e52d52edde35, dialogue d9b84bee814f0840eeafb220d694b775c0276e2c, tests 02e9b9e324bdb45548043e508f147ba8e98d47bd. Actual node --test, TypeScript build, authenticated browser and device acceptance not executed. Prior exact-head Actions run 47927956752 startup_failure. No full SQL QA evidence. No new provider configuration required for offline development.
+## Register
+D001/D002/D006/D098/C201/C202/C203/C204/C248 PARTIAL (9); D082 SUPERSEDED by R111; 160 PLANNED; 0/170 accepted. Prior registers preserved. No owner acceptance or production merge. Next: audit native Charts-to-AI handoff producers and user-facing navigation, recover build and QA, keep providers off until final integration.

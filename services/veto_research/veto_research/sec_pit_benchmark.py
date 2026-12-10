@@ -24,6 +24,8 @@ from typing import Any
 import httpx
 
 from .finance_benchmark import canonical, digest
+from .sec_annual_periods import eligible_annual_period, comparable_annual_periods
+from .sec_vintage import select_annual_vintages
 
 VERSION = "veto-sec-pit-revenue-v1"
 BASE = "https://data.sec.gov/api/xbrl/companyconcept"
@@ -36,7 +38,7 @@ ALLOWED_TAGS = frozenset({
     "NetCashProvidedByUsedInOperatingActivities",
 })
 ALLOWED_FORMS = frozenset({"10-K", "10-K/A"})
-ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+ACCESSION = re.compile(r"^[0-9]{10}-[0-9]{2}-[0-9]{6}$")
 UA_CONTACT = re.compile(r"^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
@@ -66,7 +68,7 @@ def _normalized_cik(cik: Any) -> int:
 
 def concept_url(cik: int, tag: str) -> str:
     number = _normalized_cik(cik)
-    if tag not in ALLOWED_TAGS:
+    if not isinstance(tag, str) or tag not in ALLOWED_TAGS:
         raise ValueError("SEC concept not on bounded allowlist")
     return f"{BASE}/CIK{number:010d}/us-gaap/{tag}.json"
 
@@ -127,24 +129,31 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
     candidates: dict[int, list[dict[str, Any]]] = {}
     duplicate: dict[tuple[Any, ...], int] = {}
     for item in values:
-        if not isinstance(item, dict) or item.get("form") not in ALLOWED_FORMS:
+        if not isinstance(item, dict) or item.get("fp") != "FY":
             continue
-        if item.get("fp") != "FY":
+        form = item.get("form")
+        if isinstance(form, str) and form not in ALLOWED_FORMS:
             continue
-        start, end, filed = (_day(item.get(k)) for k in ("start", "end", "filed"))
+        # Apply the cutoff before inspecting eligible filing form/financial fields.
+        filed = _day(item.get("filed"))
+        if filed > date.max - timedelta(days=2):
+            raise ValueError("invalid SEC filing availability date")
+        available_ms = _utc_ms(filed + timedelta(days=2))
+        if available_ms > as_of_ms:
+            continue
+        if not isinstance(form, str):
+            raise ValueError("invalid SEC annual filing form")
+        start, end = (_day(item.get(k)) for k in ("start", "end"))
         if not 330 <= (end - start).days <= 399 or not end >= start:
             continue
+        if not eligible_annual_period(start.isoformat(), end.isoformat(), filed.isoformat()):
+            raise ValueError("SEC annual filing precedes period end")
         accession = item.get("accn")
         if not isinstance(accession, str) or not ACCESSION.fullmatch(accession):
             raise ValueError("missing SEC accession number")
         val = _integer(item.get("val"), "SEC USD value")
         if abs(val) >= 10 ** 22:
             raise ValueError("unbounded SEC financial value")
-        # Midnight of the *second* day after filing is a conservative
-        # approximation; this is NOT an exact SEC dissemination timestamp.
-        available_ms = _utc_ms(filed + timedelta(days=2))
-        if available_ms > as_of_ms:
-            continue
         identity = (start.isoformat(), end.isoformat(), filed.isoformat(), accession)
         if identity in duplicate and duplicate[identity] != val:
             raise ValueError("conflicting identical SEC filing records")
@@ -154,17 +163,7 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
             "filed": filed.isoformat(), "available_at_ms": available_ms,
             "accn": accession, "val": val, "form": item["form"],
         })
-    selected = {}
-    for year, rows in candidates.items():
-        # One annual accounting period per end year. Multiple distinct periods
-        # or different values under an equally recent filing are ambiguous.
-        latest = max(row["filed"] for row in rows)
-        same_date = [row for row in rows if row["filed"] == latest]
-        unique = {(row["start"], row["end"], row["val"], row["accn"]) for row in same_date}
-        if len(unique) != 1:
-            raise ValueError("conflicting SEC vintage on one filing date")
-        selected[year] = same_date[0]
-    return selected
+    return select_annual_vintages(candidates)
 
 
 def build_growth_cases(raw: bytes, *, cik: int, tag: str, as_of_ms: int,
@@ -191,7 +190,7 @@ def build_growth_cases(raw: bytes, *, cik: int, tag: str, as_of_ms: int,
         if year - 1 not in selected:
             continue
         old, new = selected[year-1], selected[year]
-        if not 330 <= (_day(new["end"]) - _day(old["end"])).days <= 399:
+        if not comparable_annual_periods(old, new):
             continue
         if old["val"] <= 0 or new["val"] < 0:
             continue

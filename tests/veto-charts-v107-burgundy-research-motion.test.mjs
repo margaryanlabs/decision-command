@@ -80,7 +80,7 @@ test("V107 chart actually explains exact candles, confirmed zones and limits in 
   assert.doesNotMatch(chart,/fetch\(|new WebSocket|Math.random\(/);
 });
 
-test("V107 replaced passive steps with a five-stage interactive methodology, not fake performance data",()=>{
+test("V107 replaced passive steps with a seven-stage interactive methodology, not fake performance data",()=>{
 
   const scenes=read("src/components/charts/veto-landing-product-scenes.tsx");
   assert.match(landing,/<VetoLandingWorkflow ru=\{ru\}\/>/);
@@ -88,7 +88,7 @@ test("V107 replaced passive steps with a five-stage interactive methodology, not
   assert.match(scenes,/aria-pressed=\{index === i\}/);
   assert.match(scenes,/aria-controls="vl-workflow-detail"/);
   assert.match(scenes,/id="vl-workflow-detail"/);
-  for (const stage of ["Market","Evidence","Decision","Risk","Paper","Outcome","Memory"]) {
+  for (const stage of ["Market","Evidence","Decision","Risk","Strategy Testing","Outcome","Memory"]) {
     assert.ok(scenes.includes('label: ["'+stage+'"'));
   }
   assert.match(scenes,/Hyperliquid/);

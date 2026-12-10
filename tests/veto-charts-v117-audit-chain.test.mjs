@@ -57,3 +57,45 @@ test("GitHub checkpoint is public-only and explicitly not immutable",()=>{
  assert.ok(checkpoint.runs.every(x=>x.head_sequence>0));
  assert.ok(checkpoint.runs.every(x=>["BASELINE_DCA","MOMENTUM","VETO_GUARDED"].includes(x.strategy)));
 });
+
+
+test("V116 and V117 session boundaries retire cross-owner or stale reads before decoding",async()=>{
+ for(const [component,fn,epoch,parser,output,busy,rpc] of [
+  [read("src/components/charts/veto-charts-v116-surveillance.tsx"),"refresh","sequence","parse","setData","setLoading","veto_chart_paper_surveillance"],
+  [ui,"load","epoch","decode","setStatus","setBusy","veto_chart_paper_audit_status"],
+ ]){
+  const start=component.indexOf(" const "+fn+"=useCallback(async()=>{\n");
+  const end=component.indexOf("\n },[runId,publicObserver]);",start);
+  assert.ok(start>=0&&end>start);
+  const body=component.slice(start,end).split("\n").slice(1).join("\n");
+  const run=new Function(epoch,"verifiedOwner","api","runId","publicObserver","withPaperReadDeadline",parser,output,busy,"setError","return (async()=>{"+body+"})();");
+  for(const mode of ["same","changed","signedout","retired","noauth","error"]){
+   const revision={current:0},owner={current:null};
+   let data={old:true},error="",reads=0,rpcs=0,decodes=0;
+   const user=id=>({error:null,data:{user:id?{id}:null}});
+   const api={auth:{getUser:async()=>{reads++;return user(reads===1?(mode==="noauth"?null:"a"):(mode==="changed"?"b":mode==="signedout"?null:"a"));}},
+    rpc:(name,args)=>{assert.equal(name,rpc);assert.equal(args.p_run_id,"run");rpcs++;return {abortSignal:async()=>{
+     if(mode==="retired"){revision.current++;owner.current=null;data=null;}
+     return mode==="error"?{data:null,error:"private backend detail"}:{data:{ok:true},error:null};
+    }};}};
+   await run(revision,owner,api,"run",false,async f=>f({aborted:false}),raw=>{decodes++;return raw;},v=>data=v,()=>{},v=>error=v);
+   assert.equal(rpcs,mode==="noauth"?0:1);
+   assert.equal(decodes,mode==="same"?1:0);
+   assert.deepEqual(data,mode==="same"?{ok:true}:null);
+   assert.equal(owner.current,mode==="same"?"a":null);
+   assert.equal(error.includes("private backend detail"),false);
+  }
+  const changeBody=component.match(/onAuthStateChange\(\(event,session\)=>\{\n([\s\S]*?)\n  \}\);/)?.[1];
+  assert.ok(changeBody);
+  const change=new Function("event","session",epoch,"verifiedOwner",output,busy,"setError",changeBody);
+  for(const [event,incoming,keep] of [["TOKEN_REFRESHED","a",true],["SIGNED_IN","b",false],["SIGNED_OUT","a",false],["TOKEN_REFRESHED",null,false]]){
+   const revision={current:1},owner={current:"a"};let data={private:true},loading=true;
+   change(event,incoming?{user:{id:incoming}}:null,revision,owner,v=>data=v,v=>loading=v,()=>{});
+   assert.equal(revision.current,keep?1:2);
+   assert.equal(owner.current,keep?"a":null);
+   assert.equal(!!data,keep);
+   assert.equal(loading,keep);
+  }
+  assert.match(component,/subscription\?\.data.subscription.unsubscribe\(\)/);
+ }
+});

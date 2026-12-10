@@ -4,6 +4,7 @@ import { HELIX_BOT_CATALOG, type HelixBotId } from "@/domain/veto-helix-catalog"
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { VetoHelixOperatorPassport } from "./veto-helix-operator-v243";
 import { VetoHelixExecutionEvidence } from "./veto-helix-execution-evidence-v244";
+import {parseManagedFuturesEvidence,managedFuturesEvidenceState,type ManagedFuturesEvidence} from "@/domain/veto-helix-managed-futures-evidence";
 import "./veto-live-bot-controls.css";
 
 type Market = "spot" | "futures";
@@ -96,37 +97,55 @@ export function VetoManagedFuturesLedger({ru,helix=false}:{ru:boolean;helix?:boo
     {helix&&<p>{label(ru,"Журнал HELIX по всем вашим Futures-счетам. Без идентификатора счёта в записи нельзя считать её относящейся к выбранному счёту.","Owner-wide HELIX Futures ledger. Entries cannot be attributed to the selected account without its verified account identifier.")}</p>}
     {!ready&&<p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>}
     {ready&&!owner&&<p>{label(ru,"Войди, чтобы увидеть свой журнал.","Sign in to view your order history.")}</p>}
-    {owner&&<FuturesLedgerRows key={owner} owner={owner} ru={ru} helix={helix}/>}
+    {owner&&<FuturesLedgerRows key={owner+":"+(helix?"HELIX":"OTHER")} owner={owner} ru={ru} helix={helix}/>}
     <a href="/account?view=exchange">{label(ru,"Журнал Spot в Exchange Command","Spot ledger in Exchange Command")}</a>
   </section>;
 }
 
 function FuturesLedgerRows({owner,ru,helix}:{owner:string;ru:boolean;helix:boolean}){
   const [rows,setRows]=useState<Execution[]|null>(null);
+  const [evidence,setEvidence]=useState<ManagedFuturesEvidence[]|null>(null);
   const [error,setError]=useState(false);
   const [refresh,setRefresh]=useState(0);
+  const ledgerRequest=useRef<AbortController|null>(null);
   useEffect(()=>{
     const pending=new AbortController();
+    ledgerRequest.current=pending;
     setError(false);
+    setRows(null);
+    setEvidence(null);
     void api("?view=futures-ledger",undefined,pending.signal,owner)
-      .then(result=>{if(!pending.signal.aborted)setRows(result.executions??[]);})
-      .catch(()=>{if(!pending.signal.aborted)setError(true);});
-    return ()=>pending.abort();
-  },[owner,refresh]);
+      .then(result=>{
+        if(pending.signal.aborted)return;
+        if(helix){
+          const verified=parseManagedFuturesEvidence(result.executions);
+          if(!verified)throw Error("UNVERIFIED_MANAGED_FUTURES_LEDGER");
+          setEvidence(verified);setRows(verified);
+        }else setRows(result.executions??[]);
+      })
+      .catch(()=>{if(!pending.signal.aborted){setRows(null);setEvidence(null);setError(true);}});
+    return ()=>{pending.abort();if(ledgerRequest.current===pending)ledgerRequest.current=null;};
+  },[owner,refresh,helix]);
   const visible=rows?.filter(r=>(r.strategy==="HELIX")===helix);
+  const byId=new Map(evidence?.filter(row=>row.strategy==="HELIX").map(row=>[row.id,row]));
+  const uncertain=Array.from(byId.values()).filter(row=>managedFuturesEvidenceState(row)==="RECONCILE");
+  const receiptPending=Array.from(byId.values()).filter(row=>managedFuturesEvidenceState(row)==="FILL_UNVERIFIED");
   return <>
-    <button type="button" className="vi-action" onClick={()=>setRefresh(n=>n+1)}>
+    <button type="button" className="vi-action" onClick={()=>{ledgerRequest.current?.abort();setRows(null);setEvidence(null);setError(false);setRefresh(n=>n+1);}}>
       <RefreshCw size={14}/>{label(ru,"Обновить журнал","Refresh ledger")}
     </button>
-    {error?<p role="alert">{label(ru,"Не удалось обновить журнал.","The ledger could not be refreshed.")}</p>
+    {helix&&<p>{label(ru,"Не более 100 последних записей владельца по всем управляемым Futures-стратегиям до фильтрации. Отсутствие записи не подтверждает отсутствие ордера или риска.","At most 100 latest owner-wide managed Futures records before strategy filtering. An absent row is not proof of no order or risk.")}</p>}
+    {helix&&!error&&uncertain.length>0&&<p role="alert">{label(ru,"Неопределённое исполнение: требуется сверка по исходному ордеру; повторная отправка здесь недоступна.","Uncertain execution: reconcile the original order; resubmission is unavailable here.")} ({uncertain.length})</p>}
+    {helix&&!error&&receiptPending.length>0&&<p role="status">{label(ru,"Исполнения без подтверждённого fill receipt:","Executions without a verified fill receipt:")} {receiptPending.length}</p>}
+    {error?<p role="alert">{label(ru,"Не удалось подтвердить журнал; состояние ордеров неизвестно.","Ledger unavailable or unverified; order state is unknown.")}</p>
       :!visible?<p role="status">{label(ru,"Загружаем ордера…","Loading orders…")}</p>
-      :!visible.length?<p>{label(ru,"В этом разделе ещё нет ордеров Futures.","There are no Futures orders in this workspace yet.")}</p>
+      :!visible.length?<p>{helix?label(ru,"В полученном ограниченном журнале нет записей HELIX.","No HELIX entries in the returned bounded ledger."):label(ru,"В этом разделе ещё нет ордеров Futures.","There are no Futures orders in this workspace yet.")}</p>
       :<div className="vi-table" tabIndex={0} role="region" aria-label={label(ru,"Журнал Futures","Futures ledger")}>
         <table>
           <thead><tr>{(ru?["Инструмент","Состояние","Исполнено","PnL сделки · USDT","Комиссии","ID ордера"]:
             ["Instrument","State","Filled","Trade PnL · USDT","Fees","Order ID"]).map(text=><th key={text} scope="col">{text}</th>)}</tr></thead>
           <tbody>{visible.map(row=><tr key={row.id}>
-            <td>{row.instrument} · {row.action} {row.side}</td><td>{row.state.replaceAll("_"," ")}</td><td>{row.filled}</td>
+            <td>{row.instrument} · {row.action} {row.side}{helix&&byId.has(row.id)&&<small> · {byId.get(row.id)!.accountId.slice(0,8)}</small>}</td><td>{row.state.replaceAll("_"," ")}{helix&&byId.has(row.id)&&<small> · {managedFuturesEvidenceState(byId.get(row.id)!).replaceAll("_"," ")}</small>}</td><td>{row.filled}</td>
             <td>{row.realizedPnl??"—"}</td>
             <td>{row.fees?Object.entries(row.fees).map(([asset,value])=>value+" "+asset).join(" · "):"—"}</td>
             <td>{row.orderId??"—"}</td>

@@ -32,10 +32,25 @@ test("Android resume and reconnection wake stale source and catalog without even
     assert.ok(src.includes('addEventListener("'+name+'", onResume)'));
     assert.ok(src.includes('removeEventListener("'+name+'", onResume)'));
   }
-  assert.match(src,/if \(requestedSavedMarket\) return;\s*let cancelled = false,\s*busy = false/);
+  assert.match(src,/if \(requestedSavedMarket\|\|extendedResearch!==null\) return;\s*let cancelled = false,\s*busy = false/);
+  assert.match(src,/\}, \[key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket,professionalPreview,candleVenue,extendedResearch\]\);/);
+  assert.match(src,/if \(binanceSelected && !selectedIdentityReady\) \{[\s\S]*?return;\s*\}\s*const recover =/);
+  assert.match(src,/cancelled = true;\s*requestRestRecovery\.current = null;[\s\S]*?controller\?\.abort\(\)/);
   assert.match(src,/requestController\.abort\(\)/);
   assert.match(src,/old\.key === key \? old\.rows : \[\]/);
   assert.match(src,/current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/);
+});
+
+test("normal candle polling refuses pending saved-market and extended-research contexts",()=>{
+  const src=read("src/components/charts/veto-charts-experience.tsx");
+  const gate=src.match(/if \((requestedSavedMarket\|\|extendedResearch!==null)\) return;\s*let cancelled = false/)?.[1];
+  assert.ok(gate);
+  const blocked=new Function("requestedSavedMarket","extendedResearch","return Boolean("+gate+")");
+  for(const market of [null,"BTC","BINANCE:USDM:BTCUSDT"]){
+    for(const research of [null,"1W","1M"]){
+      assert.equal(blocked(market,research),market!==null||research!==null);
+    }
+  }
 });
 
 test("market picker has a real retry button and never labels missing Spot as verified",()=>{

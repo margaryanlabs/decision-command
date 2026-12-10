@@ -14,6 +14,7 @@ import os
 import re
 
 from . import official_macro_evidence as macro, sec_pit_benchmark as sec
+from .sec_annual_periods import comparable_annual_periods
 from .market import canonical, digest
 from .objects import configured_objects
 
@@ -116,6 +117,82 @@ def cpi_yoy_comparison(receipt, previous):
             "direction":"INCREASED" if change>0 else "DECREASED" if change<0 else "UNCHANGED"}
 
 
+def project_multi_metric_sec_context(captures, *, cik, revenue_tag):
+    """Offline research only: trusted per-concept (raw bytes, received ms) captures.
+
+    The earliest receipt sets the common filing-availability proxy cutoff;
+    the bundle itself is available no earlier than its latest receipt.
+    """
+    from .sec_multi_metric import analyze_aligned_annual_facts, metric_tags
+    if not isinstance(captures,dict):
+        raise ValueError("invalid SEC captures")
+    tags=metric_tags(revenue_tag,captures)
+    stamps=[]
+    for tag in tags:
+        sec.concept_url(cik,tag)
+        entry=captures[tag]
+        if not isinstance(entry,tuple) or len(entry)!=2:
+            raise ValueError("invalid SEC capture entry")
+        raw,stamp=entry
+        _timestamp(stamp)
+        if not isinstance(raw,bytes) or not raw or len(raw)>sec.MAX_SOURCE_BYTES:
+            raise ValueError("invalid SEC capture body")
+        stamps.append(stamp)
+    cutoff,available=min(stamps),max(stamps)
+    if available-cutoff>300000:
+        raise ValueError("SEC captures outside common five-minute window")
+    facts,receipts={},{}
+    for tag in tags:
+        raw,stamp=captures[tag]
+        document=json.loads(raw)
+        if not isinstance(document,dict):
+            raise ValueError("invalid SEC snapshot")
+        selected=sec._annual_facts(document,cik,tag,cutoff)
+        if not selected or max(selected)-1 not in selected:
+            raise ValueError("missing comparable annual periods")
+        latest=max(selected)
+        facts[tag]=(selected[latest-1],selected[latest])
+        receipts[tag]={"source_url":sec.concept_url(cik,tag),"raw_sha256":digest(raw),
+                       "captured_ms":stamp,"inputs":list(facts[tag])}
+    metrics=analyze_aligned_annual_facts(facts,revenue_tag,cutoff)
+    payload={"version":"sec-multi-metric-annual-v1","source":"sec_edgar",
+             "cik":cik,"common_filing_cutoff_ms":cutoff,"available_at_ms":available,
+             "receipts":receipts,"values":metrics,"historical_vintage_verified":False,
+             "rights_status":"UNREVIEWED","admission":"NOT_ADMITTED",
+             "grants_execution_authority":False}
+    return {**payload,"evidence_id":digest(canonical(payload))}
+
+
+def project_signed_sec_context(raw, captured_ms, *, cik, tag):
+    """Separate research contract; not admitted into the legacy growth renderer.
+
+    Caller supplies an operator-controlled raw capture. No network or user
+    supplied financial estimates, no authority from this projection alone.
+    """
+    from .sec_signed_change import signed_annual_change, SIGNED_CONCEPTS
+    _timestamp(captured_ms)
+    url=sec.concept_url(cik,tag)
+    if tag not in SIGNED_CONCEPTS or not isinstance(raw,bytes) or not raw or len(raw)>sec.MAX_SOURCE_BYTES:
+        raise ValueError("unsupported signed SEC context")
+    document=json.loads(raw)
+    if not isinstance(document,dict):
+        raise ValueError("invalid SEC snapshot")
+    selected=sec._annual_facts(document,cik,tag,captured_ms)
+    if not selected or max(selected)-1 not in selected:
+        raise ValueError("missing comparable annual periods")
+    latest=max(selected)
+    prior,current=selected[latest-1],selected[latest]
+    metrics=signed_annual_change(tag,prior,current)
+    payload={"version":"sec-signed-annual-change-v1","source":"sec_edgar",
+             "source_url":url,"cik":cik,"captured_ms":captured_ms,
+             "available_at_ms":captured_ms,"raw_sha256":digest(raw),
+             "inputs":[prior,current],"values":metrics,
+             "historical_vintage_verified":False,"rights_status":"UNREVIEWED",
+             "admission":"NOT_ADMITTED","causal_attribution":False,
+             "grants_execution_authority":False}
+    return {**payload,"evidence_id":digest(canonical(payload))}
+
+
 def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
     """Reuse official source parsers, not benchmark tasks or sealed gold."""
     return _project(source,raw,captured_ms,year=year,cik=cik,tag=tag)[0]
@@ -176,8 +253,7 @@ def _project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
         if latest_year-1 not in selected:
             raise ValueError("latest SEC fiscal year missing comparable year")
         prior,latest=selected[latest_year-1],selected[latest_year]
-        if (not 330<=(_period_day(latest["end"])-_period_day(prior["end"])).days<=399
-                or latest["val"]<0):
+        if not comparable_annual_periods(prior,latest) or latest["val"]<0:
             raise ValueError("noncomparable SEC annual periods")
         values={"cik":cik,"concept":tag,"current_usd":str(latest["val"]),
                 "prior_usd":str(prior["val"]),"annual_change_pct":_pct(prior["val"],latest["val"])}

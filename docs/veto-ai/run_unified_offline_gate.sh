@@ -138,6 +138,8 @@ if [[ "$mode" == node ]]; then
   step ai_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" node
   [[ -f docs/veto-ai/ordinary_dialogue_gate.test.mjs ]] || { echo 'HOLD: ordinary dialogue fixture suite missing' >&2; exit 1; }
   step ordinary_dialogue_fixture node --experimental-strip-types --test docs/veto-ai/ordinary_dialogue_gate.test.mjs
+  step renaissance_provider_preflight node scripts/renaissance-provider-preflight.mjs --self-test
+  step renaissance_ai_entry node --test tests/veto-renaissance-ai-entry.test.mjs
   # Run Native + Hybrid and SENTINEL contracts from an exact clean checkout.
   native_checkout="$qa_home/native-node"
   git worktree add --detach --quiet "$native_checkout" "$actual"
@@ -172,6 +174,8 @@ else
   step ai_python_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" python
   [[ -f services/veto_research/tests/test_document_intake.py ]] || { echo 'HOLD: document intake suite missing' >&2; exit 1; }
   step document_intake python -m unittest discover -s services/veto_research/tests -p test_document_intake.py -v
+  step renaissance_native_admission python -m unittest discover -s services/veto_research/tests -p test_renaissance_native_admission.py -v
+  step renaissance_commercial_http python -m unittest discover -s services/veto_research/tests -p 'test_commercial_http_*.py' -v
   [[ -f services/veto_research/tests/test_document_gateway.py ]] || { echo 'HOLD: document gateway suite missing' >&2; exit 1; }
   step document_gateway python -m unittest discover -s services/veto_research/tests -p test_document_gateway.py -v
   step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v

@@ -17,6 +17,7 @@ import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {HELIX_VENUES} from "@/domain/veto-helix-catalog";
 import {VetoHelixMeshArt,VetoHelixLayerArt,VetoHelixMiniCandles} from "./veto-helix-visual-art-v246";
 import "./veto-helix-command-center.css";
+import {VetoHelixFoundry} from "./veto-helix-foundry";
 
 type SafeRecord=Record<string,unknown>;
 type Readiness="LOADING"|"SIGN_IN_REQUIRED"|"LEDGER_NOT_READY"|"EMPTY"|"LOADED";
@@ -347,6 +348,12 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
         :phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>
       {lastChecked!==null?<span className="vhc-last">CHECKED {new Date(lastChecked).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</span>:null}
     </div>
+    {view==="intelligence"&&!chartMarket&&<section className="vhc-panel" data-helix-research-connection="NOT_CONNECTED" aria-label={ru?"Исследовательские вычисления HELIX":"HELIX research computation"}>
+      <div className="vhc-panel-title"><span><FlaskConical size={17}/>{ru?"Исследовательский runtime":"Research runtime"}</span><small>NOT CONNECTED</small></div>
+      <p className="vhc-provenance">{ru?"Локальный контур синтетических исследований не подключён к авторизованному серверному источнику этого интерфейса. Число заданий и результаты здесь неизвестны.":"The local synthetic research runtime is not connected to an authenticated server source for this interface. Job counts and results are unknown here."}</p>
+      <p>{ru?"Исследования отделены от Paper-журнала. Прибыльность не подтверждена; допуск Paper и Live не предоставлен.":"Research is separate from the Paper ledger. Profitability is not validated; Paper and Live access are not granted."}</p>
+    </section>}
+    {view==="intelligence"&&!chartMarket&&(phase==="LOADED"||phase==="EMPTY")&&verifiedOwner.current&&<VetoHelixFoundry key={verifiedOwner.current} ru={ru}/>}
     {phase==="EMPTY"&&<div className="vh246-paper-summary" aria-label={ru?"Сводка Paper":"Paper status summary"}>
       <div><small>{ru?"СЕССИЯ PAPER":"PAPER SESSION"}</small><strong>{ru?"Не активна":"Inactive"}</strong></div>
       <div><small>{ru?"ЗАПИСЕЙ В ЖУРНАЛЕ":"JOURNAL ENTRIES"}</small><strong>0</strong></div>

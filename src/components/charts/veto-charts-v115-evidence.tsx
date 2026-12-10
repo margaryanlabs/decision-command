@@ -7,6 +7,8 @@ import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from "react
 import {Activity,AlertTriangle,BookOpen,ChartNoAxesCombined,
   ChevronDown,Clock3,RefreshCw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
+import {validPaperEvidencePage} from "@/domain/veto-paper-evidence-page";
 import "./veto-charts-v115-evidence.css";
 
 type EquitySample={at:string;equity:number};
@@ -55,18 +57,9 @@ function decode(raw:unknown,expectedId:string,publicOnly:boolean):Evidence{
    typeof x.has_more!=="boolean"||
    (x.next_before!==null&&typeof x.next_before!=="string"))
    throw Error("INVALID_EVIDENCE_RESPONSE");
- if(x.has_more&&!x.next_before)throw Error("INVALID_EVIDENCE_CURSOR");
- const samples=x.equity_samples.filter((e):e is EquitySample=>
-   !!e&&typeof e.at==="string"&&number(e.equity)&&e.equity>=0);
- const fills=x.fills.filter((f):f is PaperFill=>
-   !!f&&typeof f.id==="string"&&typeof f.slot==="string"&&
-   (f.action==="BUY"||f.action==="CLOSE")&&number(f.pnl_usd)&&
-   number(f.modeled_price)&&number(f.notional_usd)&&
-   number(f.fee_usd)&&typeof f.reason==="string"&&
-   typeof f.recorded_at==="string");
- return {...x,equity_samples:samples,fills} as Evidence;
+ if(!validPaperEvidencePage(x))throw Error("INVALID_EVIDENCE_PAGE");
+ return x as Evidence;
 }
-const errorText=(e:unknown)=>e instanceof Error?e.message:"Не удалось прочитать данные.";
 function EquityGraph({samples,baseline}:{samples:EquitySample[];baseline:number}){
  const g=useMemo(()=>{
   if(samples.length<2)return null;
@@ -111,18 +104,27 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
  const [moreBusy,setMoreBusy]=useState(false);
  const [error,setError]=useState("");
  const epoch=useRef(0);
+ const verifiedOwner=useRef<string|null>(null);
  const fetchPage=useCallback(async(cursor:string|null,replace:boolean)=>{
   const request=++epoch.current;
-  if(replace){setLoading(true);setError("");}
+  if(replace){setLoading(true);setError("");setData(null);}
   else setMoreBusy(true);
   try{
-   if(!client)throw Error("Нет подключения к Paper-серверу.");
-   const {data:raw,error:apiError}=await client.rpc("veto_chart_paper_evidence",{
-    p_run_id:runId,p_before:cursor,p_page_limit:40,
-   });
-   if(apiError)throw apiError;
-   const parsed=decode(raw,runId,publicObserver);
+   if(!client)throw Error("PAPER_SERVER_NOT_CONFIGURED");
+   const before=await withPaperReadDeadline(()=>client.auth.getUser(),12000);
    if(request!==epoch.current)return;
+   const owner=before.error?null:before.data.user?.id??null;
+   if(!owner||(!replace&&verifiedOwner.current!==owner))throw Error("PAPER_OWNER_UNVERIFIED");
+   verifiedOwner.current=owner;
+   const {data:raw,error:apiError}=await withPaperReadDeadline(signal=>client.rpc("veto_chart_paper_evidence",{
+    p_run_id:runId,p_before:cursor,p_page_limit:40,
+   }).abortSignal(signal),12000);
+   if(request!==epoch.current)return;
+   if(apiError)throw apiError;
+   const after=await withPaperReadDeadline(()=>client.auth.getUser(),12000);
+   if(request!==epoch.current)return;
+   if(after.error||after.data.user?.id!==owner||verifiedOwner.current!==owner)throw Error("PAPER_OWNER_CHANGED");
+   const parsed=decode(raw,runId,publicObserver);
    setData(prev=>{
     if(replace||!prev)return parsed;
     const ids=new Set(prev.fills.map(x=>x.id));
@@ -130,15 +132,25 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
     return {...parsed,fills:[...prev.fills,...unique]};
    });
    setError("");
-  }catch(e){
+  }catch{
    if(request===epoch.current){
-    setError(errorText(e));if(replace)setData(null);
+    verifiedOwner.current=null;
+    setData(null);
+    setError("Paper history unavailable / История недоступна. Обновите журнал.");
    }
   }finally{if(request===epoch.current){setLoading(false);setMoreBusy(false);}}
  },[runId,publicObserver]);
  useEffect(()=>{
+  const subscription=client?.auth.onAuthStateChange((event,session)=>{
+   if(event==="INITIAL_SESSION")return;
+   const incoming=event==="SIGNED_OUT"?null:session?.user.id??null;
+   if(verifiedOwner.current!==null&&incoming===verifiedOwner.current)return;
+   epoch.current++;verifiedOwner.current=null;
+   setData(null);setLoading(false);setMoreBusy(false);
+   setError("Session changed / Сессия изменилась. Обновите журнал.");
+  });
   void fetchPage(null,true);
-  return()=>{epoch.current++;};
+  return()=>{epoch.current++;verifiedOwner.current=null;subscription?.data.subscription.unsubscribe();};
  },[fetchPage]);
  const profitPct=data&&data.initial_usd>0?
   (data.equity_usd/data.initial_usd-1)*100:null;

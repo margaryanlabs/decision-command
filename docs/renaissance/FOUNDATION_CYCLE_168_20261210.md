@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 168 — 2026-12-10
+Exact parent 1937fe73a3d1de92e66d56199a79a558de068f29; PR #1079; production HOLD.
+Parent Vercel dpl_FAwhti8jX7KhkePJJJ7RBHsE3n5Y READY; V109 Chromium smoke PASS (51s), static fixture preview, NOT_CERTIFIED production. Preserve parent as known-good Charts QA reference. HELIX local read protection now rejects synchronous client abort before deferred auth/work starts and prevents a retired request from charging owner quota. Added asynchronous gateway regression. No live orders, production enablement, new paid services or DB changes. Full CI pending; parent GitHub Actions startup_failure with no jobs.

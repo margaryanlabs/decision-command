@@ -6,10 +6,20 @@ const source = path => readFileSync(new URL("../" + path, import.meta.url), "utf
 const terminal = () => source("src/components/charts/veto-terminal-v18.tsx");
 const design = () => source("src/components/charts/veto-charts-v47-first-fold.css");
 
-test("V47 compact market context is opt-in on phones, visible on desktop", () => {
+test("V47 market context is opt-in on phones and embedded Intelligence, visible in full desktop terminal", () => {
   const js = terminal(), css = design();
   assert.match(js, /matchMedia\("\(max-width:900px\)"\)/);
-  assert.match(js, /const contextVisible = !compactReview \|\| moreContextOpen/);
+  assert.match(js, /const contextVisible = \(!embedded && !compactReview\) \|\| moreContextOpen/);
+  assert.match(js, /data-v47-embedded=\{embedded\?"true":undefined\}/);
+  assert.match(js, /onClick=\{\(\) => setMoreContextOpen\(open => !open\)\}/);
+  assert.match(js, /<strong>\{contextVisible \? \(ru \? "Свернуть" : "Collapse"\)/);
+  assert.match(css, /\.v47-context-toggle\[data-v47-embedded="true"\]\s*\{\s*display:flex/);
+  const expression=js.match(/const contextVisible = ([^;]+);/)?.[1];
+  assert.ok(expression);
+  const visible=new Function("embedded","compactReview","moreContextOpen","return "+expression);
+  for(const embedded of [false,true])for(const compact of [false,true])for(const open of [false,true]){
+    assert.equal(visible(embedded,compact,open),open||(!embedded&&!compact));
+  }
   assert.match(js, /className="v47-context-toggle"/);
   assert.match(js, /aria-expanded=\{contextVisible\}/);
   assert.match(js, /aria-controls="v47-market-context-details"/);
@@ -41,7 +51,9 @@ test("mobile first-fold VETO NOW remains safe and concise", () => {
   const js = terminal(), css = design();
   assert.match(js, /buildVetoNow\(result, scenarios, replaying, sliceKey\)/);
   assert.match(js, /now\.state !== "LIVE" \|\| !followable/);
-  assert.match(js, /Closed bars only/);
+  assert.match(js, /now\.state === "LIVE"[\s\S]*?"VERIFIED CLOSED BARS"/);
+  assert.match(js, /Confirmed by closed candles only/);
+  assert.match(js, /CONDITIONS, NOT FORECAST/);
   assert.match(css, /\.v30-now-grid\s*\{\s*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
   assert.match(css, /\.v30-now-bottom button\s*\{[^}]*min-height:43px/s);
   assert.match(css, /@media\(max-width:360px\)/);

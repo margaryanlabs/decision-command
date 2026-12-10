@@ -7,7 +7,7 @@ import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,challengeChartScenario,scenarioChallengeLabel,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
-import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, type HypothesisRevisionReceipt, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, summarizeHypothesisLifecycle, captureHypothesisRevision, compareHypothesisRevisions, type HypothesisRevisionReceipt, chartSetupAutopsy, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, cockpitTimeframeCurrent, cockpitMtfReceiptCurrent, cockpitMtfScope, summarizeCockpitTimeframes, summarizeCockpitActivity, COCKPIT_MTF_INTERVALS, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
@@ -33,7 +33,7 @@ export function VetoDecisionCockpit(props:Parameters<typeof ScopedDecisionCockpi
  const sessionKey=JSON.stringify([historyOwner,context.symbol,context.interval,spot,context.replaying]);
  return <ScopedDecisionCockpit key={sessionKey} {...props}/>;
 }
-function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onTrackOpened, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onTrackOpened, now:parentNow, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
@@ -55,6 +55,8 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
   const [timeframes, setTimeframes] = useState<{ scope:string; asOf: number; observedAt: number; frames: Frame[] } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mtfNow,setMtfNow]=useState<number|null>(null);
+  const now=mtfNow??parentNow;
   const mtfRequest=useRef<AbortController|null>(null);
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
@@ -107,12 +109,23 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
           : pick(["Проверенного направленного сценария пока нет.", "No verified directional case is available."]);
   const mtfScope=cockpitMtfScope(context.symbol,context.interval,sliceKey,spot,historyOwner);
   useLayoutEffect(()=>{
-    setLoading(false);setTimeframes(null);
+    setLoading(false);setTimeframes(null);setMtfNow(null);
     return ()=>{
       const retired=mtfRequest.current;mtfRequest.current=null;retired?.abort();
     };
   },[mtfScope,context.asOf,context.replaying,available]);
-  const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
+  // The chart clock ticks every 15s; a just-completed MTF receipt must not wait
+  // for that older clock. Refresh only while a receipt exists, including on focus.
+  useLayoutEffect(()=>{
+    if(!timeframes)return;
+    const tick=()=>setMtfNow(Date.now());
+    tick();
+    const timer=window.setInterval(tick,1000);
+    window.addEventListener("focus",tick);
+    document.addEventListener("visibilitychange",tick);
+    return ()=>{window.clearInterval(timer);window.removeEventListener("focus",tick);document.removeEventListener("visibilitychange",tick);};
+  },[timeframes]);
+  const tied = !!timeframes && timeframes.scope===mtfScope && timeframes.asOf === context.asOf && cockpitMtfReceiptCurrent(timeframes.observedAt,now);
   const currentFrames=tied?timeframes.frames.map(frame=>({...frame,view:frame.view&&cockpitTimeframeCurrent(frame.view.close,frame.interval,now)?frame.view:null})):[];
   const mtfSummary = summarizeCockpitTimeframes(currentFrames);
   const mtfActivity = summarizeCockpitActivity(currentFrames,now);
@@ -147,6 +160,7 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
         }
       }));
       if(mtfRequest.current!==controller)return;
+      setMtfNow(Date.now());
       setTimeframes({ scope:mtfScope, asOf: context.asOf, observedAt: asOf, frames });
     }finally{
       window.clearTimeout(deadline);
@@ -154,12 +168,12 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
     }
   }
 
-  const mtf=available && !context.replaying && <div className="vdc-mtf">
+  const mtf=available && !context.replaying && <div className="vdc-mtf" data-mtf-receipt={loading?"loading":tied?"current":timeframes?"expired":"idle"}>
           <div className="vdc-row"><b>{pick(["Контекст таймфреймов", "Timeframe context"])}</b>
             <button type="button" disabled={loading} onClick={() => void loadTimeframes()}>
               {loading ? pick(["Загрузка…", "Loading…"]) : pick(["Проверить 5 интервалов", "Check 5 intervals"])}</button></div>
           {timeframes && !tied && <p>{pick(["Срез от предыдущего закрытия. Обновите интервалы.", "Previous snapshot. Refresh intervals."])}</p>}
-          {timeframes && tied && <ul>{currentFrames.map(frame => <li key={frame.interval}>
+          {timeframes && tied && <ul>{currentFrames.map(frame => <li key={frame.interval} data-mtf-interval={frame.interval}>
             <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
               ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
               : pick(["Нет свежих данных", "Fresh data unavailable"])}

@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 177 — 2026-12-10
+Exact parent 78ef2818cd00b08e4f0517a3fa3d77b31fe96a55; PR #1079; production HOLD.
+SEC benchmark and global-context shared parser now requires ASCII accession digits, rejects non-string concept identifiers and handles malformed FY filing forms with bounded ValueError. Non-FY and valid unsupported forms still excluded; existing 48-hour availability proxy unchanged. Added 14 consumer/type regression assertions. Full Python suite not executed in this cycle; local execution remains pending. Parent Actions startup_failure, Vercel pending. No external source requests or paid resources.

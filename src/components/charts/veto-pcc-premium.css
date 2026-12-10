@@ -169,6 +169,7 @@
 [data-pcc-premium] .pcc-product-orbit{position:absolute;width:68px;height:68px;border:1px solid var(--pcc-stroke);border-radius:14px}
 [data-pcc-premium] [data-pcc-product="charts"] .pcc-product-orbit{border-radius:6px;transform:rotate(12deg);border-color:var(--vi-accent)}
 [data-pcc-premium] [data-pcc-product="ai"] .pcc-product-orbit{border-radius:50%;box-shadow:0 0 0 10px var(--pcc-card)}
+[data-pcc-premium] [data-pcc-product="atlas"] .pcc-product-orbit{border-radius:50%;border-color:var(--vi-accent);transform:rotate(-18deg) scaleX(1.2)}
 [data-pcc-premium] [data-pcc-product="helix"] .pcc-product-emblem{color:var(--pcc-metal);background:var(--pcc-metal-soft)}
 [data-pcc-premium] [data-pcc-product="helix"] .pcc-product-orbit{border-color:var(--pcc-metal);transform:rotate(45deg)}
 [data-pcc-premium] .pcc-workspace-status{border-block-start:1px solid var(--pcc-stroke);width:100%;padding-block-start:12px}

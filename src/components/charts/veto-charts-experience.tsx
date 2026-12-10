@@ -34,7 +34,6 @@ import {
   ArrowUpRight,
   BookOpen,
   BellRing,
-  Bot,
   ChartCandlestick,
   ChevronDown,
   ChevronLeft,
@@ -169,14 +168,21 @@ import {
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
-import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import {nativeCandleSpan} from "@/domain/chart-native-intervals";
+import {activeRange,markRangeBoundary,analyzeSelectedRange,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {planRangeEvidenceNavigation,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
+import type {ExactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {acceptKeyLevelsPlan,projectKeyLevelsOverlay,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
+import {continuityHref,currentContinuityAllowed} from "@/domain/veto-global-continuity";
+import { chartAiAssetHref, decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
+import { VetoSaveTodayResume } from "./veto-today-resume";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { useChartMidQuote } from "./veto-live-mid-quote";
 import { useChartOpenCandle } from "./use-chart-open-candle";
 import { reconcileClosedCandles } from "@/data/market/chart-open-candle";
-import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
@@ -801,6 +807,8 @@ export function VetoChartsExperience() {
       setFocus(false);
       exitOwnedFullscreen();
     } else {
+      // Focus owns the chart, not a previously selected auxiliary surface.
+      if(designRecovery&&!extendedResearch)designNavigate("chart");
       setFocus(true);
       setPanelOpen(false);
       setAnalysisFullscreen(false);
@@ -840,6 +848,7 @@ export function VetoChartsExperience() {
   useEffect(()=>setDrawingEditorExpanded(false),[selectedDrawingId]);
   const [storageReady, setStorageReady] = useState(false),
     [storageError, setStorageError] = useState(false);
+  const workspaceStoredRef=useRef<string|null|undefined>(undefined);
   const key = symbol + ":" + interval,
     view = views[key] ?? initialView(defaultCount, designRecovery ? 0.04 : 0.22),
     history = histories[key] ?? emptyDrawingHistory();
@@ -887,7 +896,8 @@ export function VetoChartsExperience() {
       // automatic filter + write would silently delete them on first mount.
       if (!isSupportedManualDrawingStore(stored)) throw new Error("UNSUPPORTED_DRAWING_STORE");
       setHistories(restoreDrawingHistories(stored));
-      const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
+      const workspaceRaw=localStorage.getItem(WORKSPACE_KEY);
+      const saved: unknown = JSON.parse(workspaceRaw ?? "null");
       if (saved && typeof saved === "object") {
         const item = saved as { symbol?: unknown; interval?: unknown; views?: unknown };
         if (isChartMarketCoin(item.symbol)) setSymbol(item.symbol);
@@ -937,7 +947,9 @@ export function VetoChartsExperience() {
         }
       } else if (window.matchMedia("(max-width: 700px)").matches)
         setViews({ "BTC:4h": { ...initialView(designRecovery ? 28 : 40, designRecovery ? 0.04 : 0.22) } });
+      workspaceStoredRef.current=workspaceRaw;
     } catch {
+      workspaceStoredRef.current=undefined;
       setStorageError(true);
     }
     setStorageReady(true);
@@ -986,8 +998,16 @@ export function VetoChartsExperience() {
     const payload=pendingWorkspaceRef.current;
     pendingWorkspaceRef.current=null;
     if(payload==null)return;
-    try{localStorage.setItem(WORKSPACE_KEY,payload);}
-    catch{setStorageError(true);}
+    try{
+      const baseline=workspaceStoredRef.current;
+      if(baseline===undefined||localStorage.getItem(WORKSPACE_KEY)!==baseline)throw new Error("WORKSPACE_STORE_CONFLICT");
+      localStorage.setItem(WORKSPACE_KEY,payload);
+      if(localStorage.getItem(WORKSPACE_KEY)!==payload)throw new Error("WORKSPACE_STORE_READBACK_FAILED");
+      workspaceStoredRef.current=payload;
+    }catch{
+      workspaceStoredRef.current=undefined;
+      setStorageError(true);
+    }
   },[]);
   useEffect(()=>{
     // A failed hydration is NOT permission to overwrite the user's saved data
@@ -1284,8 +1304,48 @@ export function VetoChartsExperience() {
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
-  const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
+  const rangeScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1&&requestedClose===null&&linkedReplayClose===null&&!linkedReplayError&&!savedMarketLinkError
+    ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource]):null;
+  const copilotPointAvailable = copilotReview && !liveSourceUntrusted && (!nativePrimaryActive||!!rangeScope&&(!!replay||!current.pending&&!current.failed)&&drawingTool==="cursor") &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
+  const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
+  const selectedRange=activeRange(rangeSelection,rangeScope);
+  const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
+  const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf,nativeCandleSpan(candleVenue,interval)):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf,candleVenue,interval]);
+  const [evidenceNavigation,setEvidenceNavigation]=useState<RangeEvidenceRequest|null>(null);
+  const evidenceNavigationNonce=useRef(0);
+  const [evidenceNavigationNotice,setEvidenceNavigationNotice]=useState<{scope:string;failed:boolean}|null>(null);
+  const consumeEvidenceNavigation=(nonce:number,applied:boolean)=>{
+    setEvidenceNavigation(old=>old?.nonce===nonce?null:old);
+    if(!applied&&evidenceNavigation?.nonce===nonce&&rangeScope)setEvidenceNavigationNotice({scope:rangeScope,failed:true});
+  };
+  useLayoutEffect(()=>{
+    setRangeSelection(old=>activeRange(old,rangeScope));
+    setRangeAsk(old=>activeRange(old,rangeScope));
+    setEvidenceNavigation(old=>old?.scope===rangeScope?old:null);
+    setEvidenceNavigationNotice(old=>old?.scope===rangeScope?old:null);
+  },[rangeScope]);
+  function navigateRangeEvidence(scope:string,bar:ExactCandleEvidence):boolean{
+    if(scope!==rangeScope||!panelOpen||tab!=="ask"||space!=="charts"||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)))return false;
+    const plan=planRangeEvidenceNavigation(result.rows,displayedWindow.rows,view.viewport,rangeReport,rangeScope,bar,asOf,nativeCandleSpan(candleVenue,interval),++evidenceNavigationNonce.current);
+    if(!plan)return false;
+    setEvidenceNavigationNotice(null);
+    setEvidenceNavigation(plan.request);
+    if(plan.viewport!==view.viewport)onViewport(plan.viewport);
+    closePanel();
+    setLensOpen(false);setLensExpanded(false);
+    return true;
+  }
+  function selectRangeBoundary(closeTime:number){
+    if(!rangeScope)return;
+    setRangeSelection(old=>markRangeBoundary(old,rangeScope,displayedWindow.rows,closeTime));
+    setRangeAsk(null);
+  }
+  function clearRange(){setRangeSelection(null);setRangeAsk(null);}
+  function askRange(){
+    if(!selectedRange||selectedRange.last===null||!rangeScope)return;
+    setRangeAsk(selectedRange);setPointAsk(null);setHistoricalAskSeed(null);openTab("ask");
+  }
   const [pointAsk,setPointAsk]=useState<CopilotPoint|null>(null);
   const pointNonce=useRef(0);
   const activePoint=currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows);
@@ -1313,7 +1373,21 @@ export function VetoChartsExperience() {
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   // Display-only technical geometry is valid on verified closed candles across venues.
   // Keep VETO Decision, trading actions and Paper Bot gated separately below.
-  const visible = useMemo(()=>visibleChartObjects(objects,view.mode,view.layers,selected?.id??null),[objects,view.mode,view.layers,selected?.id]);
+  const baseVisible = useMemo(()=>visibleChartObjects(objects,view.mode,view.layers,selected?.id??null),[objects,view.mode,view.layers,selected?.id]);
+  const keyLevelsScope=selectedIdentityReady&&!liveSourceUntrusted&&result.status==="READY"&&!extendedResearch&&!researchOnlySelected&&workspace.size===1
+    ?JSON.stringify([memberOwnerId,activeChartSliceKey,candleSource,view.mode,view.layers]):null;
+  const [keyLevelsPlan,setKeyLevelsPlan]=useState<KeyLevelsPlan|null>(null);
+  const activeKeyLevels=keyLevelsPlan?.scope===keyLevelsScope?keyLevelsPlan:null;
+  useLayoutEffect(()=>{setKeyLevelsPlan(old=>old?.scope===keyLevelsScope?old:null);},[keyLevelsScope]);
+  const visible=projectKeyLevelsOverlay(baseVisible,objects,activeKeyLevels,keyLevelsScope);
+  function applyKeyLevels(proposal:KeyLevelsPlan):boolean{
+    if(!keyLevelsScope||!panelOpen||tab!=="ask"||space!=="charts")return false;
+    const accepted=acceptKeyLevelsPlan(proposal,context,candleSource,keyLevelsScope,chartContextKey(context));
+    if(!accepted)return false;
+    setKeyLevelsPlan(accepted);
+    if(typeof window!=="undefined"&&window.matchMedia("(max-width:900px)").matches)closePanel();
+    return true;
+  }
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
@@ -1465,10 +1539,12 @@ export function VetoChartsExperience() {
   function askSelectedCandle(closeTime:number){
     // The review boundary is still mandatory. Within it, an expired click
     // opens Ask with an explicit invalid-selection state, not a silent no-op.
-    if(!copilotReview||nativePrimaryActive)return;
+    if(!copilotReview)return;
     const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
-    const valid=!liveSourceUntrusted&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
+    const valid=!liveSourceUntrusted&&(!nativePrimaryActive||!!rangeScope&&(!!replay||!current.pending&&!current.failed)&&drawingTool==="cursor")&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
       projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE";
+    setRangeAsk(null);
+    setHistoricalAskSeed(null);
     setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current,retired:!valid});
     openTab("ask");
   }
@@ -1484,6 +1560,7 @@ export function VetoChartsExperience() {
     const question = ru
       ? "Что подтверждено по структуре на этом историческом срезе, и какие есть ограничения?"
       : "What structure is confirmed at this historical snapshot, and what are its limitations?";
+    setRangeAsk(null);setPointAsk(null);
     setHistoricalAskSeed((old) => ({
       nonce: (old?.nonce ?? 0) + 1,
       question,
@@ -1536,6 +1613,7 @@ export function VetoChartsExperience() {
           s, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
         ) || !INTERVALS.includes(tf)) return;
     setRequestedSavedMarket(null);
+    setRequestedClose(null);
     setLinkedReplayClose(null);
     setLinkedReplayError(false);
     setSavedMarketLinkError(false);
@@ -2412,6 +2490,7 @@ export function VetoChartsExperience() {
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
+                  {...(primary&&rangeScope?{rangeControls:{venue:candleVenue,scope:rangeScope,selection:selectedRange,blocked:candleInspectionBlocked||drawingTool!=="cursor"||(!replay&&(current.pending||current.failed)),span:nativeCandleSpan(candleVenue,interval),request:evidenceNavigation?.scope===rangeScope?evidenceNavigation:null,failed:evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true,onBoundary:selectRangeBoundary,onClear:clearRange,onAsk:askRange,onConsumed:consumeEvidenceNavigation,...(copilotPointAvailable?{onPointAsk:askSelectedCandle}:{})}}:{})}
                   drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
                   ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
@@ -2453,21 +2532,12 @@ export function VetoChartsExperience() {
     >
       <VetoTerminalHeader actions={<>
         {!researchActive&&<>
-        {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
-        <Link to="/community" className="v151-community-entry"
-          aria-label={labels.openCommunity}>
-          <MessageSquare size={16}/><span>{labels.community}</span>
-        </Link>
+        {(currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
           title={labels.academyTitle}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !researchOnlySelected && <Link to="/charts-bots" className="v74-auto-trade-entry"
-          aria-label={labels.openBots}
-          data-v74-auto-trade-entry>
-          <Bot size={15}/><span>{labels.bots}</span><ArrowUpRight size={13}/>
-        </Link>}
         <button type="button" className="v26-quick-trigger"
           aria-label={labels.quickNav}
           aria-keyshortcuts="Control+K Meta+K"
@@ -2488,28 +2558,8 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
-            <a className="vcom-chart-share-idea"
-              href={localizedPublicHref(`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`,locale)}
-              onClick={async event=>{
-                event.preventDefault();
-                const url=event.currentTarget.href;
-                if(nativePrimaryActive){setNativePrimaryRequested(false);return;}
-                try{
-                  const draft=await captureVisibleVetoChart({
-                    symbol,timeframe:interval,observedCloseTime:result.lastCloseTime,
-                    status:result.status,replay:!!replay,
-                  });
-                  rememberChartDraft(draft);
-                  window.location.assign(url);
-                }catch{
-                  // Do not reuse unrelated or stale evidence when the chart is not ready.
-                  clearChartDraft();
-                  window.location.assign(url+"&capture_error=1");
-                }
-              }}>
-              <MessageSquare size={15}/>{nativePrimaryActive?(ru?"Перейти в SVG для публикации":"Switch to SVG to share"):labels.shareIdea}<ArrowUpRight size={13}/>
-            </a>
-            {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
+            {chartsProductSite&&!standaloneReview&&memberOwnerId&&currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&!extendedResearch&&<VetoSaveTodayResume owner={memberOwnerId} symbol={symbol} interval={interval} ru={ru}/>}
+            {memberExperienceEnabled && currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError) && <a className="vcom-chart-share-idea"
               href={accountAssetHref(symbol, interval) ?? "/account"}>
               <Globe2 size={15} aria-hidden="true"/>{ru ? "Анализ рынка" : "Asset intelligence"}<ArrowUpRight size={13}/>
             </a>}
@@ -2566,6 +2616,7 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        {activeKeyLevels&&<div className="v74-market-link-note" data-veto-key-levels-active role="status"><span>{ru?"VETO · Сильные уровни":"VETO · Key levels"} · {activeKeyLevels.ids.length} · {ru?"Временный слой":"Temporary layer"}</span><button type="button" className="vcd-section-action" onClick={()=>setKeyLevelsPlan(null)}>{ru?"Скрыть уровни VETO":"Clear VETO levels"}</button></div>}
         {storageReady&&requestedSavedMarket&&<div className="v74-market-link-note" role="status">
           {labels.linkedMarket} · {requestedSavedMarket}
           {requestedSavedInterval&&" · "+requestedSavedInterval.toUpperCase()}
@@ -3156,6 +3207,11 @@ export function VetoChartsExperience() {
               <VetoChartsCanvas
                   recoveryLayout={designActive}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
+                  exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval),venue:candleVenue}:undefined}
+                  evidenceNavigationScope={rangeScope}
+                  evidenceNavigationRequest={evidenceNavigation?.scope===rangeScope?evidenceNavigation:null}
+                  onEvidenceNavigationConsumed={consumeEvidenceNavigation}
+                  evidenceNavigationFailed={evidenceNavigationNotice?.scope===rangeScope&&evidenceNavigationNotice.failed===true}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}
@@ -3220,6 +3276,7 @@ export function VetoChartsExperience() {
                 replayAvailable={canReplay}
                 onCandleReplay={(closeTime) => startReplay(closeTime)}
                 {...(copilotPointAvailable?{onCandleAsk:askSelectedCandle}:{})}
+                {...(rangeScope?{rangeSelection:selectedRange,onRangeBoundary:selectRangeBoundary,onRangeClear:clearRange,onRangeAsk:askRange}:{})}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
@@ -3446,17 +3503,16 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Дополнительные действия":"More actions"} <MoreHorizontal size={15}/></button>
                   </div></section>
                   <section aria-labelledby="vcd-more-products-title"><h3 id="vcd-more-products-title">{ru?"Экосистема VETO":"VETO ecosystem"}</h3><div className="vcd-section-actions">
-                    <Link className="vcd-section-action" to="/veto-ai">VETO AI <ArrowUpRight size={15}/></Link>
-                    <Link className="vcd-section-action" to="/eye">VETO Eye <ArrowUpRight size={15}/></Link>
+                    {currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vcd-section-action" href={chartAiAssetHref(symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer" data-veto-chart-ai-handoff>{ru?"VETO AI · Только актив":"VETO AI · Asset only"} <ArrowUpRight size={15}/></a>}
+                    {currentContinuityAllowed(replay,requestedClose??linkedReplayClose,selectedIdentityReady&&!linkedReplayError&&!savedMarketLinkError)?<a className="vcd-section-action" href={continuityHref("atlas",symbol,ru)??"/eye-lite"} referrerPolicy="no-referrer">VETO ATLAS · {continuityHref("atlas",symbol,ru)?symbol:(ru?"Общий обзор · без актива":"General overview · no asset")} <ArrowUpRight size={15}/></a>:<p role="status">{ru?"Переход к текущему AI/ATLAS недоступен до выхода из Replay или подтверждения рынка.":"Current AI/ATLAS handoff unavailable until Replay ends or market identity is confirmed."}</p>}
                     <Link className="vcd-section-action" to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={15}/></Link>
-                    <Link className="vcd-section-action" to="/portfolio">{ru?"Портфель":"Portfolio"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                   <section aria-labelledby="vcd-more-account-title"><h3 id="vcd-more-account-title">{ru?"Аккаунт и поддержка":"Account & support"}</h3><div className="vcd-section-actions">
                     {memberExperienceEnabled?<Link className="vcd-section-action" to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-vcd-account-route><UserRound size={15}/>{memberSignedIn?labels.myAccount:existingUserOnly?labels.signIn:labels.signUp}<ArrowUpRight size={15}/></Link>:<a className="vcd-section-action" href="/auth?next=%2Fveto-charts" data-vcd-account-route>{labels.signIn}<ArrowUpRight size={15}/></a>}
                     <Link className="vcd-section-action" to="/support">{ru?"Помощь и поддержка":"Help & support"} <ArrowUpRight size={15}/></Link>
                   </div></section>
                 </div>}
-            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{ru?"Виртуальная торговля":"Paper Workspace"}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
+            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{labels.paperWorkspace}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
@@ -3949,6 +4005,8 @@ export function VetoChartsExperience() {
             sentinelMode={v60VisualMode(view.mode)==="clean"?"Clean":v60VisualMode(view.mode)==="smart"?"Smart":"Pro"}
             copilotOwnerKey={memberOwnerId??"guest"}
             context={context}
+            keyLevelsScope={keyLevelsScope} keyLevelsSource={candleSource} onApplyKeyLevels={applyKeyLevels}
+            rangeRequested={rangeAsk!==null&&rangeAsk===selectedRange} rangeReport={rangeReport} rangeSource={candleSource} onClearRange={clearRange} onNavigateRangeEvidence={navigateRangeEvidence}
             {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
@@ -4111,6 +4169,12 @@ export function VetoChartsExperience() {
         <div id="v64-mobile-more" className="v10-more-menu" ref={morePanelRef}
           role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
           <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
+          {!designActive&&<button type="button" data-vcd-mobile-theme={terminalTheme}
+            aria-label={terminalTheme==="dark"?labels.switchLight:labels.switchDark}
+            onClick={()=>{chooseTerminalTheme(terminalTheme==="dark"?"light":"dark");setMoreOpen(false);requestAnimationFrame(()=>moreTriggerRef.current?.focus({preventScroll:true}));}}>
+            {terminalTheme==="dark"?<Sun size={17}/>:<Moon size={17}/>}
+            {terminalTheme==="dark"?labels.switchLight:labels.switchDark}
+          </button>}
           {designActive&&<button type="button" onClick={()=>setAssetOpen(true)}>
             <Search size={17}/>{ru?"Поиск инструментов":"Asset search"}
           </button>}

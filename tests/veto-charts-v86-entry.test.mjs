@@ -47,7 +47,18 @@ test("landing provides truthful product features and working signup/chart CTAs",
   const footer=read("src/components/charts/veto-charts-public-footer.tsx");
   assert.match(landing,/data-v86-landing="true"/);
   assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/\{LANDING_BTC_ARCHIVE\s*\? <VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/mode="pro" terminalHref=\{terminal\} landingFilm/);
+  assert.match(explorer,/Verified historical data is unavailable/);
+  assert.match(explorer,/data-landing-archive-disclosure/);
+  assert.match(explorer,/Recorded evidence · not live quotes\. No invented trading signals\./);
+  assert.match(explorer,/Проверенные исторические данные · не текущие котировки\. Никаких придуманных сигналов\./);
+  assert.match(read("src/domain/veto-landing-btc-archive.ts"),/prepareLandingSnapshot\("BTC", "4H", archive\.rows, archive\.observedAt, "archive"\)/);
+  assert.match(landing,/\{showGenesis\?<><VetoGenesisHero ru=\{ru\} account=\{local\(account\)\}/);
+  assert.match(read("src/components/charts/genesis/veto-genesis-hero.tsx"),/href=\{account\}/);
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/href=\{account\}/);
   assert.match(motion,/NORMALIZED DATA/);
@@ -62,8 +73,11 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/initialMode="register"/);
   assert.match(account,/useState<Mode>\(existingUserOnly\?"login":initialMode\)/);
   assert.match(account,/v86PublicEmailReadiness\(/);
-  assert.match(account,/emailPublicReady\?\(ru\?"Подтверждение email по одноразовой ссылке или коду\."/);
-  assert.match(account,/If the email has not arrived, check your spam folder/);
+  assert.match(account,/const auth=ACCOUNT_AUTH_COPY\[locale\]/);
+  assert.match(account,/\{emailPublicReady \? auth\.emailTrust : auth\.spamHint\}/);
+  const copy=read("src/lib/veto-account-auth-copy.ts");
+  assert.match(copy,/emailTrust: "Подтверждение email по одноразовой ссылке или коду\."/);
+  assert.match(copy,/spamHint: "If the email has not arrived, check your spam folder\."/);
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
   assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
@@ -97,4 +111,19 @@ test("V86 mobile stylesheet restores the hidden account action",()=>{
   assert.match(css,/\.vc86-email-beta-note/);
   assert.match(chart,/import "\.\/veto-charts-v86-entry\.css";/);
   assert.doesNotMatch(css,/service_role|SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+
+test("V86 public and existing-user-only account CTA agree with OTP creation restrictions",()=>{
+  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+  const account=read("src/components/charts/veto-charts-account.tsx");
+  const link=landing.match(/const account = ([^\n;]+);/)?.[1];
+  const create=account.match(/shouldCreateUser:([^,\n]+),/)?.[1];
+  assert.ok(link&&create);
+  const route=new Function("signedIn","existingUserOnly","return "+link);
+  const canCreate=new Function("existingUserOnly","mode","return "+create);
+  for(const signedIn of [false,true])for(const existing of [false,true]){
+    assert.equal(route(signedIn,existing),signedIn?"/account":existing?"/login":"/register");
+    for(const mode of ["register","login"])assert.equal(canCreate(existing,mode),!existing&&mode==="register");
+  }
 });

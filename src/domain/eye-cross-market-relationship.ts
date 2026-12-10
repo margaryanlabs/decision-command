@@ -1,14 +1,23 @@
 /** VETO EYE: paired closed-candle research, never causal inference or a trading signal. */
+import {eyeJointDown,validEyeJointDown,type EyeJointDown} from "./eye-joint-down.ts";
 export type EyeRelationWindowId="recent24h"|"previous24h"|"sevenDays";
 export type EyeRelationWindow={
   hours:24|168;
   status:"MEASURED"|"INSUFFICIENT_HISTORY"|"ZERO_VARIANCE";
   samples:number;
   correlation:number|null;
+  jointDown?:EyeJointDown;
 };
 export type EyeHourlyLagPoint={lagHours:-1|0|1;samples:48;correlation:number|null};
 export type EyeHourlyLagResearch={method:"FIXED_48_BASE_RETURNS_PEER_OFFSET_NOT_CAUSAL";points:EyeHourlyLagPoint[]};
+export type EyePairSourceReceipt={
+ schema:"EYE_PAIR_SOURCE_RECEIPT_V1";source:"Hyperliquid/candleSnapshot";cutoff:number;
+ base:{symbol:string;receivedAt:number;decodedTextSha256:string};peer:{symbol:string;receivedAt:number;decodedTextSha256:string};
+ lastAlignedCloseAt:number;pairedReturns:number;resultSha256:string;receiptSha256:string;
+ rightsStatus:"UNREVIEWED";providerAttested:false;
+};
 export type EyeCrossMarketRelationship={
+  sourceReceipt?:EyePairSourceReceipt;
   source:"Hyperliquid";instrumentType:"PERPETUAL";
   base:string;peer:string;
   status:"OBSERVED"|"PARTIAL"|"UNAVAILABLE";
@@ -93,8 +102,10 @@ function windowFor(
   if(pairs.length<hours)return {hours,status:"INSUFFICIENT_HISTORY",
     samples:pairs.length,correlation:null};
   const correlation=pearson(pairs.slice(-hours));
-  return correlation===null?{hours,status:"ZERO_VARIANCE",samples:hours,correlation:null}
-    :{hours,status:"MEASURED",samples:hours,correlation};
+  const jointDown=eyeJointDown(pairs,hours);
+  const evidence=jointDown===null?{}:{jointDown};
+  return correlation===null?{hours,status:"ZERO_VARIANCE",samples:hours,correlation:null,...evidence}
+    :{hours,status:"MEASURED",samples:hours,correlation,...evidence};
 }
 export function buildEyeCrossMarketRelationship(
   left:unknown,right:unknown,base:string,peer:string,now:number
@@ -164,6 +175,7 @@ export function verifyEyeCrossMarketRelationship(
     if(!measured&&w["correlation"]!==null)return null;
     if(w["status"]==="ZERO_VARIANCE"&&w["samples"]!==hours)return null;
     if(w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===hours)return null;
+    if(!validEyeJointDown(w["jointDown"],hours,samples===hours&&w["status"]!=="INSUFFICIENT_HISTORY"))return null;
   }
   const a=obj(windows["recent24h"]),p=obj(windows["previous24h"]),s=obj(windows["sevenDays"]);
   if(s["status"]!=="INSUFFICIENT_HISTORY"&&(a["status"]==="INSUFFICIENT_HISTORY"||
@@ -182,7 +194,7 @@ export function verifyEyeCrossMarketRelationship(
     }
   }
   if(x["status"]==="UNAVAILABLE")return x["observedAt"]===0&&
-    x["lastAlignedCloseAt"]===null&&x["difference24h"]===null&&
+    x["lastAlignedCloseAt"]===null&&x["difference24h"]===null&&x["sourceReceipt"]===undefined&&
     [a,p,s].every(w=>w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===0)
     ?raw as EyeCrossMarketRelationship:null;
   if(x["status"]==="OBSERVED"&&(a["status"]==="INSUFFICIENT_HISTORY"||
@@ -193,6 +205,18 @@ export function verifyEyeCrossMarketRelationship(
   if(typeof stamp!=="number"||!Number.isSafeInteger(stamp)||now-stamp>180000||
     stamp>now+60000||typeof last!=="number"||!Number.isSafeInteger(last)||
     now-last>2*HOUR||last>=now||last>=stamp||(last+1)%HOUR!==0)return null;
+  if(x["sourceReceipt"]!==undefined){
+    const receipt=obj(x["sourceReceipt"]),cutoff=receipt["cutoff"],left=obj(receipt["base"]),right=obj(receipt["peer"]);
+    const sha=(v:unknown)=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+    if(receipt["schema"]!=="EYE_PAIR_SOURCE_RECEIPT_V1"||receipt["source"]!=="Hyperliquid/candleSnapshot"||
+      typeof cutoff!=="number"||!Number.isSafeInteger(cutoff)||cutoff<=0||last>=cutoff||cutoff-last>2*HOUR||
+      receipt["lastAlignedCloseAt"]!==last||receipt["pairedReturns"]!==total||receipt["rightsStatus"]!=="UNREVIEWED"||receipt["providerAttested"]!==false||!sha(receipt["resultSha256"])||!sha(receipt["receiptSha256"]))return null;
+    for(const [row,symbol] of [[left,base],[right,peer]] as const){
+      const received=row["receivedAt"];
+      if(row["symbol"]!==symbol||typeof received!=="number"||!Number.isSafeInteger(received)||received<cutoff||received-cutoff>6500||!sha(row["decodedTextSha256"]))return null;
+    }
+    if(stamp!==Math.max(Number(left["receivedAt"]),Number(right["receivedAt"])))return null;
+  }
   const delta=x["difference24h"];
   if(a["correlation"]!==null&&p["correlation"]!==null){
     if(typeof delta!=="number"||!Number.isFinite(delta)||

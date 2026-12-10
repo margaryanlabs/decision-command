@@ -2,6 +2,16 @@ name: VETO Genesis and HELIX integration
 on:
   pull_request:
     paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tsconfig.charts-v10.json'
+      - 'scripts/generate-route-tree.mjs'
+      - 'scripts/renaissance-provider-preflight.mjs'
+      - 'src/domain/chart-viewport.ts'
+      - 'src/domain/chart-price-viewport.ts'
+      - 'src/domain/chart-workspace.ts'
+      - 'tests/veto-chart-layout-viewport.test.mjs'
       - 'services/veto_research/**'
       - 'docs/veto-ai/sql/UHI_*.sql'
       - 'docs/veto-ai/qa/**'
@@ -11,6 +21,78 @@ on:
       - 'src/routes/api.veto-synapse.ts'
       - 'src/routes/veto-ai.tsx'
       - 'tests/veto-synapse*.mjs'
+      - 'tests/veto-renaissance-*.test.mjs'
+      - 'scripts/renaissance-chart-forensics-gate.mjs'
+      - 'scripts/renaissance-application-gate.mjs'
+      - 'scripts/renaissance-helix-built-gate.mjs'
+      - 'src/domain/veto-*forensics.ts'
+      - 'src/domain/veto-*candle-inspector.ts'
+      - 'src/domain/veto-*evidence-navigation.ts'
+      - 'src/domain/veto-exact-candle-evidence.ts'
+      - 'src/domain/veto-copilot-selected-range.ts'
+      - 'src/domain/veto-native-range-overlay.ts'
+      - 'src/domain/veto-native-inspector-pin.ts'
+      - 'tests/veto-chart-workstation-browser.mjs'
+      - 'tests/veto-renaissance-primary-canvas-browser.mjs'
+      - 'src/domain/auto-chart-analysis.ts'
+      - 'src/domain/chart-studies.ts'
+      - 'src/domain/chart-native-intervals.ts'
+      - 'src/domain/veto-charts-structure.ts'
+      - 'src/domain/veto-atlas-sentinel-coverage.ts'
+      - 'src/domain/veto-atlas-aligned-volatility.ts'
+      - 'src/domain/eye-event-reaction.ts'
+      - 'src/domain/eye-event-source-receipt.server.ts'
+      - 'src/lib/eye-event-reaction.server.ts'
+      - 'src/components/charts/veto-eye-event-response.tsx'
+      - 'src/domain/veto-sentinel-liquidity.mjs'
+      - 'src/domain/veto-sentinel-liquidity-acquisition.mjs'
+      - 'src/domain/veto-sentinel-liquidity-evidence.server.mjs'
+      - 'src/lib/veto-sentinel-liquidity.server.mjs'
+      - 'src/domain/eye-joint-down.ts'
+      - 'src/domain/eye-cross-market-relationship.ts'
+      - 'src/domain/eye-pair-source-receipt.server.ts'
+      - 'src/lib/eye-cross-market-relationship.server.ts'
+      - 'src/domain/eye-market-source-receipt.server.ts'
+      - 'src/domain/eye-volatility-source-receipt.server.ts'
+      - 'src/domain/eye-lite-market.ts'
+      - 'src/lib/eye-lite-market.server.ts'
+      - 'src/domain/veto-helix-validation-plan.ts'
+      - 'src/domain/veto-helix-dataset-admission.mjs'
+      - 'src/domain/veto-helix-reference-backtest.mjs'
+      - 'src/domain/veto-helix-robustness.mjs'
+      - 'src/domain/veto-helix-research-passport.mjs'
+      - 'src/domain/veto-helix-strategy-dna.mjs'
+      - 'src/domain/veto-helix-sensitivity.mjs'
+      - 'src/domain/veto-helix-experiment-registry.mjs'
+      - 'src/domain/veto-helix-holdout-protocol.mjs'
+      - 'src/domain/veto-helix-research-worker.mjs'
+      - 'src/domain/veto-helix-research-orchestrator.mjs'
+      - 'src/domain/veto-helix-research-state.mjs'
+      - 'src/domain/veto-helix-research-dispatch.mjs'
+      - 'src/domain/veto-helix-research-custody.mjs'
+      - 'src/domain/veto-helix-recovery-evidence.mjs'
+      - 'src/domain/veto-helix-evidence-journal.mjs'
+      - 'src/domain/veto-helix-research-runtime.mjs'
+      - 'src/domain/veto-helix-job-inventory.mjs'
+      - 'src/domain/veto-helix-command-read-model.mjs'
+      - 'src/domain/veto-helix-research-gateway.mjs'
+      - 'src/domain/veto-helix-read-protection.mjs'
+      - 'src/domain/veto-helix-private-research-service.mjs'
+      - 'src/domain/veto-helix-research-host.mjs'
+      - 'src/domain/veto-helix-research-host.d.mts'
+      - 'src/lib/veto-helix-research-host.server.ts'
+      - 'src/routes/api.veto-helix-research.ts'
+      - 'plugins/helix-research-qa.ts'
+      - 'vite.config.ts'
+      - 'src/lib/veto-helix-research-gateway.server.mjs'
+      - 'src/domain/veto-genesis-*.ts'
+      - 'src/domain/veto-global-continuity.ts'
+      - 'src/components/charts/**'
+      - 'src/components/ai/**'
+      - 'src/routes/index.tsx'
+      - 'src/routes/eye-lite.tsx'
+      - 'src/lib/chart-prospective-memory.server.ts'
+      - 'docs/renaissance/**'
       - 'tests/veto-uhi-pack*.test.mjs'
       - 'src/domain/veto-uhi-pack-*.ts'
       - 'src/lib/veto-uhi-pack-*.server.ts'
@@ -32,14 +114,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Renaissance exact-object HTTP offline gate
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python docs/veto-ai/qa/run_renaissance_http_offline.py "$VETO_QA_EXPECTED_SHA"
       - name: UHI local cluster identity unit tests
         run: python -m unittest discover -s docs/veto-ai/qa -p 'test_*isolated_sql*.py' -v
       - name: UHI isolated PostgreSQL acceptance
         shell: bash
+        env:
+          VETO_SQL_EXPECTED_SHA: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') && github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           # Use preinstalled native PostgreSQL; no remote DSN, install,
@@ -55,15 +144,15 @@ jobs:
             exit 1
           fi
           "$pg_bin/postgres" --version
-          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin"
+          python docs/veto-ai/qa/run_isolated_sql.py --pg-bin "$pg_bin" --expected-sha "$VETO_SQL_EXPECTED_SHA"
       - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
       - name: Existing Python discovery
-        if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') }}
+        if: ${{ !(github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')) }}
         run: python -m unittest discover -s services/veto_research/tests -v
       - name: Native Hybrid runner self-tests and full Python discovery
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208'))
         env:
-          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           python -m unittest discover -s docs/veto-ai/qa -p test_native_hybrid_regression_runner.py -v
@@ -75,32 +164,59 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205') && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208') && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
+      - name: Renaissance exact-object chart forensic gate (no npm install)
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/renaissance-chart-forensics-gate.mjs "$VETO_QA_EXPECTED_SHA"
       - run: npm ci --no-audit --no-fund
       - name: UHI purchased-credit regression tests
         run: node --test tests/veto-uhi-pack*.test.mjs
+      - name: Renaissance foundation offline contracts
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$VETO_QA_EXPECTED_SHA"
+          test "$(git rev-parse HEAD)" = "$VETO_QA_EXPECTED_SHA"
+          git diff --exit-code HEAD --
+          node scripts/renaissance-provider-preflight.mjs --self-test
+          node --test tests/veto-renaissance-ai-entry.test.mjs tests/veto-renaissance-charts-ai-handoff.test.mjs tests/veto-renaissance-today-resume.test.mjs tests/veto-renaissance-today-observation.test.mjs tests/veto-renaissance-today-calendar.test.mjs tests/veto-renaissance-atlas-stream.test.mjs tests/veto-renaissance-atlas-connection-focus.test.mjs tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-atlas-watch.test.mjs tests/veto-renaissance-atlas-sentinel.test.mjs tests/veto-renaissance-atlas-sentinel-coverage.test.mjs tests/veto-renaissance-atlas-source-receipt.test.mjs tests/veto-renaissance-atlas-source-loader.test.mjs tests/veto-renaissance-atlas-volatility-receipt.test.mjs tests/veto-renaissance-atlas-aligned-volatility.test.mjs tests/veto-renaissance-atlas-event-source.test.mjs tests/veto-renaissance-atlas-joint-down.test.mjs tests/veto-renaissance-atlas-joint-down-integration.test.mjs tests/veto-renaissance-atlas-pair-source-receipt.test.mjs tests/veto-renaissance-atlas-pair-loader.test.mjs tests/veto-renaissance-sentinel-liquidity.test.mjs tests/veto-renaissance-sentinel-liquidity-acquisition.test.mjs tests/veto-renaissance-sentinel-liquidity-context.test.mjs tests/veto-renaissance-sentinel-liquidity-eye.test.mjs tests/veto-renaissance-sentinel-liquidity-chain.test.mjs tests/veto-renaissance-atlas-sentinel-evidence.test.mjs tests/veto-renaissance-helix-foundry.test.mjs tests/veto-renaissance-helix-backtest-archive.test.mjs tests/veto-renaissance-helix-validation-plan.test.mjs tests/veto-renaissance-helix-dataset-admission.test.mjs tests/veto-renaissance-helix-reference-backtest.test.mjs tests/veto-renaissance-helix-robustness.test.mjs tests/veto-renaissance-helix-research-passport.test.mjs tests/veto-renaissance-helix-strategy-dna.test.mjs tests/veto-renaissance-helix-sensitivity.test.mjs tests/veto-renaissance-helix-experiment-registry.test.mjs tests/veto-renaissance-helix-holdout-protocol.test.mjs tests/veto-renaissance-helix-research-worker.test.mjs tests/veto-renaissance-helix-research-orchestrator.test.mjs tests/veto-renaissance-helix-research-state.test.mjs tests/veto-renaissance-helix-research-dispatch.test.mjs tests/veto-renaissance-helix-research-custody.test.mjs tests/veto-renaissance-helix-recovery-evidence.test.mjs tests/veto-renaissance-helix-evidence-journal.test.mjs tests/veto-renaissance-helix-incident-capture.test.mjs tests/veto-renaissance-helix-research-runtime.test.mjs tests/veto-renaissance-helix-job-inventory.test.mjs tests/veto-renaissance-helix-command-read-model.test.mjs tests/veto-renaissance-helix-research-gateway.test.mjs tests/veto-renaissance-helix-read-protection.test.mjs tests/veto-renaissance-helix-private-research-service.test.mjs tests/veto-renaissance-helix-research-host.test.mjs tests/veto-renaissance-helix-http-acceptance.test.mjs tests/veto-renaissance-helix-managed-futures-evidence.test.mjs tests/veto-renaissance-intelligence-library.test.mjs tests/veto-renaissance-library-navigation.test.mjs tests/veto-renaissance-genesis-playback.test.mjs tests/veto-renaissance-genesis-continuity.test.mjs tests/veto-renaissance-genesis-execution-demo.test.mjs tests/veto-renaissance-genesis-public-continuity.test.mjs tests/veto-renaissance-global-continuity.test.mjs tests/veto-renaissance-market-switch.test.mjs tests/veto-renaissance-workspace-persistence.test.mjs tests/veto-renaissance-comparison-persistence.test.mjs tests/veto-renaissance-linked-viewport.test.mjs tests/veto-renaissance-pane-update-scope.test.mjs tests/veto-renaissance-focus-navigation.test.mjs tests/veto-renaissance-copilot-ask-intent.test.mjs tests/veto-renaissance-copilot-seeded-draft.test.mjs tests/veto-renaissance-copilot-visual-viewport.test.mjs tests/veto-renaissance-viewport-neutral.test.mjs tests/veto-chart-layout-viewport.test.mjs tests/veto-renaissance-copilot-key-levels.test.mjs
       - uses: actions/setup-python@v5
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208'))
         with:
           python-version: '3.12'
       - name: Native Hybrid Node regression and wire parity
-        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205')
+        if: (github.head_ref == 'qa/veto-native-hybrid-integration-20261205' || github.head_ref == 'integration/veto-ai-reconcile-20261205' || github.head_ref == 'integration/veto-unified-owner-release-20261205' || github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208'))
         env:
-          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python docs/veto-ai/qa/run_native_hybrid_regression.py "$VETO_QA_EXPECTED_SHA" node
       - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
       - run: npm run test:charts-live-spot && npm run test:helix && node --test tests/veto-synapse-gateway.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Renaissance primary Canvas fixture browser gate
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/renaissance-application-gate.mjs "$VETO_QA_EXPECTED_SHA" browser-only
       - run: npx vite build
         env:
           VITE_VETO_CHARTS_PRODUCT_SITE: 'true'
           VITE_VETO_SYNAPSE_OPERATOR_UI: 'true'
           VITE_VETO_CHARTS_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
           VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_qa_fixture
+      - name: HELIX built application research route acceptance
+        if: github.head_ref == 'integration/veto-renaissance-foundation-20261208' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/veto-renaissance-foundation-20261208')
+        timeout-minutes: 5
+        env:
+          VETO_QA_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/renaissance-helix-built-gate.mjs "$VETO_QA_EXPECTED_SHA"
       - run: |
           HOST=127.0.0.1 PORT=4184 node .output/server/index.mjs > local-ssr.log 2>&1 &
           server=$!

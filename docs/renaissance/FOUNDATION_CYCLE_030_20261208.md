@@ -1,0 +1,5 @@
+# Renaissance Foundation Cycle 030 — 2026-12-08
+Reconciled during cycle 031 from actual HEAD af60d5762b3e1d125aa02f0b534f749881e2231d. Previous journal 029 at 631d18271691333e5d1ce43de8d7c007083f56d7.
+R116 PARTIAL: existing managed Futures RPC projection, HELIX-only strict decode, account identifier, owner-wide 100-row cap disclosure, distinct unknown/empty/pending/fill-receipt states, immediate cancellation of old refresh and owner/product keyed remount. No server risk/admission, dispatch, DB migration or order changes. Existing non-HELIX legacy fallback remains.
+Verification rerun during 031: Node v22.16.0 --experimental-strip-types --test tests/veto-renaissance-helix-managed-futures-evidence.test.mjs in /tmp/veto030; git hash-object source 86812af472bb17f737ea7953fd4a3650bc83043a and tests 4312dc5bd8f09c8e06bd690d4e66f693c92a1d7f, 4/4 pass (256.598915 ms). Previous static integration 9/9 as recorded in chat. No full TS/React build, browser E2E, exchange or actual SQL verification.
+Register: 28 PARTIAL including R116, 141 PLANNED, D082 SUPERSEDED by R111, 0 accepted. Separate Native AI/QRE/SENTINEL registers unchanged. Production HOLD. Next R117.

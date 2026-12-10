@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
+import {RENAISSANCE_WORKSPACES} from "../src/domain/veto-charts-workspaces.ts";
+import {chartLinkForMarketContext} from "../src/domain/veto-charts-v74-market-links.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const account=read("src/components/charts/veto-charts-account.tsx");
 const command=read("src/components/charts/veto-charts-member-command.tsx");
@@ -14,7 +16,8 @@ test("authenticated overview is a member command, not the old promotional hero",
  assert.doesNotMatch(account,/VetoChartsV187ProductWorkspace/);
  assert.match(command,/data-veto-member-command/);
  assert.doesNotMatch(command,/Не больше сигналов|Больше ясности|Less signal noise/);
- assert.match(command,/VETO Command Center/);
+ assert.match(command,/className="ve-welcome-label">VETO Today ·/);
+ assert.match(command,/data-renaissance-today-links/);
 });
 
 test("overview, portfolio and risk share the same verified private Paper widget",()=>{
@@ -38,7 +41,12 @@ test("account shows verified status and preserves exact chart routing",()=>{
  assert.doesNotMatch(command,/Math\.random|fetch\(|\.rpc\(|mockPnl/i);
  assert.match(command,/chartLinkForMarketContext\(lastSymbol, null\)/);
  assert.match(command,/chartLinkForMarketContext\(lastSymbol, lastInterval\)/);
- assert.match(command,/exactHref \?\? marketHref \?\? "\/veto-charts"/);
+ assert.equal(RENAISSANCE_WORKSPACES.terminal,"/veto-charts");
+ assert.match(command,/href=\{href\(exactHref \?\? marketHref \?\? RENAISSANCE_WORKSPACES\.terminal\)\}/);
+ assert.equal(chartLinkForMarketContext("BTC","4h"),"/veto-charts?market=BTC&interval=4h");
+ assert.equal(chartLinkForMarketContext("BTC",null),"/veto-charts?market=BTC");
+ assert.equal(chartLinkForMarketContext("BTC","invalid"),null);
+ assert.equal(chartLinkForMarketContext("BTC&mode=live","4h"),null);
 });
 
 test("mobile workspace uses a single touch-safe section selector",()=>{

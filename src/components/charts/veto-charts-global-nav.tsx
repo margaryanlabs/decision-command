@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, LayoutGrid, LifeBuoy, UserRound, X } from "lucide-react";
-import { chartsWorkspaceDestination } from "@/domain/veto-charts-workspaces";
+import { chartsWorkspaceDestination, RENAISSANCE_WORKSPACES } from "@/domain/veto-charts-workspaces";
 import { useI18n } from "@/lib/i18n";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
@@ -17,28 +17,26 @@ export function VetoChartsGlobalNav() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const trade = ["/veto-charts", "VETO Trade", ru ? "Терминал" : "Trade"] as const;
+  const trade = [RENAISSANCE_WORKSPACES.terminal, "VETO Charts", ru ? "Графики" : "Charts"] as const;
   const scalp = ["/scalp", "VETO Scalp", "Scalp"] as const;
-  const invest = ["/invest", "VETO Invest", ru ? "Инвестиции" : "Invest"] as const;
-  const portfolio = ["/portfolio", "VETO Portfolio", ru ? "Портфель" : "Portfolio"] as const;
-  const eye = ["/eye-lite", "VETO EYE", "VETO EYE"] as const;
-  const primary = [trade, scalp, invest, portfolio, eye];
+  const ai = [RENAISSANCE_WORKSPACES.ai, "VETO AI", "VETO AI"] as const;
+  const eye = [RENAISSANCE_WORKSPACES.atlas, "VETO ATLAS", "ATLAS"] as const;
+  const helix = [RENAISSANCE_WORKSPACES.helix, "HELIX Private", "HELIX"] as const;
+  const today = [RENAISSANCE_WORKSPACES.today, "VETO Today", ru ? "Сегодня" : "Today"] as const;
+  const primary = [today, trade, ai, eye, helix];
   const groups = [
     [ru ? "Торговля и капитал" : "Trading & capital", [
-      trade, scalp, invest, portfolio,
-      ["/charts-bots", "VETO Bots"],
-      ["/helix-private", "HELIX Private"],
+      trade, helix, scalp,
     ]],
     [ru ? "Рынки и аналитика" : "Markets & intelligence", [
       ["/markets", ru ? "Мировые рынки" : "Global Markets"],
       eye,
-      ["/veto-ai", "VETO AI"],
+      ai,
     ]],
     [ru ? "Кабинет и помощь" : "Account & resources", [
-      ["/account", t("chartNavAccount")],
+      [RENAISSANCE_WORKSPACES.today, ru ? "Today · Личный кабинет" : "Today · Account"],
       ["/pricing", t("chartNavPricing")],
       ["/academy", t("chartNavAcademy")],
-      ["/community", t("chartNavCommunity")],
       ["/support", t("chartNavHelp")],
     ]],
   ] as const;
@@ -105,7 +103,7 @@ export function VetoChartsGlobalNav() {
           aria-controls="veto-platform-menu" aria-expanded="false" aria-label={menuTitle} onClick={openMenu}>
           <span>{menuTitle} <ChevronDown size={14} aria-hidden="true"/></span><LayoutGrid size={20} aria-hidden="true"/>
         </button>
-        <a href={hrefFor("/account")} className="vc-global-nav__account" aria-current={accountActive ? "page" : undefined}
+        <a href={hrefFor(RENAISSANCE_WORKSPACES.today)} className="vc-global-nav__account"
           aria-label={t("chartNavMyAccount")}>
           <UserRound size={18}/><span>{t("chartNavAccount")}</span>
         </a>

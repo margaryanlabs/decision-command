@@ -349,14 +349,46 @@ test("Ask draft clears before paint when Replay cursor changes and parent retire
   assert.match(panel, /const \{contextKey:key,sliceKey:activeSliceKey\} = chartContextKeys\(context\)/);
   assert.match(panel, /useLayoutEffect\(\(\) => \{[\s\S]*?isHistoricalAskSeedCurrent\(historicalAskSeed, context\.replaying, activeSliceKey\)/,
     "a stale historical draft must be invalidated before the next paint");
-  assert.match(panel, /\}, \[historicalAskSeed, context\.replaying, activeSliceKey\]\);/,
-    "cursor changes must actually trigger the draft reconciliation");
+  assert.match(panel, /\}, \[historicalAskSeed, context\.replaying, activeSliceKey, copilotOwnerKey\]\);/,
+    "cursor and owner changes must actually trigger the draft reconciliation");
   assert.match(experience, /isHistoricalAskSeedCurrent\(historicalAskSeed, context\.replaying, activeChartSliceKey\)/,
     "the owning component must retire stale seeds, not revive them when rewinding");
   assert.match(experience, /setHistoricalAskSeed\(null\);/,
     "stale parent state must be cleared");
 });
 
+
+test("actual replay composer effect rejects retired cursor and owner seeds", () => {
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const prefix = "  useLayoutEffect(() => {\n    // A seeded historical question";
+  const suffix = "  }, [historicalAskSeed, context.replaying, activeSliceKey, copilotOwnerKey]);";
+  const start = panel.indexOf(prefix), end = panel.indexOf(suffix,start);
+  assert.ok(start>=0 && end>start);
+  const body = panel.slice(start + "  useLayoutEffect(() => {".length,end);
+  // Execute the real effect body with minimal state/ref adapters; no React mount or network.
+  const reconcile = new Function("historicalAskSeed","context","activeSliceKey","copilotOwnerKey",
+    "composerOwnerRef","ignoredHistoricalSeedRef","historicalSeedApplied","setInput","isHistoricalAskSeedCurrent",body);
+  const owner = {current:"A"}, ignored = {current:null}, applied = {current:null};
+  let input = "";
+  const setInput = update => {input=typeof update==="function"?update(input):update;};
+  const run = (seed,slice,who="A",replaying=true) =>
+    reconcile(seed,{replaying},slice,who,owner,ignored,applied,setInput,isHistoricalAskSeedCurrent);
+  const a={nonce:1,question:"Historical A",sliceKey:"BTC:4h:101"};
+  const b={nonce:2,question:"Historical B",sliceKey:"BTC:4h:101"};
+  run(a,a.sliceKey); assert.equal(input,a.question);
+  run(a,"BTC:4h:102"); assert.equal(input,"");
+  run(a,a.sliceKey); assert.equal(input,"","retired seed must not revive before parent clears");
+  run(b,b.sliceKey); assert.equal(input,b.question);
+  run(b,b.sliceKey,"B"); assert.equal(input,"","owner transition clears old draft");
+  run(b,b.sliceKey,"B"); assert.equal(input,"","same seed cannot cross owner boundary");
+  const c={...b,nonce:3,question:"Fresh explicit question"};
+  run(c,c.sliceKey,"B"); assert.equal(input,c.question);
+  input="User edited question";
+  run(null,c.sliceKey,"B"); assert.equal(input,"User edited question","same-slice retirement preserves explicit edits");
+  run(null,"BTC:4h:102","B"); assert.equal(input,"","different cursor clears historical edit");
+  run(c,c.sliceKey,"B",false); assert.equal(input,"");
+  run(c,c.sliceKey,"B",true); assert.equal(input,"","rejected live seed cannot revive in Replay");
+});
 
 test("an in-flight server archive lookup is aborted when the chart context changes", () => {
   const source = readFileSync(

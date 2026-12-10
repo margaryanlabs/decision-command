@@ -264,3 +264,17 @@ test("Coverage matching refuses numeric changes, same host, same adapter, index 
 test("Coverage is suppressed when the source snapshot expires",()=>{
  assert.deepEqual(buildEyeImpactGraph({...coveragePulse([coverageA,coverageB]),newsAsOf:now-16*60000},["BTC"],[],[],now).coverageCandidates,[]);
 });
+
+test("Atlas focus enters capped graph only after existing source admission",()=>{
+ const records=Array.from({length:14},(_,i)=>({...evidence("focus-"+i,"Economic policy report "+i,"MACRO"),publishedAt:now-60000-i*1000}));
+ const target=records[13];
+ const intent={id:target.id,url:target.url,observedAt:target.publishedAt,clock:target.timestampBasis};
+ const regular=buildEyeImpactGraph(pulse(records),["BTC"],[],[],now);
+ assert.equal(regular.paths.length,10);
+ assert.ok(!regular.paths.some(p=>p.eventId===target.id));
+ const focused=buildEyeImpactGraph(pulse(records),["BTC"],[],[],now,[],intent);
+ assert.equal(focused.paths.length,10);
+ assert.equal(focused.paths[0].eventId,target.id);
+ assert.ok(!buildEyeImpactGraph(pulse(records),["BTC"],[],[],now,[],{...intent,observedAt:intent.observedAt+1}).paths.some(p=>p.eventId===target.id));
+ assert.equal(buildEyeImpactGraph({...pulse(records),newsAsOf:now-900001},["BTC"],[],[],now,[],intent).paths.length,0);
+});

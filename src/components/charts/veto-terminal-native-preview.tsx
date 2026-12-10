@@ -1,6 +1,19 @@
 import {useEffect,useMemo,useRef,useState} from "react";
+import {nativeInspectorPin,nativeInspectorReceipt,type NativeInspectorPin} from "@/domain/veto-native-inspector-pin";
+import {candleGeometry} from "@/domain/veto-candle-forensics";
+import {reconstructCandleForensics} from "@/domain/veto-historical-candle-forensics";
+import {VetoHistoricalCandleForensics} from "./veto-historical-candle-forensics";
+import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
+import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
+import {nativeInspectorHistory,nativeInspectorWindow,nativeInspectorRvol} from "@/domain/veto-native-candle-inspector";
+import {readV61CandleContext} from "@/domain/veto-charts-v61-candle-context";
+import {readV62EffortResult} from "@/domain/veto-charts-v62-effort-result";
+import {compareObservedCandles} from "@/domain/chart-candle-comparison";
+import {VetoChartsV61CandleContext} from "./veto-charts-v61-candle-context";
+import {VetoChartsV62EffortResult} from "./veto-charts-v62-effort-result";
 import type {AutoChartResult} from "@/domain/auto-chart-analysis";
-import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval} from "@/domain/chart-native-intervals";
+import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval,type ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
@@ -33,6 +46,7 @@ type Props={
   onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
   linkedTimeCursor?:number|null; onTimeCursor?:(time:number|null)=>void;
   canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void; onRendererError?:(()=>void)|undefined; primary?:boolean;
+  rangeControls?:{venue:ChartCandleVenue;scope:string;selection:RangeSelection|null;blocked:boolean;span:number|null;request:RangeEvidenceRequest|null;failed:boolean;onBoundary:(time:number)=>void;onClear:()=>void;onAsk:()=>void;onConsumed:(nonce:number,applied:boolean)=>void;onPointAsk?:(time:number)=>void};
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -70,6 +84,38 @@ export default function VetoTerminalNativePreview(props:Props){
   const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned?.scope===mountKey?pinned.time:null);
   useEffect(()=>{if(pinned&&(pinned.scope!==mountKey||pinnedTime===null))setPinned(null);},[pinned,mountKey,pinnedTime]);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
+  const range=props.primary&&props.interactive?props.rangeControls:undefined;
+  const [rangePin,setRangePin]=useState<NativeInspectorPin|null>(null);
+  const [receiptOpen,setReceiptOpen]=useState(false);
+  const [comparisonAnchor,setComparisonAnchor]=useState<{scope:string;time:number}|null>(null);
+  useEffect(()=>{setComparisonAnchor(old=>old?.scope===range?.scope?old:null);},[range?.scope]);
+  const consumedNonce=useRef(0);
+  useEffect(()=>{
+    if(rangePin&&rangePin.scope!==range?.scope){
+      if(pinned?.time===rangePin.time)setPinned(null);
+      setRangePin(null);setReceiptOpen(false);
+    }
+  },[rangePin,range?.scope,pinned]);
+  const receipt=range&&state==="ready"
+    ?nativeInspectorReceipt(props.result.rows,rangePin,range.scope,pinnedRow?.closeTime??null,props.context.asOf,range.span,range.blocked):null;
+  const selectedRange=range?.selection?.scope===range?.scope?range?.selection??null:null;
+  const comparisonTime=comparisonAnchor&&comparisonAnchor.scope===range?.scope?comparisonAnchor.time:null;
+  const inspectorTime=receiptOpen?receipt?.closeTime??null:null;
+  const inspectorSpan=range?.span??null;
+  const history=useMemo(()=>inspectorTime===null?null:nativeInspectorHistory(props.result.rows,inspectorTime,props.context.asOf,inspectorSpan),[props.result.rows,inspectorTime,props.context.asOf,inspectorSpan]);
+  const moveContext=history&&inspectorTime!==null?readV61CandleContext(history,inspectorTime,props.context.interval):null;
+  const effortContext=history&&inspectorTime!==null?readV62EffortResult(history,inspectorTime,props.context.interval):null;
+  const rvol=nativeInspectorRvol(history);
+  const geometry=receiptOpen?candleGeometry(receipt):null;
+  const venue=range?.venue??null;
+  const forensic=useMemo(()=>inspectorTime===null||venue===null?null:reconstructCandleForensics(props.result.rows,inspectorTime,props.context.asOf,venue,props.context.interval),[props.result.rows,inspectorTime,venue,props.context.interval,props.context.asOf]);
+  const comparison=useMemo(()=>{
+    if(inspectorTime===null||comparisonTime===null||comparisonTime>=inspectorTime)return null;
+    const segment=nativeInspectorWindow(props.result.rows,comparisonTime,inspectorTime,props.context.asOf,inspectorSpan);
+    const measured=segment?compareObservedCandles(segment,comparisonTime,inspectorTime):null;
+    return measured&&[measured.closeChangePct,measured.volumeRatio,measured.rangeRatio].every(x=>x===null||Number.isFinite(x))?measured:null;
+  },[props.result.rows,comparisonTime,inspectorTime,props.context.asOf,inspectorSpan]);
+  const clipped=visibleRangeIndices(model.plot.rows,selectedRange,visibleWindow.start,visibleWindow.end);
   const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
   const anchorScope=nativeStudyAnchorScope(props.context,props.replaying);
   const anchorTime=anchoredVwap?nativeStudyAnchor(props.result,anchorScope,studyAnchor):null;
@@ -121,7 +167,12 @@ export default function VetoTerminalNativePreview(props:Props){
           if((visible||scenarioBoundary)&&current.registry.some(o=>o.id===id))current.onEvidence(id);
         },
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
-        onCandleSelect:stamp=>{if(active())setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});},
+        onCandleSelect:stamp=>{if(active()){
+          const current=latest.current,controls=current.primary&&current.interactive?current.rangeControls:undefined;
+          setRangePin(nativeInspectorPin(controls?.scope??null,stamp,controls?.blocked??true));
+          setReceiptOpen(false);
+          setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});
+        }},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;
@@ -190,6 +241,22 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{instance.current?.setFormingCandle(forming);},[forming]);
   useEffect(()=>{instance.current?.setLinkedCursor(linked);},[linked]);
   useEffect(syncPlan,[props.planPrices,props.helixMarker,props.replaying,props.drawingTool,props.interactive,props.theme,props.ru,model,props.viewport.count,props.viewport.endTime]);
+  // Wait for the asynchronously mounted native renderer, but consume each request only once.
+  useEffect(()=>{
+    const request=range?.request;
+    if(!range||!request||request.nonce<=consumedNonce.current||state==="loading")return;
+    consumedNonce.current=request.nonce;
+    const time=state==="ready"&&!range.blocked&&appliedSlice.current===sliceRevision
+      ?resolveRangeEvidencePin(request,range.scope,props.result.rows,visibleWindow.start,visibleWindow.end,props.context.asOf,range.span):null;
+    if(time!==null){setPinned({scope:mountKey,time});setRangePin({scope:range.scope,time});setReceiptOpen(true);}
+    range.onConsumed(request.nonce,time!==null);
+  },[range,state,sliceRevision,mountKey,props.result,props.context.asOf,visibleWindow.start,visibleWindow.end]);
+  useEffect(()=>{
+    const mounted=instance.current;
+    if(!mounted||state!=="ready")return;
+    const selection=selectedRange&&clipped?{first:model.plot.rows[clipped.start]!.closeTime,last:model.plot.rows[clipped.end]!.closeTime}:null;
+    mounted.setRangeEvidenceOverlay(selection,receipt?.closeTime??null);
+  },[selectedRange,clipped?.start,clipped?.end,model,receipt?.closeTime,state]);
   return <section data-native-theme={props.theme} data-vcp-native-primary={props.primary?"true":undefined} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
     data-vcp-native-interval={props.context.interval} data-vcp-native-symbol={props.context.symbol}
     data-vcp-native-withheld={model.withheldIds.length}
@@ -204,6 +271,37 @@ export default function VetoTerminalNativePreview(props:Props){
       {props.interactive&&anchorTime!==null&&<button type="button" data-vcp-vwap-clear onClick={()=>setStudyAnchor(null)}>{props.ru?"Сбросить опору":"Clear anchor"}</button>}
     </div>}
     <div ref={host} className="vcp-native-follower"/>
+    {range&&<div className="vcp-native-export-row" data-veto-native-range-controls>
+      {receipt&&<><button type="button" data-veto-native-range-boundary onClick={()=>{setRangePin({scope:range.scope,time:receipt.closeTime});range.onBoundary(receipt.closeTime);}}>{selectedRange&&selectedRange.last===null?(props.ru?"Диапазон B":"Range B"):(props.ru?"Диапазон A":"Range A")}</button>
+      <button type="button" aria-expanded={receiptOpen} onClick={()=>{setRangePin({scope:range.scope,time:receipt.closeTime});setReceiptOpen(v=>!v);}}>{props.ru?"Candle X-Ray":"Candle X-Ray"}</button>
+      <button type="button" data-veto-native-comparison-anchor onClick={()=>setComparisonAnchor(old=>old?.scope===range.scope&&old.time===receipt.closeTime?null:{scope:range.scope,time:receipt.closeTime})}>{comparisonTime===receipt.closeTime?(props.ru?"Снять опору сравнения":"Clear comparison anchor"):(props.ru?"Свеча A · сравнение":"Candle A · compare")}</button>
+      {range.onPointAsk&&<button type="button" data-veto-native-point-ask onClick={()=>{setRangePin({scope:range.scope,time:receipt.closeTime});range.onPointAsk?.(receipt.closeTime);}}>{props.ru?"Спросить VETO о свече":"Ask VETO about candle"}</button>}
+      <button type="button" onClick={()=>{setPinned(null);setRangePin(null);setReceiptOpen(false);}}>{props.ru?"Снять выделение":"Unpin"}</button></>}
+      {comparisonTime!==null&&<><small>{props.ru?"Опора сравнения":"Comparison anchor"} · {new Date(comparisonTime).toISOString()}</small><button type="button" onClick={()=>setComparisonAnchor(null)}>{props.ru?"Очистить сравнение":"Clear comparison"}</button></>}
+      {selectedRange&&<><small>{props.ru?"Диапазон A–B":"Range A–B"} · {new Date(selectedRange.first).toISOString()}{selectedRange.last!==null?" — "+new Date(selectedRange.last).toISOString():""}</small>
+       {selectedRange.last!==null&&<button type="button" data-veto-native-range-ask disabled={range.blocked||state!=="ready"} onClick={range.onAsk}>{props.ru?"Анализ VETO":"Ask VETO"}</button>}
+       <button type="button" onClick={range.onClear}>{props.ru?"Сбросить":"Clear"}</button></>}
+      {range.failed&&<p role="status">{props.ru?"Свеча недоступна в текущем графике.":"Candle unavailable in the current chart."}</p>}
+    </div>}
+    {receiptOpen&&receipt&&<section className="vcp-native-export-row" data-veto-native-candle-xray aria-label="Candle X-Ray">
+      <strong>CANDLE X-RAY · {props.replaying?"REPLAY":props.ru?"ЗАКРЫТАЯ СВЕЧА":"CLOSED BAR"}</strong>
+      <VetoExactCandleEvidence bar={receipt} source={props.context.source} ru={props.ru} label={props.ru?"Точный паспорт OHLCV":"Exact OHLCV receipt"}/>
+      <section data-veto-native-candle-geometry>
+        <strong>{props.ru?"ГЕОМЕТРИЯ СВЕЧИ":"CANDLE GEOMETRY"}</strong>
+        {geometry?<><p>{geometry.shape==="ZERO"?(props.ru?"Нулевой диапазон":"Zero range"):geometry.shape==="BODY"?(props.ru?"Преобладает тело":"Body dominates"):geometry.shape==="UPPER"?(props.ru?"Преобладает верхняя тень":"Upper wick dominates"):geometry.shape==="LOWER"?(props.ru?"Преобладает нижняя тень":"Lower wick dominates"):(props.ru?"Смешанная геометрия":"Mixed geometry")}</p>
+          <dl><dt>{props.ru?"Тело":"Body"}</dt><dd>{geometry.body===null?"—":geometry.body+"%"}</dd><dt>{props.ru?"Верхняя тень":"Upper wick"}</dt><dd>{geometry.upper===null?"—":geometry.upper+"%"}</dd><dt>{props.ru?"Нижняя тень":"Lower wick"}</dt><dd>{geometry.lower===null?"—":geometry.lower+"%"}</dd><dt>{props.ru?"Положение закрытия":"Close location"}</dt><dd>{geometry.location===null?"—":geometry.location+"%"}</dd></dl></>:<p>{props.ru?"Недоступно":"Unavailable"}</p>}
+        <small>{props.ru?"Геометрия, не торговый сигнал.":"Geometry, not a trading signal."}</small>
+      </section>
+      <VetoHistoricalCandleForensics forensic={forensic} source={props.context.source} ru={props.ru}/>
+      <p>RVOL / 20 · {rvol===null?(props.ru?"Недостаточно проверенной истории":"Verified baseline unavailable"):rvol.toFixed(2)+"×"}</p>
+      <VetoChartsV61CandleContext data={moveContext} ru={props.ru} replaying={props.replaying}/>
+      <VetoChartsV62EffortResult data={effortContext} ru={props.ru} replaying={props.replaying}/>
+      {comparisonTime!==null&&<section data-veto-native-candle-comparison>
+        <strong>{props.ru?"СРАВНЕНИЕ A → B":"A → B COMPARISON"}</strong>
+        {comparison?<dl><dt>{props.ru?"Изменение закрытия":"Close change"}</dt><dd>{comparison.closeChangePct.toFixed(2)}%</dd><dt>{props.ru?"Свечей между A и B (шагов)":"Bar steps A to B"}</dt><dd>{comparison.barsBetween}</dd><dt>{props.ru?"Объём B/A":"Volume B/A"}</dt><dd>{comparison.volumeRatio===null?"—":comparison.volumeRatio.toFixed(2)+"×"}</dd><dt>{props.ru?"Диапазон B/A":"Range B/A"}</dt><dd>{comparison.rangeRatio===null?"—":comparison.rangeRatio.toFixed(2)+"×"}</dd></dl>:<p>{props.ru?"Выберите более позднюю закрытую свечу B с непрерывной историей от A.":"Select a later closed candle B with contiguous history from A."}</p>}
+        <small>{props.ru?"Историческое сравнение, не прогноз.":"Historical comparison, not a forecast."}</small>
+      </section>}
+    </section>}
     {overlay&&props.interactive&&state==="ready"&&<div className="vcp-native-export-row" data-vcp-native-scenario={overlay.id}>
       <button type="button" data-vcp-native-scenario-evidence="trigger" onClick={()=>props.onEvidence(overlay.triggerEvidenceId)}>{props.ru?"Подтверждение":"Confirmation"} · {formatVetoPrice(overlay.trigger)}</button>
       {overlay.invalidationEvidenceId&&overlay.invalidation!==null&&<button type="button" data-vcp-native-scenario-evidence="invalidation" onClick={()=>props.onEvidence(overlay.invalidationEvidenceId!)}>{props.ru?"Отмена гипотезы":"Invalidation"} · {formatVetoPrice(overlay.invalidation)}</button>}

@@ -1,3 +1,11 @@
+import {candleGeometry} from "@/domain/veto-candle-forensics";
+import {reconstructCandleForensics} from "@/domain/veto-historical-candle-forensics";
+import {VetoHistoricalCandleForensics} from "./veto-historical-candle-forensics";
+import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
+import {visibleRangeIndices,type RangeSelection} from "@/domain/veto-copilot-selected-range";
+import {exactCandleEvidence} from "@/domain/veto-exact-candle-evidence";
+import {resolveRangeEvidencePin,type RangeEvidenceRequest} from "@/domain/veto-range-evidence-navigation";
+import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
 import { prepareWorkspaceBarLookup } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,latestVisibleStructureId,evidencePriceLabelInView,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
@@ -156,6 +164,7 @@ export function VetoChartsCanvas({
   onScenarioDismiss,
   onCandleReplay,
   onCandleAsk,
+  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
   replayAvailable,
   focused,
   layout,
@@ -179,7 +188,7 @@ export function VetoChartsCanvas({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
-  onViewport: (next: ChartViewport) => void;
+  onViewport: (next: ChartViewport, intent?: "latest") => void;
   /** Explicit latest/reset command may release an inherited linked cutoff. */
   onReturnToLatest?:()=>void;
   ema: boolean;
@@ -218,6 +227,15 @@ export function VetoChartsCanvas({
   onScenarioDismiss: () => void;
   onCandleReplay: (closeTime: number) => void;
   onCandleAsk?: (closeTime: number) => void;
+  rangeSelection?:RangeSelection|null;
+  onRangeBoundary?:(closeTime:number)=>void;
+  onRangeClear?:()=>void;
+  onRangeAsk?:()=>void;
+  exactEvidenceScope?:{source:"Binance/klines"|"Hyperliquid/candleSnapshot";cutoff:number;span:number|null;venue?:ChartCandleVenue}|undefined;
+  evidenceNavigationScope?:string|null;
+  evidenceNavigationRequest?:RangeEvidenceRequest|null;
+  onEvidenceNavigationConsumed?:(nonce:number,applied:boolean)=>void;
+  evidenceNavigationFailed?:boolean;
   replayAvailable: boolean;
   focused: boolean;
   layout?: "mini-app";
@@ -750,9 +768,35 @@ export function VetoChartsCanvas({
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
   // Closing or navigating away from a candle must not reopen its full inspector later.
   useEffect(()=>{if(!pinnedVisible)setCandleDetailsOpen(false);},[pinnedVisible]);
+  const consumedEvidenceNonce=useRef(0);
+  const navigatedPin=useRef<{scope:string;time:number}|null>(null);
+  useEffect(()=>{
+    const old=navigatedPin.current;
+    if(old&&old.scope!==evidenceNavigationScope){
+      navigatedPin.current=null;
+      if(pinnedCloseTime===old.time){setPinnedCloseTime(null);setCandleDetailsOpen(false);}
+    }
+  },[evidenceNavigationScope,pinnedCloseTime]);
+  useEffect(()=>{
+    const request=evidenceNavigationRequest;
+    if(!request||request.nonce<=consumedEvidenceNonce.current)return;
+    consumedEvidenceNonce.current=request.nonce;
+    const time=g&&exactEvidenceScope&&!inspectionBlocked&&!waiting&&!sourceFailed&&result.status==="READY"&&drawingTool==="cursor"
+      ?resolveRangeEvidencePin(request,evidenceNavigationScope,result.rows,g.start,g.end,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
+    if(time!==null){
+      navigatedPin.current={scope:request.scope,time};
+      setPinnedCloseTime(time);setCandleDetailsOpen(true);
+    }
+    onEvidenceNavigationConsumed?.(request.nonce,time!==null);
+  },[evidenceNavigationRequest,evidenceNavigationScope,exactEvidenceScope,inspectionBlocked,waiting,sourceFailed,result,g,drawingTool,onEvidenceNavigationConsumed]);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
+  const exactReceipt=candle&&exactEvidenceScope&&result.status==="READY"&&!inspectionBlocked&&!waiting&&!sourceFailed?exactCandleEvidence(result.rows,candle.closeTime,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
+  const forensicTime=candleDetailsOpen?exactReceipt?.closeTime??null:null;
+  const forensicVenue=exactEvidenceScope?.venue??null;
+  const forensicCutoff=exactEvidenceScope?.cutoff??null;
+  const forensic=useMemo(()=>forensicTime===null||forensicVenue===null||forensicCutoff===null?null:reconstructCandleForensics(result.rows,forensicTime,forensicCutoff,forensicVenue,interval),[result.rows,forensicTime,forensicVenue,forensicCutoff,interval]);
   // Source-stamped history strictly preceding this selected closed bar.
   // Evidence is fixed for a selected, verified candle: moving the mouse
   // crosshair must not recompute historical context or effort analysis.
@@ -773,11 +817,9 @@ export function VetoChartsCanvas({
   const candleComparison = useMemo(()=>compareObservedCandles(
     result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
   ),[result.rows,comparisonAnchorTime,candle?.closeTime]);
-  const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
-  const bodyFraction = candle && candleRange > 0
-    ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
-  const closeLocation = candle && candleRange > 0
-    ? Math.round((candle.close - candle.low) / candleRange * 100) : null;
+  const geometry=candleGeometry(candle);
+  const bodyFraction=geometry?.body??null;
+  const closeLocation=geometry?.location??null;
   const changePct = candle && candle.open > 0
     ? (candle.close / candle.open - 1) * 100 : null;
   const confirmedHere = useMemo(()=>candle
@@ -790,13 +832,9 @@ export function VetoChartsCanvas({
     : undefined,[objects,candle?.closeTime,candle?.close]);
   const levelDistancePct = candle && priorLevel
     ? (candle.close / priorLevel.price - 1) * 100 : null;
-  const upperWickFraction = candle && candleRange > 0
-    ? Math.round((candle.high - Math.max(candle.open,candle.close)) / candleRange * 100)
-    : null;
-  const lowerWickFraction = candle && candleRange > 0
-    ? Math.round((Math.min(candle.open,candle.close) - candle.low) / candleRange * 100)
-    : null;
-  const candleShape = bodyFraction == null
+  const upperWickFraction=geometry?.upper??null;
+  const lowerWickFraction=geometry?.lower??null;
+  const candleShape = !geometry ? (ru?"Недоступно":"Unavailable") : bodyFraction == null
     ? (ru ? "Диапазон равен нулю" : "Zero range")
     : bodyFraction >= 68
       ? (ru ? "Тело занимает большую часть диапазона" : "Body occupies most of the range")
@@ -1935,6 +1973,8 @@ export function VetoChartsCanvas({
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
   const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
+  const rangeIndices=g?visibleRangeIndices(result.rows,rangeSelection??null,g.start,g.end):null;
+  const rangeControls=rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>;
   const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
             aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
             <div className="v21-ribbon-identity">
@@ -1967,6 +2007,7 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
+              {onRangeBoundary&&<button type="button" data-veto-range-boundary disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}>{rangeSelection&&rangeSelection.last===null?(ru?"Диапазон B":"Range B"):(ru?"Диапазон A":"Range A")}</button>}
               {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
@@ -1983,6 +2024,7 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"} data-vcd-evidence-density={recoveryLayout?evidenceDensity:undefined}>
+      {evidenceNavigationFailed&&<p role="status" data-veto-range-navigation-unavailable>{ru?"Свеча недоступна в текущем графике. Откройте CoPilot и повторите запрос.":"Candle unavailable in the current chart. Reopen CoPilot and retry."}</p>}
       {recoveryLayout?<div className="vcd-plot-context">
         <details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
@@ -1992,6 +2034,7 @@ export function VetoChartsCanvas({
           {g?.forming&&<div data-forming-ohlcv={g.forming.source}>{ru?"Текущая свеча":"Forming bar"} · {g.forming.source==="stream"?"WS":"REST"} · O {f(g.forming.row.open)} · H {f(g.forming.row.high)} · L {f(g.forming.row.low)} · C {f(g.forming.row.close)} · V {f(g.forming.row.volume)}</div>}
         </div>
       </details>
+        {rangeControls}
         {candleRibbon}
         {g?.liveWithheld&&<small role="status">{ru?"Текущие данные недоступны; закрытые свечи сохранены.":"Live data withheld; closed candles retained."}</small>}
         {manualPriceRange&&g&&g.rows.length>0&&visibleCandles===0&&<div data-veto-price-outside role="status"><small>{ru?"Свечи вне ручной шкалы цен.":"Candles are outside the manual price scale."}</small> <button type="button" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?"Восстановить автошкалу":"Restore AutoScale"}</button></div>}
@@ -2189,7 +2232,7 @@ export function VetoChartsCanvas({
             if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
             if (event.key === "Home") {
               updatePriceRange(null);setPriceZoom(1);
-              onViewport({ ...viewport, endTime: null });
+              onViewport({ ...viewport, endTime: null }, "latest");
               onReturnToLatest?.();
             }
             if (event.key === "Escape") {
@@ -2211,6 +2254,7 @@ export function VetoChartsCanvas({
           </defs>
           {priceGridMarks}
           {timeGridMarks}
+          {rangeIndices&&<g clipPath={`url(#${clip})`} pointerEvents="none" data-veto-selected-range="true"><rect x={Math.max(g.left,g.x(rangeIndices.start)-g.bar/2)} y={g.top} width={Math.max(0,Math.min(g.right,g.x(rangeIndices.end)+g.bar/2)-Math.max(g.left,g.x(rangeIndices.start)-g.bar/2))} height={g.bottom-g.top} fill="#681A2B" fillOpacity=".16" stroke="var(--v20-pin-guide, #B9C8D5)" strokeDasharray="4 3" strokeWidth="1"/></g>}
           {pinnedVisible && pinnedIndex >= 0 && (
             <g pointerEvents="none" data-v20-selected-candle={pinnedCloseTime}>
               <line x1={g.x(pinnedIndex)} x2={g.x(pinnedIndex)}
@@ -2793,6 +2837,7 @@ export function VetoChartsCanvas({
             pointerEvents="none" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>{legacyVolumeMarks}</g>}
         </svg>
       )}
+      {!recoveryLayout&&rangeControls}
       {pinnedVisible && candle && pinned && (
         <>
           {!recoveryLayout&&candleRibbon}
@@ -2861,6 +2906,7 @@ export function VetoChartsCanvas({
             <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
+           {exactEvidenceScope&&<VetoExactCandleEvidence bar={exactReceipt} source={exactEvidenceScope.source} ru={ru} label={ru?"Точный паспорт OHLCV":"Exact OHLCV receipt"}/>}
            <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
            <VetoChartsV62EffortResult data={effortContext} ru={ru} replaying={replaying}/>
           <div className="v21-candle-pattern" data-v21-candle-pattern>
@@ -2868,14 +2914,15 @@ export function VetoChartsCanvas({
             <strong>{candleShape}</strong>
             <small>{ru ? "Верхняя тень" : "Upper wick"}: {upperWickFraction ?? "—"}% · {ru ? "нижняя" : "lower"}: {lowerWickFraction ?? "—"}%</small>
           </div>
+          {exactEvidenceScope?.venue&&<VetoHistoricalCandleForensics forensic={forensic} source={exactEvidenceScope.source} ru={ru}/>}
           {priorLevel && levelDistancePct != null && (
             <div className="v21-candle-nearest" data-v21-nearest-level>
-              <span>{ru ? "БЛИЖАЙШИЙ РАНЕЕ ОБНАРУЖЕННЫЙ УРОВЕНЬ" : "NEAREST PREVIOUSLY DETECTED LEVEL"}</span>
+              <span>{ru ? "БЛИЖАЙШАЯ ЗОНА ТЕКУЩЕГО РЕЕСТРА" : "NEAREST CURRENT REGISTRY ZONE"}</span>
               <strong>{priorLevel.side === "support" ? "S" : "R"} · {f(priorLevel.price)}
                 <em>{levelDistancePct >= 0 ? "+" : ""}{levelDistancePct.toFixed(2)}%</em>
               </strong>
-              <small>{ru ? "Был известен к этой свече; актуальность сейчас не утверждается." :
-                "Known by this candle; current validity is not asserted."}</small>
+              <small>{ru ? "Зона из текущего реестра с опорами до этой свечи; не исторический пересчёт." :
+                "Current registry zone with earlier anchors; not a historical reconstruction."}</small>
               <button type="button" className="v21-open-level-evidence"
                 onClick={() => {
                   setCandleDetailsOpen(false);
@@ -2902,8 +2949,8 @@ export function VetoChartsCanvas({
                   : (ru ? "Объём составляет 70–150% среднего предыдущих 20 свечей." :
                     "Volume is 70–150% of the preceding 20-candle average.")}
           </p>
-          {confirmedHere.length > 0 && (
-            <p className="v20-candle-event">{ru ? "Подтверждено на свече: " : "Confirmed on this bar: "}
+          {!exactEvidenceScope?.venue && confirmedHere.length > 0 && (
+            <p className="v20-candle-event">{ru ? "Структурные наблюдения на свече: " : "Structure observations on this bar: "}
               {confirmedHere.map((o) => chartObjectLabel(o,ru)).join(" · ")}
             </p>
           )}
@@ -3113,7 +3160,7 @@ export function VetoChartsCanvas({
             onClick={() => {
               const count = recoveryLayout ? (width<500?28:width<900?48:76) : (mobile ? 40 : 120);
               updatePriceRange(null);setPriceZoom(1);
-              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) });
+              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) }, "latest");
               onReturnToLatest?.();
             }}
           >

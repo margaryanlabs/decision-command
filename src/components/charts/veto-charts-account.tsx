@@ -7,7 +7,8 @@ import {Link} from "@tanstack/react-router";
 import {useI18n, translate, translateDocument, type Locale} from "@/lib/i18n";
 import { VETO_ACCOUNT_SHELL } from "@/lib/veto-account-shell-copy";
 import { ACCOUNT_AUTH_COPY, accountAuthError } from "@/lib/veto-account-auth-copy";
-import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public-seo";
+import {decisionAiNavigationAvailable} from "@/domain/veto-pcc-ai-handoff";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
@@ -33,6 +34,7 @@ import "./veto-charts-v210-bot-modes.css";
 import "./veto-responsive-account.css";
 import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
+import {useTodayResume} from "./veto-today-resume";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
@@ -152,6 +154,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
+  const todayResume=useTodayResume(member?.user.id??null);
   const [telegram,setTelegram]=useState<TelegramMember|null>(null);
   const [name,setName]=useState("");
   const [symbol,setSymbol]=useState("");
@@ -781,7 +784,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 </summary>
                 <nav aria-label={shell.sectionsLabel}>
                   {workspaceSections.map(({id,Icon})=><button type="button" key={id}
-                    aria-current={id===tab?"page":undefined} onClick={event=>{
+                    data-pcc-mobile-nav={id} aria-current={id===tab?"page":undefined} onClick={event=>{
                       const picker=event.currentTarget.closest("details");
                       if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
                       setTab(id);
@@ -796,8 +799,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 plan={member?.membershipVerified?member.plan:null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
-                lastSymbol={null}
-                lastInterval={null}
+                lastSymbol={todayResume.value?.symbol??null}
+                lastInterval={todayResume.value?.interval??null}
+                onClearResume={todayResume.clear}
+                observationOwner={member?.user.id??null}
+                notificationInbox={chartsWorkstationCloudReady&&member?<VetoAccountNotificationInbox key={member.user.id} ownerId={member.user.id} ru={ru}/>:null}
                 favoriteSymbols={favoriteItems}
                 decisionBrief={member?<Suspense fallback={<p role="status">{ru?"Загрузка памяти решений…":"Loading decision memory…"}</p>}><VetoChartsProspectiveMemory key={member.user.id} ownerId={member.user.id} ru={ru} onOpenJournal={()=>setTab("journal")}/></Suspense>:<p className="vc111-empty-hint">{ru?"Личная память решений доступна после входа по email.":"Sign in by email to access private decision memory."}</p>}
                 onSection={setTab}
@@ -893,8 +899,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?<VetoChartsWatchCenter owner={member.user.id}/>:<p role="status">{ru?"Для просмотра наблюдений аккаунта войдите по email.":"Sign in by email to view account-scoped watches."}</p>}
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>
               {member?<div className="vi-workspace" key={member.user.id} data-pcc-private-memory>
+                <section className="vi-panel" data-intelligence-library>
+                  <small>VETO / INTELLIGENCE LIBRARY</small><h3>{ru?"Ваши исследования и решения":"Your research & decisions"}</h3>
+                  <p>{ru?"Серверная память Charts и журнал Paper остаются разными источниками. Диалоги и исследовательские отчёты AI хранятся в отдельном контуре VETO AI; открытие требует собственной проверки доступа.":"Charts server memory and Paper journal remain separate sources. AI conversations and research reports stay in VETO AI under its independent access check."}</p>
+                  <div className="vi-actions"><button type="button" className="vi-action" onClick={()=>setTab("watch")}>{ru?"Наблюдения":"Observations"}</button>{decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a className="vi-action" href={localizedPublicHref("/veto-ai",member.locale)} referrerPolicy="no-referrer">{ru?"VETO AI · архив диалогов":"VETO AI · saved chats"}</a>}</div>
+                </section>
                 <VetoChartsProspectiveMemory ownerId={member.user.id} ru={ru}/>
-                <VetoChartsPaperJournal userId={member.user.id}/>
+                <VetoChartsPaperJournal key={member.user.id} userId={member.user.id}/>
               </div>:
                 <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>

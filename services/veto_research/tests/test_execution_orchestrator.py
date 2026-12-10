@@ -196,6 +196,51 @@ class OrchestratorTests(unittest.TestCase):
         self.store.claim.side_effect=OSError()
         self.m.execute.side_effect=lambda **kw:kw['claim'](self.d,self.d.export_sha256)
         self.assertEqual(self.run_attempt().state,'RECONCILIATION_REQUIRED');self.store.cancel_ready.assert_not_called();self.store.uncertain.assert_called_once();self.m.execute.assert_called_once()
+    def test_expiry_during_revalidation_never_reserves(self):
+        now = [1000]
+        def revalidate(approval):
+            now[0] = 1900
+            return True
+        self.assertEqual(self.run_attempt(clock_ms=lambda:now[0], revalidate=revalidate).state,
+                         'EXPORT_NOT_APPROVED')
+        self.store.authorize.assert_not_called()
+        self.m.execute.assert_not_called()
+
+    def test_gate_closed_during_revalidation_never_reserves(self):
+        def revalidate(approval):
+            self.env['VETO_OPENROUTER_EXECUTION_ENABLED'] = 'false'
+            return True
+        self.assertEqual(self.run_attempt(revalidate=revalidate).state, 'EXPORT_NOT_APPROVED')
+        self.store.authorize.assert_not_called()
+
+    def test_postclaim_authority_loss_never_starts_provider(self):
+        for event in ('cancel', 'expiry', 'gate'):
+            with self.subTest(event=event):
+                self.setUp()
+                now, cancelled = [1000], [False]
+                sent = []
+                def committed(*args, **kwargs):
+                    if event == 'cancel':
+                        cancelled[0] = True
+                    elif event == 'expiry':
+                        now[0] = 1900
+                    else:
+                        self.env['VETO_OPENROUTER_EXECUTION_ENABLED'] = 'false'
+                    return True
+                self.store.claim.side_effect = committed
+                def transport(**kw):
+                    if kw['claim'](self.d,self.d.export_sha256):
+                        sent.append(True)
+                    return Result('DISPATCH_DENIED')
+                self.m.execute.side_effect = transport
+                self.assertEqual(self.run_attempt(clock_ms=lambda:now[0],
+                    cancelled=lambda:cancelled[0]).state, 'RECONCILIATION_REQUIRED')
+                self.assertEqual(sent, [])
+                self.store.claim.assert_called_once()
+                self.store.uncertain.assert_called_once()
+                self.store.cancel_ready.assert_not_called()
+                self.m.execute.assert_called_once()
+
     def test_success_requires_settlement(self):
         def transport(**kw):
             self.assertTrue(kw['claim'](self.d,self.d.export_sha256))

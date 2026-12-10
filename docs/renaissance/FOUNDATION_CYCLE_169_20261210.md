@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 169 — 2026-12-10
+Exact parent 80eb94d3f649be4c4d69c48df1bee2a8648041b8; PR #1079; production HOLD.
+Local Node 22.16.0: 6/6 parent read-protection tests PASS with all 3 files matched to Git blob IDs. New monotonic deadline check before auth/quota and after work rejects late success even when synchronous work delays timers. Does not interrupt synchronous SQLite. Patched local tests 7/7 PASS, including blocking-source regression. Expected blob IDs protection 4e65d202d25a4187ebaa30615d6d6bc48ccefce1, tests 8777526a6c352a81e4304bda5bcc1f9fcc349dae. Isolated test scope only; full CI pending, no paid resources or production changes.

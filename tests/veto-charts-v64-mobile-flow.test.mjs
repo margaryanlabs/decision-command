@@ -52,7 +52,13 @@ test("V64 is layout-only: main chart source, Replay and stored drawings stay in 
   assert.match(experience,/data-v64-more-backdrop/);
   assert.match(experience,/setTimelineOpen\(false\);\s*setMoreOpen\(false\);/);
   assert.match(panel,/initialMobileChartSheetStop\(space, tab\)/);
-  assert.match(experience,/veto-charts-user-drawings-v10/);
+  assert.match(experience,/const DRAWING_KEY = DEVICE_DRAWING_KEY/);
+  assert.match(read("src/domain/chart-drawings.ts"),/DEVICE_DRAWING_KEY/);
+  assert.match(experience,/JSON\.parse\(localStorage\.getItem\(DRAWING_KEY\) \?\? "\[\]"\)/);
+  assert.match(experience,/if \(!isSupportedManualDrawingStore\(stored\)\) throw new Error\("UNSUPPORTED_DRAWING_STORE"\)/);
+  assert.match(experience,/if \(!storageReady \|\| storageError\) return;\s*try \{\s*const serialized=JSON\.stringify\(flattenDrawingHistories\(histories\)\)/);
+  assert.match(experience,/localStorage\.setItem\(DRAWING_KEY,serialized\);\s*if\(localStorage\.getItem\(DRAWING_KEY\)!==serialized\)throw new Error\("DRAWING_STORE_READBACK_FAILED"\)/);
+  assert.match(experience,/canEditDrawings=\{!replay && !storageError && storageReady\}/);
   assert.match(experience,/freezeChartReplayCandles/);
   assert.match(css,/@media\(max-width:700px\)/);
   assert.match(css,/\.v18-tabs \{ display:none!important; \}/);

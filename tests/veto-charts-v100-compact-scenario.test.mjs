@@ -11,7 +11,8 @@ const packageInfo=JSON.parse(read("package.json"));
 test("V100 opens the source-bound scenario as a compact, readable mobile bar",()=>{
   assert.match(focus,/VETO \/ SCENARIO · V104/);
   assert.match(focus,/VETO \/ SCENARIO FOCUS · V104/);
-  assert.match(focus,/data-v100-density=\{mobile && !expanded \? "compact" : "full"\}/);
+  assert.match(focus,/const compactAvailable = mobile \|\| professionalPreview/);
+  assert.match(focus,/data-v100-density=\{compactAvailable && !expanded \? "compact" : "full"\}/);
   assert.match(focus,/data-v100-compact-bar/);
   assert.match(focus,/verified && scenario.trigger != null/);
   assert.match(focus,/distance.status === "OBSERVED" && verified/);
@@ -27,7 +28,7 @@ test("V100 hides full details from keyboard navigation, not just visually",()=>{
   assert.match(focus,/const detailId = useId\(\)/);
   assert.match(focus,/aria-expanded=\{false\} aria-controls=\{detailId\}/);
   assert.match(focus,/aria-expanded=\{true\} aria-controls=\{detailId\}/);
-  assert.match(focus,/id=\{detailId\} data-v100-body hidden=\{mobile && !expanded\}/);
+  assert.match(focus,/id=\{detailId\} data-v100-body hidden=\{compactAvailable && !expanded\}/);
   assert.match(focus,/onClick=\{\(\) => toggleExpanded\(true\)\}/);
   assert.match(focus,/onClick=\{\(\) => toggleExpanded\(false\)\}/);
   assert.match(css,/\[data-v100-body\]\[hidden\] \{\s*display:none!important;/);
@@ -59,4 +60,21 @@ test("V100 compact actions reuse current verified scenario, source highlight and
   assert.match(terminal,/const scenario = marketCapabilities\.conditionalScenarios[\s\S]*?\?\s*resolveChartScenarioSelection\(context, selectedScenario\)\s*:\s*null;/);
   assert.match(terminal,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.ok(packageInfo.scripts["test:charts-intelligence-v91"].includes("veto-charts-v100-compact-scenario.test.mjs"));
+});
+
+
+test("V100 compact mode and hidden body agree on mobile and professional preview",()=>{
+  const availability=focus.match(/const compactAvailable = ([^\n;]+);/)?.[1];
+  const density=focus.match(/data-v100-density=\{([^}]+)\}/)?.[1];
+  const hidden=focus.match(/data-v100-body hidden=\{([^}]+)\}/)?.[1];
+  assert.ok(availability&&density&&hidden);
+  const available=new Function("mobile","professionalPreview","return "+availability);
+  const choose=new Function("compactAvailable","expanded","return "+density);
+  const hide=new Function("compactAvailable","expanded","return "+hidden);
+  for(const mobile of [false,true])for(const professional of [false,true])for(const expanded of [false,true]){
+    const actual=available(mobile,professional);
+    assert.equal(actual,mobile||professional);
+    assert.equal(choose(actual,expanded),actual&&!expanded?"compact":"full");
+    assert.equal(hide(actual,expanded),actual&&!expanded);
+  }
 });

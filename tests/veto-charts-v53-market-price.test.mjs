@@ -50,7 +50,13 @@ test("price polling does not mutate closed-candle analysis, replay or selected a
   assert.match(quote,/v53-price-digits/);
   assert.match(quote,/v53-price-arrow/);
   assert.match(quote,/data-v53-quote-kind/);
-  assert.match(experience,/useChartMidQuote\(symbol, !replay && selectedIdentityReady && !binanceSelected\)/);
+  assert.match(experience,/useChartMidQuote\(symbol, !extendedResearch && !replay && selectedIdentityReady && !binanceSelected\)/);
+  const gate=experience.match(/useChartMidQuote\(symbol, ([^\n]+)\);/)?.[1];
+  assert.ok(gate);
+  const enabled=new Function("extendedResearch","replay","selectedIdentityReady","binanceSelected","return Boolean("+gate+")");
+  for(const research of [null,"1W"])for(const replay of [false,true])for(const ready of [false,true])for(const binance of [false,true]){
+    assert.equal(enabled(research,replay,ready,binance),!research&&!replay&&ready&&!binance);
+  }
   assert.match(header,/mid=\{liveMid\}/);
   assert.match(experience,/liveMidPrice=\{liveMid\?\.value \?\? null\}/);
   assert.match(quote,/sourceState === "ready" && closedPrice/);

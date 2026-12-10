@@ -291,11 +291,14 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
         raise HTTPException(503,"CONTEXTUAL_AGENT_NOT_CONFIGURED")
     if contextual_agent.SENSITIVE.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
+    scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
+    reason=contextual_agent.native_admission(request.question,scope)
+    if reason is not None:
+        raise HTTPException(400,reason)
     with db.session(actor) as conn:
         if not db.quota(conn,actor,"copilot",30):
             raise HTTPException(429,"AI_QUOTA")
     cutoff=market_brief.now_ms()
-    scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
     topic,_=contextual_agent.dialogue_topic(request.question)
     comparison=comparison_request(topic,request.symbol)
     volatility=volatility_request(topic,request.symbol)
@@ -611,6 +614,10 @@ def _run_dialogue_ask(request:DialogueAsk,actor:UUID,*,strict_latest=False):
     dialogue_enabled()
     if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
+    scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
+    reason=contextual_agent.native_admission(request.question,scope,allow_deferred_context=request.include_previous)
+    if reason is not None:
+        raise HTTPException(400,reason)
     try:
         combined,existing,reservation=dialogue.reserve(actor,request,strict_latest=True) if strict_latest else dialogue.reserve(actor,request)
     except dialogue.Conflict:

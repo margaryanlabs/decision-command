@@ -24,7 +24,8 @@ test("V94 makes research explanations opt-in without fabricating returns",()=>{
   assert.match(inspector,/className="v94-chapter-guide" key=\{tab\}/);
   assert.match(inspector,/chapterGuides\[tab\]/);
   assert.match(inspector,/не прогноз доходности/);
-  assert.match(inspector,/READY означает наличие наблюдаемых данных/);
+  assert.match(inspector,/Подтверждённый источник означает наличие наблюдаемых данных, а не торговую рекомендацию\./);
+  assert.match(inspector,/\{space==="charts"&&<details className="v94-chapter-guide" key=\{tab\}>/);
   assert.match(inspector,/context\.replaying&&<span className="v94-replay-label"/);
   assert.match(inspector,/context\.result\.status\.toLowerCase\(\)/);
   assert.match(inspector,/onClick=\{onClose\}/);

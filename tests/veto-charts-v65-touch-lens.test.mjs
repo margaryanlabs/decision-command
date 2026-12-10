@@ -73,7 +73,15 @@ test("V65 keeps touch evidence, source prices, mobile readout and pointer safety
   const css=read("src/components/charts/veto-charts-v65-touch-lens.css");
   assert.match(canvas,/gestureFrames\.latest\(viewport\)/);
   assert.match(canvas,/gestureFrames\.flush\(\);\s*gestureFrames\.reset\(gestureOrigin\)/);
-  assert.match(canvas,/touches\.current\.size >= 2/);
+  assert.match(canvas,/if \(!canJoinChartGesture\(touches\.current\.size,gesture\.current\?\.multiTouch\?\?false,touches\.current\.has\(event\.pointerId\)\)\) \{\s*suppressClick\.current = true;\s*return;/);
+  assert.match(canvas,/const points = \[\.\.\.touches\.current\.values\(\)\];\s*const multiTouch = points\.length > 1;/);
+  const helper=read("src/domain/veto-charts-v84-gesture-drawings.ts");
+  const body=helper.match(/export function canJoinChartGesture\([^\n]+\):boolean\{\n([\s\S]*?)\n\}/)?.[1];
+  assert.ok(body);
+  const join=new Function("tracked","multiTouch","duplicate",body);
+  for(const tracked of [-1,0,1,2,3,1.5,NaN])for(const multi of [false,true])for(const duplicate of [false,true]){
+    assert.equal(join(tracked,multi,duplicate),Number.isInteger(tracked)&&tracked>=0&&tracked<2&&!duplicate&&!(tracked===1&&multi));
+  }
   assert.match(canvas,/if \(!touches\.current\.has\(event\.pointerId\)\) return;/);
   assert.match(canvas,/data-v58-visible-candle-close/);
   assert.match(canvas,/readV62EffortResult/);

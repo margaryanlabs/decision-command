@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type {GenesisClose} from "@/domain/veto-genesis-playback";
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { chartsPriceUsd, type ChartsPlanId } from "@/domain/veto-charts-commerce";
 import {
@@ -10,6 +11,7 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 import { VetoLandingChartExplorer } from "./veto-landing-chart-explorer";
+import { VetoGenesisHero } from "./genesis/veto-genesis-hero";
 import { VetoHelixKineticStory } from "./veto-helix-kinetic-story";
 import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
@@ -28,6 +30,8 @@ import "./veto-kinetic-intelligence.css";
 import "./veto-landing-film.css";
 import "./veto-landing-film-v2.css";
 import "./veto-responsive-landing.css";
+
+const VetoGenesisChapters=lazy(()=>import("./genesis/veto-genesis-chapters").then(m=>({default:m.VetoGenesisChapters})));
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"] === "true";
@@ -282,7 +286,7 @@ function useLandingAccess() {
     const timeout = setTimeout(() => controller.abort(), 8_000);
     void fetch("/api/vc-billing/availability", { cache: "no-store", signal: controller.signal })
       .then(async response => response.ok ? await response.json() as unknown : null)
-      .then(value => { if (!controller.signal.aborted) setAvailability(parseChartsCheckoutAvailability(value)); })
+      .then(value => { if (!controller.signal.aborted) setAvailability(value===null?null:parseChartsCheckoutAvailability(value)); })
       .catch(() => { if (!controller.signal.aborted) setAvailability(null); })
       .finally(() => clearTimeout(timeout));
     return () => { controller.abort(); clearTimeout(timeout); };
@@ -402,9 +406,10 @@ const landingModuleDescriptions: Record<Locale, readonly [string, string, string
   vi: ["Cấu trúc thị trường và bằng chứng", "Xây dựng và kiểm định giả thuyết", "Mô phỏng giao dịch bằng vốn ảo", "Xem lại quyết định và kết quả"],
 };
 
-export function VetoChartsLanding({ standalone = false }: { standalone?: boolean }) {
+export function VetoChartsLanding({ standalone = false, genesis = false, initialClose=1 }: { standalone?: boolean; genesis?:boolean;initialClose?:GenesisClose }) {
   const { locale, t: tr } = useI18n();
   const ru = locale === "ru";
+  const showGenesis=genesis&&(locale==="en"||ru);
   const t = translations[locale];
   const detail = detailTranslations[locale];
   const proof = proofTranslations[locale];
@@ -425,7 +430,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
   const track = (target: string) => trackProductEvent("cta_click", { surface: "charts_landing", target });
   const activeModule = ecosystem[moduleIndex]!;
 
-  return <div className="vi-platform-landing vc86-landing vc92-cinematic vl-flagship"
+  return <div className={`vi-platform-landing vc86-landing vc92-cinematic vl-flagship${showGenesis?" veto-genesis":""}`}
     data-v86-landing="true" data-v106-landing="editorial-rebuild" data-v208-visual="true" data-v209-visual="true"
     lang={locale}>
     {standalone && <header className="vl-review-nav">
@@ -439,7 +444,11 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       <a href={account}>{signedIn ? t.account : t.login}</a>
     </header>}
     <main>
-      <section className="vl-hero" aria-labelledby="vc86-main-heading">
+      {showGenesis?<><VetoGenesisHero ru={ru} account={local(account)}
+        accountLabel={signedIn?t.account:existingUserOnly?t.login:ru?"Начать бесплатно":"Start for free"} onNavigate={track}/>
+        <Suspense fallback={<section id="capabilities" className="genesis-band genesis-evidence" aria-busy="true"><div className="genesis-shell"><h2>{ru?"Разбор рынка":"Market walkthrough"}</h2></div></section>}>
+          <VetoGenesisChapters key={initialClose} ru={ru} onNavigate={track} initialClose={initialClose} availability={availability} account={local(account)} accountLabel={signedIn?t.account:existingUserOnly?t.login:t.register}/>
+        </Suspense></>:<section className="vl-hero" aria-labelledby="vc86-main-heading">
         <div className="vl-hero-content">
           <p className="vl-kicker"><img src="/veto-mark.svg" width={26} height={26} alt=""/> VETO INTELLIGENCE</p>
           <h1 id="vc86-main-heading"><span>{t.lead}</span><span>{t.challenge}</span><span>{t.control}</span></h1>
@@ -459,9 +468,9 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           aria-label={proof.interactiveChart}>
           <VetoLandingChartExplorer ru={ru}/>
         </div>
-      </section>
+      </section>}
 
-      <VetoHelixKineticStory ru={ru}/>
+      {!showGenesis&&<><VetoHelixKineticStory ru={ru}/>
       <VetoLandingDecision ru={ru}/>
       <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingRisk ru={ru}/>
@@ -536,7 +545,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           <a className="vl-outline vl-final-helix" href={helixHref} onClick={() => track("helix_final")}>{t.helix} <ArrowUpRight size={18} aria-hidden="true"/></a>
           <a className="vl-outline" href={account} onClick={() => track(signedIn ? "account" : existingUserOnly ? "sign_in" : "register")}>{signedIn ? t.account : existingUserOnly ? t.login : t.register} <ArrowRight size={18} aria-hidden="true"/></a>
         </div>
-      </section>
+      </section></>}
     </main>
     {standalone && <footer className="vl-review-nav">
       <a href={local("/privacy")}>{tr("chartFooterPrivacy")}</a>

@@ -51,10 +51,10 @@ test("V96 derives three distinct scenario explanations only from confirmed zones
   }
   const up=explainV96Scenario(items[0],ctx,true);
   assert.match(up.confirmation,/два последовательных будущих закрытия выше 110/);
-  assert.match(up.invalidation,/закрытии ниже 90/);
+  assert.match(up.invalidation,/закрытии на уровне или ниже 90/);
   const down=explainV96Scenario(items[1],ctx,true);
   assert.match(down.confirmation,/два последовательных будущих закрытия ниже 90/);
-  assert.match(down.invalidation,/закрытии выше 110/);
+  assert.match(down.invalidation,/закрытии на уровне или выше 110/);
   const neutral=explainV96Scenario(items[2],ctx,true);
   assert.match(neutral.confirmation,/после 12 будущих закрытых свечей/);
   assert.match(neutral.invalidation,/на границе или вне диапазона/);
@@ -73,6 +73,10 @@ test("V96 refuses stale status, repaired/relabelled snapshots, future pivots and
     [{...ctx,objects:[{...resistance,source:"UNKNOWN"},support]},item],
     [ctx,{...item,scenario:{...item.scenario,contextKey:"wrong"}}],
     [ctx,{...item,scenario:{...item.scenario,trigger:999999}}],
+    [ctx,{...item,scenario:{...item.scenario,category:"ALTERNATIVE"}}],
+    [ctx,{...item,scenario:{...item.scenario,algorithmVersion:"unverified"}}],
+    [ctx,{...item,scenario:{...item.scenario,opposingEvidenceObjectId:null,invalidation:null}}],
+    [ctx,{...item,scenario:{...item.scenario,opposingEvidenceObjectId:item.scenario.evidenceObjectId,invalidation:item.scenario.trigger}}],
     [ctx,{...item,evidenceIds:["stale-evidence"]}],
     [ctx,{...item,probability:0.87}],
   ];
@@ -120,4 +124,18 @@ test("V96 panel displays visible decision map with inspectable object links but 
   assert.match(terminal,/import "\.\/veto-charts-v96-scenario-proof.css"/);
   assert.match(css,/@media\(max-width:900px\)/);
   assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+
+test("V96 explanation and Watch agree that cancellation includes equality",()=>{
+  const source=read("src/domain/chart-research-watch.ts");
+  assert.match(source,/above\?b\.close<=h\.invalidation:b\.close>=h\.invalidation/);
+  const ctx=context();
+  for(const [item,ruPattern,enPattern] of [
+    [buildScenarioResearch(ctx)[0],/на уровне или ниже 90/,/at or below 90/],
+    [buildScenarioResearch(ctx)[1],/на уровне или выше 110/,/at or above 110/],
+  ]){
+    assert.match(explainV96Scenario(item,ctx,true).invalidation,ruPattern);
+    assert.match(explainV96Scenario(item,ctx,false).invalidation,enPattern);
+  }
 });

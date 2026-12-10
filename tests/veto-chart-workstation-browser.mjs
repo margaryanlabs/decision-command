@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const output = new URL("../dist/chart-workstation-evidence/", import.meta.url)
-  .pathname;
+const output = process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY==="1"&&process.env.VETO_RENAISSANCE_QA_OUTPUT
+  ? process.env.VETO_RENAISSANCE_QA_OUTPUT.replace(/[/\\]+$/,"")+"/"
+  : new URL("../dist/chart-workstation-evidence/", import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
 const browsers = [];
@@ -81,7 +82,7 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
   // The synthetic CoPilot matrix must not cross a candle close mid-scenario.
   // Keep real timers running and align fixture data with the browser Date clock.
   // Other browser suites and live relay continue to use the real clock.
-  const fixtureClock = fixture && (process.env.VETO_COPILOT_BROWSER_ONLY === "1" || (process.env.VETO_FINAL_RECOVERY_ONLY === "1" && process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY === "1"))
+  const fixtureClock = fixture && (process.env.VETO_COPILOT_BROWSER_ONLY === "1" || process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY === "1" || (process.env.VETO_FINAL_RECOVERY_ONLY === "1" && process.env.VETO_FINAL_RECOVERY_FIXTURE_ONLY === "1"))
     ? Math.floor(Date.now() / span["4h"]) * span["4h"] + span["4h"] / 2
     : null;
   const now = () => fixtureClock ?? Date.now();
@@ -231,7 +232,10 @@ async function waitAttribute(locator, attribute, previous) {
 }
 
 try {
-  if(process.env.VETO_COPILOT_BROWSER_ONLY==="1"){
+  if(process.env.VETO_RENAISSANCE_PRIMARY_CANVAS_ONLY==="1"){
+    const {runRenaissancePrimaryCanvasQA}=await import("./veto-renaissance-primary-canvas-browser.mjs");
+    await runRenaissancePrimaryCanvasQA({open,output,fixtureReceipt});
+  }else if(process.env.VETO_COPILOT_BROWSER_ONLY==="1"){
     const {runCopilotBrowserQA}=await import("./veto-copilot-browser.mjs");
     await runCopilotBrowserQA({open,output,fixtureReceipt});
   }else if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
@@ -299,12 +303,17 @@ try {
   await cockpit.locator(":scope > details > summary").click();
   await cockpit.getByText("Research setup · trade authorization not requested").waitFor();
   await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
-  await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  const mtf=page.locator(".vdc-mtf[data-mtf-receipt='current']");
+  await mtf.waitFor();
+  assert.deepEqual(await mtf.locator("[data-mtf-interval]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-mtf-interval"))),["5m","15m","1h","4h","1d"]);
+  await mtf.getByText("1D", { exact: true }).waitFor();
+  console.log("@@WORKSTATION_MTF PASS exact five current receipt rows");
   const historical = cockpit.locator("[data-chart-historical-proof]");
   await historical.getByRole("button", { name: "Run study" }).click();
   await historical.getByText("Later cohort", { exact: true }).waitFor();
   await historical.getByText("Windows and outcomes, UTC", { exact: true }).click();
   assert.ok(await historical.locator("li").count() > 0);
+  console.log("@@WORKSTATION_HISTORICAL PASS later cohort and outcomes");
   assert.doesNotMatch(await cockpit.getAttribute("data-market-state") ?? "", /SETUP/);
   await cockpit.scrollIntoViewIfNeeded();
   await page.screenshot({ path: output + "decision-cockpit-desktop-fixture.png" });
@@ -345,12 +354,16 @@ try {
     .waitFor();
   await toggleTools(page);
   const layout = page.locator("[data-chart-workspace-layout]");
+  console.log("@@WORKSTATION_DRAWING PASS rectangle undo redo reload and persisted EMA");
   await layout.selectOption("4");
   const panes = page.locator("[data-chart-comparison-pane]");
   await panes.nth(2).locator("svg[data-comparison-close]").waitFor();
   assert.equal(await panes.count(), 3);
-  await panes.first().getByLabel("Market", {exact: true}).selectOption("ETH");
+  const marketControl=panes.first().getByRole("combobox",{name:"Comparison market",exact:true});
+  await marketControl.selectOption("ETH");
+  assert.equal(await marketControl.inputValue(),"ETH");
   await panes.first().getByText(/ETH · Closed candles/).waitFor();
+  console.log("@@WORKSTATION_COMPARISON_MARKET PASS ETH closed candles");
   await panes.first().getByLabel("Comparison interval").selectOption("1h");
   const firstCompare = panes.first().locator("svg[data-comparison-close]");
   await firstCompare.waitFor();

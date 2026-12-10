@@ -60,7 +60,11 @@ test("V91: email signup retains verification + protective input gates",()=>{
   assert.match(account,/auth\.verifyOtp\(/);
   assert.match(account,/type:"email"/);
   assert.match(account,/VETO_EMAIL_OTP_RETRY_MS/);
-  assert.match(account,/SMTP/);
+  assert.match(account,/if\(\/email address not authorized\|not authorized to send\|recipient not authorized\/i\.test\(original\)\)\s*return accountAuthError\("emailRestricted"\)/);
+  const copy=read("src/lib/veto-account-auth-copy.ts");
+  assert.match(copy,/emailRestricted: "This address is not authorized by Supabase test email\. Configure your own SMTP to support all sign-ups\."/);
+  assert.match(copy,/emailRestricted: "Адрес не разрешён тестовой почтой Supabase\. Для регистрации всех пользователей необходимо подключить собственный SMTP\."/);
+  assert.match(account,/const emailPublicReady=v86PublicEmailReadiness\(/);
   const identity=read("src/lib/veto-charts-identity.ts");
   assert.match(identity,/verifiedVetoChartsPublicConfig/);
   const gate=read("src/domain/veto-charts-public-origin.ts");

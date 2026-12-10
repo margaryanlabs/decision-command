@@ -73,3 +73,20 @@ test("V119 wired to owner/public Paper evidence and existing audit RPC; no new o
  assert.match(evidenceUI,/veto_chart_paper_evidence/);
  assert.doesNotMatch(auditUI,/sendOrder|createOrder|privateKey|service_role/);
 });
+
+
+test("V119 never passes incomplete event accounting or contradictory empty-chain receipts",()=>{
+ for(const patch of [
+  {tagged_events:1},
+  {tagged_events:299,unversioned_events:0},
+  {tagged_events:299,unversioned_events:2},
+  {local_integrity:"NO_V117_EVENTS"},
+  {local_integrity:"NO_V117_EVENTS",recorded_events:0,tagged_events:0},
+ ]){
+  const r=evaluatePaperProofGate(evidence(),{...audit(),...patch});
+  assert.equal(r.state,"INTEGRITY_BLOCKED");
+  assert.equal(r.eligible_for_real_trading,false);
+  assert.equal(r.independent_proof,false);
+ }
+ assert.equal(evaluatePaperProofGate(evidence(),{...audit(),tagged_events:299,unversioned_events:1}).state,"EVIDENCE_MISSING");
+});

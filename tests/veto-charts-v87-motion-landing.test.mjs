@@ -38,7 +38,10 @@ test("V87 has real interactions rather than a decorative raster image",()=>{
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(source,/onPointerEnter=\{event=>\{if\(event.pointerType==="mouse"\)setHovered\(i\);\}\}/);
-  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);setPinned\(/);
+  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);pinCandle\(i\);\}\}/);
+  assert.match(source,/event\.key==="Enter"\|\|event\.key===" "/);
+  assert.match(source,/event\.key==="Escape"\)\{\s*pinCandle\(null\)/);
+  assert.match(source,/onPinnedCandle\?\.\(next===null\?null:snapshot\?\.rows\[next\]\?\.closeTime\?\?null\)/);
   assert.match(source,/setShowLevels\(/);
   assert.match(source,/setShowStructure\(/);
   assert.match(source,/onClick=\{restart\}/);
@@ -64,4 +67,25 @@ assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/href=\{account\}/);
   
+});
+
+
+test("V87 candle selection reports only a source close timestamp, never a normalized demo index",()=>{
+  const body=source.match(/const pinCandle=\(index:number\|null\)=>\{\n([\s\S]*?)\n  \};/)?.[1];
+  assert.ok(body);
+  const pin=new Function("index","pinned","snapshot","setPinned","onPinnedCandle",body);
+  const archive={rows:[{closeTime:1800000000000},{closeTime:1800014400000}]};
+  for(const [index,pinned,snapshot,expected,stamp] of [
+    [0,null,archive,0,1800000000000],
+    [1,0,archive,1,1800014400000],
+    [1,1,archive,null,null],
+    [null,1,archive,null,null],
+    [0,null,undefined,0,null],
+    [1,null,{rows:[]},1,null],
+  ]){
+    const selection=[],reported=[];
+    pin(index,pinned,snapshot,value=>selection.push(value),value=>reported.push(value));
+    assert.deepEqual(selection,[expected]);
+    assert.deepEqual(reported,[stamp]);
+  }
 });

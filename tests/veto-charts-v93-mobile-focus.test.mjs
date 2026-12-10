@@ -8,13 +8,17 @@ const demo=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
 const terminal=read("src/components/charts/veto-charts-experience.tsx");
 const focusCSS=read("src/components/charts/veto-charts-v93-terminal-focus.css");
 
-test("mobile landing separates the compact hero chart from the full replay controls",()=>{
+test("mobile landing preserves Genesis and source-backed historical replay",()=>{
 
   const css=read("src/components/charts/veto-landing-flagship.css");
   assert.match(css,/\.vl-hero \{ grid-template-columns: minmax\(0,1fr\)/);
   assert.match(css,/\.vl-hero-visual/);
   assert.match(heroCSS,/@media\(max-width:850px\)/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/\{showGenesis\?<><VetoGenesisHero ru=\{ru\} account=\{local\(account\)\}/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/<VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/Verified historical data is unavailable/);
   assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
   assert.match(demo,/data-landing-compact/);
   assert.match(demo,/ДЕМО · НОРМАЛИЗОВАННЫЕ ДАННЫЕ/);

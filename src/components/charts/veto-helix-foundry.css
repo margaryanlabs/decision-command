@@ -1,0 +1,13 @@
+.vh-foundry{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+.vh-foundry :is(h2,h3,p,dl,dd){margin:0}
+.vh-foundry p,.vh-foundry dt{color:var(--vi-muted)}
+.vh-foundry-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));align-items:start}
+.vh-foundry-wide{grid-column:1/-1}
+.vh-foundry label{display:grid;gap:6px;min-width:0}
+.vh-foundry :is(input,select,textarea){box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:9px;border:1px solid var(--vi-line);border-radius:8px;background:var(--vi-surface);color:var(--vi-text);font:inherit}
+.vh-foundry textarea{resize:vertical}
+.vh-foundry dl>div{padding:10px;border:1px solid var(--vi-line);border-radius:8px;min-width:0}
+.vh-foundry-passport{display:grid;gap:12px;border-top:1px solid var(--vi-line);padding-top:14px}
+.vh-foundry-passport textarea{font-family:monospace;font-size:12px}
+.vh-foundry :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
+.vh-foundry .vi-action{white-space:normal;min-height:44px}

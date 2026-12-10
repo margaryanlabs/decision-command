@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
- parsePaperDockOwnerRuns,choosePaperDockRun,isFreshPaperDockHeartbeat,
+ parsePaperDockOwnerRuns,parseVerifiedPrivatePaperPulse,choosePaperDockRun,isFreshPaperDockHeartbeat,
  paperDockOwnerRunLink,paperDockRunStatus,
 } from "../src/domain/veto-charts-v129-paper-dock.ts";
 const base=(partial={})=>({
@@ -63,4 +63,22 @@ test("V129 accepts truthful pre-observation null markers but never fabricated ob
   base({last_reason:undefined}),
   base({last_reason:"x".repeat(3001)}),
  ])assert.throws(()=>parsePaperDockOwnerRuns({runs:[malformed]}));
+});
+
+test("V129 chart Paper Dock requires the same verified private transport as account Pulse",()=>{
+ const full=base({created_at:"2026-11-10T14:00:00Z",risk_mode:"balanced",
+   cash:"999",qty:0,realized:-1,fees:1,high_water:1000,last_price:100,
+   initial:"1000",equity:"999",ticks:[],fills:[]});
+ const alt={...full,id:"qa-breakout",strategy:"BREAKOUT",status:"PAUSED",equity:"975"};
+ const envelope=runs=>({mode:"FORWARD_PAPER",runs});
+ const accepted=parseVerifiedPrivatePaperPulse(envelope([full,alt]));
+ assert.deepEqual(accepted.map(x=>[x.id,x.equity]),[["qa-owner",999],["qa-breakout",975]]);
+ assert.equal(choosePaperDockRun(accepted,"BTC")?.id,"qa-owner");
+ assert.deepEqual(parseVerifiedPrivatePaperPulse(envelope([])),[]);
+ for(const invalid of [
+   {runs:[full]}, {mode:"PUBLIC",runs:[full]}, envelope([full,{...alt,public_observer:true}]),
+   envelope([full,{...alt,id:full.id}]), envelope([{...full,ticks:[{slot:"broken"}]}]),
+   envelope([{...full,public_observer:null}]), envelope([{...full,equity:"NaN"}]),
+   envelope([{...full,fills:[{id:"broken"}]}]), envelope([{...full,risk_mode:"__proto__"}])
+ ]) assert.throws(()=>parseVerifiedPrivatePaperPulse(invalid),/PAPER_UNVERIFIED_DASHBOARD/);
 });

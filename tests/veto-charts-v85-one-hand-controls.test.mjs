@@ -26,7 +26,7 @@ test("V85 one-hand tools share exactly the original drawing state and Undo timel
   for(const tool of ["cursor","horizontal","trendline"])
     assert.match(c,new RegExp('data-v85-tool=\\{tool\\}'));
   assert.match(c,/onClick=\{\(\)=>onDrawingTool\(tool\)\}/);
-  assert.match(c,/disabled=\{tool!=="cursor"&&\(!canEditDrawings\|\|!g\)\}/);
+  assert.match(c,/disabled=\{tool!=="cursor"&&\(!canEditDrawings\|\|!canAddDrawing\|\|!g\)\}/);
   assert.match(c,/data-v85-undo="true"/);
   assert.match(c,/disabled=\{!canUndoDrawing\}/);
   assert.match(c,/onClick=\{onUndoDrawing\}/);
@@ -69,7 +69,25 @@ test("V85 manual tool actions do not bypass authorization or Replay integrity",(
   const c=canvas(),p=parent();
   assert.match(p,/canUndoDrawing=\{!replay&&!storageError&&storageReady&&history\.past\.length>0\}/);
   assert.match(p,/onUndoDrawing=\{\(\)=>\{if\(!replay&&!storageError&&storageReady\)/);
-  assert.match(p,/drawingTool=\{replay \|\| storageError \|\| !storageReady \? "cursor" : drawingTool\}/);
-  assert.match(c,/disabled=\{tool!=="cursor"&&\(!canEditDrawings\|\|!g\)\}/);
+  assert.match(p,/drawingTool=\{replay \|\| storageError \|\| !storageReady \|\| !canAddDrawing \? "cursor" : drawingTool\}/);
+  assert.match(c,/disabled=\{tool!=="cursor"&&\(!canEditDrawings\|\|!canAddDrawing\|\|!g\)\}/);
   assert.match(p,/if\(tool!=="cursor"\)\{\s*setSelectedDrawingId\(null\)/);
+});
+
+
+test("V85 capacity and unavailable storage fail closed without blocking cursor recovery",()=>{
+  const c=canvas(),p=parent();
+  const disabled=c.match(/disabled=\{(tool!=="cursor"&&\(!canEditDrawings\|\|!canAddDrawing\|\|!g\))\}/)?.[1];
+  const effective=p.match(/drawingTool=\{(replay \|\| storageError \|\| !storageReady \|\| !canAddDrawing \? "cursor" : drawingTool)\}/)?.[1];
+  assert.ok(disabled&&effective);
+  const disable=new Function("tool","canEditDrawings","canAddDrawing","g","return "+disabled);
+  const choose=new Function("replay","storageError","storageReady","canAddDrawing","drawingTool","return "+effective);
+  for(const tool of ["cursor","horizontal","trendline"])for(const editable of [false,true])for(const capacity of [false,true])for(const geometry of [false,true]){
+    assert.equal(disable(tool,editable,capacity,geometry),tool!=="cursor"&&!(editable&&capacity&&geometry));
+  }
+  for(const replay of [false,true])for(const error of [false,true])for(const ready of [false,true])for(const capacity of [false,true]){
+    assert.equal(choose(replay,error,ready,capacity,"trendline"),!replay&&!error&&ready&&capacity?"trendline":"cursor");
+  }
+  assert.match(c,/if \(!bar \|\| !canAddDrawing \|\| !canEditDrawings \|\| replaying\) return;/);
+  assert.match(p,/canAddDrawing=\{canAddDrawing\}/);
 });

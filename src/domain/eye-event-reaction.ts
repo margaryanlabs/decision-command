@@ -5,7 +5,14 @@ export type EyeEventStudyWindow = {
   beforeCloseAt:number|null;anchorCloseAt:number|null;afterCloseAt:number|null;
   status:"COMPLETE"|"PARTIAL"|"NOT_MEASURED";
 };
+export type EyeEventSourceReceipt={
+  schema:"EYE_EVENT_SOURCE_RECEIPT_V1";source:"Hyperliquid/candleSnapshot";
+  cutoff:number;receivedAt:number;symbol:string;eventId:string;eventAt:number;
+  timestampBasis:EyeHeadlineTimeBasis;decodedTextSha256:string;resultSha256:string;receiptSha256:string;
+  rightsStatus:"UNREVIEWED";providerAttested:false;
+};
 export type EyeEventStudy={
+  sourceReceipt?:EyeEventSourceReceipt;
   source:"Hyperliquid";instrumentType:"PERPETUAL";
   symbol:string;eventId:string;eventAt:number;timestampBasis:EyeHeadlineTimeBasis;
   observedAt:number;status:"OBSERVED"|"PARTIAL"|"NOT_MEASURED";
@@ -109,9 +116,16 @@ export function verifyEyeEventStudy(
     !Array.isArray(x["windows"])||x["windows"].length!==2)return null;
   const at=x["observedAt"];
   if(x["status"]==="NOT_MEASURED"){
-    if(at!==0)return null;
+    if(at!==0||x["sourceReceipt"]!==undefined)return null;
   }else if(typeof at!=="number"||!Number.isSafeInteger(at)||
     now-at>180000||at>now+MINUTE||at<eventTime||at-eventTime>48*3600000)return null;
+  let cutoff:number|null=null;
+  if(x["sourceReceipt"]!==undefined){
+    const r=obj(x["sourceReceipt"]),c=r["cutoff"],sha=(v:unknown)=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+    if(r["schema"]!=="EYE_EVENT_SOURCE_RECEIPT_V1"||r["source"]!=="Hyperliquid/candleSnapshot"||r["symbol"]!==symbol||r["eventId"]!==eventId||r["eventAt"]!==eventTime||r["timestampBasis"]!==x["timestampBasis"]||
+      typeof c!=="number"||!Number.isSafeInteger(c)||c<eventTime||typeof at!=="number"||c>at||at-c>6500||r["receivedAt"]!==at||r["rightsStatus"]!=="UNREVIEWED"||r["providerAttested"]!==false||!sha(r["decodedTextSha256"])||!sha(r["resultSha256"])||!sha(r["receiptSha256"]))return null;
+    cutoff=c;
+  }
   const expectedAnchor=Math.floor(eventTime/MINUTE)*MINUTE-1;
   let complete=0,partial=0;
   for(const [i,minutes] of horizons.entries()){
@@ -122,14 +136,14 @@ export function verifyEyeEventStudy(
       const amount=w[value],timestamp=w[time],has=amount!==null;
       if(has!==(timestamp!==null))return null;
       if(has&&(typeof amount!=="number"||!Number.isFinite(amount)||amount< -100||
-        typeof timestamp!=="number"||!Number.isSafeInteger(timestamp)||timestamp>=now))
+        typeof timestamp!=="number"||!Number.isSafeInteger(timestamp)||timestamp>=now||(cutoff!==null&&timestamp>=cutoff)))
         return null;
     }
     const measured=Number(w["beforePct"]!==null)+Number(w["afterPct"]!==null);
     const anchor=w["anchorCloseAt"];
     if(measured>0&&(typeof anchor!=="number"||
       !Number.isSafeInteger(anchor)||anchor!==expectedAnchor||anchor>=now||
-      typeof at!=="number"||anchor>=at))return null;
+      typeof at!=="number"||anchor>=at||(cutoff!==null&&anchor>=cutoff)))return null;
     if(w["beforePct"]!==null&&w["beforeCloseAt"]!==expectedAnchor-minutes*MINUTE)return null;
     if(w["afterPct"]!==null&&(w["afterCloseAt"]!==expectedAnchor+minutes*MINUTE||
       typeof at!=="number"||expectedAnchor+minutes*MINUTE>=at))return null;

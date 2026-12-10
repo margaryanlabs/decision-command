@@ -65,3 +65,84 @@ test("V115 chart samples are historical equity and do not invent future points",
  assert.match(component,/Math\.max\(\.\.\.values,baseline\)/);
  assert.match(component,/Реальная торговля|Real Trading/);
 });
+
+
+test("V115 history is verified before and after RPC and retired on owner change",async()=>{
+ const body=component.match(/const fetchPage=useCallback\(async\(cursor:string\|null,replace:boolean\)=>\{\n([\s\S]*?)\n \},\[runId,publicObserver\]\);/)?.[1];
+ assert.ok(body);
+ const execute=new Function("cursor","replace","epoch","verifiedOwner","client","runId","publicObserver","withPaperReadDeadline","decode","setLoading","setError","setData","setMoreBusy","return (async()=>{"+body+"})();");
+ for(const mode of ["same","changed","signedout","retired","unverified","pagination-other","transport-error"]){
+  const replace=mode!=="pagination-other",epoch={current:0},owner={current:replace?null:"old"};
+  let data={fills:[{id:"old"}]},error="",reads=0,rpcs=0,decoded=0;
+  const record={fills:[{id:"new"}]};
+  const user=id=>({error:null,data:{user:id?{id}:null}});
+  const client={auth:{getUser:async()=>{
+   reads++;
+   if(reads===1)return user(mode==="unverified"?null:"a");
+   return user(mode==="changed"?"b":mode==="signedout"?null:"a");
+  }},rpc:(name,args)=>{
+   assert.equal(name,"veto_chart_paper_evidence");
+   assert.equal(args.p_page_limit,40);rpcs++;
+   return {abortSignal:async()=>{
+    if(mode==="retired"){epoch.current++;owner.current=null;data=null;}
+    if(mode==="transport-error")return {data:null,error:"sensitive backend detail"};
+    return {data:record,error:null};
+   }};
+  }};
+  await execute(null,replace,epoch,owner,client,"run",false,async fn=>fn({aborted:false}),raw=>{decoded++;return raw;},
+   ()=>{},value=>{error=value;},value=>{data=typeof value==="function"?value(data):value;},()=>{});
+  assert.equal(rpcs,["unverified","pagination-other"].includes(mode)?0:1);
+  assert.equal(decoded,mode==="same"?1:0);
+  assert.deepEqual(data,mode==="same"?record:null);
+  assert.equal(owner.current,mode==="same"?"a":null);
+  assert.equal(error.includes("sensitive backend detail"),false);
+  if(!["same","retired"].includes(mode))assert.match(error,/История недоступна/);
+ }
+});
+
+test("V115 auth event revokes the loaded ledger and invalidates pending pages",()=>{
+ const body=component.match(/onAuthStateChange\(\(event,session\)=>\{\n([\s\S]*?)\n  \}\);/)?.[1];
+ assert.ok(body);
+ const change=new Function("event","session","epoch","verifiedOwner","setData","setLoading","setMoreBusy","setError",body);
+ for(const [event,incoming,kept] of [["INITIAL_SESSION","b",true],["TOKEN_REFRESHED","a",true],["USER_UPDATED","a",true],["SIGNED_IN","b",false],["SIGNED_OUT","a",false],["TOKEN_REFRESHED",null,false]]){
+  const epoch={current:1},owner={current:"a"};
+  let data={id:"private"},loading=true,more=true,error="";
+  change(event,incoming?{user:{id:incoming}}:null,epoch,owner,v=>data=v,v=>loading=v,v=>more=v,v=>error=v);
+  assert.equal(epoch.current,kept?1:2);
+  assert.equal(owner.current,kept?"a":null);
+  assert.equal(!!data,kept);
+  assert.equal(loading,kept);
+  assert.equal(more,kept);
+  assert.equal(!!error,!kept);
+ }
+ assert.match(component,/subscription\?\.data.subscription.unsubscribe\(\)/);
+});
+
+import {validPaperEvidencePage} from "../src/domain/veto-paper-evidence-page.ts";
+test("V115 rejects damaged rows and ambiguous cursor pages instead of silently filtering",()=>{
+ const at="2026-11-02T12:00:00Z",before="2026-11-02T11:59:00Z";
+ const fill={id:"a",slot:at,action:"CLOSE",symbol:"BTC",modeled_price:100,market_price:100,
+  notional_usd:100,fee_usd:1,pnl_usd:-2,reason:"QA",recorded_at:at};
+ const second={...fill,id:"b",slot:before};
+ const good={symbol:"BTC",tick_count:10,full_fill_count:3,full_closed_count:2,full_profitable_closed_count:1,
+  equity_samples:[{at:before,equity:1000},{at,equity:999}],fills:[fill,second],has_more:true,next_before:before};
+ assert.equal(validPaperEvidencePage(good),true);
+ assert.equal(validPaperEvidencePage({...good,fills:[],has_more:false,next_before:null}),true);
+ for(const bad of [
+  {...good,equity_samples:[{at:"invalid",equity:1000}]},
+  {...good,equity_samples:[...good.equity_samples].reverse()},
+  {...good,equity_samples:[{at,equity:-1}]},
+  {...good,fills:[fill,{...second,id:fill.id}]},
+  {...good,fills:[second,fill]},
+  {...good,fills:[fill,{...second,slot:at}]},
+  {...good,fills:[{...fill,symbol:"ETH"},second]},
+  {...good,fills:[{...fill,market_price:0},second]},
+  {...good,fills:[{...fill,fee_usd:-1},second]},
+  {...good,full_closed_count:4},
+  {...good,full_profitable_closed_count:3},
+  {...good,tick_count:1},
+  {...good,next_before:at},
+  {...good,has_more:false},
+  {...good,fills:[]}
+ ])assert.equal(validPaperEvidencePage(bad),false);
+});

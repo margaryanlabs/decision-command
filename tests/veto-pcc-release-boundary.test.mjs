@@ -1,11 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {saveTodayResume,readTodayResume,clearTodayResume} from "../src/domain/veto-today-resume.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("account never presents device-wide last chart as private owner history",()=>{
  const account=read("src/components/charts/veto-charts-account.tsx");
  assert.doesNotMatch(account,/VETO_CLOUD_WORKSPACE_KEY|VETO_CLOUD_THEME_KEY|captureLocalChartPreset/);
- assert.match(account,/lastSymbol=\{null\}\s+lastInterval=\{null\}/);
+ assert.match(account,/const todayResume=useTodayResume\(member\?\.user\.id\?\?null\)/);
+ assert.match(account,/lastSymbol=\{todayResume\.value\?\.symbol\?\?null\}\s+lastInterval=\{todayResume\.value\?\.interval\?\?null\}/);
+ const resume=read("src/components/charts/veto-today-resume.tsx");
+ assert.doesNotMatch(resume,/VETO_CLOUD_WORKSPACE_KEY|VETO_CLOUD_THEME_KEY|captureLocalChartPreset|WORKSPACE_KEY/);
+ assert.match(resume,/verified\.data\.user\?\.id!==owner/);
+ assert.match(resume,/generation\.current!==request/);
+ assert.match(resume,/snapshot\?\.owner===owner\?snapshot\.value:null/);
+ assert.match(resume,/onClick=\{\(\)=>void save\(\)\}/);
+ const entries=new Map(),store={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};
+ const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222222222",now=1796688000000;
+ assert.equal(readTodayResume(store,A,now),null);
+ assert.equal(saveTodayResume(store,A,"ETH","1h",now),true);
+ assert.equal(readTodayResume(store,B,now),null);
+ assert.equal(readTodayResume(store,null,now),null);
+ assert.deepEqual(readTodayResume(store,A,now),{symbol:"ETH",interval:"1h",savedAt:now});
+ assert.equal(readTodayResume(store,A,now+30*86400000+1),null);
+ assert.equal(clearTodayResume(store,A),true);
+ assert.equal(readTodayResume(store,A,now),null);
 });
 test("memory refresh preserves same-owner state and revokes other-owner snapshot",()=>{
  const source=read("src/components/charts/veto-charts-prospective-memory.tsx");
