@@ -22,7 +22,13 @@ export function VetoChartsGlobalNav() {
   const invest = ["/invest", "VETO Invest", ru ? "Инвестиции" : "Invest"] as const;
   const portfolio = ["/portfolio", "VETO Portfolio", ru ? "Портфель" : "Portfolio"] as const;
   const eye = ["/eye-lite", "VETO EYE", "VETO EYE"] as const;
-  const primary = [trade, scalp, invest, portfolio, eye];
+  const genesisHome = pathname === "/" && (locale === "en" || ru);
+  const primary = genesisHome ? [
+    ["/veto-ai", "VETO AI", "VETO AI"],
+    ["/veto-charts", "VETO Charts", "Charts"],
+    ["/helix-private", "HELIX Private", "HELIX Private"],
+    ["/pricing", t("chartNavPricing"), t("chartNavPricing")],
+  ] as const : [trade, scalp, invest, portfolio, eye];
   const groups = [
     [ru ? "Торговля и капитал" : "Trading & capital", [
       trade, scalp, invest, portfolio,
@@ -47,7 +53,7 @@ export function VetoChartsGlobalNav() {
   const activations = accountActive ? "/account" : destination;
   const activeRoute = groups.flatMap(([, items]) => [...items])
     .find(([to]) => activations === to || activations.startsWith(to + "/"));
-  const menuTitle = ru ? "Рабочие пространства" : "Workspaces";
+  const menuTitle = genesisHome ? (ru ? "Продукты" : "Products") : (ru ? "Рабочие пространства" : "Workspaces");
 
   function openMenu() {
     if (!dialog.current || dialog.current.open) return;
@@ -87,9 +93,9 @@ export function VetoChartsGlobalNav() {
 
   return <header className="vc-global-nav vi-nav" data-vc-global-nav="true">
     <div className="vc-global-nav__inner">
-      <a href={hrefFor("/")} className="vc-global-nav__brand" aria-label="VETO Global">
+      <a href={hrefFor("/")} className="vc-global-nav__brand" aria-label={genesisHome ? "VETO Intelligence" : "VETO Global"}>
         <img src="/veto-mark.svg" width={32} height={32} alt=""/>
-        <span><strong>VETO</strong><small>GLOBAL</small></span>
+        <span><strong>VETO</strong><small>{genesisHome ? "INTELLIGENCE" : "GLOBAL"}</small></span>
       </a>
       <span className="vi-nav-context">{activeRoute?.[1]}</span>
       <nav className="vc-global-nav__links" aria-label={ru ? "Основная навигация" : "Primary navigation"}>
@@ -137,6 +143,26 @@ export function VetoChartsGlobalNav() {
             </section>
           ))}
         </nav>
+        {genesisHome && <nav className="vi-nav-genesis-sections" aria-label={ru ? "Разделы главной страницы" : "Explore the landing"}>
+          {([
+            ["capabilities", "Charts / CoPilot"],
+            ["veto-research", ru ? "Мировые исследования" : "Global research"],
+            ["veto-living", "Living Intelligence"],
+            ["veto-mobile-showcase", ru ? "Мобильный доступ" : "Mobile access"],
+            ["veto-technology", "CORE / LABS"],
+            ["veto-pricing", ru ? "Подписки" : "Membership"],
+          ] as const).map(([id, label]) => <a key={id} href={hrefFor("/") + "#" + id}
+            onClick={event => {
+              if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              event.preventDefault();
+              // Preserve the selected case and locale when jumping within the same document.
+              const url = new URL(window.location.href);
+              url.hash = id;
+              closeMenu(false);
+              router.history.replace(url.pathname + url.search + url.hash);
+              window.requestAnimationFrame(() => document.getElementById(id!)?.scrollIntoView({ block: "start" }));
+            }}>{label}<ChevronRight size={14} aria-hidden="true"/></a>)}
+        </nav>}
         <div className="vi-nav-preferences">
           <VetoLanguageSwitcher mode="full" />
           <VetoAppearanceToggle/>

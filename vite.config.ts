@@ -118,10 +118,14 @@ const eyeNasaAssetsPlugin:Plugin={
 export default defineConfig({
   plugins: [
     tanstackStart(),
-    nitro({ routeRules: crawlerRouteRules, plugins: [
-      "./plugins/charts-paper-research.ts",
-      "./src/lib/telegram/plugin.ts",
-    ] }),
+    nitro({
+      compressPublicAssets: chartsProductSite ? { gzip: true, brotli: true } : false,
+      routeRules: crawlerRouteRules,
+      plugins: [
+        "./plugins/charts-paper-research.ts",
+        "./src/lib/telegram/plugin.ts",
+      ],
+    }),
     viteReact(), tailwindcss(), tsConfigPaths(), eyeNasaAssetsPlugin,
   ],
   define: {

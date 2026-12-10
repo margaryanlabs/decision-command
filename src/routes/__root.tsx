@@ -102,6 +102,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const isPage = current && current.routeId !== "__root__" && current.status !== "notFound" && current.status !== "error";
     const seo = chartsProductSite ? chartsSeoHead(isPage ? current.pathname : "", current?.search ?? {}) : undefined;
     const chartsLanding = chartsProductSite && isPage && current.pathname === "/";
+    const landingLocale = chartsLanding ? parseChartsLocale(current.search["lang"]) ?? "en" : undefined;
+    const genesisFont = landingLocale === "en" ? "latin" : landingLocale === "ru" ? "cyrillic" : undefined;
     return {
       scripts: seo?.scripts ?? [],
       meta: [
@@ -124,8 +126,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
         ...(seo?.meta ?? []),
+        ...(import.meta.env["VITE_VETO_GENESIS_PREVIEW"] === "true"
+          ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       ],
       links: [
+        ...(genesisFont ? [{ rel: "preload", as: "font", type: "font/woff2",
+          href: "/assets/genesis/manrope-" + genesisFont + ".woff2", crossOrigin: "anonymous" as const }] : []),
         { rel: "stylesheet", href: appCss },
         ...(chartsLanding ? [] : [
           { rel: "stylesheet", href: clientExperienceCss },
