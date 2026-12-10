@@ -799,6 +799,11 @@ try{
       await selectMemberSection("journal");
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
+      // The container mounts before the owner identity + RPC + identity checks finish.
+      // Await the actual receipt, not merely the visible loading shell. Keep the
+      // content and owner isolation assertions fail-closed on missing records.
+      await journal.locator(".vc112-scroll tbody tr").filter({hasText:"QA_VERIFIED_PAPER"})
+        .waitFor({state:"visible",timeout:40000});
       assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
         "paper journal shows actual owner-scoped server receipts");
       assert.doesNotMatch(await journal.innerText(),/VETO_GUARDED/,
@@ -838,7 +843,11 @@ try{
       assert.doesNotMatch(await quant.innerText(),/qa-paper-run/,
         "Quant Lab does not expose private run IDs");
       const publicProof=quant.locator("[data-v115-public-proof]");
-      await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
+      const publicRunButton=publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/});
+      await publicRunButton.waitFor({state:"visible",timeout:15000});
+      assert.equal(await publicProof.getByRole("button",{name:/BTC \/ MOMENTUM/}).count(),0,
+        "public evidence selector must not expose the private fixture");
+      await publicRunButton.click();
       await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
         .waitFor({state:"visible",timeout:15000});
       await publicProof.locator("[data-v117-audit] .vc117-metrics")

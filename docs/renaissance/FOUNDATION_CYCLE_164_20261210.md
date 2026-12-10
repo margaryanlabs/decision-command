@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 164 — 2026-12-10
+Exact parent 9bc0693403d99657a4d378916aef2ea0007be7a1; PR #1079; production HOLD.
+Observed Vercel QA dpl_9y8HyQn9o8ABm8XrXWvuKJueBsV1: static preview built, browser gate FAIL at V109 journal assertion line 802; DOM still displayed loading. GitHub Actions run 48610343893 startup_failure with zero jobs; root cause unavailable. Browser smoke now waits for the actual owner receipt row (bounded 40s, three sequential 12s read deadlines) before preserving the original content and isolation assertions; explicitly waits for public run selector and checks private fixture absent. No runtime gate bypass, production changes, new paid infrastructure or real trades. Source patch only; hosted rerun and full acceptance pending.
