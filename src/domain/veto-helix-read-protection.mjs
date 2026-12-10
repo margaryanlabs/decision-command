@@ -24,7 +24,12 @@ export function createHelixReadProtection({maxConcurrent=4,deadlineMs=8000,owner
    timer=setTimeout(()=>{controller.abort();resolve(reply("READ_DEADLINE",504));},deadlineMs);
   });
   // Keep capacity until actual settlement, even if the client has already received an error.
-  const result=Promise.resolve().then(()=>work({signal:controller.signal,admitOwner})).catch(()=>reply("UNAVAILABLE",503)).finally(()=>{active--;});
+  const result=Promise.resolve().then(()=>{
+   // A client can abort after run() reserves a slot but before this microtask.
+   // Do not start auth or charge an owner window for a retired request.
+   if(controller.signal.aborted)return reply("REQUEST_ABORTED",408);
+   return work({signal:controller.signal,admitOwner:owner=>controller.signal.aborted?reply("REQUEST_ABORTED",408):admitOwner(owner)});
+  }).catch(()=>reply("UNAVAILABLE",503)).finally(()=>{active--;});
   try{return await Promise.race([result,stopped]);}finally{clearTimeout(timer);request.signal.removeEventListener("abort",abort);}
  }
  return Object.freeze({run});

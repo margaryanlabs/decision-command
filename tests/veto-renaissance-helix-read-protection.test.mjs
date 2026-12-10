@@ -12,3 +12,18 @@ test("timed-out verifier retains capacity and cannot reach data source after dea
 test("owner window is isolated and rejects before source access",async()=>{let reads=0;const g=createHelixResearchGateway({...defaults,protectionOptions:{ownerBurst:1,ownerWindowMs:10000},readPage:o=>{reads++;return page(o);}});assert.equal((await g(request())).status,200);const limited=await g(request());assert.equal(limited.status,429);assert.ok(Number(limited.headers.get("retry-after"))>=1);assert.equal((await g(request("b"))).status,200);assert.equal(reads,2);});
 test("client abort propagates to read source; slot held until read settles",async()=>{const d=defer(),entered=defer();const ctrl=new AbortController();let sourceSignal;const g=createHelixResearchGateway({...defaults,protectionOptions:{maxConcurrent:1},readPage:(o,opts)=>{sourceSignal=opts.signal;entered.resolve();return d.promise;}});const first=g(request("a",ctrl.signal));await entered.promise;ctrl.abort();assert.equal((await first).status,408);assert.equal(sourceSignal.aborted,true);assert.equal((await g(request())).status,503);d.resolve(page(A));await turn();assert.equal((await g(request())).status,200);});
 test("source timeout signals abort and fails closed; late response not returned",async()=>{const d=defer();let s;const g=createHelixResearchGateway({...defaults,protectionOptions:{maxConcurrent:1,deadlineMs:20},readPage:(o,opts)=>{s=opts.signal;return d.promise;}});const response=await g(request());assert.equal(response.status,504);assert.equal(s.aborted,true);assert.equal(response.headers.get("cache-control"),"private, no-store");assert.equal((await g(request())).status,503);d.resolve(page(A));await turn();assert.equal((await g(request())).status,200);});
+
+test("abort before deferred work starts never calls authentication or consumes owner budget",async()=>{
+ let authCalls=0,reads=0;
+ const g=createHelixResearchGateway({...defaults,protectionOptions:{maxConcurrent:1,ownerBurst:1},
+   verifyUser:async()=>{authCalls++;return {id:A};},readPage:o=>{reads++;return page(o);}});
+ const ctrl=new AbortController(),pending=g(request("a",ctrl.signal));
+ ctrl.abort();
+ const cancelled=await pending;
+ assert.equal(cancelled.status,408);
+ assert.equal((await cancelled.json()).code,"REQUEST_ABORTED");
+ await turn();
+ assert.equal(authCalls,0);assert.equal(reads,0);
+ assert.equal((await g(request())).status,200);
+ assert.equal(authCalls,1);assert.equal(reads,1);
+});
