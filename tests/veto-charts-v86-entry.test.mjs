@@ -53,7 +53,9 @@ test("landing provides truthful product features and working signup/chart CTAs",
   assert.match(explorer,/\{LANDING_BTC_ARCHIVE\s*\? <VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
   assert.match(explorer,/mode="pro" terminalHref=\{terminal\} landingFilm/);
   assert.match(explorer,/Verified historical data is unavailable/);
-  assert.match(explorer,/Recorded evidence\. No invented trading signals\./);
+  assert.match(explorer,/data-landing-archive-disclosure/);
+  assert.match(explorer,/Recorded evidence · not live quotes\. No invented trading signals\./);
+  assert.match(explorer,/Проверенные исторические данные · не текущие котировки\. Никаких придуманных сигналов\./);
   assert.match(read("src/domain/veto-landing-btc-archive.ts"),/prepareLandingSnapshot\("BTC", "4H", archive\.rows, archive\.observedAt, "archive"\)/);
   assert.match(landing,/\{showGenesis\?<><VetoGenesisHero ru=\{ru\} account=\{local\(account\)\}/);
   assert.match(read("src/components/charts/genesis/veto-genesis-hero.tsx"),/href=\{account\}/);
