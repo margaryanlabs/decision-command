@@ -117,3 +117,32 @@ test("V115 auth event revokes the loaded ledger and invalidates pending pages",(
  }
  assert.match(component,/subscription\?\.data.subscription.unsubscribe\(\)/);
 });
+
+import {validPaperEvidencePage} from "../src/domain/veto-paper-evidence-page.ts";
+test("V115 rejects damaged rows and ambiguous cursor pages instead of silently filtering",()=>{
+ const at="2026-11-02T12:00:00Z",before="2026-11-02T11:59:00Z";
+ const fill={id:"a",slot:at,action:"CLOSE",symbol:"BTC",modeled_price:100,market_price:100,
+  notional_usd:100,fee_usd:1,pnl_usd:-2,reason:"QA",recorded_at:at};
+ const second={...fill,id:"b",slot:before};
+ const good={symbol:"BTC",tick_count:10,full_fill_count:3,full_closed_count:2,full_profitable_closed_count:1,
+  equity_samples:[{at:before,equity:1000},{at,equity:999}],fills:[fill,second],has_more:true,next_before:before};
+ assert.equal(validPaperEvidencePage(good),true);
+ assert.equal(validPaperEvidencePage({...good,fills:[],has_more:false,next_before:null}),true);
+ for(const bad of [
+  {...good,equity_samples:[{at:"invalid",equity:1000}]},
+  {...good,equity_samples:[...good.equity_samples].reverse()},
+  {...good,equity_samples:[{at,equity:-1}]},
+  {...good,fills:[fill,{...second,id:fill.id}]},
+  {...good,fills:[second,fill]},
+  {...good,fills:[fill,{...second,slot:at}]},
+  {...good,fills:[{...fill,symbol:"ETH"},second]},
+  {...good,fills:[{...fill,market_price:0},second]},
+  {...good,fills:[{...fill,fee_usd:-1},second]},
+  {...good,full_closed_count:4},
+  {...good,full_profitable_closed_count:3},
+  {...good,tick_count:1},
+  {...good,next_before:at},
+  {...good,has_more:false},
+  {...good,fills:[]}
+ ])assert.equal(validPaperEvidencePage(bad),false);
+});

@@ -8,6 +8,7 @@ import {Activity,AlertTriangle,BookOpen,ChartNoAxesCombined,
   ChevronDown,Clock3,RefreshCw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
+import {validPaperEvidencePage} from "@/domain/veto-paper-evidence-page";
 import "./veto-charts-v115-evidence.css";
 
 type EquitySample={at:string;equity:number};
@@ -56,16 +57,8 @@ function decode(raw:unknown,expectedId:string,publicOnly:boolean):Evidence{
    typeof x.has_more!=="boolean"||
    (x.next_before!==null&&typeof x.next_before!=="string"))
    throw Error("INVALID_EVIDENCE_RESPONSE");
- if(x.has_more&&!x.next_before)throw Error("INVALID_EVIDENCE_CURSOR");
- const samples=x.equity_samples.filter((e):e is EquitySample=>
-   !!e&&typeof e.at==="string"&&number(e.equity)&&e.equity>=0);
- const fills=x.fills.filter((f):f is PaperFill=>
-   !!f&&typeof f.id==="string"&&typeof f.slot==="string"&&
-   (f.action==="BUY"||f.action==="CLOSE")&&number(f.pnl_usd)&&
-   number(f.modeled_price)&&number(f.notional_usd)&&
-   number(f.fee_usd)&&typeof f.reason==="string"&&
-   typeof f.recorded_at==="string");
- return {...x,equity_samples:samples,fills} as Evidence;
+ if(!validPaperEvidencePage(x))throw Error("INVALID_EVIDENCE_PAGE");
+ return x as Evidence;
 }
 function EquityGraph({samples,baseline}:{samples:EquitySample[];baseline:number}){
  const g=useMemo(()=>{
