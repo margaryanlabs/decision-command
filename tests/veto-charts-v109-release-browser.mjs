@@ -135,25 +135,37 @@ try{
     await theme.click();
     assert.equal(await workspace.getAttribute("data-theme"),"dark");
 
-    // Isolated Paper Bot entry opens actual lazy-loaded component. This test
-    // intentionally never starts a bot, submits an OTP or signs live orders.
-    const entry=page.locator("[data-v74-auto-trade-entry]");
-    assert.equal(await entry.count(),1,"public review exposes one paper-only CTA");
-    await entry.click();
-    const paper=page.locator("[data-v75-forward-paper]");
-    await paper.waitFor({state:"visible",timeout:15000});
-    assert.match(await paper.innerText(),/LIVE PAPER/);
-    assert.equal(await paper.locator('[role="dialog"][aria-modal="true"]').count()>=1,true,
-      "Paper Bot is accessible as a modal");
-    await paper.locator(".v74-at-dismiss").click();
-    assert.equal(await paper.count(),0,"Paper Bot dismisses cleanly");
-
     // Browser mobile overflow check uses the actual chart viewport, not the
     // size of labels or detached offscreen rendering assets.
     const bounds=await chart.boundingBox();
     assert.ok(bounds&&bounds.width>=150&&bounds.x>=-3&&bounds.x+bounds.width<=width+4,
       "chart canvas remains visible within the "+width+"px viewport");
     const measured={width,bars,end,batchBars:rendered,chartWidth:Math.round(bounds.width)};
+
+    // Exercise the current professional More → Paper Workspace route, separately
+    // from the legacy chart smoke. Never start a bot, send OTP or place orders.
+    await page.goto(address+"/veto-charts/?professional=1");
+    const professional=page.locator('.v10-workspace[data-professional-preview="true"]');
+    await professional.waitFor({state:"visible",timeout:15000});
+    await professional.locator('[data-v27-source-state="ready"]').waitFor({timeout:15000});
+    const more=width<=900
+      ? professional.locator('.vcd-mobile-dock button[data-vcd-section="more"]')
+      : professional.locator('[data-vcd-group="more"] .vcd-desktop-toggle');
+    await more.click();
+    const paperWorkspace=professional.locator(".vcd-paper-workspace");
+    await paperWorkspace.locator("summary").click();
+    const entry=paperWorkspace.getByRole("button",{name:"Paper Bot",exact:true});
+    assert.equal(await entry.count(),1,"member-enabled professional review exposes one paper CTA");
+    await entry.click();
+    const paper=professional.locator('[data-v74-native-host] [data-v75-forward-paper]');
+    await paper.waitFor({state:"visible",timeout:15000});
+    assert.match(await paper.locator("#v75-title").innerText(),/PAPER BOT.*no live orders/i);
+    assert.match(await paper.locator(".v74-at-private").innerText(),/VIRTUAL · PAPER ONLY/);
+    assert.equal(await paper.locator('[role="dialog"][aria-modal="true"]').count()>=1,true,
+      "Paper Bot is accessible as a modal");
+    await paper.locator(".v74-at-dismiss").click();
+    await professional.locator("[data-v74-native-host]").waitFor({state:"detached"});
+    console.log("@@V109_PAPER PASS professional More workspace; "+width+"px");
 
     // Signup/login and legal routes must resolve; no external email delivery
     // should be triggered in this deterministic UI-only test.

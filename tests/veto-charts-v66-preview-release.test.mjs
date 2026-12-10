@@ -92,3 +92,19 @@ test("V109 landing archive disclosure is visible and smoke diagnostics retain th
  assert.ok(probe.includes("failureFrame:"));
  assert.ok(probe.includes('if (verdict !== "PASS")'));
 });
+
+test("V109 exercises current professional Paper workspace without the removed legacy CTA",()=>{
+  const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+  const shell=read("src/components/charts/veto-charts-experience.tsx");
+  const paper=read("src/components/charts/veto-auto-paper-live.tsx");
+  assert.ok(shell.includes('className="vcd-paper-workspace"'));
+  assert.ok(shell.includes('data-v74-native-host'));
+  assert.ok(shell.includes('className="vcd-desktop-toggle"'));
+  assert.ok(shell.includes('className="vcd-mobile-dock"'));
+  assert.ok(paper.includes('VIRTUAL · PAPER ONLY'));
+  assert.ok(paper.includes(' · no live orders'));
+  assert.ok(smoke.includes('/veto-charts/?professional=1'));
+  assert.ok(smoke.includes('getByRole("button",{name:"Paper Bot",exact:true})'));
+  assert.ok(smoke.includes('locator("[data-v74-native-host]").waitFor({state:"detached"})'));
+  assert.doesNotMatch(smoke,/\[data-v74-auto-trade-entry\]/);
+});
