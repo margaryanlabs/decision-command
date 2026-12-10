@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {selectLibraryReceipts as select,libraryReceiptExport as exportIndex} from "../src/domain/veto-intelligence-library.ts";
+import {reviewProspectiveDecisionMemory as review} from "../src/domain/veto-decision-memory-review.ts";
 const id=n=>`12345678-1234-1234-1234-${String(n).padStart(12,"0")}`;
 const receipt=(n,symbol,kind)=>({
  receipt_id:id(n),symbol,timeframe:"1h",recorded_at:`2026-12-0${n+1}T00:01:00Z`,
@@ -38,4 +39,20 @@ test("export omits arbitrary nested fields while preserving outcome provenance",
  assert.equal(doc.records[0].outcomes[0].recorded_at,"2026-12-03T13:00:00Z");
  assert.equal(Object.hasOwn(doc.records[0].outcomes[0],"private"),false);
  assert.equal(exportIndex([null],"","ALL",Date.now()),null);
+});
+
+test("shared memory review rejects coerced symbols and duplicate UUID case aliases",()=>{
+ for(const symbol of [["BTC"],{toString:()=>"BTC"},new String("BTC"),null,42]){
+  const records=[{...data[0],symbol}];
+  assert.equal(review(records).state,"WITHHELD");
+  assert.equal(select(records,"","ALL"),null);
+ }
+ const first={...data[0],receipt_id:"abcdef12-1234-1234-1234-123456789012"};
+ const alias={...first,receipt_id:first.receipt_id.toUpperCase()};
+ assert.equal(review([first,alias]).state,"WITHHELD");
+ assert.equal(select([first,alias],"","ALL"),null);
+ assert.equal(exportIndex([first,alias],"","ALL",Date.now()),null);
+ assert.equal(review([first]).state,"PENDING");
+ assert.equal(review([alias]).state,"PENDING");
+ assert.equal(select([first],"btc","ALL").length,1);
 });
