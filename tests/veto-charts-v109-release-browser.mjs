@@ -61,10 +61,17 @@ try{
     const page=await ctx.newPage();
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
-    await page.addInitScript(now=>{
+    // Account research assertions below use Russian on the 390px member
+    // fixture; other widths exercise English auth. Keep terminal/landing EN.
+    const accountLocale=width===390?"ru":"en";
+    const authLabels=accountLocale==="ru"
+      ?{register:"Регистрация",signIn:"Вход",continueEmail:"Продолжить с email",verifyCode:"Подтвердить введённый код",resendEmail:"Отправить письмо повторно"}
+      :{register:"Register",signIn:"Sign in",continueEmail:"Continue with email",verifyCode:"Verify entered code",resendEmail:"Resend email"};
+    await page.addInitScript(({now,accountLocale})=>{
       Date.now=()=>now;
-      localStorage.setItem("veto-locale","en");
-    },captured);
+      const accountRoute=/^\/(?:account|register|login)\/?$/.test(location.pathname);
+      localStorage.setItem("veto-locale",accountRoute?accountLocale:"en");
+    },{now:captured,accountLocale});
 
     // Actual V109 landing and navigation, not the obsolete V11 root-chart.
     await page.goto(address+"/");
@@ -190,9 +197,9 @@ try{
     const account=page.locator("[data-v73-account]");
     await account.waitFor({state:"visible",timeout:15000});
     assert.equal(await account.locator("#vc73-email").count(),1);
-    assert.equal(await account.getByRole("button",{name:"Регистрация",exact:true})
+    assert.equal(await account.getByRole("button",{name:authLabels.register,exact:true})
       .getAttribute("aria-pressed"),"true");
-    const submit=account.getByRole("button",{name:"Продолжить с email"});
+    const submit=account.getByRole("button",{name:authLabels.continueEmail,exact:true});
     assert.equal(await submit.isDisabled(),true,
       "empty signup cannot send an OTP request");
     if(width===390){
@@ -215,21 +222,24 @@ try{
       await code.waitFor({state:"visible",timeout:10000});
       assert.equal(otpRequests,1,
         "click followed by Enter must issue only one OTP request");
-      assert.equal(await account.getByRole("button",{name:"Отправить код повторно"}).count(),0,
+      assert.equal(await account.getByRole("button",{name:authLabels.resendEmail,exact:true}).count(),0,
         "60-second resend cooldown is active immediately after success");
+      const resendCooldown=account.locator(".vc75-otp-actions").getByRole("button",{name:/^Повтор через \d+ сек\.$|^Resend in \d+ sec\.$/});
+      assert.equal(await resendCooldown.count(),1,"visible resend countdown is present");
+      assert.equal(await resendCooldown.isDisabled(),true,"resend is actually disabled during cooldown");
       await code.fill("123");
       assert.equal(await code.getAttribute("maxlength"),"8",
         "OTP input must never cut an eight-digit email token to six digits");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),true,
         "short OTP cannot be submitted for verification");
       await code.fill("12345678");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),false,
         "complete eight-digit OTP is accepted without sending it in QA");
       await code.fill("123456");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),false,
         "valid six-digit OTP can also be submitted to Supabase Auth");
       await code.fill("1234567");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),true,
         "unsupported seven-digit OTP is withheld");
       await page.goto(address+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
@@ -238,8 +248,9 @@ try{
     }
     await page.goto(address+"/login/");
     await account.waitFor({state:"visible",timeout:15000});
-    assert.equal(await account.getByRole("button",{name:"Вход",exact:true})
+    assert.equal(await account.getByRole("button",{name:authLabels.signIn,exact:true})
       .getAttribute("aria-pressed"),"true");
+    console.log("@@V109_AUTH PASS signup/login mode; "+accountLocale+"; "+width+"px");
     await page.goto(address+"/privacy/");
     await page.locator("main").first().waitFor({state:"visible",timeout:15000});
     assert.ok((await page.locator("main").first().innerText()).length>200,

@@ -143,3 +143,18 @@ test("V109 selects the direct Paper Workspace disclosure rather than nested HELI
  assert.ok(browser.includes('await paperWorkspace.getAttribute("open"),""'));
  assert.ok(browser.includes('getByRole("button",{name:"Paper Bot",exact:true})'));
 });
+
+test("V109 uses coherent account locale and current OTP translations",()=>{
+ const browser=read("tests/veto-charts-v109-release-browser.mjs");
+ const shell=read("src/lib/veto-account-shell-copy.ts");
+ const auth=read("src/lib/veto-account-auth-copy.ts");
+ assert.ok(browser.includes('const accountLocale=width===390?"ru":"en"'));
+ assert.ok(browser.includes('accountRoute?accountLocale:"en"'));
+ assert.ok(shell.includes('register: "Register"'));
+ assert.ok(shell.includes('register: "Регистрация"'));
+ assert.ok(auth.includes('verifyCode: "Verify entered code"'));
+ assert.ok(auth.includes('verifyCode: "Подтвердить введённый код"'));
+ assert.ok(browser.includes('name:authLabels.verifyCode,exact:true'));
+ assert.ok(browser.includes('await resendCooldown.isDisabled(),true'));
+ assert.ok(browser.includes('assert.equal(otpRequests,1'));
+});
