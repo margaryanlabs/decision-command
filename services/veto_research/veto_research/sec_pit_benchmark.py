@@ -132,16 +132,17 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
         if not isinstance(item, dict) or item.get("fp") != "FY":
             continue
         form = item.get("form")
-        if not isinstance(form, str):
-            raise ValueError("invalid SEC annual filing form")
-        if form not in ALLOWED_FORMS:
+        if isinstance(form, str) and form not in ALLOWED_FORMS:
             continue
-        # Filter on the existing availability proxy before inspecting the
-        # financial fields of a revision not yet eligible at the cutoff.
+        # Apply the cutoff before inspecting eligible filing form/financial fields.
         filed = _day(item.get("filed"))
+        if filed > date.max - timedelta(days=2):
+            raise ValueError("invalid SEC filing availability date")
         available_ms = _utc_ms(filed + timedelta(days=2))
         if available_ms > as_of_ms:
             continue
+        if not isinstance(form, str):
+            raise ValueError("invalid SEC annual filing form")
         start, end = (_day(item.get(k)) for k in ("start", "end"))
         if not 330 <= (end - start).days <= 399 or not end >= start:
             continue

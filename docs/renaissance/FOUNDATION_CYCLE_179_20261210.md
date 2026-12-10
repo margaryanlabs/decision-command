@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 179 — 2026-12-10
+Exact parent fb82ba63239a7d34a54ff6cd9a4acc67269dbb85; PR #1079; production HOLD.
+Fixed malformed FY form poisoning an earlier historical cutoff and guarded date overflow. Local Python 3.13.5: eight targeted tests executed on extracted parser with exact section FNV-1a match (original 76b7d129, patched a2f88022, header 006f6095, vintage dc2e206f) and existing annual-period helper. Before: 5 subtest errors; after: 8/8 PASS. Added consumer-level regressions for both global context and benchmark, not executed here. No change to 2-day availability proxy or valid receipt schema. Full CI and source attestation remain pending. No paid resources or production changes.

@@ -79,3 +79,21 @@ class AccessionConsistencyTests(unittest.TestCase):
         for tag in (None, [], {}, 42):
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "allowlist"):
                 sec.concept_url(1, tag)
+
+    def test_future_malformed_form_does_not_poison_earlier_cutoff(self):
+        for form in (None, [], {}, True):
+            rows = facts()
+            rows.append({**rows[1], "filed": "2026-04-01", "form": form, "val": 999})
+            context, benchmark = self.consumers(rows)
+            self.assertEqual(context()["values"]["current_usd"], "120")
+            self.assertEqual(benchmark()["case_count"], 1)
+            for consumer in self.consumers(rows, "2026-04-03"):
+                with self.subTest(form=form), self.assertRaisesRegex(ValueError, "filing form"):
+                    consumer()
+
+    def test_availability_date_overflow_fails_closed(self):
+        rows = facts()
+        rows[1]["filed"] = "9999-12-31"
+        for consumer in self.consumers(rows):
+            with self.assertRaisesRegex(ValueError, "availability date"):
+                consumer()
