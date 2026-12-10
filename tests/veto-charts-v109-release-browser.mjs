@@ -818,7 +818,7 @@ try{
         last_decision:"WAIT_ALT",last_reason:"QA_BREAKOUT_RESEARCH_WAIT"};
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaRun,qaBreakout,qaPublic]})}));
+          body:JSON.stringify({mode:"FORWARD_PAPER",runs:[qaRun,qaBreakout]})}));
       // V129: return to the exact verified BTC/4h fixture after the prior
       // funding-research test swapped Hyperliquid response handlers.
       // Otherwise the last research-only handler changes unrelated chart identity.

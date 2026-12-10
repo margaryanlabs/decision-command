@@ -158,3 +158,17 @@ test("V109 uses coherent account locale and current OTP translations",()=>{
  assert.ok(browser.includes('await resendCooldown.isDisabled(),true'));
  assert.ok(browser.includes('assert.equal(otpRequests,1'));
 });
+
+test("V109 multi-owner Paper fixture matches the strict private RPC envelope",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const transport=read("src/domain/veto-charts-paper-transport.ts");
+ const dock=read("src/domain/veto-charts-v129-paper-dock.ts");
+ assert.ok(smoke.includes('{mode:"FORWARD_PAPER",runs:[qaRun,qaBreakout]}'));
+ assert.ok(smoke.includes('{mode:"FORWARD_PAPER",runs:[qaRun,qaPublic]}'));
+ assert.ok(smoke.includes('privatePaperResponse="mixed"'));
+ assert.ok(smoke.includes('JSON.stringify({runs:[qaPublic]})'));
+ assert.ok(smoke.includes('data-v131-paper-run="qa-paper-run-breakout"'));
+ assert.ok(smoke.includes('public observer must never appear as owner Paper'));
+ assert.ok(transport.includes('kind==="private"?v["mode"]==="FORWARD_PAPER"'));
+ assert.ok(dock.includes('["public_observer"]===false'));
+});
