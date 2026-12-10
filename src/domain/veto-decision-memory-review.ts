@@ -76,7 +76,7 @@ export function reviewProspectiveDecisionMemory(input:unknown):MemoryReviewResul
   const id=value["receipt_id"],symbol=value["symbol"],interval=value["timeframe"];
   const recorded=iso(value["recorded_at"]),closed=iso(value["observed_close_at"]);
   if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||
-    unique.has(id)||!["BTC","ETH","SOL"].includes(String(symbol))||
+    unique.has(id.toLowerCase())||typeof symbol!=="string"||!["BTC","ETH","SOL"].includes(symbol)||
     typeof interval!=="string"||!Object.hasOwn(step,interval)||
     recorded===null||closed===null||recorded<=closed||
     typeof value["receipt_sha256"]!=="string"||!/^[a-f0-9]{64}$/.test(value["receipt_sha256"])||
@@ -85,7 +85,7 @@ export function reviewProspectiveDecisionMemory(input:unknown):MemoryReviewResul
     value["hypotheses"].length===0||value["hypotheses"].length>3||
     !Array.isArray(value["outcomes"])||value["outcomes"].length>3)
     return invalid("INVALID_ARCHIVE");
-  unique.add(id);
+  unique.add(id.toLowerCase());
   const hypotheses=new Set<Direction>();
   for(const hyp of value["hypotheses"]){
    if(!isRecord(hyp)||!isDirection(hyp["direction"])||hypotheses.has(hyp["direction"]))

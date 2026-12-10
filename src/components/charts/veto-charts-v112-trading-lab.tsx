@@ -44,35 +44,18 @@ type Fill={id:string;action:"BUY"|"CLOSE";recorded_at:string;modeled_price:numbe
 type Run={id:string;public_observer:boolean;symbol:string;strategy:string;status:string;
   created_at:string;last_observed_at:string|null;initial:number;equity:number;realized:number;
   fees:number;fills:Fill[]};
-const number=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x);
+/** Reject malformed observations instead of silently dropping records. */
 function parseRuns(v:unknown,publicOnly:boolean):Run[]{
-  const raw=(v as {runs?:unknown}|null)?.runs;
-  if(!Array.isArray(raw))return [];
-  return raw.flatMap((r:unknown)=>{
-    if(!r||typeof r!=="object")return [];
-    const x=r as Partial<Run>;
-    if(typeof x.id!=="string"||typeof x.public_observer!=="boolean"||
-      x.public_observer!==publicOnly||typeof x.strategy!=="string"||
-      typeof x.symbol!=="string"||typeof x.status!=="string"||
-      typeof x.created_at!=="string"||!number(x.initial)||x.initial<=0||
-      !number(x.equity)||!number(x.realized)||!number(x.fees)||!Array.isArray(x.fills))return [];
-    const fills=x.fills.filter((f):f is Fill=>!!f&&typeof f.id==="string"&&
-      (f.action==="BUY"||f.action==="CLOSE")&&typeof f.recorded_at==="string"&&
-      number(f.modeled_price)&&(f.pnl_usd===null||number(f.pnl_usd))&&number(f.fee_usd)&&
-      number(f.notional_usd)).slice(0,60);
-    return [{id:x.id,public_observer:x.public_observer,created_at:x.created_at,
-      symbol:x.symbol,strategy:x.strategy,status:x.status,initial:x.initial,equity:x.equity,
-      realized:x.realized,fees:x.fees,last_observed_at:x.last_observed_at??null,fills}];
-  });
-}
-/** Strict private journal: preserve nullable P&L and normalize validated SQL numerics. */
-function parsePrivateJournal(v:unknown):Run[]{
-  if(!isPaperRunsEnvelope(v,"private")||!hasUniquePaperRunIds(v.runs)||!v.runs.every(row=>isPaperTransportRun(row)&&(row as Record<string,unknown>)["public_observer"]===false))throw Error("PAPER_UNVERIFIED_DASHBOARD");
+  if(!isPaperRunsEnvelope(v,publicOnly?"public":"private")||!hasUniquePaperRunIds(v.runs)||!v.runs.every(row=>isPaperTransportRun(row)&&(row as Record<string,unknown>)["public_observer"]===publicOnly))throw Error("PAPER_UNVERIFIED_DASHBOARD");
   return v.runs.map(row=>{
     const r=row as Record<string,unknown>;
     const fills=(r["fills"] as Record<string,unknown>[]).map(f=>({id:f["id"] as string,action:f["action"] as Fill["action"],recorded_at:f["recorded_at"] as string,modeled_price:Number(f["modeled_price"]),notional_usd:Number(f["notional_usd"]),fee_usd:Number(f["fee_usd"]),pnl_usd:f["pnl_usd"]===null?null:Number(f["pnl_usd"]),reason:f["reason"] as string})).sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at)).slice(0,60);
-    return {id:r["id"] as string,public_observer:false,symbol:r["symbol"] as string,strategy:r["strategy"] as string,status:r["status"] as string,created_at:r["created_at"] as string,last_observed_at:r["last_observed_at"] as string|null,initial:Number(r["initial"]),equity:Number(r["equity"]),realized:Number(r["realized"]),fees:Number(r["fees"]),fills};
+    return {id:r["id"] as string,public_observer:publicOnly,symbol:r["symbol"] as string,strategy:r["strategy"] as string,status:r["status"] as string,created_at:r["created_at"] as string,last_observed_at:r["last_observed_at"] as string|null,initial:Number(r["initial"]),equity:Number(r["equity"]),realized:Number(r["realized"]),fees:Number(r["fees"]),fills};
   });
+}
+/** Keep the private journal scope explicit at its call site. */
+function parsePrivateJournal(v:unknown):Run[]{
+  return parseRuns(v,false);
 }
 const models=[
   {id:"VETO_GUARDED",label:"VP-01 · VETO Fusion",description:"Тренд, пробой и проверка свежего стакана L2.",risk:"Качество данных, спред, ликвидность."},
@@ -106,8 +89,14 @@ export function VetoChartsExchangeReadOnly(){
     }catch(e){if(revision.current===current)setError(errorText(e));}
     finally{if(revision.current===current)setBusy(false);}
   };
+  const retireAddress=()=>{
+    ++revision.current;setResult(null);setError("");setBusy(false);
+  };
+  const editAddress=(value:string)=>{
+    retireAddress();setAddress(value.trim());
+  };
   const clear=()=>{
-    ++revision.current;setAddress("");setResult(null);setError("");
+    retireAddress();setAddress("");
     try{localStorage.removeItem(localKey);}catch{/* private mode */}
   };
   useEffect(()=>()=>{revision.current++;},[]);
@@ -119,7 +108,7 @@ export function VetoChartsExchangeReadOnly(){
     <div className="vc112-connect">
       <label htmlFor="vc112-address">Публичный адрес Hyperliquid (0x…)</label>
       <div><input id="vc112-address" value={address} autoComplete="off" spellCheck={false}
-        maxLength={42} placeholder="0x…" onChange={e=>setAddress(e.target.value.trim())}/>
+        maxLength={42} placeholder="0x…" onChange={e=>editAddress(e.target.value)}/>
         <button type="button" disabled={!isHyperliquidAddress(address)||busy} onClick={()=>void connect()}>
           <RefreshCw size={16}/>{busy?"Читаем…":"Подключить"}</button></div>
       <p>Адрес хранится только в этом браузере. Не передавайте приватные ключи: они здесь не нужны.
@@ -129,6 +118,7 @@ export function VetoChartsExchangeReadOnly(){
     {!result?<div className="vc112-empty"><Wallet size={26}/><strong>{busy?"Загружаем реальные данные…":"Портфель не открыт"}</strong>
       <p>Введите публичный адрес кошелька, чтобы посмотреть позиции и историю исполнений.</p></div>:<>
       <div className="vc112-status"><CheckCircle2 size={16}/> Источник: Hyperliquid Info API · {time(result.fetchedAt)}</div>
+      <p className="vc112-note">Адрес наблюдения: <bdi>{result.address}</bdi></p>
       <div className="vc112-metrics">
         <Metric name="Стоимость аккаунта" value={money(result.accountValue)}/>
         <Metric name="Свободные средства" value={money(result.withdrawable)}/>
@@ -171,12 +161,14 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
     const request=++epoch.current;setBusy(true);setError("");
     try{
       if(!api)throw Error("Сервер Paper Bot недоступен.");
-      const auth=await api.auth.getUser();
+      const auth=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
+      if(request!==epoch.current)return;
       if(auth.error||!auth.data.user||auth.data.user.id!==userId)
         throw Error("Сессия истекла. Выполните вход повторно.");
       const response=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000);
+      if(request!==epoch.current)return;
       if(response.error)throw response.error;
-      const verified=await api.auth.getUser();
+      const verified=await withPaperReadDeadline(()=>api.auth.getUser(),12000);
       if(request!==epoch.current)return;
       if(verified.error||verified.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
       const mine=parsePrivateJournal(response.data);
@@ -249,10 +241,13 @@ export function VetoChartsQuantLab(){
     const request=++epoch.current;setBusy(true);setError("");
     try{
       if(!api)throw Error("Публичный Paper-сервер недоступен.");
-      const reply=await api.rpc("veto_chart_paper_public_runs");
+      const reply=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_public_runs").abortSignal(signal),12000);
       if(reply.error)throw reply.error;
-      if(request===epoch.current)setRuns(parseRuns(reply.data,true));
-    }catch(e){if(request===epoch.current){setError(errorText(e));setRuns([]);}}
+      if(request===epoch.current){
+        const verified=parseRuns(reply.data,true);
+        setRuns(verified);setEvidenceRun(previous=>verified.some(run=>run.id===previous)?previous:null);
+      }
+    }catch(e){if(request===epoch.current){setError(errorText(e));setRuns([]);setEvidenceRun(null);}}
     finally{if(request===epoch.current)setBusy(false);}
   },[]);
   useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
@@ -279,7 +274,7 @@ export function VetoChartsQuantLab(){
           <strong data-negative={r.equity<r.initial}>
             {(100*(r.equity/r.initial-1)).toFixed(2)}%</strong>
           <span>{ru?"Закрытий":"Closed trades"}: {r.fills.filter(f=>f.action==="CLOSE").length}</span>
-        </div>):<div className="vc112-no-observation"><CloudOff size={15}/> {busy?(ru?"Загрузка…":"Loading…"):(ru?"Нет публичного Paper-прогона":"No public Paper run")}</div>}
+        </div>):<div className="vc112-no-observation"><CloudOff size={15}/> {busy?(ru?"Загрузка…":"Loading…"):error?(ru?"Данные недоступны":"Data unavailable"):(ru?"Нет публичного Paper-прогона":"No public Paper run")}</div>}
       </article>;
     })}</div>
     <section className="vc115-public-selector" data-v115-public-proof>
@@ -314,6 +309,7 @@ export function VetoChartsQuantLab(){
     <section className="vc114-forward-evidence" data-v114-forward-evidence>
    <div className="vc114-evidence-head"><span>VETO / PROOF DESK</span>
     <h4>{ru?"Исторические тесты и Paper Trading":"Historical tests and Paper Trading"}</h4>
+    <p className="vc112-note"><strong>{ru?"Историческая модель ≠ реальная Paper-стратегия":"Historical model ≠ actual Paper strategy"}</strong>{" · "}{ru?"Прокси-модели не доказывают идентичность правил, исполнения или доходности.":"Proxy models do not establish identical rules, execution or returns."}</p>
     <p>{ru?"Сравнивайте оба источника наблюдений отдельно. P&L Paper Trading рассчитывается по журналу симуляции."
       :"Review each source of evidence separately. Paper Trading P&L comes from the simulation ledger."}</p>
    </div>
@@ -342,8 +338,8 @@ export function VetoChartsQuantLab(){
             <small>{closes} {ru?"закрытий среди последних 60 событий":"closes among the latest 60 events"} ·
               {Number.isFinite(age)&&age>=0?Math.floor(age/86400000)+(ru?" дн.":" days"):"—"} ·
               {fresh?(ru?"свежие данные":"recent data"):(ru?"данные устарели":"stale data")}</small>
-          </>:<><span>FORWARD PAPER</span><strong>{ru?"Нет прогона":"No run"}</strong>
-            <small>{ru?"Публичного непрерывного запуска пока нет":"No continuous public run for this strategy"}</small></>}</div>
+          </>:<><span>FORWARD PAPER</span><strong>{busy?(ru?"Загрузка":"Loading"):error?(ru?"Данные недоступны":"Data unavailable"):(ru?"Нет прогона":"No run")}</strong>
+            <small>{busy||error?(ru?"Наблюдения не подтверждены":"Observations not verified"):(ru?"Публичного непрерывного запуска пока нет":"No continuous public run for this strategy")}</small></>}</div>
         <div className="vc114-proof-status"><ShieldCheck size={15}/>
           {ru?"Нужна независимая проверка · Live Trading отключён":"Independent verification required · Live Trading disabled"}</div>
       </div>;

@@ -894,7 +894,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>
               {member?<div className="vi-workspace" key={member.user.id} data-pcc-private-memory>
                 <VetoChartsProspectiveMemory ownerId={member.user.id} ru={ru}/>
-                <VetoChartsPaperJournal userId={member.user.id}/>
+                <VetoChartsPaperJournal key={member.user.id} userId={member.user.id}/>
               </div>:
                 <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>

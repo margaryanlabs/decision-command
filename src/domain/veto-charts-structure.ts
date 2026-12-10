@@ -55,12 +55,17 @@ export type ChartStructure = {
   latestSwingState: string;
 };
 
+export const MIN_CHART_STRUCTURE_BARS = 65;
 const WING = 3;
+/** The native structure engine consumes only these fields, not full-slice indicators. */
+export type ChartStructureInput = Pick<AutoChartResult, "status" | "latestPrice" | "atr14" | "confirmedHighs" | "confirmedLows"> & {
+  rows: readonly Pick<AutoChartResult["rows"][number], "closeTime" | "close" | "high" | "low">[];
+};
 const finite = (n: number) => Number.isFinite(n);
 const equivalent = (a: number, b: number, tolerance: number) => Math.abs(a - b) <= tolerance;
 
 /** All observations must come from the closed-candle, as-of-truncated AutoCharts result. */
-export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
+export function analyzeChartStructure(result: ChartStructureInput): ChartStructure {
   const empty: ChartStructure = {
     status: result.status,
     swings: [],
@@ -69,7 +74,7 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
     failedBreaks: [],
     latestSwingState: "UNAVAILABLE",
   };
-  if (result.status !== "READY" || result.rows.length < 65 || result.latestPrice == null)
+  if (result.status !== "READY" || result.rows.length < MIN_CHART_STRUCTURE_BARS || result.latestPrice == null)
     return empty;
   const rows = result.rows;
   // Thresholds at a historical event use only its own prefix, never the final ATR.
