@@ -40,3 +40,21 @@ test("missing or invalid bearer and nonadmitted owner fail closed",async t=>{con
 test("actual owner-scoped runtime page, bounded results and no cache",async t=>{const h=setup(t),g=createHelixResearchGateway(h.deps);h.r.create(A,"a",request,"a");h.r.create(A,"z",request,"z");h.r.create(B,"secret",request,"s");await h.r.dispatch(A,"a").result;const response=await g(req("?limit=1"));assert.equal(response.status,200);assert.equal(response.headers.get("cache-control"),"private, no-store");assert.equal(response.headers.get("vary"),"Authorization");const {page}=await response.json();assert.equal(page.ownerId,A);assert.equal(page.items[0].jobId,"a");assert.ok(page.items[0].result.computedRuns>0);assert.equal(page.nextCursor,"a");assert.equal(page.requestOwnerVerified,true);assert.equal(page.liveAuthorized,false);assert.equal(Object.hasOwn(page.items[0].result,"report"),false);assert.equal((await (await g(req("?after=a"))).json()).page.items[0].jobId,"z");});
 test("wrong owner page and permission escalation rejected; extra fields stripped",async t=>{const h=setup(t);h.r.create(A,"a",request,"a");const original=readHelixCommandPage(h.r,A).page;for(const page of [{...original,ownerId:B},{...original,paperAuthorized:true}]){const g=createHelixResearchGateway({...h.deps,readPage:()=>({status:"READ",page})});assert.equal((await g(req())).status,503);}const g=createHelixResearchGateway({...h.deps,readPage:()=>({status:"READ",page:{...original,secret:"never",items:[{...original.items[0],request:"never"}]}})});const data=await (await g(req())).json();assert.equal(Object.hasOwn(data.page,"secret"),false);assert.equal(Object.hasOwn(data.page.items[0],"request"),false);});
 test("source and verifier failure returns bounded unavailable response",async t=>{const h=setup(t);for(const overrides of [{verifyUser:()=>{throw Error("private");}},{readPage:()=>{throw Error("private");}},{readPage:()=>({status:"BLOCKED"})}]){const g=createHelixResearchGateway({...h.deps,...overrides});const r=await g(req());assert.equal(r.status,503);assert.equal((await r.text()).includes("private"),false);}});
+
+test("gateway rejects contradictory job states and evidence digests",async t=>{
+ const h=setup(t);h.r.create(A,"a",request,"a");
+ const original=readHelixCommandPage(h.r,A).page,item=original.items[0];
+ const read=async change=>createHelixResearchGateway({...h.deps,
+  readPage:()=>({status:"READ",page:{...original,items:[{...item,...change}]}})})(req());
+ for(const change of [
+  {evidenceStatus:"OBSERVED_ONLY",evidenceSha256:null},
+  {evidenceStatus:"ABSENT",evidenceSha256:"a".repeat(64)},
+  {evidenceStatus:"INTEGRITY_ERROR",evidenceSha256:null},
+  {diagnosis:"TERMINAL"},
+  {diagnosis:"LOCAL_SETTLEMENT_PENDING",jobStatus:"RUNNING",localPending:false},
+  {diagnosis:"UNTRACKED_LEASE_WAIT_OR_RECONCILE",jobStatus:"RUNNING",localPending:true},
+  {diagnosis:"ORPHANED_NO_REPLAY"},
+  {diagnosis:"STAGED_EXPLICIT_CREATE_REQUIRED"}
+ ]){const response=await read(change);assert.equal(response.status,503);assert.equal((await response.json()).code,"SOURCE_INVALID");}
+ assert.equal((await read({})).status,200);
+});

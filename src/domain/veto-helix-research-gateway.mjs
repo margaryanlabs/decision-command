@@ -13,6 +13,16 @@ function project(p,owner,after,limit){
  const counts={staged:0,queued:0,active:0,attention:0,terminal:0},items=[];let prev=after??"";
  for(const x of p.items){
   if(!x||!id(x.jobId)||x.jobId<=prev||!Object.hasOwn(buckets,x.diagnosis)||!nullable(x.jobStatus,s=>states.includes(s))||!nullable(x.version,int)||!nullable(x.stateHeadSha256,sha)||!nullable(x.attempt,n=>int(n)&&n<=3)||!nullable(x.leaseUntil,int)||typeof x.localPending!=="boolean"||!["ABSENT","OBSERVED_ONLY","INTEGRITY_ERROR"].includes(x.evidenceStatus)||!nullable(x.evidenceSha256,sha)||x.retryAuthorized!==false)return null;
+  // Reject internally contradictory evidence and job status, not just malformed fields.
+  if((x.evidenceStatus==="OBSERVED_ONLY")!==sha(x.evidenceSha256))return null;
+  if(x.evidenceStatus==="INTEGRITY_ERROR"&& !["INTEGRITY_REVIEW_REQUIRED","REFRESH_REQUIRED"].includes(x.diagnosis))return null;
+  if(x.diagnosis==="STAGED_EXPLICIT_CREATE_REQUIRED"&&x.jobStatus!==null)return null;
+  if(x.diagnosis==="QUEUED_EXPLICIT_DISPATCH_REQUIRED"&&x.jobStatus!=="QUEUED")return null;
+  if(["LOCAL_SETTLEMENT_PENDING","EXPIRED_LEASE_RECONCILE_REQUIRED","UNTRACKED_LEASE_WAIT_OR_RECONCILE"].includes(x.diagnosis)&&!["RUNNING","STOPPING"].includes(x.jobStatus))return null;
+  if(x.diagnosis==="LOCAL_SETTLEMENT_PENDING"&&!x.localPending)return null;
+  if(x.diagnosis==="UNTRACKED_LEASE_WAIT_OR_RECONCILE"&&x.localPending)return null;
+  if(x.diagnosis==="ORPHANED_NO_REPLAY"&&x.jobStatus!=="ORPHANED")return null;
+  if(x.diagnosis==="TERMINAL"&&!["COMPLETED","INCOMPLETE","FAILED","CANCELLED","TIMED_OUT"].includes(x.jobStatus))return null;
   prev=x.jobId;counts[buckets[x.diagnosis]]++;
   let result=null;
   if(x.result!==null){const r=x.result;if(!r||x.diagnosis!=="TERMINAL"||!["COMPLETED","INCOMPLETE"].includes(x.jobStatus)||r.classification!=="SYNTHETIC_DEVELOPMENT_GRID_DIAGNOSTICS"||r.status!==(x.jobStatus==="COMPLETED"?"COMPLETE":"INCOMPLETE")||!int(r.expectedRuns)||r.expectedRuns>96||!Number.isSafeInteger(r.computedRuns)||r.computedRuns<0||r.computedRuns>r.expectedRuns||(x.jobStatus==="COMPLETED"&&r.computedRuns!==r.expectedRuns)||!sha(r.reportSha256)||!sha(r.receiptSha256))return null;result={classification:r.classification,status:r.status,expectedRuns:r.expectedRuns,computedRuns:r.computedRuns,reportSha256:r.reportSha256,receiptSha256:r.receiptSha256};}
