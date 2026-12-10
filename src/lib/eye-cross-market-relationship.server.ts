@@ -1,9 +1,10 @@
 import {eyeMarketNameSafe} from "@/domain/eye-lite-market";
 import {getEyeLiteMarketReport} from "@/lib/eye-lite-market.server";
 import {
-  buildEyeCrossMarketRelationship,emptyEyeCrossMarketRelationship,
+  emptyEyeCrossMarketRelationship,
   type EyeCrossMarketRelationship
 } from "@/domain/eye-cross-market-relationship";
+import {buildEyePairSourceReport} from "@/domain/eye-pair-source-receipt.server";
 
 const API="https://api.hyperliquid.xyz/info";
 const HOURS=3600000;
@@ -19,25 +20,25 @@ async function load(base:string,peer:string):Promise<EyeCrossMarketRelationship>
     const report=await getEyeLiteMarketReport();
     const timestamp=Date.now();
     if(report.status==="UNAVAILABLE"||report.upstreamStatus!=="CURRENT"||
-      report.observedAt<=0||timestamp-report.observedAt>180000||
+      report.observedAt<=0||report.observedAt>timestamp||timestamp-report.observedAt>180000||
       !report.markets.some(m=>m.symbol===base)||
       !report.markets.some(m=>m.symbol===peer))return missing(base,peer);
-    const query=async(symbol:string):Promise<unknown>=>{
-      const now=Date.now();
+    const cutoff=Date.now();
+    const query=async(symbol:string)=>{
       const response=await fetch(API,{
         method:"POST",cache:"no-store",signal:AbortSignal.timeout(TIMEOUT),
         headers:{"content-type":"application/json","accept":"application/json"},
         body:JSON.stringify({type:"candleSnapshot",req:{
-          coin:symbol,interval:"1h",startTime:now-179*HOURS,endTime:now
+          coin:symbol,interval:"1h",startTime:cutoff-179*HOURS,endTime:cutoff
         }})
       });
       if(!response.ok)throw Error("RELATION_UPSTREAM_HTTP_"+response.status);
       const body=await response.text();
       if(body.length>420000)throw Error("RELATION_UPSTREAM_TOO_LARGE");
-      return JSON.parse(body) as unknown;
+      return {symbol,text:body,receivedAt:Date.now()};
     };
     const [left,right]=await Promise.all([query(base),query(peer)]);
-    return buildEyeCrossMarketRelationship(left,right,base,peer,Date.now());
+    return buildEyePairSourceReport(base,peer,cutoff,left,right)??missing(base,peer);
   }catch{return missing(base,peer);}
 }
 export async function readEyeCrossMarketRelationship(
