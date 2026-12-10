@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe,parseVerifiedEyeMarketReport,eyeMarketObservationLabel,eyeMarketObservationState} from "../src/domain/eye-lite-market.ts";
+import {buildEyeMarketSourceReport} from "../src/domain/eye-market-source-receipt.server.ts";
+import {createHash} from "node:crypto";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const HOUR=3_600_000;
 test("realized volatility uses only 25 closed contiguous hourly bars with no look-ahead",()=>{
@@ -91,7 +93,10 @@ test("expanded market browser is usable and selected vol is bounded on demand",(
  assert.match(ui,/gainers/);
  assert.match(ui,/losers/);
  assert.match(ui,/aria-pressed=\{favorites\.includes\(item\.symbol\)\}/);
- assert.match(server,/selectEyeMarketUniverse/);
+ const receipt=read("src/domain/eye-market-source-receipt.server.ts");
+ assert.match(server,/report=buildEyeMarketSourceReport\(payload\.text,payload\.requestedAt,payload\.receivedAt\)/);
+ assert.match(receipt,/selectEyeMarketUniverse\(raw\[0\]\.universe,raw\[1\],receivedAt\)/);
+ assert.match(receipt,/parseVerifiedEyeMarketReport\(report,receivedAt\)/);
  assert.match(server,/loadVolatility\(selected\)/);
  assert.match(server,/pendingVolatility/);
  assert.match(server,/CACHE_MS=90000/);
@@ -103,6 +108,26 @@ test("expanded market browser is usable and selected vol is bounded on demand",(
  assert.doesNotMatch(ui+server,/Math\.random|fakePrice|mockQuotes|placeOrder|service_role/i);
 });
 
+
+test("hosted market source receipt preserves bounded selection and unknown volatility",()=>{
+ const now=Date.parse("2026-11-12T14:00:00Z");
+ const names=[...EYE_MARKETS,...Array.from({length:80},(_,i)=>"T"+i)];
+ const universe=names.map(name=>({name}));
+ const contexts=names.map((_,i)=>({markPx:String(i+1),prevDayPx:String(i+1),dayNtlVlm:String(1000000+i*100000),openInterest:"100",funding:"0.0001"}));
+ const text=JSON.stringify([{universe},contexts]);
+ const report=buildEyeMarketSourceReport(text,now-100,now);
+ assert.ok(report);
+ assert.deepEqual(report.markets,selectEyeMarketUniverse(universe,contexts,now));
+ assert.equal(report.markets.length,EYE_UNIVERSE_LIMIT);
+ assert.ok(report.markets.every(m=>m.realizedVol24hPct===null&&m.volObservedAt===null));
+ assert.equal(report.sourceReceipt.selectedCount,EYE_UNIVERSE_LIMIT);
+ assert.equal(report.sourceReceipt.decodedTextSha256,createHash("sha256").update(text,"utf8").digest("hex"));
+ assert.equal(report.sourceReceipt.providerAttested,false);
+ assert.equal(report.sourceReceipt.rightsStatus,"UNREVIEWED");
+ assert.equal(parseVerifiedEyeMarketReport(report,now),report);
+ assert.equal(buildEyeMarketSourceReport(text,now-6501,now),null);
+ assert.equal(buildEyeMarketSourceReport("bad",now-100,now),null);
+});
 
 test("Eye tape and volatility enrichments settle independently",()=>{
  const adapter=read("src/lib/eye-lite-market.server.ts");

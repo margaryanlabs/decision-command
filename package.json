@@ -4,6 +4,7 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "test:atlas-renaissance-source": "node --experimental-strip-types --test tests/veto-eye-lite-market-v5.test.mjs tests/veto-renaissance-atlas-source-loader.test.mjs tests/veto-renaissance-atlas-source-receipt.test.mjs tests/veto-renaissance-atlas-volatility-receipt.test.mjs tests/veto-renaissance-atlas-sentinel-coverage.test.mjs tests/veto-renaissance-atlas-sentinel.test.mjs tests/veto-renaissance-atlas-aligned-volatility.test.mjs tests/veto-renaissance-sentinel-liquidity-eye.test.mjs tests/veto-renaissance-sentinel-liquidity-chain.test.mjs",
     "test:sentinel-renaissance-core": "node --test tests/veto-renaissance-sentinel-liquidity.test.mjs tests/veto-renaissance-sentinel-liquidity-acquisition.test.mjs tests/veto-renaissance-sentinel-liquidity-context.test.mjs",
     "test:helix-renaissance-interface": "node --experimental-strip-types --test tests/veto-renaissance-helix-foundry.test.mjs tests/veto-renaissance-helix-backtest-archive.test.mjs tests/veto-renaissance-helix-managed-futures-evidence.test.mjs",
     "test:helix-renaissance-gateway": "node --experimental-strip-types --test tests/veto-renaissance-helix-http-acceptance.test.mjs tests/veto-renaissance-helix-command-read-model.test.mjs tests/veto-renaissance-helix-private-research-service.test.mjs tests/veto-renaissance-helix-read-protection.test.mjs tests/veto-renaissance-helix-research-gateway.test.mjs tests/veto-renaissance-helix-research-host.test.mjs",
