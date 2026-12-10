@@ -528,3 +528,13 @@ test("Premium light and dark palette is applied at the actual main and extended 
  assert.ok(css.includes("border-color:var(--vcd-active-edge)"));
  assert.ok(css.includes("outline:2px solid var(--vcd-focus)"));
 });
+
+test("comparison market browser contract uses the actual accessible combobox name",()=>{
+ const workspace=read("src/components/charts/veto-chart-workspace.tsx");
+ const browser=read("tests/veto-chart-workstation-browser.mjs");
+ assert.ok(workspace.includes('aria-label={ru?"Рынок сравнения":"Comparison market"}'));
+ assert.ok(browser.includes('getByRole("combobox",{name:"Comparison market",exact:true})'));
+ assert.ok(browser.includes('await marketControl.selectOption("ETH")'));
+ assert.ok(browser.includes('await marketControl.inputValue(),"ETH"'));
+ assert.ok(browser.includes('getByText(/ETH · Closed candles/).waitFor()'));
+});
