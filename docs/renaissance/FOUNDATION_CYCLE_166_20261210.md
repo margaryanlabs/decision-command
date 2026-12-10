@@ -1,0 +1,3 @@
+# Renaissance Foundation Cycle 166 — 2026-12-10
+Exact parent 02f0982a4f41caa97ee4500ab6d9868349409a03; PR #1079; production HOLD.
+Cycle 165 verified 8 extracted V112 test bodies / 97 assertions with simulated scheduling; no new commit. Cycle 164 hosted QA still BUILDING at TypeScript stage at inspection. Source audit of V109 browser test revealed V114 explicit historical-proxy non-equivalence disclosure missing in current UI. Restore explicit RU/EN warning, explain rules/execution/returns non-equivalence and add four source assertions (all four inspected and passed). Browser test remains unchanged and fail-closed. GitHub Actions startup_failure unresolved; no paid services or real trades. Hosted acceptance remains pending.

@@ -309,6 +309,7 @@ export function VetoChartsQuantLab(){
     <section className="vc114-forward-evidence" data-v114-forward-evidence>
    <div className="vc114-evidence-head"><span>VETO / PROOF DESK</span>
     <h4>{ru?"Исторические тесты и Paper Trading":"Historical tests and Paper Trading"}</h4>
+    <p className="vc112-note"><strong>{ru?"Историческая модель ≠ реальная Paper-стратегия":"Historical model ≠ actual Paper strategy"}</strong>{" · "}{ru?"Прокси-модели не доказывают идентичность правил, исполнения или доходности.":"Proxy models do not establish identical rules, execution or returns."}</p>
     <p>{ru?"Сравнивайте оба источника наблюдений отдельно. P&L Paper Trading рассчитывается по журналу симуляции."
       :"Review each source of evidence separately. Paper Trading P&L comes from the simulation ledger."}</p>
    </div>

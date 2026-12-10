@@ -135,3 +135,12 @@ test("Personal journal remounts by owner and retires reads before each next stag
    }
  }
 });
+
+test("Forward proof explicitly discloses non-equivalence in Russian and English",()=>{
+ const page=source("src/components/charts/veto-charts-v112-trading-lab.tsx");
+ const proof=page.slice(page.indexOf('data-v114-forward-evidence'));
+ assert.match(proof,/Историческая модель ≠ реальная Paper-стратегия/);
+ assert.match(proof,/Historical model ≠ actual Paper strategy/);
+ assert.match(proof,/Proxy models do not establish identical rules, execution or returns/);
+ assert.match(proof,/Independent verification required · Live Trading disabled/);
+});
