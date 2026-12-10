@@ -113,12 +113,28 @@ try{
     assert.equal(await batch.locator("path").count(),4,
       "bull/bear bodies and wicks remain rendered as four paths");
 
+    // Extended research is deliberately collapsed by default. Open the real
+    // disclosure instead of inspecting hidden DOM or changing product layout.
+    const openSecondaryResearch=async()=>{
+      const research=page.locator("details[data-v137-secondary-research]");
+      await research.waitFor({state:"visible",timeout:15000});
+      if(await research.getAttribute("open")===null){
+        const summary=research.locator(":scope > summary");
+        assert.equal(await summary.count(),1);
+        await summary.click();
+      }
+      assert.equal(await research.getAttribute("open"),"");
+      return research;
+    };
     // V125/V126 are actual chart-adjacent UI, never a decorative hidden screenshot.
     // Synthetic candle-only fixtures cannot pretend independent trade/L2 evidence.
     if(width===390){
-      const surface=page.locator("[data-v125-decision-surface]");
+      const research=await openSecondaryResearch();
+      const surface=research.locator("[data-v125-decision-surface]");
       await surface.waitFor({state:"visible",timeout:15000});
       assert.match(await surface.innerText(),/VETO \/ DECISION SURFACE/);
+      assert.equal(await surface.getAttribute("data-v125-decision-surface"),"READY");
+      console.log("@@V109_DECISION PASS visible conditional research; "+width+"px");
       const radar=page.locator("[data-v126-radar]");
       await radar.waitFor({state:"visible",timeout:15000});
       assert.equal(await radar.getAttribute("data-v126-radar"),"UNAVAILABLE",
@@ -840,7 +856,8 @@ try{
           pageErrors:errors.slice(-5)}));
         throw e;
       }
-      const dock=page.locator('[data-v129-paper-state="ready"]');
+      const ownerResearch=await openSecondaryResearch();
+      const dock=ownerResearch.locator('[data-v129-paper-state="ready"]');
       await dock.waitFor({state:"visible",timeout:15000});
       assert.match(await dock.innerText(),/BTC · MOMENTUM/,
         "Paper Dock initially selects the current BTC market running strategy");

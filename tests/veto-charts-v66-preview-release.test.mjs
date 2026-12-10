@@ -172,3 +172,17 @@ test("V109 multi-owner Paper fixture matches the strict private RPC envelope",()
  assert.ok(transport.includes('kind==="private"?v["mode"]==="FORWARD_PAPER"'));
  assert.ok(dock.includes('["public_observer"]===false'));
 });
+
+test("V109 opens real secondary research before decision and owner Paper checks",()=>{
+ const smoke=read("tests/veto-charts-v109-release-browser.mjs");
+ const shell=read("src/components/charts/veto-charts-experience.tsx");
+ assert.ok(shell.includes('className="v137-secondary-research" data-v137-secondary-research'));
+ assert.ok(shell.includes('<VetoChartsV125DecisionSurface'));
+ assert.ok(shell.includes('<VetoChartsV129PaperDock'));
+ assert.ok(smoke.includes('research.locator(":scope > summary")'));
+ assert.ok(smoke.includes('await research.getAttribute("open"),""'));
+ assert.ok(smoke.includes('research.locator("[data-v125-decision-surface]")'));
+ assert.ok(smoke.includes('await surface.getAttribute("data-v125-decision-surface"),"READY"'));
+ assert.ok(smoke.includes('ownerResearch.locator(\'[data-v129-paper-state="ready"]\')'));
+ assert.ok(smoke.includes('await radar.getAttribute("data-v126-radar"),"UNAVAILABLE"'));
+});
