@@ -27,3 +27,15 @@ test("abort before deferred work starts never calls authentication or consumes o
  assert.equal((await g(request())).status,200);
  assert.equal(authCalls,1);assert.equal(reads,1);
 });
+
+test("synchronous source work past deadline cannot publish a successful response",async()=>{
+ const g=createHelixResearchGateway({...defaults,protectionOptions:{deadlineMs:10},readPage:owner=>{
+   const until=performance.now()+30;
+   while(performance.now()<until){} // Model non-interruptible synchronous SQLite work.
+   return page(owner);
+ }});
+ const response=await g(request());
+ assert.equal(response.status,504);
+ assert.equal((await response.json()).code,"READ_DEADLINE");
+ assert.equal(response.headers.get("cache-control"),"private, no-store");
+});
