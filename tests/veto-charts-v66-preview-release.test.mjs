@@ -244,3 +244,24 @@ test("V109 verifies actual owner heartbeat state and localized stale disclosure"
  assert.ok(pulse.includes("ОЖИДАНИЕ СЕРВЕРА"));
  assert.doesNotMatch(validator,/\b(?:value|w)\.[A-Za-z_]/);
 });
+
+test("hosted browser probe emits failure and progress as separate bounded log events",()=>{
+ const probe=read("scripts/charts-browser-qa-probe.mjs");
+ const helper=probe.slice(probe.indexOf("function logBrowserDiagnostics("),probe.indexOf("\nfunction call("));
+ const outputs='@@V109_MEMBER PASS profile\nPASS Account/Paper responsive geometry 320px: {"width":320}\n'+
+   'x'.repeat(2800)+'\nAssertionError [ERR_ASSERTION]: exact later blocker\n'+
+   '    at file:///vercel/build/tests/veto-charts-v109-release-browser.mjs:725:5\n'+
+   'z'.repeat(1500);
+ const records=[];
+ const execute=new Function("console",helper+";return logBrowserDiagnostics;")({log:line=>records.push(line)});
+ execute("TEST",{status:1,error:null,elapsedSeconds:31,failureFrame:"at fixture.mjs:725:5"},outputs);
+ assert.ok(records[0].startsWith("@@CHARTS_BROWSER_TEST_SUMMARY "));
+ const summary=JSON.parse(records[0].split("_SUMMARY ")[1]);
+ assert.equal(summary.failureLine,"AssertionError [ERR_ASSERTION]: exact later blocker");
+ assert.equal(summary.failureFrame,"at fixture.mjs:725:5");
+ assert.equal(summary.lastMilestone,"PASS Account/Paper responsive geometry 320px");
+ assert.equal(records.filter(x=>x.startsWith("@@CHARTS_BROWSER_MILESTONE ")).length,2);
+ assert.ok(records.every(x=>x.length<2000));
+ const tail=records.filter(x=>x.startsWith("@@CHARTS_BROWSER_FAILURE_TAIL ")).map(x=>JSON.parse(x.split("_TAIL ")[1]).text).join("");
+ assert.equal(tail,outputs.slice(-4200));
+});
