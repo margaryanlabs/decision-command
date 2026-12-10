@@ -77,3 +77,18 @@ test("V66 workstation browser preflight must pass before the real-market browser
   assert.match(preflight,/requireSuccess\("CHROMIUM_HOST_PREFLIGHT_FAILED",check\)/);
   assert.match(preflight,/await browser\.close\(\)/);
 });
+
+test("V109 landing archive disclosure is visible and smoke diagnostics retain the failure origin",()=>{
+ const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+ const browser=read("tests/veto-charts-v109-release-browser.mjs");
+ const probe=read("scripts/charts-browser-qa-probe.mjs");
+ assert.match(explorer,/data-landing-archive-disclosure/);
+ assert.match(explorer,/Recorded evidence · not live quotes/);
+ assert.match(explorer,/Проверенные исторические данные · не текущие котировки/);
+ assert.ok(browser.includes('[data-landing-chart-source="archive"] [data-landing-archive-disclosure]'));
+ assert.ok(browser.includes('await archive.waitFor({state:"visible"'));
+ assert.ok(browser.includes('filter({hasText:/ILLUSTRATIVE/})'));
+ assert.ok(probe.includes("outputHead: outputs.slice(0, 1800)"));
+ assert.ok(probe.includes("failureFrame:"));
+ assert.ok(probe.includes('if (verdict !== "PASS")'));
+});

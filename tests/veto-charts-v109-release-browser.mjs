@@ -76,8 +76,13 @@ try{
       "landing has a real registration entry");
     assert.equal(await page.locator('a[href="/veto-charts"]').count()>0,true,
       "landing links to the live terminal");
-    assert.match(await landing.innerText(),/not live quotes|not a live price|illustrative data/i,
-      "cinematic illustration is disclosed, never presented as a market feed");
+    const archive=landing.locator('[data-landing-chart-source="archive"] [data-landing-archive-disclosure]');
+    await archive.waitFor({state:"visible",timeout:15000});
+    assert.match(await archive.innerText(),/recorded evidence.*not live quotes/i,
+      "historical market replay is explicitly disclosed, not a market feed");
+    assert.ok(await landing.locator(".vl-kinetic__topline").filter({hasText:/ILLUSTRATIVE/}).count()>0,
+      "conceptual strategy/source graphics are explicitly illustrative");
+    console.log("@@V109_LANDING PASS archived evidence and illustrative graphics");
 
     // Direct deep link must resolve to the same real React terminal.
     await page.goto(address+"/veto-charts/");

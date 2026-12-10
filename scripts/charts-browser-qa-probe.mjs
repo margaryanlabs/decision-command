@@ -27,6 +27,11 @@ function call(label, cmd, args, limit) {
   const record = {
     status: run.status, error: run.error?.message ?? null,
     elapsedSeconds: Math.round((Date.now() - start) / 1000),
+    // Node assertion errors may include the entire rendered page. Preserve the
+    // first error and source location as well as the tail, without flooding logs.
+    outputHead: outputs.slice(0, 1800),
+    failureFrame: outputs.split(/\r?\
+/).find(line=>/\bat .*\.mjs:\d+:\d+/.test(line))?.trim().slice(0, 300) ?? null,
     outputTail: outputs.slice(-maxTail),
   };
   console.log("@@CHARTS_BROWSER_" + label + " " + JSON.stringify(record));
@@ -39,7 +44,7 @@ const test = installed.success
   ? call("TEST", process.execPath, ["tests/veto-charts-v109-release-browser.mjs"], 150_000)
   : null;
 const missingLibrary = /error while loading shared libraries|libnspr4[.]so|libnss3[.]so|libatk-1[.]0/i
-  .test(test?.record.outputTail ?? "");
+  .test([test?.record.outputHead,test?.record.outputTail].filter(Boolean).join("\n"));
 const verdict = !installed.success ? "UNAVAILABLE"
   : test?.success ? "PASS" : missingLibrary ? "UNAVAILABLE" : "FAIL";
 const reason = !installed.success ? "CHROMIUM_INSTALL_FAILED"

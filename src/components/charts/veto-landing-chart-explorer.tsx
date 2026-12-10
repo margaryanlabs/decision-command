@@ -21,7 +21,7 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
     aria-label={ru ? "Историческая демонстрация аналитики VETO" : "VETO historical market intelligence demonstration"}>
     <div className="vl-film-caption">
       <strong>{ru ? "ИНТЕЛЛЕКТ РЫНКА В ДВИЖЕНИИ" : "MARKET INTELLIGENCE IN MOTION"}</strong>
-      <span>{ru ? "Проверенные рыночные данные. Никаких придуманных сигналов." : "Recorded evidence. No invented trading signals."}</span>
+      <span data-landing-archive-disclosure>{ru ? "Проверенные исторические данные · не текущие котировки. Никаких придуманных сигналов." : "Recorded evidence · not live quotes. No invented trading signals."}</span>
     </div>
     {LANDING_BTC_ARCHIVE
       ? <VetoV87MotionChart ru={ru} snapshot={LANDING_BTC_ARCHIVE}
