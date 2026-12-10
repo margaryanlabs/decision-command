@@ -125,6 +125,8 @@ test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()
  assert.match(account,/readAccountRun\(window\.location\.search\)/);
  assert.match(dock,/veto_chart_paper_dashboard/);
  assert.match(dock,/verify\.data\.user\?\.id!==ownerId/);
+ assert.match(dock,/runs:parseVerifiedPrivatePaperPulse\(answer\.data\)/);
+ assert.doesNotMatch(dock,/runs:parsePaperDockOwnerRuns\(answer\.data\)/);
  assert.match(dock,/paperDockRunStatus\(run,now\)/);
  assert.doesNotMatch(dock,/exchangeOrder|submitOrder|service_role|fakeFills|fetchCandles/);
 });

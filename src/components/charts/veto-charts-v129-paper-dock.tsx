@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {choosePaperDockRun,parsePaperDockOwnerRuns,paperDockOwnerRunLink,
+import {choosePaperDockRun,parseVerifiedPrivatePaperPulse,paperDockOwnerRunLink,
  paperDockRunStatus,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
 type State={kind:"loading"|"signed-out"|"ready"|"error";runs:PaperDockRun[];ownerId:string|null};
 const client=vetoChartsSupabase();
@@ -37,7 +37,7 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
     const verify=await client.auth.getUser();
     if(!active||seq!==version)return;
     if(verify.error||verify.data.user?.id!==ownerId)throw Error("PAPER_OWNER_CHANGED");
-    setState({kind:"ready",ownerId,runs:parsePaperDockOwnerRuns(answer.data)});
+    setState({kind:"ready",ownerId,runs:parseVerifiedPrivatePaperPulse(answer.data)});
    }catch{if(active&&seq===version)setState({kind:"error",ownerId:null,runs:[]});}
   };
   void load();
