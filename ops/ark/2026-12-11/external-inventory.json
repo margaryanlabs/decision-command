@@ -1,0 +1,76 @@
+{
+  "asOf": "2026-12-11",
+  "github": {
+    "accessibleRepositoryCount": 36,
+    "mainRepos": [
+      "margaryanlabs/decision-command",
+      "margaryan-labs/das-speak-armenia",
+      "margaryanlabs/Somiinn",
+      "margaryanlabs/Telegram-story-bot",
+      "margaryanlabs/Margaryan-distribution"
+    ]
+  },
+  "supabase": [
+    [
+      "veto-decision-command-production",
+      "iabqsmenoiksrnyoxabz",
+      "PAUSING"
+    ],
+    [
+      "margaryanlabs project",
+      "xvtmgzzaomolnvkcgosk",
+      "INACTIVE"
+    ],
+    [
+      "promptence-prod",
+      "znklnzfpbcgahalzhlsb",
+      "INACTIVE"
+    ],
+    [
+      "veto-charts",
+      "zomtqhwbkzvgbaxfzxvs",
+      "ACTIVE_HEALTHY"
+    ],
+    [
+      "veto-charts-release-qa",
+      "gwkuwnjwlquolcnwlxug",
+      "INACTIVE"
+    ],
+    [
+      "sofia-lingua",
+      "lpqxfohyceskcunupvvk",
+      "ACTIVE_HEALTHY"
+    ],
+    [
+      "sofia-school-pilot",
+      "csijuxmacgybwldfrmfs",
+      "ACTIVE_HEALTHY"
+    ]
+  ],
+  "neon": [
+    [
+      "somi-inn-pilot",
+      "royal-base-72674238"
+    ],
+    [
+      "veto-telegram-free",
+      "small-glitter-11116693"
+    ]
+  ],
+  "cloudflare": {
+    "workers": [
+      "somiinn-activation-qa",
+      "somiinn-owner-preview"
+    ],
+    "pages": [
+      "veto-chart-professional-review"
+    ],
+    "r2": [
+      "veto-genesis-accept-afl3"
+    ],
+    "visibleZones": 0,
+    "visibleKV": 0,
+    "visibleD1": 0
+  },
+  "renderDBRead": "All three queries blocked by empty IP allowlists; billing suspension also present. No logical dump captured."
+}
