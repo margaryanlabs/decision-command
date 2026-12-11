@@ -1,30 +1,436 @@
 [
   {
     "name": "sofia-school",
-    "status": "unavailable"
+    "serviceId": "srv-dcb3r82vcj2c73bv1j1g",
+    "deploys": [
+      {
+        "id": "dep-dcb3r8avcj2c73bv1k6g",
+        "status": "live",
+        "commit": "792045987f9602dd03e0615c16678c31b29900da",
+        "createdAt": "2026-12-07T05:01:21.685787Z",
+        "finishedAt": "2026-12-07T05:03:09.484979Z"
+      }
+    ]
   },
   {
     "name": "sofia-nature-wise-classroom",
-    "status": "unavailable"
+    "serviceId": "srv-dcb11kojo6nc73d0pgf0",
+    "deploys": [
+      {
+        "id": "dep-dcb37kbrjlhs73brvh3g",
+        "status": "live",
+        "commit": "8a41948fe73cddfbb801507e5f81df0fff273b3a",
+        "createdAt": "2026-12-07T04:19:29.913261Z",
+        "finishedAt": "2026-12-07T04:19:57.193152Z"
+      },
+      {
+        "id": "dep-dcb2uggu01pc73f0lcfg",
+        "status": "deactivated",
+        "commit": "6001e0e113c263d4322ea538dad14efaaba67445",
+        "createdAt": "2026-12-07T04:00:03.066301Z",
+        "finishedAt": "2026-12-07T04:00:30.463965Z"
+      },
+      {
+        "id": "dep-dcb24hrrjlhs73bnv35g",
+        "status": "deactivated",
+        "commit": "ac46b5365256f1918f4c595b4ab278cf572b52fa",
+        "createdAt": "2026-12-07T03:04:39.875845Z",
+        "finishedAt": "2026-12-07T03:05:07.910678Z"
+      },
+      {
+        "id": "dep-dcb1c3qvcj2c73blqq40",
+        "status": "deactivated",
+        "commit": "b1892fb9c121889f6e9aa07832a5199dc176d553",
+        "createdAt": "2026-12-07T02:12:31.942729Z",
+        "finishedAt": "2026-12-07T02:12:55.738149Z"
+      },
+      {
+        "id": "dep-dcb11lojo6nc73d0pkbg",
+        "status": "deactivated",
+        "commit": "44cbbfcb2bdbe01a80b45e69c05a382bda68f848",
+        "createdAt": "2026-12-07T01:50:15.588441Z",
+        "finishedAt": "2026-12-07T01:50:50.650374Z"
+      }
+    ]
   },
   {
     "name": "sofia-lingua-preview",
-    "status": "unavailable"
+    "serviceId": "srv-dca50ujrjlhs738r16fg",
+    "deploys": [
+      {
+        "id": "dep-dcbfhrqfngtc73bvmb7g",
+        "status": "live",
+        "commit": "d87ed5f808295d29db1530d9e42fe9d46a3b732f",
+        "createdAt": "2026-12-07T18:20:31.78Z",
+        "finishedAt": "2026-12-07T18:21:50.715096Z"
+      },
+      {
+        "id": "dep-dcbfdpqp36fs73fg107g",
+        "status": "deactivated",
+        "commit": "c0bb7dbbf9ac5e7565086040b899e0a7be089ef7",
+        "createdAt": "2026-12-07T18:11:52.464006Z",
+        "finishedAt": "2026-12-07T18:14:29.637316Z"
+      },
+      {
+        "id": "dep-dcbf5nnlot8c73bqin3g",
+        "status": "update_failed",
+        "commit": "fd567c00c6f89845a3eea83a18d895bf61240450",
+        "createdAt": "2026-12-07T17:54:38.401881Z",
+        "finishedAt": "2026-12-07T18:13:20.023778Z"
+      },
+      {
+        "id": "dep-dcbeulafngtc73bthnug",
+        "status": "deactivated",
+        "commit": "b99a77028941f6f51ecc0586207680d268a0f110",
+        "createdAt": "2026-12-07T17:39:33.857788Z",
+        "finishedAt": "2026-12-07T17:40:30.981021Z"
+      },
+      {
+        "id": "dep-dcbeq1e1egvs73f35rtg",
+        "status": "deactivated",
+        "commit": "c1db5d329c64438467ecb661c14832edf78d896f",
+        "createdAt": "2026-12-07T17:29:41.384123Z",
+        "finishedAt": "2026-12-07T17:30:52.234363Z"
+      },
+      {
+        "id": "dep-dcbeb87avr4c73csa4u0",
+        "status": "deactivated",
+        "commit": "cac643fdc57b6961bac25b9a25a92f267655d3ab",
+        "createdAt": "2026-12-07T16:58:08.117299Z",
+        "finishedAt": "2026-12-07T16:59:22.830924Z"
+      },
+      {
+        "id": "dep-dcbe4ud9fdbs73e29ur0",
+        "status": "deactivated",
+        "commit": "d25a7f387bc7a6c3050118646deec7ced99b4f21",
+        "createdAt": "2026-12-07T16:44:41.078938Z",
+        "finishedAt": "2026-12-07T16:45:55.053907Z"
+      },
+      {
+        "id": "dep-dcbe1s59fdbs73e20430",
+        "status": "deactivated",
+        "commit": "ac885142cc8d804c55a957e12acabd7aff8e28ae",
+        "createdAt": "2026-12-07T16:38:08.16525Z",
+        "finishedAt": "2026-12-07T16:39:16.294274Z"
+      },
+      {
+        "id": "dep-dcbdpqmtlv9c73faseg0",
+        "status": "deactivated",
+        "commit": "3b368794c4ee74240dd0dbeb60ef7610dad66fd9",
+        "createdAt": "2026-12-07T16:20:58.280363Z",
+        "finishedAt": "2026-12-07T16:22:19.308442Z"
+      },
+      {
+        "id": "dep-dcbdluc0916s73eja82g",
+        "status": "deactivated",
+        "commit": "5d0b630fa780bc583f809a8ec512e67df9e76aa6",
+        "createdAt": "2026-12-07T16:12:41.754627Z",
+        "finishedAt": "2026-12-07T16:13:55.741259Z"
+      }
+    ]
   },
   {
     "name": "sofia-school-pilot-qa",
-    "status": "unavailable"
+    "serviceId": "srv-dc9u7grm8hqs739muf3g",
+    "deploys": [
+      {
+        "id": "dep-dcb4tam7bikc73cgo83g",
+        "status": "live",
+        "commit": "db970dde7acca458e367bcaf202841fbbf1fdc33",
+        "createdAt": "2026-12-07T06:14:02.653907Z",
+        "finishedAt": "2026-12-07T06:15:51.166945Z"
+      },
+      {
+        "id": "dep-dcb4ptivcj2c73c2ijig",
+        "status": "deactivated",
+        "commit": "60561def739d8db63384699da206fe0162494614",
+        "createdAt": "2026-12-07T06:06:46.460809Z",
+        "finishedAt": "2026-12-07T06:08:24.944433Z"
+      },
+      {
+        "id": "dep-dcb4bv8jo6nc73dckg50",
+        "status": "deactivated",
+        "commit": "7223a06b3e9f29b5e5b0208af491195b4ca87650",
+        "createdAt": "2026-12-07T05:37:01.195485Z",
+        "finishedAt": "2026-12-07T05:38:48.627968Z"
+      },
+      {
+        "id": "dep-dcami9m7bikc73d139gg",
+        "status": "deactivated",
+        "commit": "ec7d8fee48e2abd134061c7ac86e20d7eea7843e",
+        "createdAt": "2026-12-06T13:54:46.381064Z",
+        "finishedAt": "2026-12-06T13:56:35.529315Z"
+      },
+      {
+        "id": "dep-dcamgk0u01pc73dn0gq0",
+        "status": "deactivated",
+        "commit": "721ea7b3ff368537efdd2d76368947a35327a34a",
+        "createdAt": "2026-12-06T13:51:12.825455Z",
+        "finishedAt": "2026-12-06T13:52:52.254583Z"
+      },
+      {
+        "id": "dep-dcame7h7lnhs73c2e1og",
+        "status": "deactivated",
+        "commit": "5fdeabd87def3d53fc7bfc62aa165f0e64151eb4",
+        "createdAt": "2026-12-06T13:46:06.235376Z",
+        "finishedAt": "2026-12-06T13:48:18.567421Z"
+      },
+      {
+        "id": "dep-dcam5havcj2c73adtkg0",
+        "status": "deactivated",
+        "commit": "c3d228990b51f6a01a67c53a20bcaf768c8a023f",
+        "createdAt": "2026-12-06T13:27:33.240941Z",
+        "finishedAt": "2026-12-06T13:29:27.041469Z"
+      },
+      {
+        "id": "dep-dcalr66toaqc7387c5ug",
+        "status": "deactivated",
+        "commit": "44e9abe3465456374f9539fcd60d83864441cb78",
+        "createdAt": "2026-12-06T13:05:28.863225Z",
+        "finishedAt": "2026-12-06T13:22:44.555149Z"
+      },
+      {
+        "id": "dep-dcaloum8bjmc73ajeqp0",
+        "status": "update_failed",
+        "commit": "928052a532838c73c6dbcc7f7e7c04c2986b7512",
+        "createdAt": "2026-12-06T13:00:42.336111Z",
+        "finishedAt": "2026-12-06T13:20:56.120209Z"
+      },
+      {
+        "id": "dep-dcali1qvcj2c73abub3g",
+        "status": "deactivated",
+        "commit": "6cf15e88e288ce9317ab0043f6e0b4bc00b18081",
+        "createdAt": "2026-12-06T12:45:59.836553Z",
+        "finishedAt": "2026-12-06T12:48:07.419879Z"
+      }
+    ]
   },
   {
     "name": "veto-mobile-pwa-preview",
-    "status": "unavailable"
+    "serviceId": "srv-dc777a0m7kps73dfs140",
+    "deploys": [
+      {
+        "id": "dep-dcaaigek1f9s739b4o3g",
+        "status": "live",
+        "commit": "a55aedcd1a0ba34819e1610ac0ca2a1315ada710",
+        "createdAt": "2026-12-06T00:16:01.176825Z",
+        "finishedAt": "2026-12-06T00:18:10.304272Z"
+      },
+      {
+        "id": "dep-dc9b9997lnhs73dfqu7g",
+        "status": "deactivated",
+        "commit": "876ef50956bc832e5f5983302cd0b5b6cd3bdd04",
+        "createdAt": "2026-12-04T12:40:05.5323Z",
+        "finishedAt": "2026-12-04T12:42:13.72956Z"
+      },
+      {
+        "id": "dep-dc9b6ep7lnhs73dfkdm0",
+        "status": "build_failed",
+        "commit": "4120ba13d21c96d779e01e3e2891f94078cd53bc",
+        "createdAt": "2026-12-04T12:34:03.607071Z",
+        "finishedAt": "2026-12-04T12:35:28.218222Z"
+      },
+      {
+        "id": "dep-dc9a6el9el5s73b47na0",
+        "status": "build_failed",
+        "commit": "2b996e08eace9568e10bdc03d7ef077379e8ad5b",
+        "createdAt": "2026-12-04T11:25:46.613088Z",
+        "finishedAt": "2026-12-04T11:27:30.674659Z"
+      },
+      {
+        "id": "dep-dc8rad0m7kps739mas90",
+        "status": "deactivated",
+        "commit": "85aa4018c2e9ca97d593a04e477b6edeb1b804df",
+        "createdAt": "2026-12-03T18:30:13.024786Z",
+        "finishedAt": "2026-12-03T18:32:28.908157Z"
+      },
+      {
+        "id": "dep-dc8r93vlk1mc7395hnr0",
+        "status": "deactivated",
+        "commit": "4d7a4a1c969bed83249818cee7c65492f52820b9",
+        "createdAt": "2026-12-03T18:27:27.851473Z",
+        "finishedAt": "2026-12-03T18:29:15.623814Z"
+      },
+      {
+        "id": "dep-dc8qtnu7bikc73c6uekg",
+        "status": "deactivated",
+        "commit": "da4068dc74abde0e8e65e31240b53724e9631862",
+        "createdAt": "2026-12-03T18:03:11.614999Z",
+        "finishedAt": "2026-12-03T18:05:03.693401Z"
+      },
+      {
+        "id": "dep-dc8qlf3m8hqs73c75h0g",
+        "status": "deactivated",
+        "commit": "e9752702bed4a88d15e23020d078abc92b47da94",
+        "createdAt": "2026-12-03T17:45:32.58021Z",
+        "finishedAt": "2026-12-03T17:47:27.214592Z"
+      },
+      {
+        "id": "dep-dc8q5bu1egvs73d7jqp0",
+        "status": "deactivated",
+        "commit": "6866a583350d1801d2138145f7ef6933cc41b71d",
+        "createdAt": "2026-12-03T17:11:11.283754Z",
+        "finishedAt": "2026-12-03T17:13:14.430697Z"
+      },
+      {
+        "id": "dep-dc8pj8d9fdbs738jh21g",
+        "status": "deactivated",
+        "commit": "19b847c0e5dbd02aa6a1bda4b968ceb8795a4585",
+        "createdAt": "2026-12-03T16:32:33.193957Z",
+        "finishedAt": "2026-12-03T16:34:27.144464Z"
+      }
+    ]
   },
   {
     "name": "veto-intelligence-private-api-afl3",
-    "status": "unavailable"
+    "serviceId": "srv-dbvnh0nf3r2c73cqehr0",
+    "deploys": [
+      {
+        "id": "dep-dcaaiemk1f9s739b4fog",
+        "status": "live",
+        "commit": "a55aedcd1a0ba34819e1610ac0ca2a1315ada710",
+        "createdAt": "2026-12-06T00:15:54.185326Z",
+        "finishedAt": "2026-12-06T00:17:16.190626Z"
+      },
+      {
+        "id": "dep-dc8jrdifngtc73995kl0",
+        "status": "deactivated",
+        "commit": "5f2e22706b178ca6d975bbf1b94cf22c1685a1d5",
+        "createdAt": "2026-12-03T10:00:22.277061Z",
+        "finishedAt": "2026-12-03T10:02:54.001064Z"
+      },
+      {
+        "id": "dep-dc8jheafngtc7398cu6g",
+        "status": "deactivated",
+        "commit": "dc140534182a71edf1c8d1bf8e3cee72811cd2ea",
+        "createdAt": "2026-12-03T09:39:05.768169Z",
+        "finishedAt": "2026-12-03T09:39:54.989581Z"
+      },
+      {
+        "id": "dep-dc8j64m7bikc738n9c20",
+        "status": "deactivated",
+        "commit": "a9c864c72d5e68055c199f9547cb89fb66d9b9b7",
+        "createdAt": "2026-12-03T09:14:58.253913Z",
+        "finishedAt": "2026-12-03T09:16:27.397494Z"
+      },
+      {
+        "id": "dep-dc76fbtg1s2s73aljoig",
+        "status": "deactivated",
+        "commit": "414392671f9e2f5e9b62cbc8f0d74fc7c2987c22",
+        "createdAt": "2026-12-01T06:22:39.804793Z",
+        "finishedAt": "2026-12-01T06:23:45.065402Z"
+      },
+      {
+        "id": "dep-dc75gs95efls73fb52e0",
+        "status": "deactivated",
+        "commit": "64f08ccfdee3f151187ea38440e8a265f6cfeb96",
+        "createdAt": "2026-12-01T05:17:37.957329Z",
+        "finishedAt": "2026-12-01T05:18:53.795472Z"
+      },
+      {
+        "id": "dep-dc6s328u01pc739qhvh0",
+        "status": "deactivated",
+        "commit": "afeb0219214bc839104d109578fba94e0820f70d",
+        "createdAt": "2026-11-30T18:33:45.966825Z",
+        "finishedAt": "2026-11-30T18:34:44.202391Z"
+      },
+      {
+        "id": "dep-dc6i9l5g1s2s73clt3cg",
+        "status": "deactivated",
+        "commit": "5e5c182b4ff3a3926e81f96b5bcae179b9a73c41",
+        "createdAt": "2026-11-30T07:25:08.91766Z",
+        "finishedAt": "2026-11-30T07:26:31.576868Z"
+      },
+      {
+        "id": "dep-dc6i6udg1s2s73clkl00",
+        "status": "deactivated",
+        "commit": "914f3254e8f732bf75eb71ce3c695d5d727afd88",
+        "createdAt": "2026-11-30T07:19:21.891481Z",
+        "finishedAt": "2026-11-30T07:20:05.661588Z"
+      },
+      {
+        "id": "dep-dc6i5n6c6qcc73cbco6g",
+        "status": "deactivated",
+        "commit": "6f84fc6bfc95231da42468b07bbf27ada02a8d40",
+        "createdAt": "2026-11-30T07:16:44.984489Z",
+        "finishedAt": "2026-11-30T07:17:53.713008Z"
+      }
+    ]
   },
   {
     "name": "veto-charts-live",
-    "status": "unavailable"
+    "serviceId": "srv-dbqctpl6e07s73eri20g",
+    "deploys": [
+      {
+        "id": "dep-dcaaieuk1f9s739b4hf0",
+        "status": "live",
+        "commit": "a55aedcd1a0ba34819e1610ac0ca2a1315ada710",
+        "createdAt": "2026-12-06T00:15:55.943446Z",
+        "finishedAt": "2026-12-06T00:19:15.88978Z"
+      },
+      {
+        "id": "dep-dc9bndm7bikc73abiit0",
+        "status": "deactivated",
+        "commit": "15043c3beb3490b5caab76ca5383f3e38e3afa3e",
+        "createdAt": "2026-12-04T13:10:14.832243Z",
+        "finishedAt": "2026-12-04T13:13:41.687264Z"
+      },
+      {
+        "id": "dep-dc9blph7lnhs73dgsed0",
+        "status": "build_failed",
+        "commit": "1e89c5f60da85362eedecb74e119127442e62ec3",
+        "createdAt": "2026-12-04T13:06:46.275811Z",
+        "finishedAt": "2026-12-04T13:09:40.555336Z"
+      },
+      {
+        "id": "dep-dc9bivd9el5s73b8873g",
+        "status": "build_failed",
+        "commit": "33f416660cd1d3da7684352777ceba75e2f4910e",
+        "createdAt": "2026-12-04T13:00:45.855124Z",
+        "finishedAt": "2026-12-04T13:02:27.244697Z"
+      },
+      {
+        "id": "dep-dc9bhem7bikc73ab200g",
+        "status": "build_failed",
+        "commit": "5d2e741505cc2ae84b7bdee7cb2a9aa52327aee1",
+        "createdAt": "2026-12-04T12:57:30.173335Z",
+        "finishedAt": "2026-12-04T12:59:24.603996Z"
+      },
+      {
+        "id": "dep-dc8i1ns9v7es73994km0",
+        "status": "deactivated",
+        "commit": "b83b375948e61f5ac72742968c36c09b46b4d39d",
+        "createdAt": "2026-12-03T07:57:19.100524Z",
+        "finishedAt": "2026-12-03T08:01:18.056312Z"
+      },
+      {
+        "id": "dep-dc7v8k95efls739rnod0",
+        "status": "deactivated",
+        "commit": "b83b375948e61f5ac72742968c36c09b46b4d39d",
+        "createdAt": "2026-12-02T10:34:57.313816Z",
+        "finishedAt": "2026-12-02T10:38:15.713708Z"
+      },
+      {
+        "id": "dep-dc764840916s73en1qq0",
+        "status": "build_failed",
+        "commit": "a9a2cf6de27505abe5bf2fa5bca1b009e0cab607",
+        "createdAt": "2026-12-01T05:58:56.911164Z",
+        "finishedAt": "2026-12-01T05:59:59.043359Z"
+      },
+      {
+        "id": "dep-dc75hgp5efls73fb719g",
+        "status": "build_failed",
+        "commit": "22b42bda6968c0d4983febc237d1f11251d7e6c0",
+        "createdAt": "2026-12-01T05:18:59.743125Z",
+        "finishedAt": "2026-12-01T05:19:17.881844Z"
+      },
+      {
+        "id": "dep-dc75f3u8bjmc73f4velg",
+        "status": "deactivated",
+        "commit": "6c9e3d3665e25968b3d7259a1e8e38e7c5195022",
+        "createdAt": "2026-12-01T05:13:51.948222Z",
+        "finishedAt": "2026-12-01T05:17:03.910652Z"
+      }
+    ]
   }
 ]
