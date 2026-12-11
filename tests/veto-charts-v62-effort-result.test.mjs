@@ -60,9 +60,12 @@ test("V62 accurately distinguishes low/normal/high RVOL and compressed/typical/e
 test("V62 UI sits inside opt-in X-Ray and cannot infer direction, trader orders or price targets",()=>{
  const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
  const view=readFileSync(new URL("../src/components/charts/veto-charts-v62-effort-result.tsx",import.meta.url),"utf8");
- assert.match(canvas,/candleDetailsOpen && \(/);
+ assert.match(canvas,/candleDetailsOpen && !inspectionBlocked && \(/);
+ assert.match(canvas,/aria-expanded=\{candleDetailsOpen&&!inspectionBlocked\}/);
+ assert.match(canvas,/useEffect\(\(\)=>\{if\(inspectionBlocked\)setCandleDetailsOpen\(false\);\},\[inspectionBlocked\]\)/);
  assert.match(canvas,/readV62EffortResult\(result\.rows,candle\.closeTime,interval\)/);
- assert.match(canvas,/<VetoChartsV62EffortResult data=\{effortContext\}/);
+ assert.match(canvas,/<VetoChartsV62EffortResult data=\{effortContext\} ru=\{ru\} replaying=\{replaying\}/);
+ assert.match(canvas,/moveContext && candle && result\.status==="READY"\s*\? readV62EffortResult/);
  assert.match(view,/data-v62-close-time/);
  assert.match(view,/data-v62-observation/);
  assert.match(view,/20 предыдущих закрытых свечей/);
