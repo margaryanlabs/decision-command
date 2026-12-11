@@ -1,0 +1,2416 @@
+{
+  "asOf": "2026-12-11",
+  "scope": "Service settings only. No secret values or database contents. Review commands for embedded credentials before use.",
+  "accounts": [
+    {
+      "label": "Primary",
+      "services": [
+        {
+          "id": "srv-dblicil9el5s73d4lu5g",
+          "name": "market-remembers-v12-cinematic-rc2",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v12-cinematic-story-atmosphere-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblicil9el5s73d4lu5g",
+          "updatedAt": "2026-11-04T12:38:49.664901Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-v12-cinematic-rc2.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblhpe942hec73896pmg",
+          "name": "market-remembers-v12-release-candidate",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v12-release-candidate-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblhpe942hec73896pmg",
+          "updatedAt": "2026-11-04T11:53:46.193631Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-v12-release-candidate.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblh7049v7es73a11i9g",
+          "name": "market-remembers-explainable-constellations-v11-7",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-7-explainable-constellations-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblh7049v7es73a11i9g",
+          "updatedAt": "2026-11-04T11:14:26.127378Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-explainable.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblga0on74is73a2b0jg",
+          "name": "market-remembers-memory-trails-v11-6",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-6-memory-trails-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblga0on74is73a2b0jg",
+          "updatedAt": "2026-11-04T10:12:35.441119Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-memory-trails-v11-6.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblfvb6gekts738aahqg",
+          "name": "market-remembers-memory-atlas-v11-5",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-5-memory-atlas-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblfvb6gekts738aahqg",
+          "updatedAt": "2026-11-04T09:49:49.314932Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-memory-atlas-v11-5.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblfohl9el5s73cu44tg",
+          "name": "market-remembers-star-passage-v11-4",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-4-star-passage-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblfohl9el5s73cu44tg",
+          "updatedAt": "2026-11-04T09:37:07.35539Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-star-passage-v11-4.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblf67u417fc738cr8bg",
+          "name": "market-remembers-human-stories-v11-3",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-3-human-stories-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblf67u417fc738cr8bg",
+          "updatedAt": "2026-11-04T08:56:12.856327Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-human-stories-v11-3.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbleq76gekts7387brlg",
+          "name": "market-remembers-discovery-v11-2",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-2-discovery-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbleq76gekts7387brlg",
+          "updatedAt": "2026-11-04T08:30:52.311606Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-discovery-v11-2.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbleldqjnfac73fpmefg",
+          "name": "market-remembers-orbital-balance-v11-1",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-1-orbit-balance-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbleldqjnfac73fpmefg",
+          "updatedAt": "2026-11-04T08:22:05.702508Z",
+          "details": {
+            "buildCommand": "cd market-remembers-v76 && node --test tests/*.test.mjs && node scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-orbital-balance-v11-1.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblehkgn74is739tpt50",
+          "name": "market-remembers-cosmic-awakening-v11",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v11-cosmic-awakening-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblehkgn74is739tpt50",
+          "updatedAt": "2026-11-04T08:12:20.527312Z",
+          "details": {
+            "buildCommand": "node --test market-remembers-v76/tests/v11-cosmic-awakening.test.mjs && node market-remembers-v76/scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-cosmic-awakening-v11.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dblb9l59el5s73cheih0",
+          "name": "veto-charts-v10-review",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-charts-v10-hybrid-20261103",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dblb9l59el5s73cheih0",
+          "updatedAt": "2026-11-07T16:14:16.738386Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run build:charts-render",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/charts-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-charts-v10-review.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbl9dg0u01pc739he5ag",
+          "name": "market-remembers-living-universe-v10",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v10-living-universe-20261104",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbl9dg0u01pc739he5ag",
+          "updatedAt": "2026-11-04T02:30:54.400302Z",
+          "details": {
+            "buildCommand": "node market-remembers-v76/scripts/build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76/dist",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-living-universe-v10.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbkr17ec6qcc73b7nvd0",
+          "name": "market-remembers-starlight-v9",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-v9-star-ignition-20261103",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbkr17ec6qcc73b7nvd0",
+          "updatedAt": "2026-11-04T01:48:48.611552Z",
+          "details": {
+            "buildCommand": "echo 'V9 Starlight static review: no build needed'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-starlight-v9.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbkqku3ncjis73f32qk0",
+          "name": "veto-charts-v10-visual-review",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/veto-charts-v10-visual-20261103",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbkqku3ncjis73f32qk0",
+          "updatedAt": "2026-11-03T09:33:55.195843Z",
+          "details": {
+            "buildCommand": "echo 'VETO Charts V10 visual review: publish authenticated screenshots only; no secret source'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "veto-charts-v10-visual",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-charts-v10-visual-review.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbkqj9ec6qcc73b6ji8g",
+          "name": "market-remembers-eclipse-v82",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-eclipse-recovery-v82-20261103",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbkqj9ec6qcc73b6ji8g",
+          "updatedAt": "2026-11-03T09:32:15.499491Z",
+          "details": {
+            "buildCommand": "echo 'Eclipse static preview — no build required'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-eclipse-v82.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbkmujui0phs73ao7f30",
+          "name": "market-remembers-memory-v76",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-memory-museum-v76-20261103",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbkmujui0phs73ao7f30",
+          "updatedAt": "2026-11-03T09:13:51.476187Z",
+          "details": {
+            "buildCommand": "echo 'Market Remembers V7.6 isolated preview: V7.4 and V7.5 unchanged'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v76",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-memory-v76.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbk2ob0u01pc738sq030",
+          "name": "market-remembers-human-v75",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feature/market-remembers-human-legacy-v75-20261102",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbk2ob0u01pc738sq030",
+          "updatedAt": "2026-11-02T07:35:24.297925Z",
+          "details": {
+            "buildCommand": "echo 'Publishing isolated Market Remembers Human Legacy V7.5 review; original V7.4 untouched'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v75",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-human-v75.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbk0iae7bikc738p3c00",
+          "name": "market-remembers-stellar-v05",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/market-remembers-stellar-v05-20261102",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbk0iae7bikc738p3c00",
+          "updatedAt": "2026-11-02T03:53:28.619431Z",
+          "details": {
+            "buildCommand": "echo 'Publishing isolated Market Remembers v0.5 static snapshot'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-v05",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-stellar-v05.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbk07u8ae00c73ff5n1g",
+          "name": "veto-charts-monolith-preview",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/veto-charts-monolith-20261102",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbk07u8ae00c73ff5n1g",
+          "updatedAt": "2026-11-02T07:04:19.700837Z",
+          "details": {
+            "buildCommand": "echo 'VETO Charts Monolith isolated static preview'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "veto-charts-monolith-preview",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-charts-monolith-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbjqk9u7bikc7389e12g",
+          "name": "veto-command-center-2-design-review",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/veto-command-design-20261102",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbjqk9u7bikc7389e12g",
+          "updatedAt": "2026-11-01T21:08:06.55634Z",
+          "details": {
+            "buildCommand": "echo 'VETO Command Center design preview: static publication only'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "veto-command-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-command-center-2-design-review.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbjqhq7f3r2c73cs41mg",
+          "name": "margaryan-atlas-demo",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Margaryan-distribution",
+          "branch": "preview/atlas-render-20261102",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbjqhq7f3r2c73cs41mg",
+          "updatedAt": "2026-11-01T21:03:02.762513Z",
+          "details": {
+            "buildCommand": "echo 'ATLAS demo-only preview ready'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "atlas-public-preview",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://margaryan-atlas-demo.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbjhvdmtlv9c73d9f3t0",
+          "name": "vetogram-black-universe-7-review",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feat/vetogram-black-universe-preview-api-20261101",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dbjhvdmtlv9c73d9f3t0",
+          "updatedAt": "2026-11-07T02:34:18.047315Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --omit=dev --no-audit --no-fund",
+              "startCommand": "node scripts/vetogram-preview-server.mjs"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://vetogram-black-universe-7-review.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbjgqctg1s2s73fn3h2g",
+          "name": "market-remembers-veto-universe",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/market-remembers-veto-universe-20261101",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbjgqctg1s2s73fn3h2g",
+          "updatedAt": "2026-11-06T14:05:07.007418Z",
+          "details": {
+            "buildCommand": "echo 'Static VETO Universe preview ready'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "market-remembers-preview",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://market-remembers-veto-universe.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbjftk49v7es73a06en0",
+          "name": "veto-signal-noir-preview-2026",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "preview/veto-signal-noir-render-20261101",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dbjftk49v7es73a06en0",
+          "updatedAt": "2026-11-01T10:05:07.157358Z",
+          "details": {
+            "buildCommand": "echo 'VETO Signal Noir standalone design preview - no dependencies'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "render-preview",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-signal-noir-preview-2026.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbje1367bikc73f66h4g",
+          "name": "vetogram-one-universe-review",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/Telegram-story-bot",
+          "branch": "feat/vetogram-7-one-universe-preview-20261101",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "not_suspended",
+          "suspenders": [],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dbje1367bikc73f66h4g",
+          "updatedAt": "2026-11-01T08:02:01.892716Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "node --check scripts/vetogram-preview-server.mjs && node --check public/app.js && node --check public/telegram-chats.js",
+              "startCommand": "node scripts/vetogram-preview-server.mjs"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://vetogram-one-universe-review.onrender.com"
+          }
+        }
+      ],
+      "postgres": "No Postgres instances found",
+      "keyValue": "No Key Value instances found",
+      "blueprintStatus": "Check dashboard; metadata not exported"
+    },
+    {
+      "label": "Labssss",
+      "services": [
+        {
+          "id": "srv-dcb3r82vcj2c73bv1j1g",
+          "name": "sofia-school",
+          "type": "static_site",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "release/sofia-school-landing-20261207",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dcb3r82vcj2c73bv1j1g",
+          "updatedAt": "2026-12-11T02:56:10.366524Z",
+          "details": {
+            "buildCommand": "bun install --frozen-lockfile && node scripts/sofia-public-landing-build.mjs && node scripts/sofia-public-landing-qa.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".sofia-public-landing",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://sofia-school.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dcb11kojo6nc73d0pgf0",
+          "name": "sofia-nature-wise-classroom",
+          "type": "web_service",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "work/sofia-nature-wise-classroom-20261207",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dcb11kojo6nc73d0pgf0",
+          "updatedAt": "2026-12-11T02:56:05.580365Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "node --test premiere/nature-wise.test.mjs",
+              "startCommand": "node premiere/nature-wise.mjs"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://sofia-nature-wise-classroom.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dcavd8u7bikc73du1dcg",
+          "name": "sofia-athena-owner-preview",
+          "type": "static_site",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "work/sofia-living-education-20261206",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dcavd8u7bikc73du1dcg",
+          "updatedAt": "2026-12-11T02:56:07.969969Z",
+          "details": {
+            "buildCommand": "bun install --frozen-lockfile && node scripts/sofia-owner-preview-build.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".sofia-owner-preview",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://sofia-athena-owner-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dcau1ge8bjmc73bepvog",
+          "name": "sofia-athena-compile-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "work/sofia-living-education-20261206",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dcau1ge8bjmc73bepvog",
+          "updatedAt": "2026-12-11T02:56:10.404297Z",
+          "details": {
+            "buildCommand": "node scripts/sofia-render-qa.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".sofia-render-qa-receipt",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://sofia-athena-compile-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dca50ujrjlhs738r16fg",
+          "name": "sofia-lingua-preview",
+          "type": "web_service",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "feat/sofia-lingua-babel-20261204",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dca50ujrjlhs738r16fg",
+          "updatedAt": "2026-12-11T02:56:12.847144Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "bun install --frozen-lockfile && node lingua/verify.mjs",
+              "startCommand": "node node_modules/vite/bin/vite.js preview --config lingua/vite.config.mjs --host 0.0.0.0 --port $PORT --strictPort"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://sofia-lingua-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc9u7grm8hqs739muf3g",
+          "name": "sofia-school-pilot-qa",
+          "type": "web_service",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "work/sofia-school-pilot-runtime-20261204",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc9u7grm8hqs739muf3g",
+          "updatedAt": "2026-12-11T02:56:10.480593Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "bun install --frozen-lockfile && bun run sofia:school:pilot-tests && bun run sofia:school:build && bun run typecheck && bun run security:bundle",
+              "startCommand": "bun run sofia:school:start"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://sofia-school-pilot-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc9ino3m8hqs73blbd00",
+          "name": "veto-genesis-ii-qa",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-genesis-landing-20261204",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc9ino3m8hqs73blbd00",
+          "updatedAt": "2026-12-11T02:56:00.66405Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run typecheck && npm run typecheck:charts && npm run test:charts-entry-v86 && npm run test:charts-motion-v87 && VITE_GIT_SHA=\"$RENDER_GIT_COMMIT\" npx --no-install vite build",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-genesis-ii-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc777a0m7kps73dfs140",
+          "name": "veto-mobile-pwa-preview",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "release/veto-unified-owner-20261206-a55aedc",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc777a0m7kps73dfs140",
+          "updatedAt": "2026-12-11T02:56:16.499863Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "cd mobile && npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund && npm test && npm run build",
+              "startCommand": "node mobile/scripts/serve-pwa.mjs"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-mobile-pwa-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc66gtuc6qcc73b8mvb0",
+          "name": "sofia-v2-preview",
+          "type": "web_service",
+          "repo": "https://github.com/margaryan-labs/das-speak-armenia",
+          "branch": "preview/sofia-v2-20261129",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc66gtuc6qcc73b8mvb0",
+          "updatedAt": "2026-12-11T02:56:14.970352Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "bun install --frozen-lockfile && bunx --no-install vite build --config preview/sofia/vite.config.mjs",
+              "startCommand": "node preview/sofia/serve.mjs"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://sofia-v2-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc5af88u01pc7381jnhg",
+          "name": "veto-chart-master-qa-20261128",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "work/veto-chart-design-recovery-20261127",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc5af88u01pc7381jnhg",
+          "updatedAt": "2026-12-11T02:56:15.678044Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run build:chart-owner-preview",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/charts-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-chart-master-qa-20261128.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc2b82ek1f9s73a5l4i0",
+          "name": "veto-helix-v252-payment-delivery-qa-20261124",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-v252-payment-delivery-recovery-20261124",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc2b82ek1f9s73a5l4i0",
+          "updatedAt": "2026-12-11T02:56:12.128855Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run test:charts-commerce && npm run test:helix && npm run typecheck:charts && npm run typecheck && npx vite build",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-helix-v252-payment-delivery-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc23co49v7es73c5if40",
+          "name": "veto-helix-private-v249-guest-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-private-guest-experience-v249-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc23co49v7es73c5if40",
+          "updatedAt": "2026-12-11T02:56:11.225781Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run typecheck && npx vite build && npx playwright install chromium --only-shell && node tests/veto-helix-v249-guest-browser.mjs",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-helix-private-v249-guest-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc227s56e07s73eo4vng",
+          "name": "veto-helix-v248-showcase-market-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-v248-showcase-market-recovery-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc227s56e07s73eo4vng",
+          "updatedAt": "2026-12-11T02:55:57.169935Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run typecheck && npx vite build && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs && mkdir -p qa-artifact && printf '<!doctype html><html><head><meta charset=\"utf-8\"><title>HELIX V248 QA</title></head><body style=\"background:#0A0A0C;color:#F5F5F6;font-family:sans-serif\"><h1>HELIX V248 QA completed</h1><p>Read-only source and responsive UX checks, no trading application deployed.</p></body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-v248-showcase-market-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc213netlv9c73dcbgqg",
+          "name": "veto-helix-v246-approved-dual-design-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ux/helix-v246-approved-dual-screen-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc213netlv9c73dcbgqg",
+          "updatedAt": "2026-12-11T02:56:12.086741Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run typecheck && npx vite build && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs && mkdir -p qa-artifact && printf '<!doctype html><html><head><meta charset=\"utf-8\"><title>HELIX V246 Design QA</title></head><body style=\"background:#0A0A0C;color:#F5F5F6;font-family:sans-serif\"><h1>HELIX V246 — approved Explore & Paper design QA completed</h1><p>This is a safe QA receipt, not a trading application or production deploy.</p></body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-v246-approved-dual-design-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc21052vcj2c739tvc70",
+          "name": "veto-charts-global-v245-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "integration/veto-global-v245-rollout-20261123",
+          "rootDir": "",
+          "autoDeploy": "yes",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc21052vcj2c739tvc70",
+          "updatedAt": "2026-12-11T02:55:59.674079Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run qa:charts-v134-candidate && npm run test:helix",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-charts-global-v245-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc20am7f3r2c73dvacpg",
+          "name": "veto-helix-v245-browser-safe-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-v245-integrated-qa-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc20am7f3r2c73dvacpg",
+          "updatedAt": "2026-12-11T02:56:11.170515Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run typecheck && npm run test:charts-memory && npm run test:charts-intelligence-bridge-v121 && npm run test:charts-owner-boundary-v124 && npx vite build && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs && mkdir -p qa-artifact && printf '<!doctype html><html><head><meta charset=\"utf-8\"><title>HELIX V245 Chromium QA</title></head><body><h1>HELIX V245 build and Chromium checks completed</h1><p>Isolated QA result only. No live trading service exposed.</p></body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-v245-browser-safe-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc202u9ksfps73a3n380",
+          "name": "veto-helix-v245-integrated-safe-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-v245-integrated-qa-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc202u9ksfps73a3n380",
+          "updatedAt": "2026-12-11T02:56:10.441286Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run typecheck && npm run build:charts-server-v124 && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs && mkdir -p qa-artifact && printf '<!doctype html><html><head><meta charset=\"utf-8\"><title>HELIX V245 Isolated QA</title></head><body><h1>HELIX V245 build gates complete</h1><p>Static QA receipt only. No live trading application deployed.</p></body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-v245-integrated-safe-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1tavt9fdbs73bqqjqg",
+          "name": "veto-global-v235-source-only-ssr-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "integration/veto-global-rates-invest-v235-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1tavt9fdbs73bqqjqg",
+          "updatedAt": "2026-12-11T02:56:10.325387Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --experimental-strip-types --test tests/veto-us-treasury-rates.test.mjs tests/veto-invest-filings.test.mjs tests/veto-global-v235-integration.test.mjs && npm run typecheck:charts && npm run typecheck && npx vite build && node scripts/veto-charts-v131-local-ssr-smoke.mjs && npm run test:charts-integration-v130 && npm run test:charts-v189-trader && mkdir -p qa-artifact && printf '<html><body>VETO V235 source-only SSR QA executed</body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-global-v235-source-only-ssr-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1t99ks728c73dd5l50",
+          "name": "veto-global-v235-rates-invest-ci-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "integration/veto-global-rates-invest-v235-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1t99ks728c73dd5l50",
+          "updatedAt": "2026-12-11T02:56:10.289942Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --experimental-strip-types --test tests/veto-us-treasury-rates.test.mjs tests/veto-invest-filings.test.mjs tests/veto-global-v235-integration.test.mjs && npm run qa:charts-v134-candidate && mkdir -p qa-artifact && printf '<html><body>VETO V235 isolated QA build complete</body></html>' > qa-artifact/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "qa-artifact",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-global-v235-rates-invest-ci-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1t7at9fdbs73bqetmg",
+          "name": "helix-restore-original-command-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-restore-original-command-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1t7at9fdbs73bqetmg",
+          "updatedAt": "2026-12-11T02:56:10.254036Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run qa:charts-v134-candidate && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://helix-restore-original-command-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1t5ipksfps739s7db0",
+          "name": "veto-ai-p3-official-provider-smoke-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-ai-macro-fx-rates-p3-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1t5ipksfps739s7db0",
+          "updatedAt": "2026-12-11T02:56:08.834936Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "python -m pip install -r services/veto_research/requirements.txt && PYTHONPATH=services/veto_research python - <<'PY'\nfrom veto_research.official_macro_evidence import fetch_official, build_pack\nimport json\nimport time\nsources=[(\"bls_cpi\",{}, \"BLS CPI-U\"),(\"ecb_fx\",{\"currency\":\"USD\"},\"ECB EUR/USD\"),(\"treasury_yields\",{\"year\":2026},\"US Treasury 10Y–2Y\")]\nstatus=[]\nfor source,kw,label in sources:\n    try:\n        raw,when=fetch_official(source,**kw)\n        pack=build_pack(source,raw,collected_at_ms=when,as_of_ms=when,**kw)\n        print(json.dumps({\"source\":source,\"status\":\"PASS\",\"case_id\":pack[\"cases\"][0][\"case_id\"],\"snapshot_sha256\":pack[\"source_snapshot_sha256\"],\"captured_at_ms\":when},sort_keys=True),flush=True)\n        status.append(True)\n    except Exception as e:\n        print(json.dumps({\"source\":source,\"status\":\"FAILED\",\"reason_type\":type(e).__name__,\"reason\":str(e)[:120]}),flush=True)\n        status.append(False)\n    time.sleep(1)\nif not all(status):\n    raise SystemExit(1)\nPY",
+              "startCommand": "python -m http.server 10000 --directory docs/veto-ai"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "https://veto-ai-p3-official-provider-smoke.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1t4kks728c73dcoc40",
+          "name": "veto-ai-macro-fx-rates-p3-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-ai-macro-fx-rates-p3-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1t4kks728c73dcoc40",
+          "updatedAt": "2026-12-11T02:56:09.559485Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "python -m pip install -r services/veto_research/requirements.txt && python -m compileall -q services/veto_research/veto_research && python -m unittest discover -s services/veto_research/tests -p 'test_official_macro_evidence.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_paired_comparison.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_model_lab_api.py' -v",
+              "startCommand": "python -m http.server 10000 --directory docs/veto-ai"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "https://veto-ai-macro-fx-rates-p3-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1sq5d6e07s73e9srlg",
+          "name": "veto-ai-sec-pit-python-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-ai-sec-point-in-time-benchmark-p2-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1sq5d6e07s73e9srlg",
+          "updatedAt": "2026-12-11T02:56:08.076202Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "python -m pip install -r services/veto_research/requirements.txt && python -m compileall -q services/veto_research/veto_research && python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_paired_comparison.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_model_lab_api.py' -v",
+              "startCommand": "python -m http.server 10000 --directory docs/veto-ai"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "https://veto-ai-sec-pit-python-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1son6tlv9c73d12h4g",
+          "name": "helix-v231-titanium-release-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ux/helix-titanium-risks-evidence-v231-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1son6tlv9c73d12h4g",
+          "updatedAt": "2026-12-11T02:56:08.035467Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run qa:charts-v134-candidate && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://helix-v231-titanium-release-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1sgut6e07s73e91gdg",
+          "name": "veto-ai-synapse-browser-gate-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-ai-model-development-release-safe-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1sgut6e07s73e91gdg",
+          "updatedAt": "2026-12-11T02:56:07.130908Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && node --test tests/veto-synapse-gateway.test.mjs && npx vite build && npx playwright install chromium && bash -c 'HOST=127.0.0.1 PORT=4184 node .output/server/index.mjs > /tmp/veto-ai-qa-ssr.log 2>&1 & pid=$!; trap \"kill $pid\" EXIT; for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:4184/veto-ai >/dev/null; then break; fi; sleep 1; done; node tests/veto-synapse-browser.mjs'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-ai-synapse-browser-gate-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1sf7rl550s73fe3030",
+          "name": "veto-helix-comprehensive-release-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ux/helix-private-premium-command-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1sf7rl550s73fe3030",
+          "updatedAt": "2026-12-11T02:56:07.081788Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run qa:charts-v134-candidate",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-comprehensive-release-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1seiff3r2c73dkpovg",
+          "name": "veto-ai-paired-eval-python-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-ai-model-development-release-safe-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1seiff3r2c73dkpovg",
+          "updatedAt": "2026-12-11T02:56:07.229189Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "python -m pip install -r services/veto_research/requirements.txt && python -m compileall -q services/veto_research/veto_research && python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_finance_paired_comparison.py' -v && python -m unittest discover -s services/veto_research/tests -p 'test_model_lab_api.py' -v",
+              "startCommand": "python -m http.server 10000 --directory docs/veto-ai"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "https://veto-ai-paired-eval-python-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1sdh6c6qcc73bnqudg",
+          "name": "veto-helix-browser-qa-gate-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ux/helix-private-premium-command-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1sdh6c6qcc73bnqudg",
+          "updatedAt": "2026-12-11T02:56:07.174516Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run build:charts-server-v124 && npx playwright install chromium --only-shell && node tests/veto-helix-private-browser-release.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-browser-qa-gate-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1sdbt6e07s73e8nh1g",
+          "name": "veto-ai-model-lab-node-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "integration/veto-unified-owner-release-20261205",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1sdbt6e07s73e8nh1g",
+          "updatedAt": "2026-12-11T02:56:16.391303Z",
+          "details": {
+            "buildCommand": "env -i PATH=\"$PATH\" HOME=\"$HOME\" CI=true bash docs/veto-ai/run_unified_offline_gate.sh \"$RENDER_GIT_COMMIT\" node",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".veto-ai-qa-public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-ai-model-lab-node-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1scfifngtc738hgfqg",
+          "name": "veto-ai-model-lab-python-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "integration/veto-unified-owner-release-20261205",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1scfifngtc738hgfqg",
+          "updatedAt": "2026-12-11T02:56:15.713725Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "env -i PATH=\"$PATH\" HOME=\"$HOME\" CI=true bash docs/veto-ai/run_unified_offline_gate.sh \"$RENDER_GIT_COMMIT\" python",
+              "startCommand": "env -i PATH=\"$PATH\" HOME=\"$HOME\" python -m http.server \"${PORT:-10000}\" --directory .veto-ai-qa-public"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "https://veto-ai-model-lab-python-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1s8nmtlv9c73cvn8dg",
+          "name": "veto-helix-private-release-gate-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ux/helix-private-premium-command-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1s8nmtlv9c73cvn8dg",
+          "updatedAt": "2026-12-11T02:56:06.374969Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run test:helix && npm run typecheck:charts && npm run build:charts-server-v124",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-helix-private-release-gate-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1rn6mc6qcc73bm0b10",
+          "name": "veto-eye-browser-acceptance-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-eye-market-pulse-evidence-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1rn6mc6qcc73bm0b10",
+          "updatedAt": "2026-12-11T02:56:06.332707Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npx vite build && npx playwright install chromium --only-shell && node tests/veto-eye-browser-qa.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-eye-browser-acceptance-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1rki56e07s73e6h8b0",
+          "name": "veto-eye-intelligence-ssr-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-eye-market-pulse-evidence-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1rki56e07s73e6h8b0",
+          "updatedAt": "2026-12-11T02:56:04.849469Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npm run test:eye-intelligence && npx vite build",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-eye-intelligence-ssr-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1riulg1s2s73e6j3gg",
+          "name": "veto-eye-intelligence-qa-gate-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-eye-market-pulse-evidence-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1riulg1s2s73e6j3gg",
+          "updatedAt": "2026-12-11T02:55:57.232421Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npm run test:eye-intelligence && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-eye-intelligence-qa-gate-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1refnf3r2c73dhscog",
+          "name": "veto-eye-macro-evidence-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-eye-market-pulse-evidence-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1refnf3r2c73dhscog",
+          "updatedAt": "2026-12-11T02:56:08.795767Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npm run test:design-system && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-eye-macro-evidence-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1r62ijnfac739htcj0",
+          "name": "veto-public-labels-hotfix-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-public-paper-labels-hotfix-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1r62ijnfac739htcj0",
+          "updatedAt": "2026-12-11T02:56:03.906225Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-public-branding-labels.test.mjs && node scripts/generate-route-tree.mjs && npm run typecheck:charts && npm run typecheck && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-public-labels-hotfix-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1r18jl550s73fa1n60",
+          "name": "veto-positioning-release-gate-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-positioning-strategy-intelligence-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1r18jl550s73fa1n60",
+          "updatedAt": "2026-12-11T02:56:03.230534Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-product-positioning-truth.test.mjs && node scripts/generate-route-tree.mjs && npm run typecheck:charts && npm run typecheck && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/client",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-positioning-release-gate-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1qv5ss728c73d6k8k0",
+          "name": "veto-positioning-truth-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-positioning-strategy-intelligence-20261123",
+          "rootDir": "",
+          "autoDeploy": "yes",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1qv5ss728c73d6k8k0",
+          "updatedAt": "2026-12-11T02:56:03.175404Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-product-positioning-truth.test.mjs && npm run typecheck:charts && npm run typecheck && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/client",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-positioning-truth-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1qbecs728c73d54900",
+          "name": "veto-chart-comparison-polish-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-comparison-readout-polish-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1qbecs728c73d54900",
+          "updatedAt": "2026-12-11T02:56:02.917847Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run typecheck:charts && npm run build:charts-review",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/charts-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-chart-comparison-polish-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1on3qjnfac739bfglg",
+          "name": "veto-charts-responsive-ssr-qa-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-charts-responsive-hardening-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1on3qjnfac739bfglg",
+          "updatedAt": "2026-12-11T02:55:58.749983Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run test:charts-responsive && npm run test:charts-languages && npm run qa:charts-v134-candidate",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-charts-responsive-ssr-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1ok6etlv9c73cm28o0",
+          "name": "veto-charts-responsive-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-charts-responsive-hardening-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1ok6etlv9c73cm28o0",
+          "updatedAt": "2026-12-11T02:55:59.447072Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:charts-responsive && npm run test:charts-languages && npm run typecheck:charts && npm run build:charts-review && npx playwright install chromium --only-shell && npm run test:charts-responsive-browser",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/charts-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-charts-responsive-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1o4betlv9c73ckjhc0",
+          "name": "veto-charts-i18n-ssr-gate-20261123",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-charts-i18n-language-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1o4betlv9c73ckjhc0",
+          "updatedAt": "2026-12-11T02:55:57.998298Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run test:charts-languages && npm run qa:charts-v134-candidate",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-charts-i18n-ssr-gate-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1n7p59fdbs73bakpgg",
+          "name": "veto-charts-i18n-qa-20261123",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/veto-charts-i18n-language-20261123",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1n7p59fdbs73bakpgg",
+          "updatedAt": "2026-12-11T02:55:57.276942Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run test:charts-languages && npm run typecheck:charts && npm run build:charts-review",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/charts-review",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-charts-i18n-qa-20261123.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1d9ujl550s73e69900",
+          "name": "veto-charts-decision-cockpit-qa",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "work/veto-decision-cockpit-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1d9ujl550s73e69900",
+          "updatedAt": "2026-12-11T02:56:01.456905Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run typecheck:charts && npm run build:charts-review",
+              "startCommand": "npm exec -- vite preview --config review/charts/vite.config.ts --host 0.0.0.0 --port \"$PORT\" --strictPort"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-charts-decision-cockpit-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1conuq1p3s73frvcg0",
+          "name": "veto-helix-toolbar-final-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "fix/helix-compact-toolbar-production-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1conuq1p3s73frvcg0",
+          "updatedAt": "2026-12-11T02:56:04.802325Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-landing-cinematic-polish.test.mjs tests/veto-kinetic-landing.test.mjs tests/veto-kinetic-clarity-v2.test.mjs && npm run typecheck:charts && npx vite build --config review/helix-kinetic/vite.config.ts",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-kinetic",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-toolbar-final-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1c9hl6e07s73cvg8q0",
+          "name": "veto-helix-premium-interaction-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-kinetic-premium-interaction-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1c9hl6e07s73cvg8q0",
+          "updatedAt": "2026-12-11T02:56:04.74879Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-landing-cinematic-polish.test.mjs tests/veto-kinetic-landing.test.mjs tests/veto-kinetic-clarity-v2.test.mjs && npm run typecheck:charts && npx vite build --config review/helix-kinetic/vite.config.ts",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-kinetic",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-premium-interaction-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1btjeq1p3s73fpndpg",
+          "name": "veto-landing-premium-v3-preview",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-landing-premium-finish-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dc1btjeq1p3s73fpndpg",
+          "updatedAt": "2026-12-11T02:56:04.000811Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npx vite build",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "free",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-landing-premium-v3-preview.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bqitg1s2s73cu6vh0",
+          "name": "veto-landing-premium-v3-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-landing-premium-finish-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bqitg1s2s73cu6vh0",
+          "updatedAt": "2026-12-11T02:56:03.961082Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --experimental-strip-types --test tests/veto-kinetic-landing.test.mjs tests/veto-landing-flagship.test.mjs && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-landing-premium-v3-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bncvf3r2c73c8q9l0",
+          "name": "veto-helix-kinetic-final-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-kinetic-final-release-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bncvf3r2c73c8q9l0",
+          "updatedAt": "2026-12-11T02:56:03.130848Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-landing-cinematic-polish.test.mjs tests/veto-kinetic-landing.test.mjs tests/veto-kinetic-clarity-v2.test.mjs && npm run typecheck:charts && npx vite build --config review/helix-kinetic/vite.config.ts",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-kinetic",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-kinetic-final-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bj5mc6qcc73ada8m0",
+          "name": "veto-helix-kinetic-release-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-kinetic-release-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bj5mc6qcc73ada8m0",
+          "updatedAt": "2026-12-11T02:56:03.031276Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npm run qa:charts-v134-candidate && npx vite build --config review/helix-kinetic/vite.config.ts",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-kinetic",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-kinetic-release-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bfeh42hec73fg7rt0",
+          "name": "veto-helix-kinetic-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-kinetic-geometry-story-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bfeh42hec73fg7rt0",
+          "updatedAt": "2026-12-11T02:56:03.082664Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npx vite build --config review/helix-kinetic/vite.config.ts && npm run typecheck:charts && node --test tests/veto-landing-cinematic-polish.test.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-kinetic",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-kinetic-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bf99ksfps738efll0",
+          "name": "veto-kinetic-clarity-v2-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-visual-clarity-v2-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bf99ksfps738efll0",
+          "updatedAt": "2026-12-11T02:56:02.961969Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --experimental-strip-types --test tests/veto-kinetic-landing.test.mjs tests/veto-kinetic-clarity-v2.test.mjs tests/veto-landing-flagship.test.mjs && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-kinetic-clarity-v2-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1bdtetlv9c73bkv5r0",
+          "name": "veto-landing-film-v2-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/veto-landing-cinematic-v2-mobile-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1bdtetlv9c73bkv5r0",
+          "updatedAt": "2026-12-11T02:56:02.871056Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && node --experimental-strip-types --test tests/veto-landing-market-film.test.mjs tests/veto-landing-film-v2.test.mjs tests/veto-landing-cinematic-polish.test.mjs tests/veto-charts-v87-motion-landing.test.mjs && npx vite build",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": ".output/public",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-landing-film-v2-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1atnt9fdbs73aavt2g",
+          "name": "veto-helix-native-theatre-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-native-decision-story-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1atnt9fdbs73aavt2g",
+          "updatedAt": "2026-12-11T02:56:02.814585Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npx vite build --config review/helix-native/vite.config.ts && npm run typecheck:charts && node --test tests/veto-landing-cinematic-polish.test.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-native",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-native-theatre-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1anhff3r2c73c627g0",
+          "name": "veto-helix-live-spot-futures-hve2",
+          "type": "background_worker",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "release/veto-charts-v134-production-candidate-20261111",
+          "rootDir": "services/helix_execution",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/worker/srv-dc1anhff3r2c73c627g0",
+          "updatedAt": "2026-12-11T02:56:02.180451Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "pip install --requirement requirements.txt && python -m compileall -q helix_execution && python -m unittest discover -s tests -q",
+              "startCommand": "python -m helix_execution.bootstrap"
+            },
+            "numInstances": 1,
+            "plan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python"
+          }
+        },
+        {
+          "id": "srv-dc1abrqfngtc73f3tcgg",
+          "name": "veto-helix-decision-v12-release-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-decision-theatre-v12-production-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1abrqfngtc73f3tcgg",
+          "updatedAt": "2026-12-11T02:56:00.606698Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-landing-cinematic-polish.test.mjs && npm run typecheck:charts && node scripts/generate-route-tree.mjs && npm run typecheck && npx vite build && test -f .output/public/helix-decision-theatre/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "public/helix-decision-theatre",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-decision-v12-release-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc1aab2jnfac73873le0",
+          "name": "veto-helix-decision-v12-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-decision-theatre-v12-production-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc1aab2jnfac73873le0",
+          "updatedAt": "2026-12-11T02:56:00.558995Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && node --test tests/veto-landing-cinematic-polish.test.mjs && npm run build:charts-server-v124 && test -f public/helix-decision-theatre/index.html",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "public/helix-decision-theatre",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-decision-v12-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc197emc6qcc73943pr0",
+          "name": "veto-helix-core-v1-showcase-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-core-showcase-v1-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc197emc6qcc73943pr0",
+          "updatedAt": "2026-12-11T02:55:58.706571Z",
+          "details": {
+            "buildCommand": "test -f review/helix-core-v1/index.html && echo 'HELIX CORE V1 STATIC QA READY'",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "review/helix-core-v1",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-core-v1-showcase-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dc178259fdbs73a0j7r0",
+          "name": "veto-helix-nexus-pr883-qa",
+          "type": "static_site",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "feat/helix-nexus-cinematic-rebuild-20261122",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/static/srv-dc178259fdbs73a0j7r0",
+          "updatedAt": "2026-12-11T02:55:57.329819Z",
+          "details": {
+            "buildCommand": "npm ci --no-audit --no-fund && npx vite build --config review/helix/vite.config.ts && node scripts/prepare-helix-nexus-qa.mjs",
+            "buildPlan": "starter",
+            "previews": {
+              "generation": "off"
+            },
+            "publishPath": "dist/helix-nexus-qa",
+            "pullRequestPreviewsEnabled": "no",
+            "url": "https://veto-helix-nexus-pr883-qa.onrender.com"
+          }
+        },
+        {
+          "id": "srv-dbvnhvff3r2c73cqhco0",
+          "name": "veto-intelligence-research-worker-afl3",
+          "type": "background_worker",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "qa/veto-ai-product-acceptance-20261129",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/worker/srv-dbvnhvff3r2c73cqhco0",
+          "updatedAt": "2026-12-11T02:56:03.279768Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "pip install --requirement services/veto_research/requirements.txt",
+              "startCommand": "python deploy/render_genesis_ai_qa.py research"
+            },
+            "numInstances": 1,
+            "plan": "1c-2g",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python"
+          }
+        },
+        {
+          "id": "srv-dbvnh0nf3r2c73cqehr0",
+          "name": "veto-intelligence-private-api-afl3",
+          "type": "private_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "release/veto-unified-owner-20261206-a55aedc",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/pserv/srv-dbvnh0nf3r2c73cqehr0",
+          "updatedAt": "2026-12-11T02:56:17.193244Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "pip install --requirement services/veto_research/requirements.txt",
+              "startCommand": "python deploy/render_genesis_ai_qa.py api"
+            },
+            "numInstances": 1,
+            "plan": "0.5c-512mb",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python",
+            "url": "veto-intelligence-private-api-afl3:10000"
+          }
+        },
+        {
+          "id": "srv-dbvngvff3r2c73cqedp0",
+          "name": "veto-helix-spot-worker-afl3",
+          "type": "background_worker",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "ops/veto-genesis-render-acceptance-20261120",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/worker/srv-dbvngvff3r2c73cqedp0",
+          "updatedAt": "2026-12-11T02:55:57.377311Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "python",
+            "envSpecificDetails": {
+              "buildCommand": "pip install --requirement services/helix_execution/requirements.txt",
+              "preDeployCommand": "python deploy/render_genesis_acceptance.py bootstrap-helix",
+              "startCommand": "python deploy/render_genesis_acceptance.py helix"
+            },
+            "numInstances": 1,
+            "plan": "0.5c-512mb",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "python"
+          }
+        },
+        {
+          "id": "srv-dbqctpl6e07s73eri20g",
+          "name": "veto-charts-live",
+          "type": "web_service",
+          "repo": "https://github.com/margaryanlabs/decision-command",
+          "branch": "release/veto-unified-owner-20261206-a55aedc",
+          "rootDir": "",
+          "autoDeploy": "no",
+          "suspended": "suspended",
+          "suspenders": [
+            "billing"
+          ],
+          "dashboardUrl": "https://dashboard.render.com/web/srv-dbqctpl6e07s73eri20g",
+          "updatedAt": "2026-12-11T02:56:13.568848Z",
+          "details": {
+            "buildPlan": "starter",
+            "env": "node",
+            "envSpecificDetails": {
+              "buildCommand": "npm ci --no-audit --no-fund && npm run qa:charts-v134-candidate",
+              "startCommand": "npm run start:charts-server-v124"
+            },
+            "healthCheckPath": "",
+            "numInstances": 1,
+            "plan": "0.5c-512mb",
+            "previews": {
+              "generation": "off"
+            },
+            "pullRequestPreviewsEnabled": "no",
+            "region": "frankfurt",
+            "runtime": "node",
+            "url": "https://veto-charts-live.onrender.com"
+          }
+        }
+      ],
+      "postgres": [
+        {
+          "id": "dpg-dbvngenf3r2c73cqcpr0-a",
+          "name": "veto-genesis-accept-db-afl3",
+          "status": "suspended",
+          "version": "17",
+          "region": "frankfurt",
+          "diskSizeGB": 1,
+          "plan": "0.5c-1g",
+          "databaseName": "veto_genesis_accept",
+          "dashboardUrl": "https://dashboard.render.com/d/dpg-dbvngenf3r2c73cqcpr0-a"
+        },
+        {
+          "id": "dpg-dbvngenf3r2c73cqcps0-a",
+          "name": "veto-helix-accept-db-afl3",
+          "status": "suspended",
+          "version": "17",
+          "region": "frankfurt",
+          "diskSizeGB": 1,
+          "plan": "0.5c-1g",
+          "databaseName": "veto_helix_accept",
+          "dashboardUrl": "https://dashboard.render.com/d/dpg-dbvngenf3r2c73cqcps0-a"
+        },
+        {
+          "id": "dpg-dc1anhff3r2c73c627hg-a",
+          "name": "veto-helix-execution-production-hve2",
+          "status": "suspended",
+          "version": "18",
+          "region": "frankfurt",
+          "diskSizeGB": 1,
+          "plan": "basic_256mb",
+          "databaseName": "veto_helix_execution_live",
+          "dashboardUrl": "https://dashboard.render.com/d/dpg-dc1anhff3r2c73c627hg-a"
+        }
+      ],
+      "keyValue": "No Key Value instances found",
+      "blueprintStatus": "Check dashboard; metadata not exported"
+    }
+  ]
+}
