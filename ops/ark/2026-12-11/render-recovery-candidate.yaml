@@ -1,0 +1,129 @@
+# ARK recovery candidate. NOT validated or deployed. Verify source branch at intended commit; review all environment flags and external dependencies first.
+# No paid services or databases. Static services may still consume account quotas.
+services:
+  # Last live commit: 792045987f9602dd03e0615c16678c31b29900da; branch may have moved.
+  - type: web
+    name: "sofia-school-ark"
+    runtime: static
+    repo: "https://github.com/margaryan-labs/das-speak-armenia"
+    branch: "release/sofia-school-landing-20261207"
+    autoDeployTrigger: off
+    buildCommand: "bun install --frozen-lockfile && node scripts/sofia-public-landing-build.mjs && node scripts/sofia-public-landing-qa.mjs"
+    staticPublishPath: ".sofia-public-landing"
+  # Last live commit: 8a41948fe73cddfbb801507e5f81df0fff273b3a; branch may have moved.
+  - type: web
+    name: "sofia-nature-wise-classroom-ark"
+    runtime: node
+    repo: "https://github.com/margaryan-labs/das-speak-armenia"
+    branch: "work/sofia-nature-wise-classroom-20261207"
+    autoDeployTrigger: off
+    plan: free
+    region: frankfurt
+    buildCommand: "node --test premiere/nature-wise.test.mjs"
+    startCommand: "node premiere/nature-wise.mjs"
+  # Last live commit: d87ed5f808295d29db1530d9e42fe9d46a3b732f; branch may have moved.
+  - type: web
+    name: "sofia-lingua-preview-ark"
+    runtime: node
+    repo: "https://github.com/margaryan-labs/das-speak-armenia"
+    branch: "feat/sofia-lingua-babel-20261204"
+    autoDeployTrigger: off
+    plan: free
+    region: frankfurt
+    buildCommand: "bun install --frozen-lockfile && node lingua/verify.mjs"
+    startCommand: "node node_modules/vite/bin/vite.js preview --config lingua/vite.config.mjs --host 0.0.0.0 --port $PORT --strictPort"
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NODE_VERSION
+        sync: false
+      - key: SPARK_ACCESS_MODE
+        sync: false
+      - key: SPARK_AUDIO_ENABLED
+        sync: false
+      - key: SPARK_GROQ_MODEL
+        sync: false
+      - key: SPARK_HYBRID_ENABLED
+        sync: false
+      - key: SPARK_STARTUP_CHAT_PROBE
+        sync: false
+  # Last live commit: db970dde7acca458e367bcaf202841fbbf1fdc33; branch may have moved.
+  - type: web
+    name: "sofia-school-pilot-qa-ark"
+    runtime: node
+    repo: "https://github.com/margaryan-labs/das-speak-armenia"
+    branch: "work/sofia-school-pilot-runtime-20261204"
+    autoDeployTrigger: off
+    plan: free
+    region: frankfurt
+    buildCommand: "bun install --frozen-lockfile && bun run sofia:school:pilot-tests && bun run sofia:school:build && bun run typecheck && bun run security:bundle"
+    startCommand: "bun run sofia:school:start"
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NITRO_PRESET
+        sync: false
+      - key: NODE_VERSION
+        sync: false
+      - key: SOFIA_COMPILE_ONLY
+        sync: false
+      - key: SOFIA_SCHOOL_PILOT
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: VITE_FEATURE_AI_LESSON_GENERATION
+        sync: false
+      - key: VITE_FEATURE_REAL_AUTH
+        sync: false
+      - key: VITE_FEATURE_REAL_BOOK_UPLOAD
+        sync: false
+      - key: VITE_FEATURE_REAL_PROGRESS
+        sync: false
+      - key: VITE_FEATURE_REAL_SPEECH
+        sync: false
+      - key: VITE_SOFIA_SCHOOL_PILOT
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+  # Last live commit: a55aedcd1a0ba34819e1610ac0ca2a1315ada710; branch may have moved.
+  - type: web
+    name: "veto-mobile-pwa-preview-ark"
+    runtime: node
+    repo: "https://github.com/margaryanlabs/decision-command"
+    branch: "release/veto-unified-owner-20261206-a55aedc"
+    autoDeployTrigger: off
+    plan: free
+    region: frankfurt
+    buildCommand: "cd mobile && npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund && npm test && npm run build"
+    startCommand: "node mobile/scripts/serve-pwa.mjs"
+    envVars:
+      - key: NODE_VERSION
+        sync: false
+      - key: VITE_MOBILE_ACTIVITY_ENABLED
+        sync: false
+      - key: VITE_MOBILE_AI_ENABLED
+        sync: false
+      - key: VITE_MOBILE_API_ORIGIN
+        sync: false
+      - key: VITE_MOBILE_DEVICE_VOICE_ENABLED
+        sync: false
+      - key: VITE_MOBILE_EYE_ENABLED
+        sync: false
+      - key: VITE_MOBILE_GOOGLE_OAUTH_READY
+        sync: false
+      - key: VITE_MOBILE_GROQ_PILOT_ENABLED
+        sync: false
+      - key: VITE_MOBILE_IDENTITY_ENABLED
+        sync: false
+      - key: VITE_MOBILE_PCC_ENABLED
+        sync: false
+      - key: VITE_MOBILE_REGISTRATION_ENABLED
+        sync: false
+      - key: VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_VETO_CHARTS_SUPABASE_URL
+        sync: false
