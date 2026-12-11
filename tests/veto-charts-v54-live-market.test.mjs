@@ -72,7 +72,12 @@ test("V54 surface only mounts outside chart SVG and disables itself on Replay",(
   assert.match(stream,/subscription:\{type:"trades",coin:symbol\}/);
   assert.match(stream,/subscription:\{type:"l2Book",coin:symbol\}/);
   assert.match(stream,/document\.addEventListener\("visibilitychange",visibility\)/);
-  assert.match(stream,/buckets:Array<\{second:number;buy:number;sell:number;count:number\}>/);
+  assert.match(stream,/buckets:LiveVolumeBucket\[\]=\[\]/);
+  assert.match(read("src/domain/veto-live-volume.ts"),/export type LiveVolumeBucket=\{second:number;buy:number;sell:number;count:number\}/);
+  assert.match(stream,/buckets=buckets\.filter\(b=>b\.second\*1_000>=now-60_000 && b\.second\*1_000<=now\+5_000\)/);
+  assert.match(stream,/volumeObservation:deriveLiveVolume\(\{now,latestTradeAt:tradesAt,startedAt:sessionStartedAt,tradesCurrent,quote,buckets\}\)/);
+  assert.match(stream,/if\(tradesAt!==null&&!liveMarketStampCurrent\(tradesAt,now\)\)\{\s*tradesAt=null;newest=\[\];buckets=\[\];flowPrints=\[\];resetSession\(\)/);
+  assert.match(stream,/if\(bookAt!==null&&!liveMarketStampCurrent\(bookAt,now\)\)\{\s*bookAt=null;book=null;bookHistory=\[\];depthFrames=\[\];bookSide=null;bookStreak=0/);
   assert.match(surface,/data-v54-live-market/);
   assert.match(surface,/aria-pressed=\{sound\}/);
   assert.doesNotMatch(surface,/placeOrder|executeTrade|submitOrder/);
