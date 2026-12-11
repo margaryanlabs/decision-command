@@ -1,0 +1,149 @@
+{
+  "scope": "Accessible repos, inventory only, not mirrored or independently backed up",
+  "repositories": [
+    {
+      "name": "margaryanlabs/lexio",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/suren-private-deal-room",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Shtapauto",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/decision-command",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Adam-boutique-hotel",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Annas_garden_hotel",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Suli_winery-",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Hay_engine",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Margaryan-distribution",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Telegram-story-bot",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Aeoni",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Vetosport",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Marketremember",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryanlabs/Somiinn",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/ai-os-foundation",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/rai-os-insight",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/ingu-stone-sourcing",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/realty-zenith-ai",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/das-speak-armenia",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/parliament-pulse-armenia",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/aura-lifeos-guide",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/suren-private",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/suren-private-vault",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/abcd-prime-vault",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/trade-mind-os",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/trade-mind-os-119e3c63",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/kap-global-connect",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/company-maker",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/reality-engine-console",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/fragile-worlds",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/group-dna",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/personal-economic-os",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/margaryan-labs",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/ai-revenue-navigator",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/promstroy-elegant-landing",
+      "defaultBranch": "main"
+    },
+    {
+      "name": "margaryan-labs/blot-armenian-digital-club",
+      "defaultBranch": "main"
+    }
+  ]
+}
