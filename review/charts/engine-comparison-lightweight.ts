@@ -1,3 +1,4 @@
+import {nativeObservedOverlay} from "../../src/domain/veto-native-range-overlay";
 import {
   CandlestickSeries,
   ColorType,
@@ -211,6 +212,22 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     draftMarker.hidden=x==null||y==null||x<0||x>scale.width()||y<0||y>chart.paneSize().height;
     if(x!=null&&y!=null){draftMarker.style.left=x+"px";draftMarker.style.top=y+"px";}
   };
+  // Visual-only native range/pin guides: no pointer interception, no price or time series mutation.
+  let rangeGuide:HTMLDivElement|null=null,pinGuide:HTMLDivElement|null=null;
+  let rangeSelection:{first:number;last:number}|null=null,pinTime:number|null=null;
+  const refreshRangeEvidence=()=>{
+    const coordinate=(stamp:number)=>{const row=model.plot.rows.find(r=>r.closeTime===stamp);return row?scale.timeToCoordinate(time(row.openTime)):null;};
+    const half=Math.max(1,scale.options().barSpacing/2);
+    const width=scale.width(),height=chart.paneSize().height;
+    const draw=(el:HTMLDivElement|null,first:number|null,last:number|null,margin:number)=>{
+      if(!el)return;
+      const box=nativeObservedOverlay(first,last,margin,width);
+      el.hidden=!box||height<=0;
+      if(box){el.style.left=box.left+"px";el.style.width=box.width+"px";el.style.height=height+"px";}
+    };
+    draw(rangeGuide,rangeSelection?coordinate(rangeSelection.first):null,rangeSelection?coordinate(rangeSelection.last):null,half);
+    draw(pinGuide,pinTime===null?null:coordinate(pinTime),pinTime===null?null:coordinate(pinTime),1);
+  };
   const refreshLinked=()=>{
     if(!linkedLine)return;
     const x=linkedRow?scale.timeToCoordinate(time(linkedRow.openTime)):null;
@@ -228,6 +245,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     planControls?.schedule();
     refreshLinked();
     refreshDraft();
+    refreshRangeEvidence();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
@@ -639,7 +657,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     pointer=null;if(hoverFrame){cancelAnimationFrame(hoverFrame);hoverFrame=0;}
     publishHover(null);
     linkedRow=null;draftAnchor=null;
-    host.dataset["engineLinkedCursor"]="none";refreshLinked();refreshDraft();
+    host.dataset["engineLinkedCursor"]="none";rangeSelection=null;pinTime=null;refreshLinked();refreshDraft();refreshRangeEvidence();
     requestBandUpdate?.();requestMarksUpdate?.();
     restoreRange(comparisonLogicalRange(model.plot.rows,viewport),false);
   }
@@ -662,6 +680,17 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
       draftAnchor=point&&Number.isFinite(point.price)&&point.price>0&&model.plot.rows.some(row=>row.closeTime===point.time)?point:null;
       if(draftAnchor&&!draftMarker){draftMarker=document.createElement("div");draftMarker.className="vcp-native-draft-anchor";draftMarker.setAttribute("aria-hidden","true");host.append(draftMarker);}
       refreshDraft();
+    },
+    setRangeEvidenceOverlay:(selection:{first:number;last:number}|null,stamp:number|null)=>{
+      rangeSelection=selection;pinTime=stamp;
+      const guide=(name:string,background:string,border:string)=>{
+        const el=document.createElement("div");el.dataset[name]="true";el.setAttribute("aria-hidden","true");
+        Object.assign(el.style,{position:"absolute",top:"0",pointerEvents:"none",boxSizing:"border-box",background,border,zIndex:"2"});
+        host.append(el);return el;
+      };
+      if(selection&&!rangeGuide)rangeGuide=guide("vetoNativeRange","#681A2B22","1px dashed #9B6874");
+      if(stamp!==null&&!pinGuide)pinGuide=guide("vetoNativePin","rgba(130,150,180,.8)","none");
+      refreshRangeEvidence();
     },
     setLinkedCursor: (row:import("../../src/data/market/market-intelligence").Candle|null)=>{
       linkedRow=row&&byTime.get(time(row.openTime))?.closeTime===row.closeTime?row:null;
@@ -722,6 +751,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
       planControls?.dispose();
       linkedLine?.remove();
       draftMarker?.remove();
+      rangeGuide?.remove();pinGuide?.remove();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(nativeDrawingPrimitive);
       candles.detachPrimitive(bandPrimitive);

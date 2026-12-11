@@ -20,3 +20,10 @@ export function dialogueAuthReturnPath(asset:unknown,locale:"en"|"ru"):string{
  const symbol=asset==="BTCUSDT"?"BTC":asset==="ETHUSDT"?"ETH":asset==="SOLUSDT"?"SOL":null;
  return decisionAiAssetHref(symbol,locale)??"/veto-ai";
 }
+
+/** Chart navigation can offer an explicit unsupported-asset screen without
+ * copying the unknown market identifier, venue, replay or private context. */
+export function chartAiAssetHref(symbol:unknown,locale:"en"|"ru"):string|null{
+ if(locale!=="en"&&locale!=="ru")return null;
+ return decisionAiAssetHref(symbol,locale)??("/veto-ai?symbol=unsupported"+(locale==="ru"?"&lang=ru":""));
+}

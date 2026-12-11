@@ -1,4 +1,10 @@
+import {MIN_CHART_STRUCTURE_BARS,type RangeReport} from "@/domain/veto-copilot-selected-range";
+import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
+import {isKeyLevelsQuestion,buildKeyLevelsPlan,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
+import type {ChartCandleSource} from "@/domain/chart-intelligence";
 import {pinnedArchiveKey,readPinnedArchive,writePinnedArchive} from "@/domain/veto-pinned-hypothesis-archive";
+import {chartAiAssetHref,decisionAiNavigationAvailable} from "@/domain/veto-pcc-ai-handoff";
+import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {takeArchiveRequest} from "@/domain/veto-archive-request-scope.mjs";
 import {nextEvidenceReveal,type EvidenceTurnPhase} from "@/domain/veto-evidence-reveal.mjs";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -104,6 +110,8 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
+  keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
+  rangeRequested=false,rangeReport,rangeSource,onClearRange,onNavigateRangeEvidence,
   copilotProjection,
   copilotStrategyReview=false,
   sentinelMode="Clean",
@@ -140,6 +148,14 @@ export function VetoChartsContextPanel({
   onContextTarget?:(node:HTMLDivElement|null)=>void;
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
+  rangeRequested?:boolean;
+  rangeReport?:RangeReport|null;
+  rangeSource?:ChartCandleSource;
+  onClearRange?:()=>void;
+  onNavigateRangeEvidence?:(scope:string,bar:import("@/domain/veto-exact-candle-evidence").ExactCandleEvidence)=>boolean;
+  keyLevelsScope?:string|null;
+  keyLevelsSource?:ChartCandleSource;
+  onApplyKeyLevels?:(proposal:KeyLevelsPlan)=>boolean;
   copilotProjection?: CopilotProjection;
   copilotStrategyReview?:boolean;
   sentinelMode?:"Clean"|"Smart"|"Pro";
@@ -283,9 +299,11 @@ export function VetoChartsContextPanel({
     setPinChange(old=>old?.scope===pinScope&&old.level===pinnedLevel&&change==="UNCHANGED"?old:{scope:pinScope,level:pinnedLevel,change});
   },[pinScope,pinnedLevel,pinReview,receipt]);
   const activePinChange=pinChange?.scope===pinScope&&pinChange.level===pinnedLevel?pinChange.change:null;
-  const historicalSeedApplied = useRef(false);
+  const historicalSeedApplied = useRef<{question:string;sliceKey:string;retired:boolean}|null>(null);
+  const composerOwnerRef = useRef(copilotOwnerKey);
+  const ignoredHistoricalSeedRef = useRef<typeof historicalAskSeed>(null);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string }>>([]);
+  const [turns, setTurns] = useState<Array<{ id:number; phase:EvidenceTurnPhase; question: string; answer: EvidenceReply; archive?: true; archiveOwner?:string; fusionOwner?: string; pinScope?:string; keyLevels?:KeyLevelsPlan }>>([]);
   const nextTurnId=useRef(0);
   const previousRevealTurns=useRef(turns);
   const [revealId,setRevealId]=useState<number|null>(null);
@@ -410,19 +428,39 @@ export function VetoChartsContextPanel({
   },[revealId]);
   const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
-    // A seeded historical question is valid for one exact candle prefix. Clear
-    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
-    // The parent retires the seed so returning to this candle cannot restore it.
-    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
-      setInput(historicalAskSeed.question);
-      historicalSeedApplied.current = true;
+    // A seeded historical question is valid for one exact candle prefix.
+    // Preserve user edits on explicit seed retirement within that slice only.
+    if (composerOwnerRef.current !== copilotOwnerKey) {
+      composerOwnerRef.current = copilotOwnerKey;
+      ignoredHistoricalSeedRef.current = historicalAskSeed;
+      historicalSeedApplied.current = null;
+      setInput("");
       return;
     }
-    if (historicalSeedApplied.current) {
-      setInput("");
-      historicalSeedApplied.current = false;
+    if (historicalAskSeed !== ignoredHistoricalSeedRef.current) {
+      ignoredHistoricalSeedRef.current = null;
     }
-  }, [historicalAskSeed, context.replaying, activeSliceKey]);
+    if (historicalAskSeed !== ignoredHistoricalSeedRef.current &&
+        isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
+      setInput(historicalAskSeed.question);
+      historicalSeedApplied.current = { question:historicalAskSeed.question, sliceKey:activeSliceKey, retired:false };
+      return;
+    }
+    // A seed rejected by this candle prefix must not revive if the cursor returns
+    // before the parent has retired it. Only a new explicit seed may be admitted.
+    if (historicalAskSeed && !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
+      ignoredHistoricalSeedRef.current = historicalAskSeed;
+    }
+    const applied = historicalSeedApplied.current;
+    if (!applied) return;
+    if (!context.replaying || applied.sliceKey !== activeSliceKey) {
+      historicalSeedApplied.current = null;
+      setInput("");
+    } else if (!applied.retired) {
+      historicalSeedApplied.current = { ...applied, retired:true };
+      setInput(old => old === applied.question ? "" : old);
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey, copilotOwnerKey]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -529,18 +567,27 @@ export function VetoChartsContextPanel({
 
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    const panel = panelRef.current;
+    if (!panel) return;
     const update = () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      panel.style.setProperty("--v11-visual-height", `${viewport.height}px`);
+      const height = viewport?.height ?? window.innerHeight;
+      const inset = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
+      panel.style.setProperty("--v11-visual-height", `${height}px`);
       panel.style.setProperty("--v11-keyboard-inset", `${inset}px`);
       panel.dataset["keyboardOpen"] = String(inset > 120);
     };
     update();
-    viewport.addEventListener("resize", update);
-    return () => viewport.removeEventListener("resize", update);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      panel.style.removeProperty("--v11-visual-height");
+      panel.style.removeProperty("--v11-keyboard-inset");
+      delete panel.dataset["keyboardOpen"];
+    };
   }, []);
   useEffect(() => {
     if (!open || !mobile) return;
@@ -610,10 +657,21 @@ export function VetoChartsContextPanel({
     if (!q) return;
     // A sent Time Capsule suggestion must not erase a subsequent manually
     // composed question when the replay cursor moves.
-    historicalSeedApplied.current = false;
+    historicalSeedApplied.current = null;
     setInput("");
     const baseline = askChartEvidence(q, context, ru, level, Date.now());
     const id=++nextTurnId.current;
+    if(isKeyLevelsQuestion(q)){
+      const plan=keyLevelsScope&&keyLevelsSource?buildKeyLevelsPlan(context,keyLevelsSource,keyLevelsScope,key):null;
+      const levels=plan?plan.ids.map(id=>context.objects.find(o=>o.id===id)!):[];
+      const answer:EvidenceReply={...baseline,action:null,evidenceIds:plan?[...plan.ids]:[],
+        conclusion:plan?(ru?"Подтверждённые ключевые уровни: ":"Confirmed key levels: ")+levels.length:(ru?"Достаточных подтверждённых уровней нет.":"Insufficient confirmed levels."),
+        evidence:levels.map(o=>(o.side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance"))+" · "+fmt(o.price)+" · "+o.anchors.length+(ru?" опор · ":" pivots · ")+o.source+" · "+date(o.confirmedAt,ru)),
+        limitations:ru?"Рейтинг значимости AutoCharts, минимум две подтверждённые опоры. Не вероятность и не торговая рекомендация. Слой временный и относится только к этому срезу.":"AutoCharts salience ranking, at least two confirmed pivots. Not a probability or trading recommendation. Temporary layer for this snapshot only.",
+      };
+      setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer,...(plan?{keyLevels:plan}:{})}]);
+      return;
+    }
     if(isSelectedLevelBreakoutQuestion(q)){
       setTurns(old=>[...old.slice(-7),{id,phase:"LOCAL",question:q,answer:baseline,pinScope,fusionOwner:copilotOwnerKey}]);
       return;
@@ -1717,6 +1775,33 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&rangeRequested&&<section className="vcp-action-preview" data-veto-range-report aria-label={ru?"Анализ выбранного диапазона":"Selected range analysis"}>
+              <strong>{ru?"SELECT & ASK · Выбранный диапазон":"SELECT & ASK · Selected range"}</strong>
+              {rangeReport?<><small>{context.symbol} · {context.interval} · {rangeSource} · {context.replaying?"REPLAY":"CLOSED BARS"}</small><small>{date(rangeReport.first,ru)} — {date(rangeReport.last,ru)}</small>
+                <p>{ru?"Свечей":"Bars"}: {rangeReport.count} · {ru?"Изменение от открытия A до закрытия B":"A open → B close"}: {rangeReport.changePct.toFixed(2)}%</p>
+                <dl className="veto-range-metrics"><dt>OPEN</dt><dd>{fmt(rangeReport.open)}</dd><dt>HIGH</dt><dd>{fmt(rangeReport.high)}</dd><dt>LOW</dt><dd>{fmt(rangeReport.low)}</dd><dt>CLOSE</dt><dd>{fmt(rangeReport.close)}</dd><dt>{ru?"Размах High/Low":"High/low span"}</dt><dd>{rangeReport.spanPct.toFixed(2)}%</dd><dt>{ru?"Объём · базовые единицы":"Volume · base units"}</dt><dd>{fmt(rangeReport.volume)}</dd><dt>{ru?"Реализованная волатильность":"Realized volatility"}</dt><dd>{rangeReport.realizedPct.toFixed(3)}%</dd><dt>{ru?"Рост / падение / равенство":"Up / down / flat"}</dt><dd>{rangeReport.up} / {rangeReport.down} / {rangeReport.flat}</dd><dt>{ru?"Подтверждённые локальные экстремумы H/L":"Confirmed local pivots H/L"}</dt><dd>{rangeReport.confirmedHighs} / {rangeReport.confirmedLows}</dd></dl>
+                <details data-veto-range-structure>
+                  <summary>{ru?"Структура диапазона · BOS / SHIFT?":"Range structure · BOS / SHIFT?"}</summary>
+                  {rangeReport.structure===null?<p role="status">{ru?`Для структурных событий нужно не менее ${MIN_CHART_STRUCTURE_BARS} закрытых свечей внутри A–B.`:`Structure events require at least ${MIN_CHART_STRUCTURE_BARS} closed bars inside A–B.`}</p>:<>
+                    <p>{ru?"Последние локальные swing-метки":"Latest local swing labels"}: {rangeReport.structure.latestSwingState==="UNAVAILABLE"?(ru?"Недоступны":"Unavailable"):rangeReport.structure.latestSwingState}</p>
+                    <small>{ru?"Начальная сторона структуры определяется заново в A–B. До 12 последних событий; BOS — наблюдаемое пересечение закрытием подтверждённого swing с порогом по локальной волатильности (ATR; на первых 14 свечах — ценовой порог). SHIFT? — кандидат, не подтверждённый разворот.":"Structure direction starts afresh within A–B. Up to 12 latest events; BOS is an observed close crossing a confirmed swing with a local volatility threshold (ATR; price-based fallback on the first 14 bars). SHIFT? is a candidate, not a confirmed reversal."}</small>
+                    {rangeReport.structure.events.length===0?<p>{ru?"В диапазоне нет событий по этой методике.":"No events in this range under this methodology."}</p>:<ol>{rangeReport.structure.events.map(e=><li key={e.kind+":"+e.time+":"+e.pivotTime}>
+                      <strong>{e.kind.replace("SHIFT_CANDIDATE_","SHIFT? ")}</strong> · {date(e.time,ru)}
+                      <dl className="veto-range-metrics"><dt>{ru?"Закрытие":"Close"}</dt><dd>{fmt(e.close)}</dd><dt>{ru?"Пробитый swing":"Broken swing"}</dt><dd>{fmt(e.pivotPrice)}</dd><dt>{ru?"Порог":"Threshold"}</dt><dd>{e.tolerance===null?"—":fmt(e.tolerance)}</dd></dl>
+                      <small>{ru?"Swing":"Swing"}: {date(e.pivotTime,ru)} · {ru?"Подтверждён":"Confirmed"}: {date(e.pivotConfirmedAt,ru)}</small>
+                      {rangeSource&&<><VetoExactCandleEvidence bar={e.evidence?.pivot??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча swing":"Swing candle"}/><VetoExactCandleEvidence bar={e.evidence?.confirmation??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча подтверждения swing":"Swing confirmation candle"}/><VetoExactCandleEvidence bar={e.evidence?.event??null} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча пробоя":"Break candle"}/></>}
+                    </li>)}</ol>}
+                    {rangeReport.structure.failedBreaks.length>0&&<><strong>{ru?"Последующие возвраты за swing":"Subsequent returns through swing"}</strong><small>{ru?"До 12 наблюдений; возврат в пределах трёх закрытых свечей после события.":"Up to 12 observations; return within three closed bars after the event."}</small><ol>{rangeReport.structure.failedBreaks.map(e=><li key={e.direction+":"+e.breakTime+":"+e.time}>{e.direction} · {date(e.breakTime,ru)} → {date(e.time,ru)} · {ru?"Закрытие":"Close"} {fmt(e.close)} / swing {fmt(e.pivotPrice)}{rangeSource&&<><VetoExactCandleEvidence bar={e.breakCandle} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча пробоя":"Break candle"}/><VetoExactCandleEvidence bar={e.returnCandle} source={rangeSource} ru={ru} onNavigate={onNavigateRangeEvidence?bar=>onNavigateRangeEvidence(rangeReport.scope,bar):undefined} label={ru?"Свеча возврата":"Return candle"}/></>}</li>)}</ol></>}
+                  </>}
+                </details>
+                <small>{ru?"Только свечи A–B; локальный экстремум требует три свечи с каждой стороны внутри диапазона. Волатильность — корень суммы квадратов лог-доходностей закрытий, без годового пересчёта. Не прогноз и не серверная аттестация.":"A–B bars only; local pivots need three bars on either side within the range. Volatility is the square root of summed squared close-to-close log returns, not annualized. Not a forecast or server attestation."}</small></>:<p role="status">{ru?"Диапазон недоступен. Нужны 2–200 последовательных закрытых свечей с подтверждёнными границами.":"Range unavailable. Requires 2–200 contiguous closed bars with verified endpoints."}</p>}
+              <small>{ru?"Обычные вопросы ниже используют полный активный срез, не только диапазон. Выделение не передаётся внешнему AI.":"Ordinary questions below use the full active slice, not just the range. Selection is not sent to external AI."}</small>
+              {onClearRange&&<button type="button" onClick={onClearRange}>{ru?"Снять выделение":"Clear selection"}</button>}
+            </section>}
+            {open&&["BTC","ETH","SOL"].includes(context.symbol)&&decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<div className="vcp-action-preview" data-veto-copilot-ai-handoff>
+              <a className="v10-action" href={chartAiAssetHref(context.symbol,ru?"ru":"en")??undefined} referrerPolicy="no-referrer">{ru?"Продолжить в VETO AI · только актив":"Continue in VETO AI · asset only"} <ArrowUpRight size={14} aria-hidden="true"/></a>
+              <small>{ru?"Отдельное исследование. Срез, Replay, рисунки и личный контекст не передаются.":"Separate research session. Snapshot, Replay, drawings and private context are not transferred."}</small>
+            </div>}
             {open&&copilotProjection&&<details ref={copilotModesDetails} className="vsi-tool-group" data-vsi-tool-group="ai">
               <summary><span>{ru?"VETO AI · Режимы исследования":"VETO AI · Research modes"}</span><small>{ru?"Следовать · Закрепить · Отдельно":"Follow · Pin · Independent"}</small></summary>
               <div className="vsi-tool-content">
@@ -1793,6 +1878,7 @@ export function VetoChartsContextPanel({
               {activePinArchive?.state==="BLOCKED"&&<small role="alert">{ru?"Хранилище недоступно или изменилось в другой вкладке. Перезагрузите страницу; прежние записи не перезаписаны.":"Storage unavailable or changed in another tab. Reload; previous records were not overwritten."}</small>}
               {(ru
                 ? [
+                    "Покажи сильные уровни",
                     "Почему это построение?",
                     "Где BOS?",
                     "Что может опровергнуть анализ?",
@@ -1803,6 +1889,7 @@ export function VetoChartsContextPanel({
                     "Что VETO говорил раньше?",
                   ]
                 : [
+                    "Show key levels",
                     "Why this construction?",
                     "Show BOS",
                     "What contradicts the analysis?",
@@ -1876,6 +1963,7 @@ export function VetoChartsContextPanel({
                       <ArrowUpRight size={11} />
                     </button>
                   ))}
+                  {turn.keyLevels&&onApplyKeyLevels&&<button type="button" className="v10-action" data-veto-key-levels-apply disabled={!ready||turn.keyLevels.scope!==keyLevelsScope||turn.keyLevels.contextKey!==key} onClick={()=>onApplyKeyLevels(turn.keyLevels!)}>{ru?"Показать уровни на графике":"Show levels on chart"} <ArrowUpRight size={12}/></button>}
                   {turn.answer.contextKey !== key || !ready ? (
                     <small className="v10-stale-answer">
                       {ru

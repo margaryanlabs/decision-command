@@ -4,6 +4,7 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "test:charts-renaissance-native": "node --experimental-strip-types --test tests/veto-renaissance-native-inspector-pin.test.mjs tests/veto-renaissance-native-range-overlay.test.mjs tests/veto-renaissance-copilot-ask-intent.test.mjs tests/veto-renaissance-copilot-seeded-draft.test.mjs tests/veto-renaissance-copilot-visual-viewport.test.mjs tests/veto-renaissance-workspace-persistence.test.mjs",
     "test:charts-renaissance-forensics": "node --experimental-strip-types --test tests/veto-renaissance-candle-forensics.test.mjs tests/veto-renaissance-historical-forensics-integration.test.mjs tests/veto-renaissance-range-evidence-navigation.test.mjs tests/veto-renaissance-forensics-structure-fixture.test.mjs tests/veto-renaissance-native-candle-inspector.test.mjs",
     "test:charts-renaissance-evidence": "node --experimental-strip-types --test tests/veto-renaissance-copilot-key-levels.test.mjs tests/veto-renaissance-copilot-selected-range.test.mjs tests/veto-renaissance-exact-candle-evidence.test.mjs tests/veto-charts-v112-trading-lab.test.mjs",
     "test:atlas-renaissance-ui": "node --experimental-strip-types --test tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-global-continuity.test.mjs",
