@@ -32,10 +32,15 @@ test("Charts navigation opens Academy without touching bot or Intelligence autho
   const experience=read("src/components/charts/veto-charts-experience.tsx");
   assert.ok(experience.includes('to="/academy" className="v18-academy-entry"'));
   assert.ok(experience.includes('<span>ACADEMY</span>'));
-  assert.ok(experience.includes('data-v74-auto-trade-entry'),"Paper Bot action must remain");
+  const academyEntry=experience.match(/<Link to="\/academy" className="v18-academy-entry"[\s\S]*?<\/Link>/)?.[0];
+  assert.ok(academyEntry,"Academy route must remain a navigation link");
+  assert.doesNotMatch(academyEntry,/onClick|setAutoTradeOpen|setPaperReview|SynapseEntry|mode=live/);
+  assert.match(experience,/\{designActive&&<details className="vcd-paper-workspace"[\s\S]*?\{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick=\{\(\)=>\{setPaperReview\(null\);setFocusedPaperRunId\(null\);setAutoTradeOpen\(true\);\}\}>Paper Bot/,"Paper Bot action must remain in its separate member workspace");
+  assert.match(experience,/\{memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>[\s\S]*?<VetoPrivateAutoTrade/,"Paper Bot native host retains its separate guard");
   const nav=read("src/components/public/public-nav.tsx");
   assert.ok(nav.includes('VITE_CHARTS_REVIEW'),"standalone nav requires isolated product links");
   assert.ok(nav.includes('to="/academy/book"'),"book is navigable");
+  assert.ok(nav.includes('href="/account?view=bots"'),"Academy nav retains separate account Paper Bot route");
 });
 
 test("Academy preserves original source and new editorial manuscript ownership",()=>{
