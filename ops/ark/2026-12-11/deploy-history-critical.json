@@ -1,0 +1,30 @@
+[
+  {
+    "name": "sofia-school",
+    "status": "unavailable"
+  },
+  {
+    "name": "sofia-nature-wise-classroom",
+    "status": "unavailable"
+  },
+  {
+    "name": "sofia-lingua-preview",
+    "status": "unavailable"
+  },
+  {
+    "name": "sofia-school-pilot-qa",
+    "status": "unavailable"
+  },
+  {
+    "name": "veto-mobile-pwa-preview",
+    "status": "unavailable"
+  },
+  {
+    "name": "veto-intelligence-private-api-afl3",
+    "status": "unavailable"
+  },
+  {
+    "name": "veto-charts-live",
+    "status": "unavailable"
+  }
+]
