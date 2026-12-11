@@ -16,10 +16,24 @@ test("a touch tap no longer triggers the full-chart keyboard focus rectangle", (
 
 test("dragging diagonally or starting on an evidence line can pan rather than freeze", () => {
   const canvas = read("src/components/charts/veto-charts-canvas.tsx");
-  assert.match(canvas, /drawingTool === "cursor" &&\s*Math\.abs\(dx\) >= 3/);
+  assert.match(canvas, /\(drawingTool === "cursor" \|\| recoveryLayout\) &&\s*\(Math\.abs\(dx\) >= 3 \|\| recoveryLayout && Math\.abs\(dy\)>=3 \|\| drag\.timePanned \|\| drag\.pricePanned\)/);
   assert.doesNotMatch(canvas, /Math\.abs\(dx\) > Math\.abs\(dy\)/);
   assert.doesNotMatch(canvas, /onPointerDown: \(e: PointerEvent<SVGGElement>\) => e\.stopPropagation/);
-  assert.match(canvas, /gestureFrames\.schedule\(\s*panChartViewport\(result\.rows, drag\.view/);
+  assert.match(canvas, /const timeTarget=chartTimePanTarget\(result\.rows,drag\.view,dx,drag\.plotCssWidth,!!drag\.timePanned\)/);
+  assert.match(canvas, /if\(timeTarget\)\{drag\.timePanned=true;gestureFrames\.schedule\(timeTarget\);\}/);
+  const helper=read("src/domain/veto-charts-v84-gesture-drawings.ts");
+  const body=helper.match(/export function chartTimePanTarget\([^\n]+\)\:ChartViewport\|null\{\n([\s\S]*?)\n\}/)?.[1];
+  assert.ok(body);
+  const calls=[];
+  const target=new Function("rows","origin","dx","plotWidth","alreadyPanned","panChartViewport",body);
+  const origin={count:60,endTime:null}, rows=[];
+  const pan=(r,v,b)=>{calls.push([r,v,b]);return {...v,endTime:123};};
+  assert.equal(target(rows,origin,2,120,false,pan),null);
+  assert.equal(target(rows,origin,2,120,true,pan),origin);
+  assert.equal(target(rows,origin,NaN,120,true,pan),null);
+  assert.equal(target(rows,origin,4,0,false,pan),null);
+  assert.equal(target(rows,origin,24,120,false,pan).endTime,123);
+  assert.deepEqual(calls,[[rows,origin,-12]]);
   assert.match(canvas, /gestureFrames\.flush\(\)/);
   assert.match(canvas, /if \(!suppressClick\.current\) choose\(object\)/);
   assert.match(canvas, /zoomChartViewportAt\(/);
