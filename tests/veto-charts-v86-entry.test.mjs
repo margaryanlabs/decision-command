@@ -7,6 +7,8 @@ import {
 } from "../src/domain/veto-charts-v86-entry.ts";
 import {chartLinkForSavedMarket} from "../src/domain/veto-charts-v74-market-links.ts";
 
+import {pilotHandoff,pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
+
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("V86 has one coherent landing/signup/login/chart navigation",()=>{
@@ -119,7 +121,9 @@ test("Genesis AI replay is explicit about archive, runtime and credit boundaries
   assert.match(scene,/setLoad\("unavailable"\)/);
   assert.match(scene,/aria-live="polite" aria-atomic="true"/);
   assert.match(scene,/\/veto-ai\?symbol=BTC/);
-  assert.match(route,/search\["symbol"\]==="BTC"/);
+  assert.match(route,/symbol:pilotHandoff\(search\["symbol"\]\)/);
+  assert.match(route,/if\(symbol==="unsupported"\)return <UnsupportedPilotHandoff ru=\{ru\}\/>;\s*const asset=pilotSymbol\(symbol\);/);
+  assert.match(route,/<VetoAiDialogue key=\{asset\} ru=\{ru\} initialAsset=\{asset\}/);
   assert.doesNotMatch(scene,/\/veto-ai\?symbol=BTC&interval=/);
   const evidence=read("src/components/charts/genesis/veto-genesis-evidence.tsx");
   assert.match(evidence,/chartLinkForHistoricalCandle/);
@@ -211,4 +215,26 @@ test("Genesis III mobile continuity preserves the selected case and locale witho
   assert.match(nav,/url\.pathname \+ url\.search \+ url\.hash/);
   assert.match(nav,/getElementById\(id!\)\?\.scrollIntoView/);
   assert.match(css,/\.genesis-mobile-grid \{ grid-template-columns: minmax\(0,1fr\); \}/);
+});
+
+
+test("Genesis AI handoff preserves the BTC archive link and rejects unsupported markets",()=>{
+  const scene=read("src/components/charts/genesis/veto-genesis-scenes.tsx");
+  const expression=scene.match(/const aiHref = ([^;\n]+);/)?.[1];
+  assert.ok(expression);
+  const href=new Function("ru","return "+expression);
+  for(const ru of [false,true]){
+    assert.equal(href(ru),ru?"/veto-ai?symbol=BTC&lang=ru":"/veto-ai?symbol=BTC");
+    const symbol=href(ru).match(/[?&]symbol=([^&]+)/)?.[1];
+    assert.equal(pilotSymbol(pilotHandoff(symbol)),"BTCUSDT");
+  }
+  for(const [alias,normalized,asset] of [["BTC","BTC","BTCUSDT"],["BTCUSDT","BTC","BTCUSDT"],["ETH","ETH","ETHUSDT"],["ETHUSDT","ETH","ETHUSDT"],["SOL","SOL","SOLUSDT"],["SOLUSDT","SOL","SOLUSDT"]]){
+    assert.equal(pilotHandoff(alias),normalized);
+    assert.equal(pilotSymbol(normalized),asset);
+  }
+  for(const value of [null,"","btc","DOGE","BTC,ETH",["BTC"],{},"https://example.invalid"]){
+    assert.equal(pilotHandoff(value),"unsupported");
+  }
+  assert.equal(pilotHandoff(undefined),undefined);
+  assert.equal(pilotSymbol(undefined),"BTCUSDT");
 });
