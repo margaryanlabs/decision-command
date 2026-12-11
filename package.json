@@ -4,6 +4,7 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "test:charts-renaissance-forensics": "node --experimental-strip-types --test tests/veto-renaissance-candle-forensics.test.mjs tests/veto-renaissance-historical-forensics-integration.test.mjs tests/veto-renaissance-range-evidence-navigation.test.mjs tests/veto-renaissance-forensics-structure-fixture.test.mjs tests/veto-renaissance-native-candle-inspector.test.mjs",
     "test:charts-renaissance-evidence": "node --experimental-strip-types --test tests/veto-renaissance-copilot-key-levels.test.mjs tests/veto-renaissance-copilot-selected-range.test.mjs tests/veto-renaissance-exact-candle-evidence.test.mjs tests/veto-charts-v112-trading-lab.test.mjs",
     "test:atlas-renaissance-ui": "node --experimental-strip-types --test tests/veto-eye-impact-graph.test.mjs tests/veto-renaissance-global-continuity.test.mjs",
     "test:atlas-renaissance-relationships": "node --experimental-strip-types --test tests/veto-renaissance-atlas-joint-down.test.mjs tests/veto-renaissance-atlas-joint-down-integration.test.mjs tests/veto-renaissance-atlas-pair-loader.test.mjs tests/veto-renaissance-atlas-pair-source-receipt.test.mjs tests/veto-renaissance-atlas-sentinel-evidence.test.mjs tests/veto-renaissance-atlas-connection-focus.test.mjs tests/veto-renaissance-atlas-stream.test.mjs tests/veto-renaissance-atlas-watch.test.mjs",

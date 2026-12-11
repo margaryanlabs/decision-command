@@ -59,7 +59,7 @@ export function panChartViewport(
   bars: number,
 ): ChartViewport {
   if (!rows.length) return view;
-  if (!Number.isFinite(bars)) return view;
+  if (!Number.isFinite(bars) || Math.round(bars) === 0) return view;
   const window = chartWindowBounds(rows, view);
   // Empty windows can occur when a restored end timestamp precedes the
   // provider's oldest available candle. Allow navigation back into range.
@@ -107,6 +107,9 @@ export function zoomChartViewportAt(
     !rows.length || !Number.isFinite(factor) || factor <= 0 ||
     !Number.isFinite(sourceFraction) || !Number.isFinite(targetFraction)
   ) return view;
+  // A neutral sample (including a return to the gesture origin) must not
+  // re-anchor an early or explicitly pinned historical window.
+  if (factor === 1 && sourceFraction === targetFraction) return view;
   const before = chartWindowBounds(rows, view);
   if (before.end < 0) return view;
   const visibleCount=before.end-before.start+1;

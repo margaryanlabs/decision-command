@@ -148,7 +148,14 @@ export function workspacePaneViewport(pane:WorkspacePane,sharedEnd:number|null):
  const endTime=Number.isFinite(end)?end:null;
  return {count,endTime,futureBars:endTime===null?Math.min(pane.futureBars??0,48,Math.round(count*.6)):0};
 }
-export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport,sharedEnd:number|null=null):WorkspacePane{
+export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport,sharedEnd:number|null=null,intent?:"latest"):WorkspacePane{
+ // The last loaded candle in a linked prefix is not the live market edge.
+ // Ordinary gestures preserve hidden independent preferences; an explicit
+ // return-to-latest action retains the existing reset behavior.
+ if(sharedEnd!==null&&next.endTime===null&&intent!=="latest"){
+  const count=Number.isFinite(next.count)?Math.max(20,Math.min(10000,Math.round(next.count))):pane.viewCount??42;
+  return {...pane,viewCount:count,end:pane.end!==undefined&&pane.end<sharedEnd?undefined:pane.end};
+ }
  // A zoom-only change on a linked historical cut must not persist that
  // inherited timestamp as the pane's independent historical preference.
  const inherited=sharedEnd!==null&&next.endTime===workspacePaneViewport(pane,sharedEnd).endTime;
