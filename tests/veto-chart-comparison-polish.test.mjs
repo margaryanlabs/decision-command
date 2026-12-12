@@ -209,7 +209,11 @@ test("QRE-017/019/020/021/022: primary scope, stale risk and live panel lifetime
  assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !binanceSelected"));
  assert.ok(shell.includes("liveWorkspaceVisible&& !focus && !replay && binanceSelected"));
  assert.ok(decision.includes("const plan = available && currentTrack && evaluation"));
- assert.ok(decision.includes("now >= timeframes.observedAt"));
+ const mtfDomain=read("src/domain/chart-decision-cockpit.ts");
+ assert.ok(decision.includes("timeframes.scope===mtfScope && timeframes.asOf === context.asOf && cockpitMtfReceiptCurrent(timeframes.observedAt,now)"));
+ assert.ok(mtfDomain.includes("now>=observedAt&&now-observedAt<120_000"));
+ assert.ok(mtfDomain.includes("Number.isSafeInteger(observedAt)&&observedAt>0&&Number.isSafeInteger(now)"));
+ assert.ok(decision.includes("cockpitTimeframeCurrent(frame.view.close,frame.interval,now)"));
 });
 test("QRE-018: catalog paging resets filter and both scroll hosts",()=>{
  const picker=read("src/components/charts/veto-market-picker.tsx");
@@ -244,7 +248,9 @@ test("QRE-036/037/041: explicit news selection, notification write lock and shar
 test("QRE-042/050: AI original mark, localized links, scoped focus and motion",()=>{
  const ai=read("src/components/ai/veto-ai-dialogue.tsx"),styles=read("src/components/ai/veto-ai-dialogue.css");
  assert.ok(ai.includes('src="/veto-mark.svg"'));
- assert.ok(ai.includes('localizedPublicHref("/invest",locale)'));
+ assert.ok(ai.includes('localizedPublicHref("/veto-charts",locale)'));
+ assert.ok(ai.includes('localizedPublicHref("/login",locale)'));
+ assert.doesNotMatch(ai,/localizedPublicHref\("(?:\/invest|\/portfolio|\/community|\/sculpt)"(?:,|\))/);
  assert.ok(ai.includes('Research response received'));
  assert.ok(!ai.includes('className="vai-messages" aria-live="polite"'));
  assert.ok(styles.includes("--vai-focus:var(--veto-ds-research-focus-dark,#efc9d1)"));
@@ -521,4 +527,14 @@ test("Premium light and dark palette is applied at the actual main and extended 
  }
  assert.ok(css.includes("border-color:var(--vcd-active-edge)"));
  assert.ok(css.includes("outline:2px solid var(--vcd-focus)"));
+});
+
+test("comparison market browser contract uses the actual accessible combobox name",()=>{
+ const workspace=read("src/components/charts/veto-chart-workspace.tsx");
+ const browser=read("tests/veto-chart-workstation-browser.mjs");
+ assert.ok(workspace.includes('aria-label={ru?"Рынок сравнения":"Comparison market"}'));
+ assert.ok(browser.includes('getByRole("combobox",{name:"Comparison market",exact:true})'));
+ assert.ok(browser.includes('await marketControl.selectOption("ETH")'));
+ assert.ok(browser.includes('await marketControl.inputValue(),"ETH"'));
+ assert.ok(browser.includes('getByText(/ETH · Closed candles/).waitFor()'));
 });

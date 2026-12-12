@@ -913,7 +913,13 @@ test("owner localization keeps Russian chart destinations and independent future
  const shell=read("veto-charts-experience"),panel=read("veto-charts-context-panel"),futures=read("veto-binance-futures-context");
  assert.ok(shell.includes('labelRu:"Машина времени"'));
  assert.ok(shell.includes('labelRu:"Рыночный радар"'));
- assert.ok(shell.includes('ru?"Виртуальная торговля":"Paper Workspace"'));
+ assert.ok(shell.includes('<summary>{labels.paperWorkspace}</summary>'));
+ const copy=readFileSync("src/lib/veto-terminal-shell-copy.ts","utf8");
+ const shellCopy=copy.slice(copy.indexOf("export const VETO_TERMINAL_SHELL:")).split("\n};")[0];
+ for(const [locale,label] of [["ru","Виртуальная торговля"],["en","Paper Workspace"]]){
+   const row=shellCopy.split("\n").find(line=>line.startsWith("  "+locale+": {"));
+   assert.ok(row?.includes('paperWorkspace: "'+label+'"'),locale+" Paper Workspace");
+ }
  assert.ok(panel.includes('ask: "Спросить VETO"'));
  assert.ok(panel.includes('ask: "Ask VETO"'));
  assert.ok(futures.includes('ru?"СТАВКА ФИНАНСИРОВАНИЯ":"DISPLAYED FUNDING"'));

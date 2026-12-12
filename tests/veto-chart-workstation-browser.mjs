@@ -299,7 +299,10 @@ try {
   await cockpit.locator(":scope > details > summary").click();
   await cockpit.getByText("Research setup · trade authorization not requested").waitFor();
   await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
-  await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  const mtf=page.locator(".vdc-mtf[data-mtf-receipt='current']");
+  await mtf.waitFor();
+  assert.deepEqual(await mtf.locator("[data-mtf-interval]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-mtf-interval"))),["5m","15m","1h","4h","1d"]);
+  await mtf.getByText("1D", { exact: true }).waitFor();
   const historical = cockpit.locator("[data-chart-historical-proof]");
   await historical.getByRole("button", { name: "Run study" }).click();
   await historical.getByText("Later cohort", { exact: true }).waitFor();
@@ -349,7 +352,9 @@ try {
   const panes = page.locator("[data-chart-comparison-pane]");
   await panes.nth(2).locator("svg[data-comparison-close]").waitFor();
   assert.equal(await panes.count(), 3);
-  await panes.first().getByLabel("Market", {exact: true}).selectOption("ETH");
+  const marketControl=panes.first().getByRole("combobox",{name:"Comparison market",exact:true});
+  await marketControl.selectOption("ETH");
+  assert.equal(await marketControl.inputValue(),"ETH");
   await panes.first().getByText(/ETH · Closed candles/).waitFor();
   await panes.first().getByLabel("Comparison interval").selectOption("1h");
   const firstCompare = panes.first().locator("svg[data-comparison-close]");
@@ -780,7 +785,7 @@ try {
     if(await align.isEnabled())await align.click();
     await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].length===3&&
       [...document.querySelectorAll("[data-comparison-source-kind]")].every(n=>n.getAttribute("data-comparison-source-kind")==="PRIMARY"));
-    for(const pane of [panes.nth(0),panes.nth(1)])await pane.getByLabel("Market",{exact:true}).selectOption("ETH");
+    for(const pane of [panes.nth(0),panes.nth(1)])await pane.getByRole("combobox",{name:"Comparison market",exact:true}).selectOption("ETH");
     await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].map(n=>n.getAttribute("data-comparison-source-kind")).join(",")==="FETCH,SHARED,PRIMARY");
     await panes.first().locator('[data-comparison-relative="observed"]').waitFor();
     const svg=panes.first().locator("svg[data-comparison-close]");
