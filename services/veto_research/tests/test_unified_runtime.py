@@ -42,3 +42,33 @@ class RuntimeTests(unittest.TestCase):
     def test_unavailable_evidence(self):
         self.native.return_value = {"evidence": [{"payload": {"state": "UNAVAILABLE"}}]}
         self.assertEqual(self.run_turn("analyze BTCUSDT")["coverage"], "unavailable")
+
+    def test_prior_topic_parity(self):
+        from veto_research.unified_dialogue import prior_from_history
+        row = dict(state="complete", symbol="BTCUSDT", locale="en",
+                   question="analyze BTCUSDT", reply={})
+        for question in ("hello", "why", "what is inflation", "привет", "подробнее",
+                         "что такое инфляция", " ", "Current question / Текущий вопрос: BTC"):
+            with self.subTest(question=question):
+                rows = [row, dict(row, question=question)]
+                self.validate.reset_mock()
+                self.assertIsNone(prior_from_history(rows, locale="en", pilot_symbols=PILOTS,
+                                                   validate_native=self.validate))
+                with self.assertRaisesRegex(ValueError, "NO_MATCHING_CONTEXT"):
+                    strict_prior(rows, symbol="BTCUSDT", locale="en", validate_native=self.validate)
+                self.validate.assert_not_called()
+
+    def test_strict_prior_does_not_bypass_latest_turn(self):
+        row = dict(state="complete", symbol="BTCUSDT", locale="en",
+                   question="analyze BTCUSDT", reply={})
+        for change in (dict(state="pending"), dict(state="failed"),
+                       dict(symbol="ETHUSDT"), dict(locale="ru")):
+            with self.subTest(change=change):
+                self.validate.reset_mock()
+                with self.assertRaisesRegex(ValueError, "NO_MATCHING_CONTEXT"):
+                    strict_prior([row, dict(row, **change)], symbol="BTCUSDT", locale="en",
+                                 validate_native=self.validate)
+                self.validate.assert_not_called()
+        self.assertEqual(strict_prior([row], symbol="BTCUSDT", locale="en",
+                                     validate_native=self.validate), row["question"])
+        self.validate.assert_called_once_with(row["reply"])

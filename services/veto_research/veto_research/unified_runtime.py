@@ -1,5 +1,5 @@
 """Persistent native path, using the existing actor-scoped dialogue store."""
-from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn, native_coverage
+from .unified_dialogue import Intent, Target, TurnPlan, clean_question, is_followup, plan_turn, native_coverage, prior_from_history
 from .unified_intelligence_policy import Coverage
 
 
@@ -38,10 +38,8 @@ def persistent_turn(question, intent, symbol, *, pilot_symbols, run_native, vali
 
 def strict_prior(rows, *, symbol, locale, validate_native):
     """Call under actor lock; never skip a failed, pending or different-scope turn."""
-    if not rows:
+    prior = prior_from_history(rows, locale=locale, pilot_symbols=(symbol,),
+                               validate_native=validate_native)
+    if prior is None:
         raise ValueError("NO_MATCHING_CONTEXT")
-    row = rows[-1]
-    if row["state"] != "complete" or row["symbol"] != symbol or row["locale"] != locale:
-        raise ValueError("NO_MATCHING_CONTEXT")
-    validate_native(row["reply"])
-    return clean_question(row["question"])
+    return prior.question
