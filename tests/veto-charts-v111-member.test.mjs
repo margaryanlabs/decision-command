@@ -5,17 +5,19 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("V111 member shell provides real navigation and conditional user data",()=>{
   const page=read("src/components/charts/veto-charts-account.tsx");
   assert.match(page,/data-v111-member-shell/);
-  assert.match(page,/Разделы кабинета/);
+  assert.match(page,/aria-label=\{shell.sectionsLabel\}/);
+  assert.match(read("src/lib/veto-account-shell-copy.ts"),/sectionsLabel: "Разделы кабинета"/);
   assert.match(page,/id:"cloud"/);
   assert.match(page,/data-v111-cloud-settings/);
   assert.match(page,/favoriteSymbols=\{favoriteItems\}/);
   const overview=read("src/components/charts/veto-charts-member-command.tsx");
   assert.match(overview,/const favoriteCount = favoriteSymbols\.length/);
-  assert.match(page,/lastSymbol=\{recentChart\?\.symbol/);
+  assert.match(page,/const todayResume=useTodayResume\(member\?\.user.id\?\?null\)/);
+  assert.match(page,/lastSymbol=\{todayResume.value\?\.symbol\?\?null\}/);
   assert.match(page,/chartLinkForSavedMarket/);
-  assert.match(page,/member\?\.plan/);
+  assert.match(page,/plan=\{member\?\.membershipVerified\?member.plan:null\}/);
   // ROUTE-01 supersedes the legacy /account reset; each tab is a shareable URL.
-  assert.match(page,/const href=accountHref\(next,null,next==="bots"\?botMode:"paper"\)/);
+  assert.match(page,/const href=localizedPublicHref\(accountHref\(next,null,next==="bots"\?botMode:"paper"\),locale\)/);
   assert.match(page,/window\.history\.pushState\(window\.history\.state,"",href\)/);
   assert.match(page,/window\.addEventListener\("popstate",onPop\)/);
   assert.match(page,/setTabState\(readAccountTab\(window\.location\.search\)\)/);
@@ -27,7 +29,9 @@ test("Cloud remains an explicit owner-scoped preference backup with clear exclus
   assert.match(component,/\.eq\("user_id",userId\)/);
   assert.match(component,/!device/);
   assert.match(component,/Резервная копия настроек/);
-  assert.match(component,/не синхронизируются/);
+  assert.match(component,/Сохраняются только рынок, период, тема и выбранные слои/);
+  assert.match(component,/Для рисунков используйте отдельную резервную копию ниже/);
+  assert.match(component,/Изменения на втором устройстве применяются только по нажатию кнопки/);
   assert.match(component,/onClick=\{restore\}/);
   assert.match(model,/VETO_CLOUD_WORKSPACE_KEY/);
   assert.match(model,/Never sync manual drawing history, replay, executions/);
