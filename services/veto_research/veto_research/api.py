@@ -18,13 +18,19 @@ from .worker import VERSION_BY_JOB
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
-def operator(authorization: Annotated[str | None, Header()] = None,
-             x_veto_actor: Annotated[str | None, Header()] = None) -> UUID:
+def operator(authorization: Annotated[list[str] | None, Header()] = None,
+             x_veto_actor: Annotated[list[str] | None, Header()] = None) -> UUID:
     token = os.getenv("VETO_RESEARCH_GATEWAY_TOKEN", "")
-    if len(token) < 48 or not authorization or not compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+    # Reject ambiguous credentials before consulting any actor-scoped data.
+    if (len(token) < 48 or not authorization or len(authorization) != 1
+            or not x_veto_actor or len(x_veto_actor) != 1
+            or not compare_digest(authorization[0].encode(), f"Bearer {token}".encode())):
         raise HTTPException(404, "NOT_FOUND")
     try:
-        return UUID(x_veto_actor or "")
+        actor = UUID(x_veto_actor[0])
+        if actor.int == 0 or str(actor) != x_veto_actor[0].lower():
+            raise ValueError("Invalid actor")
+        return actor
     except ValueError:
         raise HTTPException(404, "NOT_FOUND") from None
 
