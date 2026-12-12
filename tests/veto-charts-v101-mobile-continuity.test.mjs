@@ -49,7 +49,7 @@ test("V101 does not remount a scenario card on verified switching, keeping user'
   assert.match(focus,/const \[expanded, setExpanded\] = useState\(false\)/);
   assert.match(focus,/toggleExpanded\(true\)/);
   assert.match(focus,/toggleExpanded\(false\)/);
-  assert.match(focus,/data-v100-body hidden=\{mobile && !expanded\}/);
+  assert.match(focus,/data-v100-body hidden=\{compactAvailable && !expanded\}/);
 });
 
 test("V101 restores focus only on explicit expand or collapse, not on poll or resize", () => {
@@ -59,7 +59,7 @@ test("V101 restores focus only on explicit expand or collapse, not on poll or re
   assert.match(focus,/focusAfterToggleRef.current = true;/);
   assert.match(focus,/if \(!focusAfterToggleRef.current\) return;/);
   assert.match(focus,/focusAfterToggleRef.current = false;/);
-  assert.match(focus,/if \(!mobile\) return;/);
+  assert.match(focus,/if \(!compactAvailable\) return;/);
   assert.match(focus,/\.focus\(\{ preventScroll: true \}\)/);
   assert.match(focus,/ref=\{expandButtonRef\}/);
   assert.match(focus,/ref=\{collapseButtonRef\}/);

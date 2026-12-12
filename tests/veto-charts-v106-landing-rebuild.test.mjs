@@ -42,7 +42,10 @@ test("V106: rebuilt HOME is actual React and preserves real links and both langu
   assert.match(landing,/Контролируй исполнение/);
   assert.match(landing,/Understand the market/);
   assert.match(landing,/Control the execution/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/\{showGenesis\s*\?\s*<>\s*<VetoGenesisHero ru=\{ru\} account=\{ru \? account \+ "\?lang=ru" : account\}/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/Verified historical data is unavailable/);
   assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
@@ -58,7 +61,7 @@ test("V106: graph is genuinely rebuilt, not merely CSS covering an unchanged SVG
   assert.match(chart,/data-confirmed-at=\{zone.confirmedAt\}/);
   assert.match(chart,/zone\.price\.toFixed\(1\)/);
   assert.match(chart,/Math.round\(\(PLOT.bottom-y\)\/2\.35\)/);
-  assert.match(chart,/useState\(compact\?40:11\)/);
+  assert.match(chart,/useState\(archiveCase \? initialArchiveCount : compact\?40:11\)/);
   assert.doesNotMatch(chart,/toY\(58\)|toY\(76\)/);
   assert.match(chart,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(chart,/data-v89-scrubber="true"/);
@@ -96,7 +99,11 @@ test("final landing explains Evidence, risk, Paper and HELIX without invented pe
   assert.ok(scenes.includes('id="'+id+'"'));
  }
  assert.match(scenes,/WAIT \/ NO TRADE/);
- assert.match(scenes,/COMMAND CENTER \/ ILLUSTRATIVE SCENARIO/);
+ assert.match(scenes,/product="VETO BOTS \/ STRATEGY LAB"/);
+ assert.match(scenes,/Example strategy decision/);
+ assert.match(scenes,/Example WAIT rule/);
+ assert.match(scenes,/A public observation is currently unavailable\./);
+ assert.match(scenes,/Stale observation/);
  assert.match(scenes,/tradeRiskPreview\(/);
  assert.match(scenes,/authorizesTrade !== false/);
  assert.match(landing,/verifiedChartsRenewalHref\(/);
@@ -125,8 +132,13 @@ test("final landing motion is viewport-scoped and safe when motion or IO is unav
  assert.match(style,/prefers-reduced-motion: no-preference/);
  assert.match(style,/prefers-reduced-motion: reduce/);
  assert.match(style,/animation-duration: \.01ms !important/);
- assert.match(style,/@supports \(animation-timeline: view\(\)\)/);
- assert.doesNotMatch(style,/WebGL|scroll-snap-type|opacity:\s*0[;}]/i);
+ assert.match(style,/\[data-scene-visible="true"\] \.vl-close-sequence > li:nth-child\(3\)/);
+ // Only transient, explicitly named animation keyframes may start or end transparent.
+ const level=/@keyframes vl-level-reveal \{ from \{ opacity: 0; \} \}/;
+ const pass=/@keyframes vl-helix-pass \{\s*from \{ opacity: 0; \}\s*25% \{ opacity: 1; \}\s*to \{ transform: translateX\(calc\(clamp\(8px, 2vw, 24px\) - 6px\)\); opacity: 0; \}\s*\}/;
+ assert.match(style,level);
+ assert.match(style,pass);
+ assert.doesNotMatch(style.replace(level,"").replace(pass,""),/WebGL|scroll-snap-type|opacity:\s*0[;}]/i);
  assert.match(chart,/IntersectionObserver/);
  assert.match(chart,/!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion/);
 });
@@ -136,6 +148,6 @@ test("preview keeps virtual evidence honesty and bearish candles red while decor
  assert.match(chart,/fill="#A36A7B" opacity=".08"/);
  assert.match(chart,/data-v87-motion-chart="true"/);
  assert.match(chart,/prefers-reduced-motion: reduce/);
- assert.match(chart,/if\(!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
+ assert.match(chart,/if\(guided\|\|!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
  assert.doesNotMatch(chart,/WebSocket\(|Math\.random\(/);
 });

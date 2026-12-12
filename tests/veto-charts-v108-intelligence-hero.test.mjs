@@ -66,12 +66,12 @@ test("V108 changes candle geometry, not just CSS, while retaining deterministic 
 
 test("V108 replay must wait for visible chart rather than complete behind hero headline",()=>{
   assert.match(chart,/const \[inView,setInView\]=useState\(false\)/);
-  assert.match(chart,/intersectionRatio>=\.43/);
-  assert.match(chart,/threshold:\[0,\.43,\.75\]/);
-  assert.match(chart,/if\(!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
+  assert.match(chart,/entry\.isIntersecting&&entry\.intersectionRatio>=\.24/);
+  assert.match(chart,/threshold:\[0,\.24\]/);
+  assert.match(chart,/if\(guided\|\|!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
   assert.match(chart,/typeof IntersectionObserver==="undefined"/);
   assert.match(chart,/setInView\(true\)/);
-  assert.match(chart,/useState\(compact\?40:11\)/);
+  assert.match(chart,/useState\(archiveCase \? initialArchiveCount : compact\?40:11\)/);
   assert.match(chart,/className="vc108-replay-indicator"/);
   assert.match(chart,/style=\{\{width:\(visibleCount\/total\*100\)\+"%"\}\}/);
   assert.match(css,/@keyframes vc108-zone-stroke/);
@@ -89,4 +89,14 @@ test("V108 theme loads AFTER old landing styles and never repaints VETO Intellig
   assert.doesNotMatch(css,/\.veto-client-shell\s*\{|\.vc73-auth\s*\{|^body\s*\{/m);
   assert.match(css,/@media\(max-width:550px\)/);
   assert.match(css,/--vc108-brand-hairline:rgba\(255,85,61,\.16\)/);
+});
+
+
+test("V108 guided playback cannot advance itself and hidden or reduced-motion views cannot animate",()=>{
+  const expression=chart.match(/if\((guided\|\|!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion)\)return/)?.[1];
+  assert.ok(expression);
+  const blocked=new Function("guided","playing","inView","pageVisible","reducedMotion","return "+expression);
+  for(const guided of [false,true])for(const playing of [false,true])for(const inView of [false,true])for(const pageVisible of [false,true])for(const reducedMotion of [false,true]){
+    assert.equal(blocked(guided,playing,inView,pageVisible,reducedMotion),!( !guided&&playing&&inView&&pageVisible&&!reducedMotion ));
+  }
 });

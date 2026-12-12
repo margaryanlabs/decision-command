@@ -95,5 +95,5 @@ test("V105 does NOT recolor market candles, buy/sell semantics or public brand l
   const selected = read("src/components/charts/veto-charts-v104-scenario-visibility.css");
   assert.match(selected,/--v19-ink-conditional-selected:var\(--v105-red,#c35b63\)/);
   assert.match(marketSvg,/stroke=\{CHART_INK.conditionalSelected\}/);
-  assert.match(marketSvg,/const visibleScenario = g && g.end === result.rows.length - 1 \? scenario : null/);
+  assert.match(marketSvg,/const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&isScenarioAtClosedSnapshot\(scenario,result.lastCloseTime\) \? scenario : null/);
 });
