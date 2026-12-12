@@ -2,6 +2,7 @@
 from itertools import product
 from . import hypothesis_book as hb
 from .model_gateway import plan
+from .benchmark_boundary import safe_attempt
 
 OBSERVED = 1800000000000 // hb.STEP * hb.STEP
 AS_OF = OBSERVED + 1000
@@ -40,8 +41,11 @@ def run(planner=plan):
     outcomes = []
     for case_id, symbol, row, record, gold in cases():
         outputs = []
+        failures = {}
         for locale in ('en','ru'):
-            r = planner(row, symbol, AS_OF, None, locale=locale, verify=lambda *args: record)
+            r, failure = safe_attempt(planner, row, symbol, AS_OF, None, locale=locale, verify=lambda *args: record)
+            if failure is not None:
+                failures[locale] = failure
             native = r.get('native') or {}
             p = native.get('payload') or {}
             checks = {'direction': p.get('facts') == gold['facts'],
@@ -54,9 +58,10 @@ def run(planner=plan):
                       r.get('provider_execution_authorized') is False and r.get('grants_execution_authority') is False and
                       r.get('llm_calls_attempted') == 0 and r.get('external_plan') is None}
             outputs.append((checks, {k:v for k,v in p.items() if k != 'locale'}))
-        passed = all(all(c.values()) for c,_ in outputs) and outputs[0][1] == outputs[1][1]
+        passed = not failures and all(all(c.values()) for c,_ in outputs) and outputs[0][1] == outputs[1][1]
         outcomes.append({'case_id': case_id, 'passed': passed, 'en': outputs[0][0], 'ru': outputs[1][0],
-                         'structured_locale_parity': outputs[0][1] == outputs[1][1]})
+                         'structured_locale_parity': not failures and outputs[0][1] == outputs[1][1],
+                         'attempt_failures': failures})
     return {'classification': 'VISIBLE_SYNTHETIC_RULE_COVERAGE', 'cases': len(outcomes),
             'native_calls': 2*len(outcomes), 'passed': sum(x['passed'] for x in outcomes),
             'independent_holdout_verified': False, 'competitor_scores': None,

@@ -34,4 +34,22 @@ class BenchmarkTests(unittest.TestCase):
     def test_repeatability(self):
         self.assertEqual(run(),run())
 
+    def test_attempt_failures_keep_denominator(self):
+        def broken(*args, **kwargs):
+            if kwargs['locale'] == 'ru':
+                raise RuntimeError('private details')
+            return plan(*args, **kwargs)
+        r=run(broken)
+        self.assertEqual((r['cases'],r['native_calls'],r['passed']),(81,162,0))
+        self.assertTrue(all(x['attempt_failures']=={'ru':'PLANNER_ERROR'} for x in r['outcomes']))
+        self.assertTrue(all(not x['structured_locale_parity'] for x in r['outcomes']))
+        self.assertNotIn('private details',str(r))
+
+    def test_invalid_attempt_keeps_denominator(self):
+        for malformed in (None, [], {'native':[]}, {'native':{'payload':[]}}):
+            r=run(lambda *args,**kwargs:malformed)
+            self.assertEqual((r['cases'],r['native_calls'],r['passed']),(81,162,0))
+            self.assertTrue(all(x['attempt_failures']=={'en':'INVALID_RESULT','ru':'INVALID_RESULT'}
+                                for x in r['outcomes']))
+
 if __name__=='__main__':unittest.main()
