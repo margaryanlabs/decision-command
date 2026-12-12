@@ -78,3 +78,29 @@ class RuntimeTests(unittest.TestCase):
     def test_initial_policy_denial(self):
         self.m.issue.return_value=None
         self.assertEqual(self.invoke().state,'EXPORT_NOT_APPROVED');self.m.run.assert_not_called()
+
+    def test_runtime_disable_latches_for_inflight_request(self):
+        flag='VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED'
+        def run(**kw):
+            kw['emit']('first')
+            self.args['env'][flag]='false'
+            self.assertTrue(kw['cancelled']())
+            self.assertFalse(kw['revalidate']('approval'))
+            kw['emit']('second')
+            self.args['env'][flag]='true'
+            self.assertTrue(kw['cancelled']())
+            kw['emit']('third')
+            return Result('GENERAL_RESPONSE')
+        self.m.run.side_effect=run
+        self.assertEqual(self.invoke().state,'RECONCILIATION_REQUIRED')
+        self.args['emit'].assert_called_once_with('first')
+    def test_runtime_disabled_during_projection(self):
+        def loader(*args):
+            self.args['env']['VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED']='false'
+            return self.proj.return_value
+        self.assertEqual(self.invoke(load_projections=loader).state,'EXPORT_NOT_APPROVED')
+        self.m.run.assert_not_called()
+    def test_invalid_delivery_callbacks(self):
+        for field in ('cancelled','emit'):
+            self.assertEqual(self.invoke(**{field:None}).state,'EXPORT_NOT_APPROVED')
+        self.m.run.assert_not_called()

@@ -17,10 +17,17 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
         return Result("DISABLED")
     if not isinstance(dispatch, Dispatch):
         return Result("EXPORT_NOT_APPROVED")
-    if not all(callable(fn) for fn in (verify_actor, load_projections, clock_ms)):
+    if not all(callable(fn) for fn in (verify_actor, load_projections, clock_ms, cancelled, emit)):
         return Result("EXPORT_NOT_APPROVED")
 
     identity_lost = False
+    runtime_stopped = False
+
+    def enabled():
+        nonlocal runtime_stopped
+        if env.get("VETO_UHI_AUTHENTICATED_RUNTIME_ENABLED") != "true":
+            runtime_stopped = True
+        return not runtime_stopped
 
     def owner():
         # A failed verification latches denial for this request. A subsequent
@@ -38,16 +45,16 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
     def guarded_emit(event):
         # Keep draining bounded provider output for accounting, but never
         # deliver subsequent events after observed identity loss.
-        if owner():
+        if enabled() and owner():
             emit(event)
 
     def projections():
-        if not owner():
+        if not enabled() or not owner():
             return None
         # Loader must independently obtain current AI entitlement, consent,
         # endpoint attestation and economy for this actor/request.
         p = load_projections(dispatch.actor, dispatch.request_id)
-        if not isinstance(p, dict) or set(p) != {"economy", "entitlement", "consent", "endpoint"}:
+        if not enabled() or not isinstance(p, dict) or set(p) != {"economy", "entitlement", "consent", "endpoint"}:
             return None
         return dict(**p, dispatch=dispatch, text=text, depth=depth,
                     coverage=coverage, streaming=streaming, now_ms=clock_ms(), enabled=True)
@@ -55,9 +62,9 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
     def storage_valid(permission):
         if not isinstance(permission, StoragePermission) or not callable(verify_storage):
             return False
-        return (owner() and permission.actor == dispatch.actor
+        return (enabled() and owner() and permission.actor == dispatch.actor
                 and permission.request == dispatch.request_id
-                and verify_storage(permission) is True and owner())
+                and verify_storage(permission) is True and enabled() and owner())
 
     try:
         initial = projections()
@@ -78,10 +85,13 @@ def authenticated_run(*, env, client, connect, dispatch, text, depth, coverage,
 
     result = run(env=env, client=client, connect=connect, approval=approval,
                text=text, clock_ms=clock_ms, revalidate=revalidate,
-               cancelled=cancelled, emit=guarded_emit, storage=storage,
+               cancelled=lambda: not enabled() or cancelled(), emit=guarded_emit, storage=storage,
                revalidate_storage=storage_valid if storage is not None else None)
     # Final delivery is independent of settlement. Never expose the answer,
     # receipt or generation identifier to an unverified session.
     if not owner():
         return Result("SESSION_REVOKED")
+    if not enabled():
+        # An attempt may already have incurred cost; do not advertise retry.
+        return Result("RECONCILIATION_REQUIRED")
     return result
