@@ -39,4 +39,21 @@ class ReasoningTests(unittest.TestCase):
             with self.assertRaises(ValueError):synthesize({**brief(),**change},NOW)
         with self.assertRaises(ValueError):synthesize(brief(),END+2*STEP)
 
+    def test_numeric_boundary(self):
+        for value in (True, None, '1', float('nan'), float('inf'), -float('inf'), 10**400, -(10**400)):
+            with self.subTest(value=type(value)):
+                b=brief()
+                b['facts']['return_1h_pct']=value
+                with self.assertRaises(ValueError): synthesize(b,NOW)
+    def test_malformed_optional_context_does_not_suppress_base(self):
+        for facts in (None, [], 'invalid', 1):
+            with self.subTest(facts=facts):
+                b=brief()
+                b['microstructure_context']={'version':'microstructure-context-v1','symbol':'BTCUSDT','decision':'WAIT','grants_execution_authority':False,'used_for_hypothesis':False,'facts':facts}
+                r=synthesize(b,NOW)
+                self.assertEqual(r['context_only'],[])
+                self.assertEqual(r['conclusion'],'DIRECTIONAL_OBSERVATION_ONLY')
+                self.assertIsNone(r['probability'])
+                self.assertFalse(r['grants_execution_authority'])
+
 if __name__=='__main__':unittest.main()

@@ -13,9 +13,22 @@ def identity(x):
 
 
 def direction(x):
-    if type(x) not in (int, float) or not math.isfinite(x):
+    if type(x) not in (int, float):
+        raise ValueError("invalid return")
+    try:
+        finite = math.isfinite(x)
+    except OverflowError:
+        finite = False
+    if not finite:
         raise ValueError("invalid return")
     return "UP" if x > 0 else "DOWN" if x < 0 else "FLAT"
+
+
+def optional_micro_facts(micro):
+    if not isinstance(micro, dict):
+        return {}
+    facts = micro.get("facts")
+    return facts if isinstance(facts, dict) else {}
 
 
 def close_return_evidence(brief, candles):
@@ -108,7 +121,7 @@ def synthesize(brief, as_of_ms):
     micro=brief.get("microstructure_context")
     if isinstance(micro,dict) and micro.get("version")=="microstructure-context-v1" and micro.get("symbol")==symbol and micro.get("decision")=="WAIT" and micro.get("grants_execution_authority") is False and micro.get("used_for_hypothesis") is False:
         for source,venue,market in (("depth","binance_us","spot"),("open_interest","binance","usdm_perpetual"),("funding","binance","usdm_perpetual")):
-            row=micro.get("facts",{}).get(source)
+            row=optional_micro_facts(micro).get(source)
             if isinstance(row,dict) and row.get("scope")=={"instrument":symbol,"venue":venue,"market":market,"quote":"USDT"} and row.get("source")==source and row.get("decision")=="WAIT" and row.get("grants_execution_authority") is False and identity(row.get("evidence_id")):
                 captured,until=row.get("captured_ms"),row.get("valid_until_ms")
                 if type(captured) is int and type(until) is int and captured<=as_of_ms<=until:
