@@ -15,7 +15,11 @@ test("V92 preview is visually distinct and preserves the real interactive chart"
   const css=read("src/components/charts/veto-landing-flagship.css");
   assert.match(landing,/vl-flagship/);
   assert.match(landing,/Understand the market/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/\{showGenesis\s*\?\s*<>\s*<VetoGenesisHero ru=\{ru\} account=\{ru \? account \+ "\?lang=ru" : account\}/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/<VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/Verified historical data is unavailable/);
   assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
   assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);

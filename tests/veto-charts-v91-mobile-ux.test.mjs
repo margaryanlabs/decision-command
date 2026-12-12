@@ -7,8 +7,11 @@ const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("V91 mobile signup opens with a Russian-language, accessible card above brand copy",()=>{
   const page=read("src/components/charts/veto-charts-account.tsx");
   const css=read("src/components/charts/veto-charts-v91-intelligence-brand.css");
-  assert.match(page,/Вход по одноразовой ссылке или коду/);
-  assert.match(page,/Быстрый вход с Google или по email/);
+  const copy=read("src/lib/veto-account-auth-copy.ts");
+  assert.match(page,/const auth=ACCOUNT_AUTH_COPY\[locale\]/);
+  assert.match(page,/authenticated \? auth\.memberDesc : googleOauthReady \? auth\.oauthDesc : auth\.otpDesc/);
+  assert.match(copy,/otpDesc: "Вход по одноразовой ссылке или коду"/);
+  assert.match(copy,/oauthDesc: "Быстрый вход с Google или по email"/);
   assert.match(css,/\.vc73-auth \.vc73-card\{order:0\}/);
   assert.match(css,/\.vc73-auth \.vc73-story\{order:1/);
   assert.match(page,/type="email"/);
@@ -16,11 +19,15 @@ test("V91 mobile signup opens with a Russian-language, accessible card above bra
   assert.match(page,/isValidVetoEmailOtp\(code\)/);
 });
 
-test("narrow landing keeps a compact hero chart and a dedicated interactive chart section",()=>{
+test("narrow landing keeps Genesis and the historical chart explorer on their intended paths",()=>{
 
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-landing-flagship.css");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/\{showGenesis\s*\?\s*<>\s*<VetoGenesisHero ru=\{ru\} account=\{ru \? account \+ "\?lang=ru" : account\}/);
+  const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/<VetoV87MotionChart ru=\{ru\} snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/Verified historical data is unavailable/);
   assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
   assert.match(landing,/href="#capabilities"/);
   assert.match(css,/@media \(max-width: 600px\)/);
