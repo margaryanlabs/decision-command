@@ -72,7 +72,7 @@ def list_conversations(actor):
 
 def read_conversation(actor, conversation):
     with db.session(actor) as conn:
-        rows = conn.execute("""select request_id,ordinal,symbol,locale,question,state,reply,created_at
+        rows = conn.execute("""select request_id,ordinal,symbol,locale,question,include_previous,state,reply,created_at
           from genesis.ai_dialogue_turns where actor=%s and conversation_id=%s order by ordinal limit 20""",
           (actor,conversation)).fetchall()
     return {"version":"ai-dialogue-v1","conversation_id":conversation,"turns":rows}

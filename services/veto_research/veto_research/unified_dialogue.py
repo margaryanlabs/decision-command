@@ -59,16 +59,31 @@ def prior_topic_candidate(question):
     return not any(pattern.fullmatch(text) for pattern in (GENERAL, CONCEPT, FOLLOWUP))
 
 def prior_from_history(rows, *, locale, pilot_symbols, validate_native):
-    # Only latest completed turn; do not skip failed or pending turns to revive an older topic.
-    if not rows:
+    # Reconstruct only an uninterrupted, explicitly linked, completed chain.
+    if not rows or len(rows) > 20:
         return None
-    row = rows[-1]
-    if row["state"] != "complete" or row["locale"] != locale or row["symbol"] not in pilot_symbols:
+    latest = rows[-1]
+    if not isinstance(latest, dict) or latest.get("symbol") not in pilot_symbols:
         return None
-    if not prior_topic_candidate(row["question"]):
-        return None
-    validate_native(row["reply"])
-    return PriorTurn(row["symbol"], clean_question(row["question"]))
+    symbol = latest["symbol"]
+    chain = []
+    for row in reversed(rows):
+        if (not isinstance(row, dict) or row.get("state") != "complete"
+                or row.get("locale") != locale or row.get("symbol") != symbol
+                or "reply" not in row):
+            return None
+        try:
+            question = clean_question(row.get("question"))
+        except ValueError:
+            return None
+        chain.append(row)
+        if prior_topic_candidate(question):
+            for member in reversed(chain):
+                validate_native(member["reply"])
+            return PriorTurn(symbol, question)
+        if not is_followup(question) or row.get("include_previous") is not True:
+            return None
+    return None
 
 def plan_turn(question, intent, symbol, *, pilot_symbols, prior=None):
     current = clean_question(question)

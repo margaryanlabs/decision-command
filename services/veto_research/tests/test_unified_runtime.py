@@ -72,3 +72,34 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(strict_prior([row], symbol="BTCUSDT", locale="en",
                                      validate_native=self.validate), row["question"])
         self.validate.assert_called_once_with(row["reply"])
+
+    def test_linked_followups_restore_substantive_anchor(self):
+        from veto_research.unified_dialogue import prior_from_history, PriorTurn
+        anchor = dict(state="complete", symbol="BTCUSDT", locale="ru",
+                      question="анализ BTCUSDT", reply={"n":0})
+        first = dict(anchor, question="почему?", include_previous=True, reply={"n":1})
+        second = dict(first, question="подробнее", reply={"n":2})
+        rows = [anchor, first, second]
+        self.assertEqual(prior_from_history(rows, locale="ru", pilot_symbols=PILOTS,
+                                           validate_native=self.validate),
+                         PriorTurn("BTCUSDT", anchor["question"]))
+        self.assertEqual([c.args[0]["n"] for c in self.validate.call_args_list],[0,1,2])
+        self.validate.reset_mock()
+        self.assertEqual(strict_prior(rows, symbol="BTCUSDT", locale="ru",
+                                     validate_native=self.validate), anchor["question"])
+        self.assertEqual([c.args[0]["n"] for c in self.validate.call_args_list],[0,1,2])
+        for change in (dict(state="pending"), dict(state="failed"), dict(symbol="ETHUSDT"),
+                       dict(locale="en"), dict(include_previous=False), dict(include_previous=1),
+                       dict(question="привет"), dict(question="что такое инфляция"), dict(question=None)):
+            with self.subTest(change=change):
+                self.validate.reset_mock()
+                bad = [anchor, dict(first, **change), second]
+                with self.assertRaisesRegex(ValueError, "NO_MATCHING_CONTEXT"):
+                    strict_prior(bad, symbol="BTCUSDT", locale="ru", validate_native=self.validate)
+                self.validate.assert_not_called()
+        for bad in ([], [first,second], [anchor]+[first]*20):
+            with self.assertRaisesRegex(ValueError, "NO_MATCHING_CONTEXT"):
+                strict_prior(bad, symbol="BTCUSDT", locale="ru", validate_native=self.validate)
+        self.validate.side_effect = ValueError("invalid reply")
+        with self.assertRaisesRegex(ValueError, "invalid reply"):
+            strict_prior(rows, symbol="BTCUSDT", locale="ru", validate_native=self.validate)
