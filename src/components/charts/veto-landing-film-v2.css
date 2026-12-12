@@ -403,7 +403,17 @@
 }
 @media (max-width: 390px) {
   .vl-flagship .vl-market-film .vl-film-header-proof {display: none;}
-  .vl-flagship .vl-market-film .vl-film-caption span {display: none;}
+  /* The historical-data disclosure is essential, including narrow phone layouts. */
+  .vl-flagship .vl-market-film .vl-film-caption span[data-landing-archive-disclosure] {
+    display: block;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    line-height: 1.45;
+  }
   .vl-flagship .vl-market-film .vl-film-track {gap: 5px;}
   .vl-flagship .vl-market-film .vl-film-track span {font-size: 8px;}
   .vl-flagship .vl-market-film .vl-film-compact-market {padding: 10px 12px 0;}
