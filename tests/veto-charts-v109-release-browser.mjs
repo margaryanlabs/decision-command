@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {readFileSync} from "node:fs";
 import {mkdir} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
@@ -16,6 +19,10 @@ import {chromium} from "playwright";
  */
 const root=fileURLToPath(new URL("../",import.meta.url));
 const address="http://127.0.0.1:4459";
+const memberLocal="http://127.0.0.1:4460";
+const memberSite="https://veto-charts-decision-cockpit-qa.onrender.com";
+const memberApi="https://gwkuwnjwlquolcnwlxug.supabase.co";
+let memberDir,memberServer;
 const captured=JSON.parse(readFileSync(root+"tests/fixtures/charts-hyperliquid-request.json","utf8")).req.endTime;
 const raw=readFileSync(root+"tests/fixtures/charts-hyperliquid-btc-4h.json","utf8");
 const fixture=JSON.parse(raw);
@@ -35,6 +42,34 @@ try{
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   assert.ok(ready,"V109 preview unavailable: "+serverErrors.join(""));
+  // Separate, disposable member fixture. Never modify the release artifact or
+  // weaken the production origin/key checks. The QA site's TLS origin below
+  // exists only inside Playwright interception; no hosted QA site is contacted.
+  memberDir=mkdtempSync(join(tmpdir(),"veto-v109-member-"));
+  const fixtureBuild=spawnSync(process.execPath,[
+    root+"node_modules/vite/bin/vite.js","build","--config","review/charts/vite.config.ts",
+    "--outDir",memberDir,"--emptyOutDir",
+  ],{cwd:root,encoding:"utf8",timeout:180000,maxBuffer:8_000_000,env:{
+    ...process.env,
+    VITE_VETO_CHARTS_ISOLATED_QA_IDENTITY:"true",
+    VITE_VETO_CHARTS_SUPABASE_URL:memberApi,
+    VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_V109_FIXTURE_NOT_A_REAL_KEY",
+    VITE_VETO_CHARTS_EXISTING_USER_ONLY:"false",
+    VITE_VETO_CHARTS_EXISTING_USER_QA:"false",
+  }});
+  assert.equal(fixtureBuild.status,0,"isolated member fixture build failed: "+(fixtureBuild.stderr??"").slice(-1800));
+  memberServer=spawn(process.execPath,[
+    root+"node_modules/vite/bin/vite.js","preview","--config","review/charts/vite.config.ts",
+    "--outDir",memberDir,"--host","127.0.0.1","--port","4460","--strictPort",
+  ],{cwd:root,stdio:"ignore"});
+  let memberReady=false;
+  for(let attempt=0;attempt<120;attempt++){
+    try{memberReady=(await fetch(memberLocal+"/")).ok;}catch{}
+    if(memberReady)break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(memberReady,"isolated member fixture preview unavailable");
+  console.log("@@V109_MEMBER_FIXTURE PASS disposable local build");
   browser=await chromium.launch({
     executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
     headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
@@ -43,8 +78,24 @@ try{
     const ctx=await browser.newContext({
       viewport:{width,height:width===829?690:900},isMobile:width<700||width===829,
       hasTouch:width<700||width===829,deviceScaleFactor:width===829?2.625:1,
-      reducedMotion:"reduce",locale:"en-US",
+      reducedMotion:"reduce",locale:"en-US",serviceWorkers:"block",
     });
+    if(width===390){
+      // Default deny before specific handlers (Playwright uses last matching
+      // route first). Neither production nor QA Supabase receives real calls.
+      await ctx.route("**/*",route=>route.abort("blockedbyclient"));
+      await ctx.route(address+"/**",route=>route.continue());
+      await ctx.route(memberSite+"/**",async route=>{
+        const requested=new URL(route.request().url());
+        assert.equal(requested.origin,memberSite);
+        if(route.request().method()!=="GET")return route.abort("blockedbyclient");
+        const response=await fetch(memberLocal+requested.pathname+requested.search,{redirect:"manual"});
+        const headers=Object.fromEntries(response.headers);
+        delete headers["content-encoding"];delete headers["content-length"];
+        await route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
+      });
+      await ctx.routeWebSocket("**/*",socket=>socket.close());
+    }
     // Deterministic exchange fixture; never substitute a fabricated quotation.
     // The public Paper RPC is NOT mocked in this test. Its live availability
     // remains a separate backend/operational acceptance check.
@@ -61,10 +112,17 @@ try{
     const page=await ctx.newPage();
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
-    await page.addInitScript(now=>{
+    // Account research assertions below use Russian on the 390px member
+    // fixture; other widths exercise English auth. Keep terminal/landing EN.
+    const accountLocale=width===390?"ru":"en";
+    const authLabels=accountLocale==="ru"
+      ?{register:"Регистрация",signIn:"Вход",continueEmail:"Продолжить с email",verifyCode:"Подтвердить введённый код",resendEmail:"Отправить письмо повторно"}
+      :{register:"Register",signIn:"Sign in",continueEmail:"Continue with email",verifyCode:"Verify entered code",resendEmail:"Resend email"};
+    await page.addInitScript(({now,accountLocale})=>{
       Date.now=()=>now;
-      localStorage.setItem("veto-locale","en");
-    },captured);
+      const accountRoute=/^\/(?:account|register|login)\/?$/.test(location.pathname);
+      localStorage.setItem("veto-locale",accountRoute?accountLocale:"en");
+    },{now:captured,accountLocale});
 
     // Actual V109 landing and navigation, not the obsolete V11 root-chart.
     await page.goto(address+"/");
@@ -76,8 +134,16 @@ try{
       "landing has a real registration entry");
     assert.equal(await page.locator('a[href="/veto-charts"]').count()>0,true,
       "landing links to the live terminal");
-    assert.match(await landing.innerText(),/not live quotes|not a live price|illustrative data/i,
-      "cinematic illustration is disclosed, never presented as a market feed");
+    const archive=landing.locator('[data-landing-chart-source="archive"] [data-landing-archive-disclosure]');
+    await archive.waitFor({state:"visible",timeout:15000});
+    const archiveBounds=await archive.boundingBox();
+    assert.ok(archiveBounds&&archiveBounds.width>0&&archiveBounds.x>=-1&&archiveBounds.x+archiveBounds.width<=width+1,
+      "Archive disclosure must fit the viewport without clipping");
+    assert.match(await archive.innerText(),/recorded evidence.*not live quotes/i,
+      "historical market replay is explicitly disclosed, not a market feed");
+    assert.ok(await landing.locator(".vl-kinetic__topline").filter({hasText:/ILLUSTRATIVE/}).count()>0,
+      "conceptual strategy/source graphics are explicitly illustrative");
+    console.log("@@V109_LANDING PASS archived evidence and illustrative graphics");
 
     // Direct deep link must resolve to the same real React terminal.
     await page.goto(address+"/veto-charts/");
@@ -98,12 +164,28 @@ try{
     assert.equal(await batch.locator("path").count(),4,
       "bull/bear bodies and wicks remain rendered as four paths");
 
+    // Extended research is deliberately collapsed by default. Open the real
+    // disclosure instead of inspecting hidden DOM or changing product layout.
+    const openSecondaryResearch=async()=>{
+      const research=page.locator("details[data-v137-secondary-research]");
+      await research.waitFor({state:"visible",timeout:15000});
+      if(await research.getAttribute("open")===null){
+        const summary=research.locator(":scope > summary");
+        assert.equal(await summary.count(),1);
+        await summary.click();
+      }
+      assert.equal(await research.getAttribute("open"),"");
+      return research;
+    };
     // V125/V126 are actual chart-adjacent UI, never a decorative hidden screenshot.
     // Synthetic candle-only fixtures cannot pretend independent trade/L2 evidence.
     if(width===390){
-      const surface=page.locator("[data-v125-decision-surface]");
+      const research=await openSecondaryResearch();
+      const surface=research.locator("[data-v125-decision-surface]");
       await surface.waitFor({state:"visible",timeout:15000});
       assert.match(await surface.innerText(),/VETO \/ DECISION SURFACE/);
+      assert.equal(await surface.getAttribute("data-v125-decision-surface"),"READY");
+      console.log("@@V109_DECISION PASS visible conditional research; "+width+"px");
       const radar=page.locator("[data-v126-radar]");
       await radar.waitFor({state:"visible",timeout:15000});
       assert.equal(await radar.getAttribute("data-v126-radar"),"UNAVAILABLE",
@@ -112,11 +194,21 @@ try{
       assert.equal(await page.locator(".v54-details").isVisible(),true,
         "Radar drill-down opens the actual source-bound Flow panel");
     }
-    const theme=page.locator("[data-v43-theme-toggle]");
-    await theme.waitFor();
     const workspace=page.locator(".v10-workspace");
+    const theme=workspace.locator("[data-v43-theme-toggle]");
+    const switchTheme=async()=>{
+      if(await theme.isVisible())await theme.click();
+      else{
+        const more=workspace.locator('.v10-mobile-dock button[aria-expanded]').filter({hasText:/^More$/});
+        await more.click();
+        const option=workspace.locator("#v64-mobile-more [data-vcd-mobile-theme]");
+        await option.waitFor({state:"visible",timeout:10000});
+        await option.click();
+        await workspace.locator("#v64-mobile-more").waitFor({state:"detached"});
+      }
+    };
     assert.equal(await workspace.getAttribute("data-theme"),"dark");
-    await theme.click();
+    await switchTheme();
     assert.equal(await workspace.getAttribute("data-theme"),"light");
     assert.equal(await chart.getAttribute("data-v19-chart-theme"),"light");
     assert.equal(Number(await chart.getAttribute("data-end")),end,
@@ -127,21 +219,9 @@ try{
       assert.equal(await workspace.getAttribute("data-theme"),"light",
         "mobile theme survives reload");
     }
-    await theme.click();
+    await switchTheme();
     assert.equal(await workspace.getAttribute("data-theme"),"dark");
-
-    // Isolated Paper Bot entry opens actual lazy-loaded component. This test
-    // intentionally never starts a bot, submits an OTP or signs live orders.
-    const entry=page.locator("[data-v74-auto-trade-entry]");
-    assert.equal(await entry.count(),1,"public review exposes one paper-only CTA");
-    await entry.click();
-    const paper=page.locator("[data-v75-forward-paper]");
-    await paper.waitFor({state:"visible",timeout:15000});
-    assert.match(await paper.innerText(),/LIVE PAPER/);
-    assert.equal(await paper.locator('[role="dialog"][aria-modal="true"]').count()>=1,true,
-      "Paper Bot is accessible as a modal");
-    await paper.locator(".v74-at-dismiss").click();
-    assert.equal(await paper.count(),0,"Paper Bot dismisses cleanly");
+    console.log("@@V109_THEME PASS chart state and theme controls; "+width+"px");
 
     // Browser mobile overflow check uses the actual chart viewport, not the
     // size of labels or detached offscreen rendering assets.
@@ -150,15 +230,44 @@ try{
       "chart canvas remains visible within the "+width+"px viewport");
     const measured={width,bars,end,batchBars:rendered,chartWidth:Math.round(bounds.width)};
 
+    // Exercise the current professional More → Paper Workspace route, separately
+    // from the legacy chart smoke. Never start a bot, send OTP or place orders.
+    await page.goto(address+"/veto-charts/?professional=1");
+    const professional=page.locator('.v10-workspace[data-professional-preview="true"]');
+    await professional.waitFor({state:"visible",timeout:15000});
+    await professional.locator('[data-v27-source-state="ready"]').waitFor({timeout:15000});
+    const more=width<=900
+      ? professional.locator('.vcd-mobile-dock button[data-vcd-section="more"]')
+      : professional.locator('[data-vcd-group="more"] .vcd-desktop-toggle');
+    await more.click();
+    const paperWorkspace=professional.locator(".vcd-paper-workspace");
+    const paperSummary=paperWorkspace.locator(":scope > summary");
+    assert.equal(await paperSummary.count(),1,"Paper Workspace owns exactly one direct disclosure");
+    await paperSummary.click();
+    assert.equal(await paperWorkspace.getAttribute("open"),"","Paper Workspace opens independently of HELIX Paper");
+    const entry=paperWorkspace.getByRole("button",{name:"Paper Bot",exact:true});
+    assert.equal(await entry.count(),1,"member-enabled professional review exposes one paper CTA");
+    await entry.click();
+    const paper=professional.locator('[data-v74-native-host] [data-v75-forward-paper]');
+    await paper.waitFor({state:"visible",timeout:15000});
+    assert.match(await paper.locator("#v75-title").innerText(),/PAPER BOT.*no live orders/i);
+    assert.match(await paper.locator(".v74-at-private").innerText(),/VIRTUAL · PAPER ONLY/);
+    assert.equal(await paper.locator('[role="dialog"][aria-modal="true"]').count()>=1,true,
+      "Paper Bot is accessible as a modal");
+    await paper.locator(".v74-at-dismiss").click();
+    await professional.locator("[data-v74-native-host]").waitFor({state:"detached"});
+    console.log("@@V109_PAPER PASS professional More workspace; "+width+"px");
+
     // Signup/login and legal routes must resolve; no external email delivery
     // should be triggered in this deterministic UI-only test.
-    await page.goto(address+"/register/");
+    const memberAddress=width===390?memberSite:address;
+    await page.goto(memberAddress+"/register/");
     const account=page.locator("[data-v73-account]");
     await account.waitFor({state:"visible",timeout:15000});
     assert.equal(await account.locator("#vc73-email").count(),1);
-    assert.equal(await account.getByRole("button",{name:"Регистрация",exact:true})
+    assert.equal(await account.getByRole("button",{name:authLabels.register,exact:true})
       .getAttribute("aria-pressed"),"true");
-    const submit=account.getByRole("button",{name:"Продолжить с email"});
+    const submit=account.getByRole("button",{name:authLabels.continueEmail,exact:true});
     assert.equal(await submit.isDisabled(),true,
       "empty signup cannot send an OTP request");
     if(width===390){
@@ -166,9 +275,13 @@ try{
       // delivered; this checks the real UI request mutex, not SMTP readiness.
       let otpRequests=0;
       await ctx.route(/\/auth\/v1\/otp(?:\?.*)?$/,async route=>{
-        if(route.request().method()!=="POST")return route.continue();
+        if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:{
+          "access-control-allow-origin":"*","access-control-allow-methods":"POST,OPTIONS",
+          "access-control-allow-headers":"apikey,authorization,content-type,x-client-info,x-supabase-api-version",
+        }});
+        if(route.request().method()!=="POST")return route.abort("blockedbyclient");
         otpRequests++;
-        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),address+"/account",
+        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),memberAddress+"/account",
           "OTP confirmation must return to the requesting site, never localhost defaults");
         await new Promise(resolve=>setTimeout(resolve,250));
         await route.fulfill({status:200,contentType:"application/json",
@@ -181,32 +294,36 @@ try{
       await code.waitFor({state:"visible",timeout:10000});
       assert.equal(otpRequests,1,
         "click followed by Enter must issue only one OTP request");
-      assert.equal(await account.getByRole("button",{name:"Отправить код повторно"}).count(),0,
+      assert.equal(await account.getByRole("button",{name:authLabels.resendEmail,exact:true}).count(),0,
         "60-second resend cooldown is active immediately after success");
+      const resendCooldown=account.locator(".vc75-otp-actions").getByRole("button",{name:/^Повтор через \d+ сек\.$|^Resend in \d+ sec\.$/});
+      assert.equal(await resendCooldown.count(),1,"visible resend countdown is present");
+      assert.equal(await resendCooldown.isDisabled(),true,"resend is actually disabled during cooldown");
       await code.fill("123");
       assert.equal(await code.getAttribute("maxlength"),"8",
         "OTP input must never cut an eight-digit email token to six digits");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),true,
         "short OTP cannot be submitted for verification");
       await code.fill("12345678");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),false,
         "complete eight-digit OTP is accepted without sending it in QA");
       await code.fill("123456");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),false,
         "valid six-digit OTP can also be submitted to Supabase Auth");
       await code.fill("1234567");
-      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+      assert.equal(await account.getByRole("button",{name:authLabels.verifyCode,exact:true}).isDisabled(),true,
         "unsupported seven-digit OTP is withheld");
-      await page.goto(address+"/account/");
+      await page.goto(memberAddress+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
       assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
         "private dashboard is never displayed without a verified session");
     }
-    await page.goto(address+"/login/");
+    await page.goto(memberAddress+"/login/");
     await account.waitFor({state:"visible",timeout:15000});
-    assert.equal(await account.getByRole("button",{name:"Вход",exact:true})
+    assert.equal(await account.getByRole("button",{name:authLabels.signIn,exact:true})
       .getAttribute("aria-pressed"),"true");
-    await page.goto(address+"/privacy/");
+    console.log("@@V109_AUTH PASS signup/login mode; "+accountLocale+"; "+width+"px");
+    await page.goto(memberAddress+"/privacy/");
     await page.locator("main").first().waitFor({state:"visible",timeout:15000});
     assert.ok((await page.locator("main").first().innerText()).length>200,
       "Privacy must contain real policy content");
@@ -252,25 +369,45 @@ try{
       const fakeJwt="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."+
         Buffer.from(JSON.stringify({sub:fakeUserId,role:"authenticated",exp})).toString("base64url")+".qa";
       await page.evaluate(({fakeJwt,exp,fakeUser})=>{
-        localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token",JSON.stringify({
+        localStorage.setItem("sb-gwkuwnjwlquolcnwlxug-auth-token",JSON.stringify({
           access_token:fakeJwt,token_type:"bearer",
           refresh_token:"qa-refresh-token",expires_in:86400,expires_at:exp,user:fakeUser,
         }));
-        localStorage.setItem("veto-charts-workspace-v10",JSON.stringify({
-          symbol:"BTC",interval:"4h",
-          views:{"BTC:4h":{mode:"intelligence",layers:["levels","structure"]}},
+        // Today resume is explicit and owner-scoped, not the shared chart cache.
+        localStorage.setItem("veto:today:resume:v1:"+fakeUser.id,JSON.stringify({
+          symbol:"BTC",interval:"4h",savedAt:Date.now(),
+        }));
+        localStorage.setItem("veto:today:resume:v1:00000000-0000-4000-a000-000000000999",JSON.stringify({
+          symbol:"ETH",interval:"1h",savedAt:Date.now(),
         }));
         localStorage.setItem("veto-terminal-v19-theme","dark");
       },{fakeJwt,exp,fakeUser});
-      await page.goto(address+"/account/");
+      await page.goto(memberAddress+"/account/");
       const memberArea=page.locator("[data-v111-member-shell]");
       await memberArea.waitFor({state:"visible",timeout:15000});
       assert.match(await memberArea.innerText(),/QA Researcher/,
         "signed-in dashboard must use persisted profile, not synthetic UI stats");
-      assert.match(await memberArea.innerText(),/BTC \/ 4H/,
-        "continue-chart card reads the actual device's saved preferences");
-      assert.equal(await page.locator(".vi-member-select").isVisible(),true,
-        "member area exposes functional bottom navigation on phones");
+      const resume=memberArea.locator(".ve-resume");
+      await resume.getByText("BTC · 4H",{exact:true}).waitFor({state:"visible",timeout:15000});
+      assert.doesNotMatch(await resume.innerText(),/ETH · 1H/,"another owner's shortcut never appears");
+      const resumeLink=await resume.getByRole("link").getAttribute("href");
+      const target=new URL(resumeLink,memberAddress);
+      assert.equal(target.pathname,"/veto-charts");
+      assert.equal(target.searchParams.get("market"),"BTC");
+      assert.equal(target.searchParams.get("interval"),"4h");
+      const memberPicker=memberArea.locator("details.vi-member-select");
+      assert.equal(await memberPicker.isVisible(),true,
+        "member area exposes the responsive section picker on phones");
+      const selectMemberSection=async id=>{
+        if(await memberPicker.getAttribute("open")===null)await memberPicker.locator(":scope > summary").click();
+        const item=memberPicker.locator('[data-pcc-mobile-nav="'+id+'"]');
+        assert.equal(await item.count(),1,"unique mobile navigation item");
+        await item.click();
+        await memberArea.locator('[data-pcc-section="'+id+'"]').waitFor({state:"visible",timeout:15000});
+        assert.equal(await memberPicker.getAttribute("open"),null,"picker closes after selection");
+        assert.equal(await item.getAttribute("aria-current"),"page");
+      };
+      console.log("@@V109_MEMBER PASS verified profile and owner-scoped Today shortcut");
       // V127: real React Watch Center reads the same validated browser archive.
       // Neither the cabinet nor a mock server advances or writes the watch.
       const watchSpan=14_400_000;
@@ -282,36 +419,52 @@ try{
         lastEvaluatedAt:watchAnchor,consecutiveCloses:0,confirmingBars:[],
         status:"WATCHING",confirmedAt:null,source:"LOCAL_ONLY",
       };
-      await page.evaluate(w=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
-      },deviceWatch);
-      await page.locator(".vi-member-select select").selectOption("watch");
+      const watchKey="veto-charts-scenario-watches-v1:v2:account:"+encodeURIComponent(fakeUserId);
+      const legacyKey="veto-charts-scenario-watches-v1";
+      const otherWatchKey=legacyKey+":v2:account:00000000-0000-4000-a000-000000000999";
+      const legacyWatch=JSON.stringify([{...deviceWatch,id:"qa-legacy-watch",threshold:777.77}]);
+      const otherWatch=JSON.stringify([{...deviceWatch,id:"qa-other-watch",threshold:888.88}]);
+      await page.evaluate(({key,w,legacyKey,legacyWatch,otherWatchKey,otherWatch})=>{
+        window.localStorage.setItem(key,JSON.stringify([w]));
+        window.localStorage.setItem(legacyKey,legacyWatch);
+        window.localStorage.setItem(otherWatchKey,otherWatch);
+      },{key:watchKey,w:deviceWatch,legacyKey,legacyWatch,otherWatchKey,otherWatch});
+      await selectMemberSection("watch");
       const watchCenter=page.locator('[data-v127-watch-center="ready"]');
       await watchCenter.waitFor({state:"visible",timeout:15000});
       assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
         "V127 shows the one source-valid saved device watch");
       assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
         "Watch Center reveals the observed instrument, not an inferred signal");
-      assert.match(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),
-        /market=BTC&interval=4h$/,
-        "a saved 4H watch opens the same verified market and timeframe");
+      const watchLink=new URL(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),memberAddress);
+      assert.equal(watchLink.pathname,"/veto-charts");
+      assert.equal(watchLink.searchParams.get("market"),"BTC");
+      assert.equal(watchLink.searchParams.get("interval"),"4h");
+      assert.equal(watchLink.searchParams.get("lang"),"ru");
+      assert.doesNotMatch(await watchCenter.innerText(),/777[.,]77|888[.,]88/,"legacy and other-owner watches are excluded");
       assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
         "Watch Center discloses that background monitoring is unavailable");
       const originalDeviceWatch=JSON.stringify([deviceWatch]);
-      await page.evaluate(()=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1","{BROKEN");
+      await page.evaluate(key=>{
+        window.localStorage.setItem(key,"{BROKEN");
         window.dispatchEvent(new Event("focus"));
-      });
+      },watchKey);
       await page.locator('[data-v127-watch-center="blocked"]')
         .waitFor({state:"visible",timeout:15000});
       assert.match(await page.locator('[data-v127-watch-center="blocked"]').innerText(),/Архив наблюдений недоступен/,
         "corrupt archive is withheld rather than silently replaced");
-      assert.equal(await page.evaluate(()=>
-        window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
+      assert.equal(await page.evaluate(key=>
+        window.localStorage.getItem(key),watchKey),"{BROKEN",
         "account read-only Watch Center never rewrites corrupt data");
-      await page.evaluate(raw=>{
-        window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
-      },originalDeviceWatch);
+      await page.evaluate(({key,raw})=>{
+        window.localStorage.setItem(key,raw);
+        window.dispatchEvent(new Event("focus"));
+      },{key:watchKey,raw:originalDeviceWatch});
+      await watchCenter.waitFor({state:"visible",timeout:15000});
+      assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1);
+      assert.deepEqual(await page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),[legacyKey,otherWatchKey]),
+        [legacyWatch,otherWatch],"read-only recovery leaves other archives unchanged");
+      console.log("@@V109_WATCH PASS owner archive, isolated legacy and corrupt read-only recovery");
       // Public and private Paper responses are isolated in QA; no real runs are touched.
       const qaFill={id:"qa-paper-fill",action:"CLOSE",market_price:100,
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
@@ -380,20 +533,25 @@ try{
         const data=route.request().postDataJSON();
         const publicObserver=data.p_run_id==="qa-public-run";
         const at="2026-11-02T12:00:00Z";
-        const windows=[0,1].map(i=>({
-          label:i===0?"LATEST_24H":"PRIOR_24H",
-          start_at:at,end_at:at,first_observed_at:at,last_observed_at:at,
-          observed_ticks:1435-i,coverage_pct:99.65-i/10,closed_trades:20-i,
-          first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
-          max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
-        }));
+        const windows=[0,1].map(i=>{
+          const end=Date.parse(at)-i*86400000,start=end-86400000;
+          const ticks=1435-i;
+          return {
+            label:i===0?"LATEST_24H":"PRIOR_24H",
+            start_at:new Date(start).toISOString(),end_at:new Date(end).toISOString(),
+            first_observed_at:new Date(start).toISOString(),last_observed_at:new Date(end-60000).toISOString(),
+            observed_ticks:ticks,coverage_pct:Number((ticks*100/1440).toFixed(2)),closed_trades:5-i,
+            first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
+            max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
+          };
+        });
         const payload={schema_version:1,mode:"PAPER_RESEARCH_SURVEILLANCE",
           run_id:data.p_run_id,public_observer:publicObserver,
           symbol:"BTC",strategy:publicObserver?"VETO_GUARDED":"MOMENTUM",
           as_of:at,fresh:true,windows,review_reason:"INSUFFICIENT_CLOSED_TRADES",
           needs_review:false,evaluator_source_version:null,
           evaluator_source_version_status:"UNATTESTED_HISTORY",
-          versioned_ticks_48h:0,unversioned_ticks_48h:2799,
+          versioned_ticks_48h:0,unversioned_ticks_48h:2869,
           distinct_evaluator_versions_48h:0,
           execution_risk_policy_version:"NOT_ATTESTED",
           historical_strategy_changes_verified:false,
@@ -423,7 +581,7 @@ try{
           body:JSON.stringify(payload)});
       });
       // V125 account separates the owner Paper control plane from the public observer.
-      await page.locator(".vi-member-select select").selectOption("bots");
+      await selectMemberSection("bots");
       const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
       await inlinePaper.waitFor({state:"visible",timeout:15000});
       assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
@@ -437,24 +595,31 @@ try{
       await ownerRuns.first().click();
       assert.match(await inlinePaper.innerText(),/QA_WAIT/,
         "Paper view explains the real owner-selected decision fixture");
-      await page.locator(".vi-member-select select").selectOption("overview");
+      await selectMemberSection("overview");
       await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
         "Command Center counts only owner-scoped Paper runs, not public observers");
-      assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
+      const pulse=page.locator('[data-v125-pulse="ready"]');
+      const pulseStats=pulse.locator(".vc125-pulse-stats > div");
+      assert.equal(await pulseStats.nth(1).locator("strong").innerText(),"0","no fresh owner runs");
+      assert.equal(await pulseStats.nth(2).locator("strong").innerText(),"1","one stale owner run");
+      assert.match(await pulseStats.nth(2).innerText(),/ОЖИДАЮТ ОБНОВЛЕНИЯ/,
         "stale Paper heartbeat remains visibly stale");
       const botPreview=page.locator("[data-v128-bot-card]");
       assert.equal(await botPreview.count(),1,
         "V128 shows exactly one owner-scoped Paper run, not the public observer");
       assert.match(await botPreview.innerText(),/MOMENTUM|Momentum 5\/20/,
         "per-bot card shows its real server-side strategy");
-      assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
+      assert.equal(await botPreview.getAttribute("data-v128-bot-status"),"not-live");
+      assert.equal(await botPreview.locator('[data-v175-paper-snapshot="historical"]').count(),1);
+      assert.match(await botPreview.innerText(),/ОЖИДАНИЕ СЕРВЕРА/,
         "stale Paper runs cannot look live in the dashboard");
+      console.log("@@V109_PULSE PASS owner-only stale ledger and historical disclosure");
       // A mixed public/private response must fail closed, NOT silently filter
       // the public run into an apparently verified personal dashboard.
       privatePaperResponse="mixed";
-      await page.locator(".vi-member-select select").selectOption("bots");
-      await page.locator(".vi-member-select select").selectOption("overview");
+      await selectMemberSection("bots");
+      await selectMemberSection("overview");
       const blockedPulse=page.locator('[data-v125-pulse="error"]');
       await blockedPulse.waitFor({state:"visible",timeout:15000});
       assert.equal(await blockedPulse.locator("[data-v128-bot-card]").count(),0,
@@ -631,9 +796,14 @@ try{
         "keyboard Enter selects the correct Paper risk profile");
       await settings.locator(".v75-drawer-header button").click();
       await page.setViewportSize({width,height:900});
-      await page.locator(".vi-member-select select").selectOption("journal");
+      await selectMemberSection("journal");
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
+      // The container mounts before the owner identity + RPC + identity checks finish.
+      // Await the actual receipt, not merely the visible loading shell. Keep the
+      // content and owner isolation assertions fail-closed on missing records.
+      await journal.locator(".vc112-scroll tbody tr").filter({hasText:"QA_VERIFIED_PAPER"})
+        .waitFor({state:"visible",timeout:40000});
       assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
         "paper journal shows actual owner-scoped server receipts");
       assert.doesNotMatch(await journal.innerText(),/VETO_GUARDED/,
@@ -665,7 +835,7 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vi-member-select select").selectOption("quant");
+      await selectMemberSection("quant");
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -673,7 +843,11 @@ try{
       assert.doesNotMatch(await quant.innerText(),/qa-paper-run/,
         "Quant Lab does not expose private run IDs");
       const publicProof=quant.locator("[data-v115-public-proof]");
-      await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
+      const publicRunButton=publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/});
+      await publicRunButton.waitFor({state:"visible",timeout:15000});
+      assert.equal(await publicProof.getByRole("button",{name:/BTC \/ MOMENTUM/}).count(),0,
+        "public evidence selector must not expose the private fixture");
+      await publicRunButton.click();
       await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
         .waitFor({state:"visible",timeout:15000});
       await publicProof.locator("[data-v117-audit] .vc117-metrics")
@@ -690,15 +864,20 @@ try{
         "public evidence is clearly distinguished from user-owned paper fills");
       assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
         "full history never unlocks real money");
-      await page.locator(".vi-member-select select").selectOption("cloud");
+      await selectMemberSection("cloud");
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
       assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
         "cloud remains isolated preference backup");
-      await page.locator(".vi-member-select select").selectOption("watchlist");
+      await selectMemberSection("watchlist");
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
+      const readOnlyRequests=[];
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
         const request=route.request().postDataJSON();
+        if(["clearinghouseState","frontendOpenOrders","userFills"].includes(request.type)){
+          assert.equal(request.user,"0x"+"1".repeat(40),"only the synthetic public wallet may be queried");
+          readOnlyRequests.push(request.type);
+        }
         const body=request.type==="clearinghouseState"?
           {assetPositions:[],marginSummary:{accountValue:"100",totalNtlPos:"0",totalMarginUsed:"0"},withdrawable:"100"}:
           request.type==="frontendOpenOrders"?[]:
@@ -707,15 +886,24 @@ try{
         await route.fulfill({status:body===null?400:200,contentType:"application/json",
           body:JSON.stringify(body)});
       });
-      await page.locator(".vi-member-select select").selectOption("exchange");
-      const exchange=page.locator("[data-v112-exchange-readonly]");
-      await exchange.waitFor({state:"visible"});
+      await selectMemberSection("exchange");
+      const exchangeDisclosure=memberArea.locator("details.vc-ex-legacy-readonly");
+      await exchangeDisclosure.waitFor({state:"visible",timeout:15000});
+      const exchangeSummary=exchangeDisclosure.locator(":scope > summary");
+      assert.equal(await exchangeSummary.count(),1);
+      assert.match(await exchangeSummary.innerText(),/Hyperliquid Mainnet/);
+      if(await exchangeDisclosure.getAttribute("open")===null)await exchangeSummary.click();
+      assert.equal(await exchangeDisclosure.getAttribute("open"),"");
+      const exchange=exchangeDisclosure.locator("[data-v112-exchange-readonly]");
+      await exchange.waitFor({state:"visible",timeout:15000});
       assert.match(await exchange.innerText(),/READ ONLY/);
       await exchange.locator("#vc112-address").fill("0x"+"1".repeat(40));
       await exchange.getByRole("button",{name:"Подключить"}).click();
       await exchange.locator(".vc112-metrics").first().waitFor({state:"visible",timeout:12000});
       assert.match(await exchange.innerText(),/\$100\.00/,
         "readonly Hyperliquid connects with public address and displays observed balance");
+      assert.deepEqual([...new Set(readOnlyRequests)].sort(),["clearinghouseState","frontendOpenOrders","userFills"].sort());
+      console.log("@@V109_EXCHANGE PASS public address read-only portfolio and observed fixture balance");
       // V113 must render RESEARCH ONLY from completed Hyperliquid-like OHLCV.
       // The smoke fixture is deliberately isolated, never displayed as public results.
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
@@ -742,7 +930,7 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vi-member-select select").selectOption("quant");
+      await selectMemberSection("quant");
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);
@@ -773,7 +961,7 @@ try{
         last_decision:"WAIT_ALT",last_reason:"QA_BREAKOUT_RESEARCH_WAIT"};
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaRun,qaBreakout,qaPublic]})}));
+          body:JSON.stringify({mode:"FORWARD_PAPER",runs:[qaRun,qaBreakout]})}));
       // V129: return to the exact verified BTC/4h fixture after the prior
       // funding-research test swapped Hyperliquid response handlers.
       // Otherwise the last research-only handler changes unrelated chart identity.
@@ -786,7 +974,7 @@ try{
           return route.fulfill({status:200,contentType:"application/json",body:raw});
         return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
       });
-      await page.goto(address+"/veto-charts/");
+      await page.goto(memberAddress+"/veto-charts/");
       try{
         await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
       }catch(e){
@@ -795,7 +983,8 @@ try{
           pageErrors:errors.slice(-5)}));
         throw e;
       }
-      const dock=page.locator('[data-v129-paper-state="ready"]');
+      const ownerResearch=await openSecondaryResearch();
+      const dock=ownerResearch.locator('[data-v129-paper-state="ready"]');
       await dock.waitFor({state:"visible",timeout:15000});
       assert.match(await dock.innerText(),/BTC · MOMENTUM/,
         "Paper Dock initially selects the current BTC market running strategy");
@@ -851,4 +1040,6 @@ try{
 }finally{
   await browser?.close();
   server.kill("SIGTERM");
+  memberServer?.kill("SIGTERM");
+  if(memberDir)rmSync(memberDir,{recursive:true,force:true});
 }
