@@ -8,6 +8,7 @@
  */
 import {createClient} from "npm:@supabase/supabase-js@2.111.0";
 import {verifyTelegram,sha256} from "./verify.ts";
+import {readTelegramBody,validTelegramSession} from "./request.ts";
 
 const allowedOrigin=(Deno.env.get("VETO_CHARTS_ALLOWED_ORIGIN")||
   "https://veto-charts-v73.onrender.com").replace(/\/$/,"");
@@ -38,18 +39,14 @@ Deno.serve(async req=>{
     return respond(req,{ok:false,error:"ORIGIN_NOT_AUTHORIZED"},403);
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(req)});
   if(req.method!=="POST")return respond(req,{ok:false,error:"METHOD_NOT_ALLOWED"},405);
-  if(Number(req.headers.get("content-length")??0)>8192)
-    return respond(req,{ok:false,error:"BODY_TOO_LARGE"},413);
+  const parsed=await readTelegramBody(req);
+  if(!parsed.ok)return respond(req,{ok:false,error:parsed.error},parsed.status);
+  const request=parsed.value;
   const botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
   const dbUrl=Deno.env.get("SUPABASE_URL");
   const serverKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!botToken||!dbUrl||!serverKey)
     return respond(req,{ok:false,error:"TELEGRAM_LOGIN_NOT_CONFIGURED"},503);
-  let request:Record<string,unknown>;
-  try{request=await req.json() as Record<string,unknown>;}catch{
-    return respond(req,{ok:false,error:"INVALID_JSON"},400);
-  }
-  if(!request||typeof request!=="object")return respond(req,{ok:false,error:"INVALID_BODY"},400);
   const db=createClient(dbUrl,serverKey,{
     auth:{persistSession:false,autoRefreshToken:false},
   });
@@ -92,7 +89,7 @@ Deno.serve(async req=>{
   const result=await db.from("vc_tg_sessions").select("telegram_id,expires_at")
     .eq("token_hash",hashed).maybeSingle();
   if(result.error)return respond(req,{ok:false,error:"DATABASE_UNAVAILABLE"},503);
-  if(!result.data||Date.parse(result.data.expires_at)<=Date.now())
+  if(!result.data||!validTelegramSession(result.data.expires_at))
     return respond(req,{ok:false,error:"SESSION_EXPIRED"},401);
   if(request.action==="logout"){
     const revoked=await db.from("vc_tg_sessions").delete().eq("token_hash",hashed);
