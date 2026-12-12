@@ -1,5 +1,6 @@
 import "@tanstack/react-start/server-only";
 import {vetoChartsPublicServerConfig} from "@/lib/veto-charts-auth.server";
+import {readBoundedEvidence} from "@/lib/veto-bounded-evidence";
 
 const asRecord = (value:unknown) => value && typeof value==="object" && !Array.isArray(value)
   ?value as Record<string,unknown>:null;
@@ -17,9 +18,7 @@ export async function readHelixPaperEvidence(request:Request, owner:string, symb
     const url=new URL("/rest/v1/"+table,config!.url);
     url.search=new URLSearchParams(query).toString();
     const response=await fetch(url,{headers:header,signal:AbortSignal.timeout(4_000),redirect:"error",cache:"no-store"});
-    if (!response.ok) return [];
-    const body:unknown=await response.json();
-    return Array.isArray(body)?body:[];
+    return readBoundedEvidence(response,Number(query.limit));
   }
 
   try {
