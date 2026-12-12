@@ -1,0 +1,1861 @@
+{
+  "classification": "KNOWN_DEVELOPMENT_REPLAY_NOT_EXECUTION",
+  "protocolCommit": "ebdc6520a649eef30fa0a3b0f91e397807e74cdf",
+  "blobs": {
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "research/helix/q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "research/helix/q046a/replay.mjs": "47eb64e0cae7d6b50f58c58eea66bab19d8ba4bf",
+    "research/helix/q044a/receipt.json": "c57c657a32eb220d14e3fe9617274b98d85004bd",
+    "research/helix/q044c/receipt.json": "e1d6eb8df361ff42bec9f27b1c9ac5b424888a95"
+  },
+  "data": {
+    "daily": 208,
+    "four": 90,
+    "minutes": 3570,
+    "funding": 11,
+    "source": "Binance USD-M historical connector; original archive not authenticated"
+  },
+  "results": [
+    {
+      "mode": "original",
+      "spread": null,
+      "classification": "STRICT_NO_BOOK",
+      "equity": 10000,
+      "balance": 10000,
+      "markedReturnPct": 0,
+      "drawdownPct": 0,
+      "fees": 0,
+      "fundingNet": 0,
+      "ratchets": 0,
+      "alternatives": 0,
+      "counts": {
+        "BOOK_INSUFFICIENT_OR_STALE": 3570
+      },
+      "adaptiveCounts": {},
+      "fills": [],
+      "open": null,
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796310000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796313600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796317200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796320800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796324400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796328000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796331600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796335200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796338800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796342400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796346000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796349600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796353200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796356800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796360400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796364000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796367600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796371200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796374800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796378400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796382000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796385600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796389200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796392800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796396400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796400000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796403600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796407200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796410800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796414400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796418000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796421600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10000
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "mode": "adaptive",
+      "spread": null,
+      "classification": "STRICT_NO_BOOK",
+      "equity": 10000,
+      "balance": 10000,
+      "markedReturnPct": 0,
+      "drawdownPct": 0,
+      "fees": 0,
+      "fundingNet": 0,
+      "ratchets": 0,
+      "alternatives": 0,
+      "counts": {
+        "BOOK_INSUFFICIENT_OR_STALE": 3570
+      },
+      "adaptiveCounts": {
+        "DEFENSIVE": 26,
+        "WAIT": 30,
+        "SHORT_RESEARCH": 4
+      },
+      "fills": [],
+      "open": null,
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796310000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796313600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796317200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796320800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796324400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796328000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796331600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796335200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796338800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796342400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796346000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796349600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796353200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796356800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796360400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796364000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796367600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796371200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796374800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796378400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796382000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796385600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796389200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796392800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796396400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796400000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796403600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796407200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796410800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796414400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796418000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796421600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10000
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "mode": "original",
+      "spread": 2,
+      "classification": "HYPOTHETICAL_MINUTE_BOOK",
+      "equity": 10005.947566525034,
+      "balance": 9999.887049766523,
+      "markedReturnPct": 0.05947566525033032,
+      "drawdownPct": 0.07965862380553412,
+      "fees": 0.10962395690532678,
+      "fundingNet": -0.003326276571897324,
+      "ratchets": 0,
+      "alternatives": 0,
+      "counts": {
+        "REGIME_UNCERTAIN": 2864,
+        "SIM_NO_VERIFIED_ENTRY_CANDIDATE": 2880,
+        "SPREAD_OR_PRICE_DISLOCATION": 16,
+        "CONFIRMED_BREAKOUT": 156,
+        "SIM_PAPER_ENTRY_MODELED": 1,
+        "SIM_POSITION_MONITORED": 689,
+        "ENTRY_REFERENCE_TOO_DISTANT": 84,
+        "NO_CONFIRMED_ENTRY": 450
+      },
+      "adaptiveCounts": {},
+      "fills": [
+        {
+          "kind": "OPEN",
+          "at": 1796428860000,
+          "decisionId": "decision1796428860000",
+          "side": "SHORT",
+          "referenceBid": 45785.32101,
+          "referenceAsk": 45794.47899,
+          "modeledPrice": 45771.585413697,
+          "quantity": 0.0034214600894080386,
+          "notionalUsd": 156.6056527218954,
+          "feeUsd": 0.10962395690532678,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "CONFIRMED_BREAKOUT",
+          "source": "PAPER_MODEL"
+        }
+      ],
+      "open": {
+        "decisionId": "decision1796428860000",
+        "side": "SHORT",
+        "openedAt": 1796428860000,
+        "entry": 45771.585413697,
+        "quantity": 0.0034214600894080386,
+        "stop": 52986.86428571429,
+        "entryFeeUsd": 0.10962395690532678,
+        "fundingUsd": -0.003326276571914021
+      },
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796310000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796313600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796317200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796320800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796324400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796328000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796331600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796335200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796338800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796342400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796346000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796349600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796353200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796356800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796360400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796364000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796367600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796371200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796374800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796378400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796382000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796385600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796389200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796392800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796396400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796400000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796403600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796407200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796410800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796414400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796418000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796421600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10005.821419305821
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10007.975543155015
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10005.782029221125
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10005.429916116183
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10003.940628392176
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10004.812348092635
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10002.545876871436
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10002.95724636466
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10001.741048001908
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10004.62851247141
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10005.434810379027
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10005.947566525034
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "mode": "adaptive",
+      "spread": 2,
+      "classification": "HYPOTHETICAL_MINUTE_BOOK",
+      "equity": 10022.317774960435,
+      "balance": 9984.042391393816,
+      "markedReturnPct": 0.2231777496043419,
+      "drawdownPct": 0.3386007896244214,
+      "fees": 1.034087439989321,
+      "fundingNet": -0.0031070543354871916,
+      "ratchets": 6,
+      "alternatives": 2,
+      "counts": {
+        "REGIME_UNCERTAIN": 2864,
+        "SIM_NO_VERIFIED_ENTRY_CANDIDATE": 2425,
+        "SIM_PAPER_ENTRY_MODELED": 2,
+        "SIM_POSITION_MONITORED": 1142,
+        "SIM_STOP_AT_OBSERVED_BOOK": 1,
+        "SPREAD_OR_PRICE_DISLOCATION": 16,
+        "CONFIRMED_BREAKOUT": 156,
+        "ENTRY_REFERENCE_TOO_DISTANT": 84,
+        "NO_CONFIRMED_ENTRY": 450
+      },
+      "adaptiveCounts": {
+        "DEFENSIVE": 26,
+        "WAIT": 30,
+        "SHORT_RESEARCH": 4
+      },
+      "fills": [
+        {
+          "kind": "OPEN",
+          "at": 1796295660000,
+          "decisionId": "decision1796295660000",
+          "side": "SHORT",
+          "referenceBid": 52893.01017,
+          "referenceAsk": 52903.589830000004,
+          "modeledPrice": 52877.142266949,
+          "quantity": 0.010057610496902023,
+          "notionalUsd": 531.8177011102479,
+          "feeUsd": 0.3722723907771735,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "Q046_RESEARCH_ADAPTIVE",
+          "source": "PAPER_MODEL"
+        },
+        {
+          "kind": "CLOSE",
+          "at": 1796312100000,
+          "decisionId": "decision1796295660000",
+          "side": "SHORT",
+          "referenceBid": 54333.46611,
+          "referenceAsk": 54344.33389,
+          "modeledPrice": 54360.637190167,
+          "quantity": 0.010057610496902023,
+          "notionalUsd": 546.7381152221061,
+          "feeUsd": 0.38271668065547426,
+          "grossPnlUsd": -14.920414111858223,
+          "fundingUsd": 0,
+          "netPnlUsd": -15.67540318329087,
+          "reason": "STOP_AT_OBSERVED_BOOK",
+          "source": "PAPER_MODEL"
+        },
+        {
+          "kind": "OPEN",
+          "at": 1796418060000,
+          "decisionId": "decision1796418060000",
+          "side": "SHORT",
+          "referenceBid": 48687.33078,
+          "referenceAsk": 48697.06922,
+          "modeledPrice": 48672.724580766,
+          "quantity": 0.008191691722935122,
+          "notionalUsd": 398.71195508096173,
+          "feeUsd": 0.27909836855667325,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "Q046_RESEARCH_ADAPTIVE",
+          "source": "PAPER_MODEL"
+        }
+      ],
+      "open": {
+        "decisionId": "decision1796418060000",
+        "side": "SHORT",
+        "openedAt": 1796418060000,
+        "entry": 48672.724580766,
+        "quantity": 0.008191691722935122,
+        "stop": 47676.53214285715,
+        "entryFeeUsd": 0.27909836855667325,
+        "fundingUsd": -0.0031070543354306986
+      },
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10002.929498152398
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10013.783531943867
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10003.271833169942
+        },
+        {
+          "at": 1796310000000,
+          "equity": 9999.933059881212
+        },
+        {
+          "at": 1796313600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796317200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796320800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796324400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796328000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796331600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796335200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796338800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796342400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796346000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796349600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796353200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796356800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796360400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796364000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796367600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796371200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796374800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796378400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796382000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796385600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796389200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796392800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796396400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796400000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796403600000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796407200000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796410800000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796414400000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796418000000,
+          "equity": 9984.324596816708
+        },
+        {
+          "at": 1796421600000,
+          "equity": 9988.72915368819
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10005.601284409127
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10009.836128534866
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10022.015752109226
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10027.173175561347
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10021.921444000307
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10021.078411513618
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10017.51274492595
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10019.599824379864
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10014.173417799693
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10015.158322485015
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10012.246488998353
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10019.159683417402
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10021.090129403457
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10022.317774960435
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "mode": "original",
+      "spread": 8,
+      "classification": "HYPOTHETICAL_MINUTE_BOOK",
+      "equity": 10005.844396882158,
+      "balance": 9999.887295883836,
+      "markedReturnPct": 0.05844396882157543,
+      "drawdownPct": 0.07953293411663287,
+      "fees": 0.10938412074796172,
+      "fundingNet": -0.003319995415949961,
+      "ratchets": 0,
+      "alternatives": 0,
+      "counts": {
+        "REGIME_UNCERTAIN": 2864,
+        "SIM_NO_VERIFIED_ENTRY_CANDIDATE": 2880,
+        "SPREAD_OR_PRICE_DISLOCATION": 16,
+        "CONFIRMED_BREAKOUT": 156,
+        "SIM_PAPER_ENTRY_MODELED": 1,
+        "SIM_POSITION_MONITORED": 689,
+        "ENTRY_REFERENCE_TOO_DISTANT": 84,
+        "NO_CONFIRMED_ENTRY": 450
+      },
+      "adaptiveCounts": {},
+      "fills": [
+        {
+          "kind": "OPEN",
+          "at": 1796428860000,
+          "decisionId": "decision1796428860000",
+          "side": "SHORT",
+          "referenceBid": 45771.58404,
+          "referenceAsk": 45808.21596,
+          "modeledPrice": 45757.852564788,
+          "quantity": 0.0034149991942627623,
+          "notionalUsd": 156.2630296399453,
+          "feeUsd": 0.10938412074796172,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "CONFIRMED_BREAKOUT",
+          "source": "PAPER_MODEL"
+        }
+      ],
+      "open": {
+        "decisionId": "decision1796428860000",
+        "side": "SHORT",
+        "openedAt": 1796428860000,
+        "entry": 45757.852564788,
+        "quantity": 0.0034149991942627623,
+        "stop": 52986.86428571429,
+        "entryFeeUsd": 0.10938412074796172,
+        "fundingUsd": -0.0033199954160350272
+      },
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796310000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796313600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796317200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796320800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796324400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796328000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796331600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796335200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796338800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796342400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796346000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796349600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796353200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796356800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796360400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796364000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796367600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796371200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796374800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796378400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796382000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796385600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796389200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796392800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796396400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796400000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796403600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796407200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796410800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796414400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796418000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796421600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10005.718449107519
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10007.869150181254
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10005.679121611338
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10005.327567993307
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10003.840646659453
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10004.71098124884
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10002.448111316433
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10002.858827167849
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10001.6445622683
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10004.52743872745
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10005.332455475354
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10005.844396882158
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "mode": "adaptive",
+      "spread": 8,
+      "classification": "HYPOTHETICAL_MINUTE_BOOK",
+      "equity": 10021.635049425531,
+      "balance": 9983.845625516657,
+      "markedReturnPct": 0.21635049425530184,
+      "drawdownPct": 0.3384528960680311,
+      "fees": 1.0262236929205855,
+      "fundingNet": -0.0030859680136927636,
+      "ratchets": 6,
+      "alternatives": 2,
+      "counts": {
+        "REGIME_UNCERTAIN": 2864,
+        "SIM_NO_VERIFIED_ENTRY_CANDIDATE": 2425,
+        "SIM_PAPER_ENTRY_MODELED": 2,
+        "SIM_POSITION_MONITORED": 1142,
+        "SIM_STOP_AT_OBSERVED_BOOK": 1,
+        "SPREAD_OR_PRICE_DISLOCATION": 16,
+        "CONFIRMED_BREAKOUT": 156,
+        "ENTRY_REFERENCE_TOO_DISTANT": 84,
+        "NO_CONFIRMED_ENTRY": 450
+      },
+      "adaptiveCounts": {
+        "DEFENSIVE": 26,
+        "WAIT": 30,
+        "SHORT_RESEARCH": 4
+      },
+      "fills": [
+        {
+          "kind": "OPEN",
+          "at": 1796295660000,
+          "decisionId": "decision1796295660000",
+          "side": "SHORT",
+          "referenceBid": 52877.140680000004,
+          "referenceAsk": 52919.45932,
+          "modeledPrice": 52861.277537796006,
+          "quantity": 0.009979152859618468,
+          "notionalUsd": 527.5107689043825,
+          "feeUsd": 0.3692575382330678,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "Q046_RESEARCH_ADAPTIVE",
+          "source": "PAPER_MODEL"
+        },
+        {
+          "kind": "CLOSE",
+          "at": 1796312100000,
+          "decisionId": "decision1796295660000",
+          "side": "SHORT",
+          "referenceBid": 54317.16444,
+          "referenceAsk": 54360.63556,
+          "modeledPrice": 54376.943750668004,
+          "quantity": 0.009979152859618468,
+          "notionalUsd": 542.6358337267912,
+          "feeUsd": 0.3798450836087539,
+          "grossPnlUsd": -15.125064822408694,
+          "fundingUsd": 0,
+          "netPnlUsd": -15.874167444250515,
+          "reason": "STOP_AT_OBSERVED_BOOK",
+          "source": "PAPER_MODEL"
+        },
+        {
+          "kind": "OPEN",
+          "at": 1796418060000,
+          "decisionId": "decision1796418060000",
+          "side": "SHORT",
+          "referenceBid": 48672.72312,
+          "referenceAsk": 48711.67687999999,
+          "modeledPrice": 48658.121303064,
+          "quantity": 0.008136098020153212,
+          "notionalUsd": 395.88724439823386,
+          "feeUsd": 0.2771210710787637,
+          "grossPnlUsd": null,
+          "fundingUsd": null,
+          "netPnlUsd": null,
+          "reason": "Q046_RESEARCH_ADAPTIVE",
+          "source": "PAPER_MODEL"
+        }
+      ],
+      "open": {
+        "decisionId": "decision1796418060000",
+        "side": "SHORT",
+        "openedAt": 1796418060000,
+        "entry": 48658.121303064,
+        "quantity": 0.008136098020153212,
+        "stop": 47676.53214285715,
+        "entryFeeUsd": 0.2771210710787637,
+        "fundingUsd": -0.003085968012715749
+      },
+      "runStatus": "RUNNING",
+      "curve": [
+        {
+          "at": 1796259600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796263200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796266800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796270400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796274000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796277600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796281200000,
+          "equity": 10000
+        },
+        {
+          "at": 1796284800000,
+          "equity": 10000
+        },
+        {
+          "at": 1796288400000,
+          "equity": 10000
+        },
+        {
+          "at": 1796292000000,
+          "equity": 10000
+        },
+        {
+          "at": 1796295600000,
+          "equity": 10000
+        },
+        {
+          "at": 1796299200000,
+          "equity": 10002.5911377295
+        },
+        {
+          "at": 1796302800000,
+          "equity": 10013.363731612659
+        },
+        {
+          "at": 1796306400000,
+          "equity": 10002.930904141396
+        },
+        {
+          "at": 1796310000000,
+          "equity": 9999.617182312404
+        },
+        {
+          "at": 1796313600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796317200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796320800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796324400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796328000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796331600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796335200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796338800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796342400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796346000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796349600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796353200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796356800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796360400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796364000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796367600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796371200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796374800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796378400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796382000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796385600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796389200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796392800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796396400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796400000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796403600000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796407200000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796410800000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796414400000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796418000000,
+          "equity": 9984.125832555748
+        },
+        {
+          "at": 1796421600000,
+          "equity": 9988.264372432475
+        },
+        {
+          "at": 1796425200000,
+          "equity": 10005.027025602756
+        },
+        {
+          "at": 1796428800000,
+          "equity": 10009.234391257045
+        },
+        {
+          "at": 1796432400000,
+          "equity": 10021.334983925779
+        },
+        {
+          "at": 1796436000000,
+          "equity": 10026.458942601188
+        },
+        {
+          "at": 1796439600000,
+          "equity": 10021.241287750287
+        },
+        {
+          "at": 1796443200000,
+          "equity": 10020.40372541632
+        },
+        {
+          "at": 1796446800000,
+          "equity": 10016.86119523335
+        },
+        {
+          "at": 1796450400000,
+          "equity": 10018.934732334466
+        },
+        {
+          "at": 1796454000000,
+          "equity": 10013.543535871566
+        },
+        {
+          "at": 1796457600000,
+          "equity": 10014.522049843448
+        },
+        {
+          "at": 1796461200000,
+          "equity": 10011.629112632285
+        },
+        {
+          "at": 1796464800000,
+          "equity": 10018.49744967056
+        },
+        {
+          "at": 1796468400000,
+          "equity": 10020.415369645423
+        },
+        {
+          "at": 1796470200000,
+          "equity": 10021.635049425531
+        }
+      ],
+      "actualFills": false,
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    }
+  ],
+  "passive": [
+    {
+      "spread": 2,
+      "equity": 7443.183581629025,
+      "returnPct": -25.56816418370975,
+      "drawdownPct": 28.72869598186799,
+      "classification": "PASSIVE_FUTURES_PRICE_SPOT_PROXY_NO_FUNDING"
+    },
+    {
+      "spread": 8,
+      "equity": 7438.719010672753,
+      "returnPct": -25.61280989327247,
+      "drawdownPct": 28.72869598186799,
+      "classification": "PASSIVE_FUTURES_PRICE_SPOT_PROXY_NO_FUNDING"
+    }
+  ],
+  "cash": 10000,
+  "actualFills": false,
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

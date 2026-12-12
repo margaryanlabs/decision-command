@@ -1,0 +1,45 @@
+{
+  "classification": "OFFLINE_TRANSACTION_CONTRACT_Q047C",
+  "parent": "ad8ce777427c6155153f80fe7e850798b689451d",
+  "protocolCommit": "1a2b740c2d3058bdd4990fefd756a51ed9a9cb05",
+  "blobs": {
+    "oracle": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "test": "347b64040a6b3c6ad3dd566280b7b792f5cd9673"
+  },
+  "qa": {
+    "projectName": "veto-charts-release-qa",
+    "status": "INACTIVE",
+    "postgresVersion": "17.11.0.019",
+    "checkedDate": "2026-12-05",
+    "source": "Supabase project metadata; no SQL connection or effective schema check",
+    "activationAttempted": false
+  },
+  "checks": {
+    "passed": 53,
+    "total": 53,
+    "method": "JS isolate against GitHub readback; synthetic serialized intents; not concurrent PostgreSQL"
+  },
+  "fixture": {
+    "equityUsd": 10000,
+    "positionEntry": 100,
+    "quantity": 4,
+    "initialStop": 95,
+    "allocatedUsd": 400,
+    "modeledRiskUsd": 20.8,
+    "ownerRiskLimitUsd": 25,
+    "amendedLongStop": 105,
+    "retainedAllocationUsd": 400,
+    "retainedRiskUsd": 20.8
+  },
+  "limitations": [
+    "Caller-supplied synthetic run/owner snapshots; run sequence comparison not authentic CAS",
+    "Reference JS micro-USD rounding not audited PostgreSQL numeric arithmetic",
+    "No release or CLOSE settlement implementation; no database transaction, idempotency or RLS proof",
+    "Freshness, digest syntax and scope checks not source authentication",
+    "Original V15 immutability and worker funding gate remain unchanged",
+    "Independent prospective validation and native CI not complete"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

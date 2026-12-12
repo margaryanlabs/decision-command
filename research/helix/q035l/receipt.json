@@ -1,0 +1,39 @@
+{
+  "classification": "Q035L_SIGNED_CHECKPOINT_LOCAL_PASS_SERVER_ACCESS_BLOCKED",
+  "parent": "740fb72c6469bf59e8c937a058f9399493d8c793",
+  "node": "v22.16.0",
+  "command": "node --test checkpoint.test.mjs",
+  "native": {
+    "passed": 13,
+    "total": 13,
+    "failed": 0,
+    "skipped": 0,
+    "sourceBlob": "076400396249b8f9eee507643e8955c46a33d793",
+    "testBlob": "97c1f2ad081a46a246679d63d67d345ce7b47a98",
+    "remoteMatch": true
+  },
+  "previousRecordedTests": 103,
+  "previousTestsRerun": false,
+  "design": "Ed25519 two distinct pinned signer roles; canonical checkpoint payload; sequence, protocol, exact local heads, signature and schema validation. Local generated test keys only, no operational keys. Caller policy, local snapshot and previous checkpoint must be independently trusted. No cryptographic proof of wall-clock time or independent custody from signatures alone.",
+  "infrastructure": {
+    "renderAcceptance": "veto-helix-accept-db-afl3",
+    "status": "available in inventory; query refused because external IP allowlist empty",
+    "neonProjects": [
+      "veto-telegram-free"
+    ],
+    "preflightSqlCommit": "1294ec6154b6247b67c35a479a44cb7a209efd51",
+    "sqlExecuted": false,
+    "networkChanged": false,
+    "newResources": false
+  },
+  "remaining": [
+    "Authorized internal database access, server transaction and RLS acceptance, trusted clock or independently timestamped custody, independent reviewer and custodian public keys, complete funding schedule proof, native network capture, full repository CI, Q033 recovery, independent performance validation."
+  ],
+  "holdoutActivated": false,
+  "evaluationWindowQueried": false,
+  "externalSourcesVerified": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

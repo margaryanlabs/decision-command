@@ -1,0 +1,109 @@
+{
+  "classification": "Q035D_SYNTHETIC_ACCOUNTING_ONLY_INACTIVE",
+  "parent": "97a40e20787ff5f207bcfe616d74a09510615be7",
+  "sourceCommit": "fc04f9423ac4996101e03b501c6c1a886a485340",
+  "runnerCommit": "f0dd62f63434c099ced7e1caa77eac5b680b38a9",
+  "tests": [
+    {
+      "name": "long gross funding exit fee",
+      "passed": true
+    },
+    {
+      "name": "short gross funding exit fee",
+      "passed": true
+    },
+    {
+      "name": "10 bps side",
+      "passed": true
+    },
+    {
+      "name": "cash and WAIT zero",
+      "passed": true
+    },
+    {
+      "name": "WAIT reserves and suppresses next day",
+      "passed": true
+    },
+    {
+      "name": "overlap cluster",
+      "passed": true
+    },
+    {
+      "name": "sample gate remains closed",
+      "passed": true
+    },
+    {
+      "name": "equal opportunity denominator",
+      "passed": true
+    },
+    {
+      "name": "paired neutral control",
+      "passed": true
+    },
+    {
+      "name": "three best insufficient",
+      "passed": true
+    },
+    {
+      "name": "input ordering invariant",
+      "passed": true
+    },
+    {
+      "name": "duplicate day",
+      "passed": true
+    },
+    {
+      "name": "missing day",
+      "passed": true
+    },
+    {
+      "name": "bad input",
+      "passed": true
+    },
+    {
+      "name": "missing settlement",
+      "passed": true
+    },
+    {
+      "name": "unverified missing receipt",
+      "passed": true
+    },
+    {
+      "name": "wrong funding symbol",
+      "passed": true
+    },
+    {
+      "name": "missing mark",
+      "passed": true
+    },
+    {
+      "name": "entry funding excluded",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement",
+      "passed": true
+    },
+    {
+      "name": "incorrect exit time",
+      "passed": true
+    },
+    {
+      "name": "nonpositive price",
+      "passed": true
+    }
+  ],
+  "execution": "JS isolate, synthetic decision adapter; native Node and integrated Q035C/Q035D execution not run",
+  "observations": 0,
+  "backtests": 0,
+  "externalSourcesVerified": false,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Exact funding compared to supplied expected settlement schedule, not independently validated against venue receipts. A jointly omitted settlement cannot be detected without external source verification.",
+    "All eligible daily inputs required; no actual data fetched. Initial reservation empty at fixed window start; final three dates excluded because exit must be strictly before end.",
+    "Equal nominal results, no portfolio capital, margin or execution simulation.",
+    "No live or paper orders, no infrastructure or production changes. Q033 remains unrecovered."
+  ]
+}

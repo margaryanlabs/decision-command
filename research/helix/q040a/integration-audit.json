@@ -1,0 +1,264 @@
+{
+  "classification": "Q040A_INTEGRATION_AUDIT_COMPLETE_RUNTIME_NOT_INTEGRATED",
+  "sourceCommit": "f432301c49063f41f38ce1c8f623bca3497b1d61",
+  "nodes": [
+    {
+      "id": "registry",
+      "path": "research/helix/q037c/receipt.json",
+      "blob": "525dec80f5028d5bb7c4b9d6ef85502d9d8aec01",
+      "classification": "Q037C_EVIDENCE_PARTIALLY_RECOVERED_FORWARD_BLOCKED",
+      "dependencies": [],
+      "blockers": [
+        "Q025–Q033 unresolved; inventory incomplete"
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "path": "research/helix/q037b/receipt.json",
+      "blob": "ed5e0d59b2b1a1b43c7d1dd73ef47bf348a5428a",
+      "classification": "Q037B_OFFLINE_ORCHESTRATOR_REVIEW_ONLY",
+      "dependencies": [
+        "registry"
+      ],
+      "blockers": [
+        "Caller attestations not authenticated; Q036G reference stale, registry successor must be used"
+      ]
+    },
+    {
+      "id": "structure",
+      "path": "research/helix/q038b/receipt.json",
+      "blob": "abb7fc5c603907804303baeb32d9e741933f431e",
+      "classification": "Q038B_DESCRIPTIVE_STRUCTURAL_FUSION_PASS",
+      "dependencies": [],
+      "blockers": [
+        "198 historical snapshots; publication unknown"
+      ]
+    },
+    {
+      "id": "transitions",
+      "path": "research/helix/q038c/receipt.json",
+      "blob": "a039fc9fbbd3e6c9239d126a6772e50a94eca208",
+      "classification": "Q038C_DESCRIPTIVE_TRANSITIONS_COMPLETE",
+      "dependencies": [
+        "structure"
+      ],
+      "blockers": [
+        "Overlapping states; no forecast"
+      ]
+    },
+    {
+      "id": "divergence",
+      "path": "research/helix/q038d/receipt.json",
+      "blob": "b24272d98a1c0adde02d6f4d8979b78c5bc88f77",
+      "classification": "Q038D_DESCRIPTIVE_DIVERGENCE_COMPLETE",
+      "dependencies": [
+        "transitions"
+      ],
+      "blockers": [
+        "Three days; no economic test"
+      ]
+    },
+    {
+      "id": "runtime",
+      "path": "research/helix/q039a/receipt.json",
+      "blob": "2b411532366bd5b35f27fd57ae7bdbc9c0902348",
+      "classification": "Q039A_EXISTING_RUNTIME_INVENTORY_COMPLETE_ARCHIVE_ACCESS_BLOCKED",
+      "dependencies": [],
+      "blockers": [
+        "No authorized archive runner confirmed; acceptance gateway 404"
+      ]
+    },
+    {
+      "id": "csv",
+      "path": "research/helix/q039b/receipt.json",
+      "blob": "2f9a9458446eb906fa88819957f73ac583809c7b",
+      "classification": "Q039B_PROVISIONAL_CSV_CONTENT_AUDIT_AUTHENTICITY_BLOCKED",
+      "dependencies": [],
+      "blockers": [
+        "Missing original ZIP and official checksum"
+      ]
+    },
+    {
+      "id": "positioning",
+      "path": "research/helix/q039c/receipt.json",
+      "blob": "fa6ffd0969e931692954c47b233f324c4c265b70",
+      "classification": "Q039C_NATIVE_PROVISIONAL_POSITIONING_DIAGNOSTIC_COMPLETE",
+      "dependencies": [
+        "csv"
+      ],
+      "blockers": [
+        "One day; no USD-M top trader independent reconciliation"
+      ]
+    },
+    {
+      "id": "reconciliation",
+      "path": "research/helix/q039d/receipt.json",
+      "blob": "4100c0d67a3af707e82a8d8eb65fff7585dff40c",
+      "classification": "Q039D_RECONCILIATION_COMPLETE_TOP_TRADER_SOURCE_BLOCKED",
+      "dependencies": [
+        "csv"
+      ],
+      "blockers": [
+        "USD-M top trader unavailable through connector; numerical discrepancies"
+      ]
+    },
+    {
+      "id": "interval",
+      "path": "research/helix/q039e/receipt.json",
+      "blob": "a93dc021d6394edf58cf4bb5ff84043a5556a8f0",
+      "classification": "Q039E_FIXED_INTERVAL_COMPARISONS_COMPLETE",
+      "dependencies": [
+        "reconciliation"
+      ],
+      "blockers": [
+        "Start/end mapping supported but residual differences and latency unknown"
+      ]
+    },
+    {
+      "id": "temporal",
+      "path": "research/helix/q039f/receipt.json",
+      "blob": "9414805dab0dca9b5e5874a1f08a075d8b5dd2c9",
+      "classification": "Q039F_OFFLINE_TEMPORAL_CONTRACT_PASS",
+      "dependencies": [
+        "interval"
+      ],
+      "blockers": [
+        "No trusted clock/custody; standalone synthetic checks"
+      ]
+    },
+    {
+      "id": "artifact",
+      "path": "research/helix/q037d/receipt.json",
+      "blob": "f08954bcee41c767f633aa1acaad7e8a849fda9b",
+      "classification": "Q037D_NATIVE_OFFLINE_ARTIFACT_BINDING_PASS_EXTERNAL_CUSTODY_BLOCKED",
+      "dependencies": [],
+      "blockers": [
+        "External funding completeness and custody unverified"
+      ]
+    },
+    {
+      "id": "statistics",
+      "path": "research/helix/q037e/receipt.json",
+      "blob": "f54ea2762b9f01cb7f8179414d1757c2c712c43e",
+      "classification": "Q037E_ARCHIVED_DESCRIPTIVE_ONLY",
+      "dependencies": [],
+      "blockers": [
+        "Exposed data; no inference"
+      ]
+    },
+    {
+      "id": "economics",
+      "path": "research/helix/q037f/receipt.json",
+      "blob": "779614bf03fe0f62e6b96eb4ee85d2a1ac310d21",
+      "classification": "Q037F_DIAGNOSTIC_COMPLETE_REJECTION_UNCHANGED",
+      "dependencies": [],
+      "blockers": [
+        "Q036I remains rejected; no shorter horizon selection"
+      ]
+    },
+    {
+      "id": "pair",
+      "path": "research/helix/q038e/receipt.json",
+      "blob": "173a1fbb54f7d21a90560b5f28d5b93dc1ed4623",
+      "classification": "Q038E_PROPOSAL_BLOCKED_NO_ECONOMIC_REPLAY",
+      "dependencies": [
+        "orchestrator",
+        "divergence",
+        "runtime",
+        "temporal"
+      ],
+      "blockers": [
+        "4 eligible vs 60 required; novelty/source/causality blocked"
+      ]
+    },
+    {
+      "id": "forward",
+      "path": "research/helix/q035h/forward-readiness.json",
+      "blob": "945fccc6364bc9034ce4e86f30ad389798c4f2ea",
+      "classification": "Q035H_FORWARD_READINESS_BLOCKED",
+      "dependencies": [
+        "artifact",
+        "runtime"
+      ],
+      "blockers": [
+        "Independent funding and durable capture, native network, full CI, owner approval missing"
+      ]
+    },
+    {
+      "id": "shadow",
+      "path": "research/helix/q035n/shadow-incident-receipt.json",
+      "blob": "84becce3d4dbed4277f208b8ab574a376140539a",
+      "classification": "Q035N_ACCEPTANCE_SHADOW_INCIDENT_LOCALIZED_NOT_REPAIRED",
+      "dependencies": [
+        "runtime"
+      ],
+      "blockers": [
+        "Acceptance 404 remains unresolved; no credential copying"
+      ]
+    }
+  ],
+  "checks": {
+    "allPinnedClassificationsMatched": true,
+    "uniqueNodes": true,
+    "dependencyReferencesResolved": true,
+    "noDependencyCycles": true
+  },
+  "routes": {
+    "descriptive": [
+      "structure",
+      "transitions",
+      "divergence"
+    ],
+    "provisionalPositioning": [
+      "csv",
+      "positioning",
+      "reconciliation",
+      "interval",
+      "temporal"
+    ],
+    "developmentGate": [
+      "registry",
+      "orchestrator",
+      "runtime",
+      "pair"
+    ],
+    "forwardGate": [
+      "artifact",
+      "runtime",
+      "forward",
+      "shadow"
+    ]
+  },
+  "priority": [
+    {
+      "id": "P0_FORWARD_DEADLINE",
+      "action": "Do not activate frozen Q035C; if prerequisites unmet before 2026-12-01T00:00Z invalidate window, register later prospectively; no returns inspected."
+    },
+    {
+      "id": "P0_ARCHIVE_SOURCE",
+      "action": "Obtain original fixed-day ZIP and official checksum or authorized runner; validate Q038F before expansion."
+    },
+    {
+      "id": "P0_REGISTRY",
+      "action": "Recover Q025–Q033 and reconcile Q037B queue with Q037C successor; no new-family replay before review."
+    },
+    {
+      "id": "P0_RUNTIME",
+      "action": "Diagnose acceptance 404 with owner-approved QA only, no live token copy."
+    },
+    {
+      "id": "P1_REPLAY",
+      "action": "Once approved source and registry gates met, collect predeclared development windows and verify Q038E capacity and funding exclusion; reuse existing economic controls, no threshold relaxation."
+    }
+  ],
+  "limitations": [
+    "Dependency map is a proposed integration contract, not runtime wiring or deployment. Classifications and blob references fetched from pinned GitHub tree; previous test claims not re-executed.",
+    "Partial inventory, no new data, no returns, no native full CI, no source promotion. No aggregated test count as evidence of alpha."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "productionChanged": false,
+  "resourcesCreated": false
+}

@@ -1,0 +1,180 @@
+{
+  "schema": "helix.q034b.recovery-receipt.v1",
+  "date": "2026-11-30",
+  "parent": "1d4ad3cc794008fc069a62ee39ff698190e7b6b4",
+  "pr": 965,
+  "status": "BLOCKED_WAIT_NO_EXECUTION",
+  "tree": {
+    "entries": 4330,
+    "truncated": false,
+    "scope": "Full recursive tracked path inventory at parent; no path identifying HELIX Q025-Q033 executable found. Name scan cannot exclude code under unrelated names or untracked/local artifacts.",
+    "explicitQ034Paths": [
+      "research/helix/q034a/universe-preflight.md",
+      "research/helix/q034b/source-universe-admission.md"
+    ]
+  },
+  "commitSearch": {
+    "queries": [
+      "Q-033",
+      "Q-034",
+      "Adaptive Direction",
+      "Q033"
+    ],
+    "returnedMatches": 0,
+    "limitation": "Search index returned no matches even for known Q034 commits, so negative search results are not proof of absence."
+  },
+  "branchInventory": {
+    "query": "research",
+    "returnedNames": 51,
+    "hasCursor": true,
+    "limitation": "One search page only; no claim of exhaustive branch inspection."
+  },
+  "universeAudit": {
+    "symbols": [
+      "TRX",
+      "UNI",
+      "XLM"
+    ],
+    "regex": "\\b(TRX|UNI|XLM)(USDT|USD)?\\b (case-insensitive)",
+    "files": [
+      {
+        "path": "docs/helix/HELIX_Q017A_SWING_PROTOCOL_20261129.md",
+        "blob": "933aa1925dcdd40ab5bec2e75d927002b1034c2e",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017B_CARRY_PROTOCOL_20261129.md",
+        "blob": "434d3814363786e20f15c3fc0af0bb2e069464d8",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017C_CROSS_MARKET_PROTOCOL_20261129.md",
+        "blob": "1be410dae75b5b7ca82176272fde30d42a7b76b8",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017D_REGIME_PROTOCOL_20261129.md",
+        "blob": "3f0605944797475f187ac03b1a439e14cffbcb01",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q018B_SHOCK_PROTOCOL_20261129.md",
+        "blob": "b4d7793d64b0c887e9e22a55e5f404d7ac4a192c",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q018C_CONTINUATION_REPLICATION_PROTOCOL_20261129.md",
+        "blob": "a69707adf75d1f50c41ac7cbdcff2f1184ce9398",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q019A_BREAKOUT_PROTOCOL_20261129.md",
+        "blob": "d4091c1e83c94abf16655ebe779f36da9c30c2f6",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q020A_FLOW_PROTOCOL_20261129.md",
+        "blob": "af4e50dba99f5123e6bdb32df4243b18fea26816",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q020B_RELATIVE_PROTOCOL_20261129.md",
+        "blob": "fb2949acb6f39f2d0f81f1f7d185ad1d2832f13a",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q021C_ADAPTIVE_2023_PROTOCOL_20261129.md",
+        "blob": "86bd7f8be150d9c39724a5cce11b8508573a77a7",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017B_RESEARCH_REGISTRY_20261129.json",
+        "blob": "2505d0813e1e773401fddaa5a5a061a7fd092095",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017C_RESEARCH_REGISTRY_20261129.json",
+        "blob": "c2ab1e50c4ab1a5c5b760e927bc4233cf5b2508b",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017D_RESEARCH_REGISTRY_20261129.json",
+        "blob": "fe46dcd4aedf969ac53eb136321580ed9fa12fde",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q018B_RESEARCH_REGISTRY_20261129.json",
+        "blob": "27de417b7381ab239ebd0ab7f2b37ea4f615dd62",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q018C_RESEARCH_REGISTRY_20261129.json",
+        "blob": "fa0873815c1dca10338cff4976a06ddec5ad4fde",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q019A_RESEARCH_REGISTRY_20261129.json",
+        "blob": "539afbf1cdeeca877f393e87c51a66492ec1b6af",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q020A_FLOW_RESULTS_20261129.json",
+        "blob": "9e85ae8a7b45dcb2341ec302729b094ea4cab4f8",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q020B_RELATIVE_RESULTS_20261129.json",
+        "blob": "6e6aa9ce8d15d7c0d179e967d7ce40c345ec7e98",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q021C_ADAPTIVE_2023_RESULTS_20261129.json",
+        "blob": "82994d97ff4a3d082e54b233d9d20be9613c9be1",
+        "matches": []
+      },
+      {
+        "path": "docs/helix/HELIX_Q017D_REGIME_RESULTS_20261129.json",
+        "blob": "c9e63de14a573068e7f3503a719e19b068c01daa",
+        "matches": []
+      }
+    ],
+    "finding": "No literal match in 20 inspected protocols, registries and archived results. UNKNOWN remains; no proof of novelty.",
+    "knownExposed": [
+      "AAVE",
+      "ATOM",
+      "DOT",
+      "ETC",
+      "FIL",
+      "LTC"
+    ],
+    "unknown": [
+      "TRX",
+      "UNI",
+      "XLM"
+    ],
+    "certifiedUnseen": []
+  },
+  "sourceAdmission": {
+    "q033": "UNRECOVERED_NOT_REPRODUCED",
+    "q021cSubstituteAllowed": false,
+    "requirements": [
+      "Original source and dependency/version identity",
+      "Original numeric parameters and decision/execution timestamps",
+      "Original sizing, controls, fees, slippage and funding conventions",
+      "Original input and output evidence hashes",
+      "Reproduction of original Q033 results before Q034 return inspection",
+      "Complete exposure ledger before any independent unseen-universe claim"
+    ],
+    "fallback": "If exact source cannot be recovered after remaining artifact checks, retain historical Q033 as unverified and preregister any new independently specified engine with a distinct research ID; never call it Q033 replication."
+  },
+  "actions": {
+    "newMarketQueries": 0,
+    "backtests": 0,
+    "runtimeTests": 0,
+    "orders": 0,
+    "productionChanged": false,
+    "paidResourcesCreated": false,
+    "deploy": false
+  },
+  "next": "Check remaining source archives and branch/PR/artifact references; do not reconstruct Q033 from summaries. Freeze any genuinely new experiment before evaluating returns."
+}

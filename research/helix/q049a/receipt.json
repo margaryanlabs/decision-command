@@ -1,0 +1,70 @@
+{
+  "classification": "Q049A_INTEGRATED_READ_ONLY_RESEARCH_TICK",
+  "parent": "534a87e0275e2ff9233a5eaadab644fe6c740daa",
+  "pins": {
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "research/helix/q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "research/helix/q044b/fusion.mjs": "5dffc76cca5f7a13a98bf80abe675df1811f48a7",
+    "research/helix/q047a/preflight.mjs": "6287c8e02f2150195668bd578a5d3ae4a2bc0ef7",
+    "src/domain/veto-sentinel-release.mjs": "b9c52369ff391c3d4a8af270bc3f32fc345e7ea3",
+    "research/helix/q049a/decision-engine.mjs": "6b5fe2345f0ec8b37a9e0ce1fa0a45670eddc817",
+    "research/helix/q049a/decision-engine.test.mjs": "fd9a30f43270323eaffc5a993a8a922bfce66c34"
+  },
+  "externalSentinelCommit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359",
+  "coreCommit": "a640a6d10fc9099665e8e04a6d3caec1814ecbe0",
+  "results": {
+    "newAssertions": 85,
+    "passed": 85,
+    "failed": 0,
+    "method": "JS isolate using GitHub readback; ESM imports bound explicitly and original V1 TS annotations stripped, not native Node",
+    "previousAccumulatedAssertions": 689,
+    "previousNativeAssertions": 689,
+    "currentAccumulatedDistinctAssertions": 774,
+    "previousNativeSuitesRerun": false
+  },
+  "policy": {
+    "scope": "BINANCE_USDM:BTCUSDT",
+    "decision": "WAIT",
+    "maxRiskPct": 0.25,
+    "maxGrossPct": 25,
+    "dailyDrawdownPct": 1.5,
+    "peakDrawdownPct": 6,
+    "quoteMaxAgeMs": 20000,
+    "feeBpsPerSide": 7,
+    "slippageBpsPerSide": 3,
+    "requiredFusion": "RESEARCH_REFERENCE_ONLY",
+    "originalPriority": true,
+    "adaptiveAtFirstMinuteAfterHour": true,
+    "stableLabelHistory": "reconstructed last three hourly cutoffs; conservative if no consecutive alignment",
+    "stopAmendment": "proposal only; no release",
+    "control": "caller-supplied synthetic control bound structurally to owner, run and sequence"
+  },
+  "parentCI": [
+    {
+      "id": 47544051226,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47544049287,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    }
+  ],
+  "limitations": [
+    "No actual server, worker, simulator dispatch, authenticated evidence or database transaction",
+    "CORE and SENTINEL structural receipts not custody attestations; no binding between report evidence hashes and all market inputs",
+    "Modeled mark uses original fixed friction assumptions, not actual executable depth or independent accounting",
+    "Does not implement owner-specific risk mandates, portfolio reservations, actual stop amendment or settlement; existing worker gates intact",
+    "No new historical comparison or independent validation; Q046 frozen receipt unchanged",
+    "No native Q049A run in this session; 689 prior native assertions not rerun"
+  ],
+  "candidateLocked": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

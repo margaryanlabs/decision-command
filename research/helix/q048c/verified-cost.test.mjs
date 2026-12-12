@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import {compareStops} from "../q044e/dynamic-stop.mjs";
+import {priceArm,pairedSummary} from "../q044f/execution-cost.mjs";
+import {verifiedCostSummary} from "./verified-cost.mjs";
+const H=3600000,t=Date.UTC(2026,11,3,12),scope="BINANCE_USDM:BTCUSDT";
+const rows=Array.from({length:35},(_,i)=>{const c=200-i;return {scope,t:t+(i-20)*H,availableAt:t+(i-18)*H,o:c,h:c+.5,l:c-.5,c};});
+const funding=[t-4*H,t+4*H,t+12*H+1].map(fundingTime=>({symbol:"BTCUSDT",fundingTime,fundingRate:"0.0001",markPrice:"100"}));
+const c=compareStops(rows,t,"SHORT"),good=verifiedCostSummary([c],rows,funding);
+assert.equal(good.state,"RESEARCH");
+assert.equal(good.paired,1);
+assert.equal(good.pathRecomputed,true);
+assert.equal(good.sourceAuthenticated,false);
+assert.equal(good.actualFills,false);
+assert.equal(good.alphaAuthorized,false);
+assert.equal(good.paperAuthorized,false);
+assert.equal(good.liveAuthorized,false);
+assert.deepEqual(good.averages,pairedSummary([c],rows,funding).averages);
+// Corrupt an intermediate high while retaining a stale HOLD claim.
+const crossed=rows.map(r=>r.t===t+2*H?{...r,h:250}:r);
+assert.equal(priceArm(c,"fixed",crossed,funding).state,"RESEARCH");
+assert.equal(verifiedCostSummary([c],crossed,funding).reason,"STOP_PATH_RECOMPUTATION_MISMATCH");
+assert.equal(compareStops(crossed,t,"SHORT").fixed.state,"EXIT_PROXY");
+assert.equal(verifiedCostSummary([{...c,dynamic:{...c.dynamic,stop:999}}],rows,funding).reason,"STOP_PATH_RECOMPUTATION_MISMATCH");
+assert.equal(verifiedCostSummary([c,c],rows,funding).reason,"INVALID_CLAIM");
+assert.equal(verifiedCostSummary([c],rows.slice(-10),funding).reason,"RECOMPUTATION_UNAVAILABLE");
+assert.equal(verifiedCostSummary([c],rows,funding.map(f=>({...f,fundingRate:"0x0"}))).reason,"NONDECIMAL_FUNDING");
+assert.equal(verifiedCostSummary([c],rows,[]).reason,"INVALID_INPUT");

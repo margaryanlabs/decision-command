@@ -1,0 +1,97 @@
+{
+  "classification": "Q035E_SYNTHETIC_ONLY",
+  "protocolCommit": "29642502feaa4416c1eb69512580a342ad286a28",
+  "sourceCommit": "5ea05e91240d3e7b6cef4bc500f8895e8337d045",
+  "runnerCommit": "1d327e06c07b6fa67698c6cbdf9d5af408faec8d",
+  "tests": [
+    {
+      "name": "20 distinct runs",
+      "passed": true
+    },
+    {
+      "name": "simultaneous proportional entries",
+      "passed": true
+    },
+    {
+      "name": "marked breach detected",
+      "passed": true
+    },
+    {
+      "name": "delayed reduction occurs",
+      "passed": true
+    },
+    {
+      "name": "cash flat",
+      "passed": true
+    },
+    {
+      "name": "exact cap-only economic reconciliation",
+      "passed": true
+    },
+    {
+      "name": "all cash reconciles",
+      "passed": true
+    },
+    {
+      "name": "no activation",
+      "passed": true
+    },
+    {
+      "name": "repeat-run deterministic",
+      "passed": true
+    },
+    {
+      "name": "constant close return correlation unavailable",
+      "passed": true
+    },
+    {
+      "name": "missing mark",
+      "passed": true
+    },
+    {
+      "name": "duplicate mark",
+      "passed": true
+    },
+    {
+      "name": "wrong mark open",
+      "passed": true
+    },
+    {
+      "name": "funding missing",
+      "passed": true
+    },
+    {
+      "name": "wrong settlement",
+      "passed": true
+    },
+    {
+      "name": "corrupt event outcome",
+      "passed": true
+    },
+    {
+      "name": "duplicate event",
+      "passed": true
+    },
+    {
+      "name": "missing receipt",
+      "passed": true
+    },
+    {
+      "name": "zero close",
+      "passed": true
+    }
+  ],
+  "execution": "JavaScript isolate; synthetic Q035D-shaped ledger; native Node/full CI/integrated market runtime not run; test label corrected and tautological subpredicate removed after run, no new run claimed; ordering invariance not tested",
+  "observations": 0,
+  "holdoutActivated": false,
+  "externalSourcesVerified": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "External funding schedule and price receipts not independently authenticated.",
+    "Daily closes and modeled open fills do not establish intraday risk or liquidation bounds; no margin or leverage certification.",
+    "Risk policy is a separate researcher-selected diagnostic; no change to Q035C/D scientific gates.",
+    "No market data queried or paid resources created."
+  ],
+  "testCorrectionCommit": "226c296e7f24f436bdb8cb19852cbb5a81c86cad"
+}

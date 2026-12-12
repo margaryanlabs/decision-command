@@ -1,0 +1,1379 @@
+{
+  "classification": "Q036D_DEVELOPMENT_CHALLENGE_NOT_ADMISSION",
+  "protocolCommit": "ee925fd51fec155a8ab6dd5905ce4e462ee72ddf",
+  "sourceCommit": "1d23d6f1418c19939943d9dbbb6dcc2067509ba1",
+  "parentBlob": "396f32b26b687149c431a02389925c0b42f4bb34",
+  "btcBlob": "4f045de405b03f5afbd9dc7d8075d311012ed70e",
+  "windowBlobs": [
+    {
+      "path": "2025-h1-receipt.json",
+      "blob": "e07a7fee13453f7529cd599430a238f72ef9f869"
+    },
+    {
+      "path": "2025-h2-receipt.json",
+      "blob": "ca50e863d147bce49b7224935be6a46ed88009a5"
+    },
+    {
+      "path": "2026-w1-receipt.json",
+      "blob": "6216d143099c2223c63f90485ef5959b9e10187e"
+    },
+    {
+      "path": "2026-w2-receipt.json",
+      "blob": "9cbf9aff47c9c6fd64126b9b673e5e8035804eaf"
+    }
+  ],
+  "result": {
+    "classification": "Q036D_ARCHIVED_DEVELOPMENT_ONLY",
+    "scenarios": [
+      {
+        "clock": "actual",
+        "cost": 10,
+        "groups": [
+          {
+            "scope": "all",
+            "n": 42,
+            "clusters": 28,
+            "admitted": 10,
+            "meansBps": {
+              "original": 244.56822416912703,
+              "candidate": 342.3638001562438,
+              "neutralContinuation": 467.67692025176854,
+              "alwaysContinuation": 110.02869515651446,
+              "cash": 0,
+              "challenger": 396.469682203924
+            },
+            "deltaOriginal": 151.90145803479697,
+            "deltaNeutralContinuation": -71.2072380478444,
+            "withoutTop1": 100.53999511460106,
+            "withoutTop3": 29.572591978675437,
+            "withoutTopCluster1": 29.572591978675437,
+            "withoutTopCluster3": -9.771927776735247
+          },
+          {
+            "scope": "neutral",
+            "n": 13,
+            "clusters": 11,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 315.9549378045313,
+              "neutralContinuation": 720.8127104208415,
+              "alwaysContinuation": 720.8127104208415,
+              "cash": 0,
+              "challenger": 490.7585567278056
+            },
+            "deltaOriginal": 490.7585567278056,
+            "deltaNeutralContinuation": -230.05415369303574,
+            "withoutTop1": 343.51164997488695,
+            "withoutTop3": 115.3331087168342,
+            "withoutTopCluster1": 115.3331087168342,
+            "withoutTopCluster3": -45.19516596740051
+          },
+          {
+            "scope": "neutralLong",
+            "n": 8,
+            "clusters": 6,
+            "admitted": 6,
+            "meansBps": {
+              "original": 0,
+              "candidate": 327.00142871405404,
+              "neutralContinuation": 983.3381884953328,
+              "alwaysContinuation": 983.3381884953328,
+              "cash": 0,
+              "challenger": 611.8937844277357
+            },
+            "deltaOriginal": 611.8937844277357,
+            "deltaNeutralContinuation": -371.4444040675971,
+            "withoutTop1": 376.7755482370079,
+            "withoutTop3": -66.27597497424918,
+            "withoutTopCluster1": -66.27597497424918,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutralShort",
+            "n": 5,
+            "clusters": 5,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 298.28055234929496,
+              "neutralContinuation": 300.77194550165524,
+              "alwaysContinuation": 300.77194550165524,
+              "cash": 0,
+              "challenger": 296.9421924079176
+            },
+            "deltaOriginal": 296.9421924079176,
+            "deltaNeutralContinuation": -3.829753093737568,
+            "withoutTop1": 115.30893336469777,
+            "withoutTop3": -3.34589985344346,
+            "withoutTopCluster1": 115.30893336469777,
+            "withoutTopCluster3": -3.34589985344346
+          },
+          {
+            "scope": "neutralContraction",
+            "n": 10,
+            "clusters": 8,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 96.23629882655001,
+              "neutralContinuation": 637.9861237461473,
+              "alwaysContinuation": 637.9861237461473,
+              "cash": 0,
+              "challenger": 637.9861237461473
+            },
+            "deltaOriginal": 637.9861237461473,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 458.01553329984927,
+            "withoutTop3": 164.7615838811917,
+            "withoutTopCluster1": 164.7615838811917,
+            "withoutTopCluster3": -72.31226554784082
+          },
+          {
+            "scope": "neutralOther",
+            "n": 3,
+            "clusters": 3,
+            "admitted": 0,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1048.350401064469,
+              "neutralContinuation": 996.9013326698215,
+              "alwaysContinuation": 996.9013326698215,
+              "cash": 0,
+              "challenger": 0
+            },
+            "deltaOriginal": 0,
+            "deltaNeutralContinuation": -996.9013326698215,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H1",
+            "n": 7,
+            "clusters": 5,
+            "admitted": 1,
+            "meansBps": {
+              "original": 336.30699079846556,
+              "candidate": 482.51773773857946,
+              "neutralContinuation": 482.51773773857946,
+              "alwaysContinuation": 273.25625932969604,
+              "cash": 0,
+              "challenger": 482.51773773857946
+            },
+            "deltaOriginal": 146.21074694011386,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 0,
+            "withoutTop3": null,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H1",
+            "n": 1,
+            "clusters": 1,
+            "admitted": 1,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1023.4752285807971,
+              "neutralContinuation": 1023.4752285807971,
+              "alwaysContinuation": 1023.4752285807971,
+              "cash": 0,
+              "challenger": 1023.4752285807971
+            },
+            "deltaOriginal": 1023.4752285807971,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H2",
+            "n": 11,
+            "clusters": 7,
+            "admitted": 2,
+            "meansBps": {
+              "original": 367.6416598594206,
+              "candidate": 319.54713499751375,
+              "neutralContinuation": 318.9387895696149,
+              "alwaysContinuation": -700.5526006971212,
+              "cash": 0,
+              "challenger": 318.9387895696149
+            },
+            "deltaOriginal": -48.702870289805624,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H2",
+            "n": 2,
+            "clusters": 2,
+            "admitted": 2,
+            "meansBps": {
+              "original": 0,
+              "candidate": -264.51988674048744,
+              "neutralContinuation": -267.8657865939309,
+              "alwaysContinuation": -267.8657865939309,
+              "cash": 0,
+              "challenger": -267.8657865939309
+            },
+            "deltaOriginal": -267.8657865939309,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2026/W1",
+            "n": 16,
+            "clusters": 11,
+            "admitted": 4,
+            "meansBps": {
+              "original": 105.28007991985807,
+              "candidate": 331.0912509423009,
+              "neutralContinuation": 344.64179244720196,
+              "alwaysContinuation": 250.67672772705404,
+              "cash": 0,
+              "challenger": 146.87929440582107
+            },
+            "deltaOriginal": 41.59921448596293,
+            "deltaNeutralContinuation": -197.76249804138095,
+            "withoutTop1": 11.611349696577186,
+            "withoutTop3": -22.596714439770782,
+            "withoutTopCluster1": 11.611349696577186,
+            "withoutTopCluster3": -22.596714439770782
+          },
+          {
+            "scope": "neutral:2026/W1",
+            "n": 6,
+            "clusters": 6,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 602.1631227265142,
+              "neutralContinuation": 638.2979000729171,
+              "alwaysContinuation": 638.2979000729171,
+              "cash": 0,
+              "challenger": 110.93123862923449
+            },
+            "deltaOriginal": 110.93123862923449,
+            "deltaNeutralContinuation": -527.3666614436826,
+            "withoutTop1": 34.83404908973156,
+            "withoutTop3": -97.91909590567339,
+            "withoutTopCluster1": 34.83404908973156,
+            "withoutTopCluster3": -97.91909590567339
+          },
+          {
+            "scope": "2026/W2",
+            "n": 8,
+            "clusters": 5,
+            "admitted": 3,
+            "meansBps": {
+              "original": 273.64711779284016,
+              "candidate": 273.64711779284016,
+              "neutralContinuation": 905.2763902479028,
+              "alwaysContinuation": 800.4577931626505,
+              "cash": 0,
+              "challenger": 926.9633865794816
+            },
+            "deltaOriginal": 653.3162687866414,
+            "deltaNeutralContinuation": 21.6869963315788,
+            "withoutTop1": 424.11553036147154,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2026/W2",
+            "n": 4,
+            "clusters": 2,
+            "admitted": 3,
+            "meansBps": {
+              "original": 0,
+              "candidate": 0,
+              "neutralContinuation": 1263.2585449101252,
+              "alwaysContinuation": 1263.2585449101252,
+              "cash": 0,
+              "challenger": 1306.632537573283
+            },
+            "deltaOriginal": 1306.632537573283,
+            "deltaNeutralContinuation": 43.3739926631576,
+            "withoutTop1": 989.602904176767,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          }
+        ],
+        "gates": {
+          "neutral": false,
+          "admitted": false,
+          "clusters": false,
+          "positive": true,
+          "beatsOriginal": true,
+          "beatsNeutralContinuation": false,
+          "withoutTopCluster3": false
+        }
+      },
+      {
+        "clock": "actual",
+        "cost": 25,
+        "groups": [
+          {
+            "scope": "all",
+            "n": 42,
+            "clusters": 28,
+            "admitted": 10,
+            "meansBps": {
+              "original": 223.70260595491686,
+              "candidate": 317.88841648226656,
+              "neutralContinuation": 437.29531159164026,
+              "alwaysContinuation": 79.64708649638615,
+              "cash": 0,
+              "challenger": 368.3374855301174
+            },
+            "deltaOriginal": 144.6348795752005,
+            "deltaNeutralContinuation": -68.95782606152281,
+            "withoutTop1": 93.91183498930327,
+            "withoutTop3": 24.259568440166476,
+            "withoutTopCluster1": 24.259568440166476,
+            "withoutTopCluster3": -13.77196390492822
+          },
+          {
+            "scope": "neutral",
+            "n": 13,
+            "clusters": 11,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 304.292618626822,
+              "neutralContinuation": 690.0687412878752,
+              "alwaysContinuation": 690.0687412878752,
+              "cash": 0,
+              "challenger": 467.2819186275708
+            },
+            "deltaOriginal": 467.2819186275708,
+            "deltaNeutralContinuation": -222.78682266030444,
+            "withoutTop1": 320.8654362134528,
+            "withoutTop3": 94.61231691664925,
+            "withoutTopCluster1": 94.61231691664925,
+            "withoutTopCluster3": -63.695333060293024
+          },
+          {
+            "scope": "neutralLong",
+            "n": 8,
+            "clusters": 6,
+            "admitted": 6,
+            "meansBps": {
+              "original": 0,
+              "candidate": 319.00144200312764,
+              "neutralContinuation": 951.8212525491126,
+              "alwaysContinuation": 951.8212525491126,
+              "cash": 0,
+              "challenger": 588.4441781163539
+            },
+            "deltaOriginal": 588.4441781163539,
+            "deltaNeutralContinuation": -363.3770744327587,
+            "withoutTop1": 354.75338819054923,
+            "withoutTop3": -84.19766961221936,
+            "withoutTopCluster1": -84.19766961221936,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutralShort",
+            "n": 5,
+            "clusters": 5,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 280.7585012247331,
+              "neutralContinuation": 271.26472326989546,
+              "alwaysContinuation": 271.26472326989546,
+              "cash": 0,
+              "challenger": 273.42230344551785
+            },
+            "deltaOriginal": 273.42230344551785,
+            "deltaNeutralContinuation": 2.157580175622377,
+            "withoutTop1": 93.0164943688057,
+            "withoutTop3": -18.340494448038058,
+            "withoutTopCluster1": 93.0164943688057,
+            "withoutTopCluster3": -18.340494448038058
+          },
+          {
+            "scope": "neutralContraction",
+            "n": 10,
+            "clusters": 8,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 84.55125915718345,
+              "neutralContinuation": 607.4664942158421,
+              "alwaysContinuation": 607.4664942158421,
+              "cash": 0,
+              "challenger": 607.4664942158421
+            },
+            "deltaOriginal": 607.4664942158421,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 427.82058161793714,
+            "withoutTop3": 135.16045273807035,
+            "withoutTopCluster1": 135.16045273807035,
+            "withoutTopCluster3": -101.91253289646883
+          },
+          {
+            "scope": "neutralOther",
+            "n": 3,
+            "clusters": 3,
+            "admitted": 0,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1036.7638168589506,
+              "neutralContinuation": 965.4095648613193,
+              "alwaysContinuation": 965.4095648613193,
+              "cash": 0,
+              "challenger": 0
+            },
+            "deltaOriginal": 0,
+            "deltaNeutralContinuation": -965.4095648613193,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H1",
+            "n": 7,
+            "clusters": 5,
+            "admitted": 1,
+            "meansBps": {
+              "original": 310.1679137433874,
+              "candidate": 452.3172765651539,
+              "neutralContinuation": 452.3172765651539,
+              "alwaysContinuation": 243.05579815627055,
+              "cash": 0,
+              "challenger": 452.3172765651539
+            },
+            "deltaOriginal": 142.14936282176663,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 0,
+            "withoutTop3": null,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H1",
+            "n": 1,
+            "clusters": 1,
+            "admitted": 1,
+            "meansBps": {
+              "original": 0,
+              "candidate": 995.0455397523665,
+              "neutralContinuation": 995.0455397523665,
+              "alwaysContinuation": 995.0455397523665,
+              "cash": 0,
+              "challenger": 995.0455397523665
+            },
+            "deltaOriginal": 995.0455397523665,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H2",
+            "n": 11,
+            "clusters": 7,
+            "admitted": 2,
+            "meansBps": {
+              "original": 343.01925190097325,
+              "candidate": 292.2665323962613,
+              "neutralContinuation": 288.9318970420726,
+              "alwaysContinuation": -730.5594932246637,
+              "cash": 0,
+              "challenger": 288.9318970420726
+            },
+            "deltaOriginal": -54.08735485890063,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H2",
+            "n": 2,
+            "clusters": 2,
+            "admitted": 2,
+            "meansBps": {
+              "original": 0,
+              "candidate": -279.13995727591544,
+              "neutralContinuation": -297.4804517239535,
+              "alwaysContinuation": -297.4804517239535,
+              "cash": 0,
+              "challenger": -297.4804517239535
+            },
+            "deltaOriginal": -297.4804517239535,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2026/W1",
+            "n": 16,
+            "clusters": 11,
+            "admitted": 4,
+            "meansBps": {
+              "original": 86.58762421188054,
+              "candidate": 306.52752527113995,
+              "neutralContinuation": 314.43400437192884,
+              "alwaysContinuation": 220.4689396517809,
+              "cash": 0,
+              "challenger": 120.71503251575761
+            },
+            "deltaOriginal": 34.12740830387706,
+            "deltaNeutralContinuation": -193.71897185617124,
+            "withoutTop1": 5.693215931037518,
+            "withoutTop3": -24.872979031210473,
+            "withoutTopCluster1": 5.693215931037518,
+            "withoutTopCluster3": -24.872979031210473
+          },
+          {
+            "scope": "neutral:2026/W1",
+            "n": 6,
+            "clusters": 6,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 586.5064028246918,
+              "neutralContinuation": 607.5903470934621,
+              "alwaysContinuation": 607.5903470934621,
+              "cash": 0,
+              "challenger": 91.00642214367217
+            },
+            "deltaOriginal": 91.00642214367217,
+            "deltaNeutralContinuation": -516.58392494979,
+            "withoutTop1": 17.079647793112553,
+            "withoutTop3": -107.78290913524539,
+            "withoutTopCluster1": 17.079647793112553,
+            "withoutTopCluster3": -107.78290913524539
+          },
+          {
+            "scope": "2026/W2",
+            "n": 8,
+            "clusters": 5,
+            "admitted": 3,
+            "meansBps": {
+              "original": 258.21503695025024,
+              "candidate": 258.21503695025024,
+              "neutralContinuation": 873.8734016848935,
+              "alwaysContinuation": 769.0548045996411,
+              "cash": 0,
+              "challenger": 899.2827585742411
+            },
+            "deltaOriginal": 641.0677216239909,
+            "deltaNeutralContinuation": 25.409356889347723,
+            "withoutTop1": 414.89458077070594,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2026/W2",
+            "n": 4,
+            "clusters": 2,
+            "admitted": 3,
+            "meansBps": {
+              "original": 0,
+              "candidate": 0,
+              "neutralContinuation": 1231.3167294692864,
+              "alwaysContinuation": 1231.3167294692864,
+              "cash": 0,
+              "challenger": 1282.1354432479818
+            },
+            "deltaOriginal": 1282.1354432479818,
+            "deltaNeutralContinuation": 50.81871377869545,
+            "withoutTop1": 968.0873551316472,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          }
+        ],
+        "gates": {
+          "neutral": false,
+          "admitted": false,
+          "clusters": false,
+          "positive": true,
+          "beatsOriginal": true,
+          "beatsNeutralContinuation": false,
+          "withoutTopCluster3": false
+        }
+      },
+      {
+        "clock": "nominal",
+        "cost": 10,
+        "groups": [
+          {
+            "scope": "all",
+            "n": 42,
+            "clusters": 28,
+            "admitted": 10,
+            "meansBps": {
+              "original": 244.68678693662892,
+              "candidate": 342.5216277346236,
+              "neutralContinuation": 467.78274927752403,
+              "alwaysContinuation": 110.13548267088674,
+              "cash": 0,
+              "challenger": 396.5482542918119
+            },
+            "deltaOriginal": 151.86146735518298,
+            "deltaNeutralContinuation": -71.23449498571215,
+            "withoutTop1": 100.50462208204218,
+            "withoutTop3": 29.551789982414505,
+            "withoutTopCluster1": 29.551789982414505,
+            "withoutTopCluster3": -9.7716599017387
+          },
+          {
+            "scope": "neutral",
+            "n": 13,
+            "clusters": 11,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 316.08179334736747,
+              "neutralContinuation": 720.7715706398151,
+              "alwaysContinuation": 720.7715706398151,
+              "cash": 0,
+              "challenger": 490.62935607059114
+            },
+            "deltaOriginal": 490.62935607059114,
+            "deltaNeutralContinuation": -230.14221456922388,
+            "withoutTop1": 343.39079211364407,
+            "withoutTop3": 115.25198093141657,
+            "withoutTopCluster1": 115.25198093141657,
+            "withoutTopCluster3": -45.193927045541486
+          },
+          {
+            "scope": "neutralLong",
+            "n": 8,
+            "clusters": 6,
+            "admitted": 6,
+            "meansBps": {
+              "original": 0,
+              "candidate": 327.12646497832617,
+              "neutralContinuation": 983.1303727269708,
+              "alwaysContinuation": 983.1303727269708,
+              "cash": 0,
+              "challenger": 611.5609323951014
+            },
+            "deltaOriginal": 611.5609323951014,
+            "deltaNeutralContinuation": -371.5694403318692,
+            "withoutTop1": 376.4279050866938,
+            "withoutTop3": -66.63487208854141,
+            "withoutTopCluster1": -66.63487208854141,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutralShort",
+            "n": 5,
+            "clusters": 5,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 298.4103187378335,
+              "neutralContinuation": 300.9974873003659,
+              "alwaysContinuation": 300.9974873003659,
+              "cash": 0,
+              "challenger": 297.1388339513745
+            },
+            "deltaOriginal": 297.1388339513745,
+            "deltaNeutralContinuation": -3.858653348991382,
+            "withoutTop1": 115.55473529401894,
+            "withoutTop3": -3.178711966147244,
+            "withoutTopCluster1": 115.55473529401894,
+            "withoutTopCluster3": -3.178711966147244
+          },
+          {
+            "scope": "neutralContraction",
+            "n": 10,
+            "clusters": 8,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 96.30118202081925,
+              "neutralContinuation": 637.8181628917685,
+              "alwaysContinuation": 637.8181628917685,
+              "cash": 0,
+              "challenger": 637.8181628917685
+            },
+            "deltaOriginal": 637.8181628917685,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 457.85438948485876,
+            "withoutTop3": 164.64568704488082,
+            "withoutTopCluster1": 164.64568704488082,
+            "withoutTopCluster3": -72.31028327286637
+          },
+          {
+            "scope": "neutralOther",
+            "n": 3,
+            "clusters": 3,
+            "admitted": 0,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1048.683831102528,
+              "neutralContinuation": 997.2829297999701,
+              "alwaysContinuation": 997.2829297999701,
+              "cash": 0,
+              "challenger": 0
+            },
+            "deltaOriginal": 0,
+            "deltaNeutralContinuation": -997.2829297999701,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H1",
+            "n": 7,
+            "clusters": 5,
+            "admitted": 1,
+            "meansBps": {
+              "original": 336.38173526928193,
+              "candidate": 482.5924822093958,
+              "neutralContinuation": 482.5924822093958,
+              "alwaysContinuation": 273.7529749520247,
+              "cash": 0,
+              "challenger": 482.5924822093958
+            },
+            "deltaOriginal": 146.21074694011386,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 0,
+            "withoutTop3": null,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H1",
+            "n": 1,
+            "clusters": 1,
+            "admitted": 1,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1023.4752285807971,
+              "neutralContinuation": 1023.4752285807971,
+              "alwaysContinuation": 1023.4752285807971,
+              "cash": 0,
+              "challenger": 1023.4752285807971
+            },
+            "deltaOriginal": 1023.4752285807971,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H2",
+            "n": 11,
+            "clusters": 7,
+            "admitted": 2,
+            "meansBps": {
+              "original": 367.2507068434924,
+              "candidate": 319.1561819815856,
+              "neutralContinuation": 318.57823435137703,
+              "alwaysContinuation": -700.1327935604262,
+              "cash": 0,
+              "challenger": 318.57823435137703
+            },
+            "deltaOriginal": -48.672472492115396,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H2",
+            "n": 2,
+            "clusters": 2,
+            "admitted": 2,
+            "meansBps": {
+              "original": 0,
+              "candidate": -264.51988674048744,
+              "neutralContinuation": -267.6985987066347,
+              "alwaysContinuation": -267.6985987066347,
+              "cash": 0,
+              "challenger": -267.6985987066347
+            },
+            "deltaOriginal": -267.6985987066347,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2026/W1",
+            "n": 16,
+            "clusters": 11,
+            "admitted": 4,
+            "meansBps": {
+              "original": 105.72986128227384,
+              "candidate": 331.644102433271,
+              "neutralContinuation": 345.0915199197225,
+              "alwaysContinuation": 250.47824466927156,
+              "cash": 0,
+              "challenger": 147.25747241643873
+            },
+            "deltaOriginal": 41.52761113416488,
+            "deltaNeutralContinuation": -197.8340475032838,
+            "withoutTop1": 11.589718736595842,
+            "withoutTop3": -22.671583389187123,
+            "withoutTopCluster1": 11.589718736595842,
+            "withoutTopCluster3": -22.671583389187123
+          },
+          {
+            "scope": "neutral:2026/W1",
+            "n": 6,
+            "clusters": 6,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 602.437976402659,
+              "neutralContinuation": 638.2977563665298,
+              "alwaysContinuation": 638.2977563665298,
+              "cash": 0,
+              "challenger": 110.740296357773
+            },
+            "deltaOriginal": 110.740296357773,
+            "deltaNeutralContinuation": -527.5574600087568,
+            "withoutTop1": 34.769156209787525,
+            "withoutTop3": -98.24352801981087,
+            "withoutTopCluster1": 34.769156209787525,
+            "withoutTopCluster3": -98.24352801981087
+          },
+          {
+            "scope": "2026/W2",
+            "n": 8,
+            "clusters": 5,
+            "admitted": 3,
+            "meansBps": {
+              "original": 273.84216858233054,
+              "candidate": 273.84216858233054,
+              "neutralContinuation": 905.3628997011916,
+              "alwaysContinuation": 800.4035327461769,
+              "cash": 0,
+              "challenger": 927.0498960327704
+            },
+            "deltaOriginal": 653.2077274504398,
+            "deltaNeutralContinuation": 21.6869963315788,
+            "withoutTop1": 424.0242422927948,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2026/W2",
+            "n": 4,
+            "clusters": 2,
+            "admitted": 3,
+            "meansBps": {
+              "original": 0,
+              "candidate": 0,
+              "neutralContinuation": 1263.041462237722,
+              "alwaysContinuation": 1263.041462237722,
+              "cash": 0,
+              "challenger": 1306.4154549008797
+            },
+            "deltaOriginal": 1306.4154549008797,
+            "deltaNeutralContinuation": 43.3739926631576,
+            "withoutTop1": 989.3898986831878,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          }
+        ],
+        "gates": {
+          "neutral": false,
+          "admitted": false,
+          "clusters": false,
+          "positive": true,
+          "beatsOriginal": true,
+          "beatsNeutralContinuation": false,
+          "withoutTopCluster3": false
+        }
+      },
+      {
+        "clock": "nominal",
+        "cost": 25,
+        "groups": [
+          {
+            "scope": "all",
+            "n": 42,
+            "clusters": 28,
+            "admitted": 10,
+            "meansBps": {
+              "original": 223.8211687224188,
+              "candidate": 318.0462440606463,
+              "neutralContinuation": 437.40114061739575,
+              "alwaysContinuation": 79.75387401075845,
+              "cash": 0,
+              "challenger": 368.41605761800525
+            },
+            "deltaOriginal": 144.59488889558642,
+            "deltaNeutralContinuation": -68.98508299939057,
+            "withoutTop1": 93.87646195674438,
+            "withoutTop3": 24.23876644390554,
+            "withoutTopCluster1": 24.23876644390554,
+            "withoutTopCluster3": -13.771696029931675
+          },
+          {
+            "scope": "neutral",
+            "n": 13,
+            "clusters": 11,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 304.4194741696581,
+              "neutralContinuation": 690.0276015068489,
+              "alwaysContinuation": 690.0276015068489,
+              "cash": 0,
+              "challenger": 467.15271797035615
+            },
+            "deltaOriginal": 467.15271797035615,
+            "deltaNeutralContinuation": -222.87488353649263,
+            "withoutTop1": 320.74457835221,
+            "withoutTop3": 94.5311891312316,
+            "withoutTopCluster1": 94.5311891312316,
+            "withoutTopCluster3": -63.694094138434
+          },
+          {
+            "scope": "neutralLong",
+            "n": 8,
+            "clusters": 6,
+            "admitted": 6,
+            "meansBps": {
+              "original": 0,
+              "candidate": 319.12647826739976,
+              "neutralContinuation": 951.6134367807504,
+              "alwaysContinuation": 951.6134367807504,
+              "cash": 0,
+              "challenger": 588.1113260837195
+            },
+            "deltaOriginal": 588.1113260837195,
+            "deltaNeutralContinuation": -363.50211069703084,
+            "withoutTop1": 354.40574504023516,
+            "withoutTop3": -84.55656672651159,
+            "withoutTopCluster1": -84.55656672651159,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutralShort",
+            "n": 5,
+            "clusters": 5,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 280.8882676132715,
+              "neutralContinuation": 271.4902650686062,
+              "alwaysContinuation": 271.4902650686062,
+              "cash": 0,
+              "challenger": 273.6189449889748
+            },
+            "deltaOriginal": 273.6189449889748,
+            "deltaNeutralContinuation": 2.128679920368563,
+            "withoutTop1": 93.26229629812687,
+            "withoutTop3": -18.173306560741842,
+            "withoutTopCluster1": 93.26229629812687,
+            "withoutTopCluster3": -18.173306560741842
+          },
+          {
+            "scope": "neutralContraction",
+            "n": 10,
+            "clusters": 8,
+            "admitted": 10,
+            "meansBps": {
+              "original": 0,
+              "candidate": 84.61614235145268,
+              "neutralContinuation": 607.298533361463,
+              "alwaysContinuation": 607.298533361463,
+              "cash": 0,
+              "challenger": 607.298533361463
+            },
+            "deltaOriginal": 607.298533361463,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 427.6594378029466,
+            "withoutTop3": 135.04455590175942,
+            "withoutTopCluster1": 135.04455590175942,
+            "withoutTopCluster3": -101.9105506214944
+          },
+          {
+            "scope": "neutralOther",
+            "n": 3,
+            "clusters": 3,
+            "admitted": 0,
+            "meansBps": {
+              "original": 0,
+              "candidate": 1037.0972468970097,
+              "neutralContinuation": 965.791161991468,
+              "alwaysContinuation": 965.791161991468,
+              "cash": 0,
+              "challenger": 0
+            },
+            "deltaOriginal": 0,
+            "deltaNeutralContinuation": -965.791161991468,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H1",
+            "n": 7,
+            "clusters": 5,
+            "admitted": 1,
+            "meansBps": {
+              "original": 310.24265821420374,
+              "candidate": 452.39202103597034,
+              "neutralContinuation": 452.39202103597034,
+              "alwaysContinuation": 243.5525137785992,
+              "cash": 0,
+              "challenger": 452.39202103597034
+            },
+            "deltaOriginal": 142.14936282176663,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": 0,
+            "withoutTop3": null,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H1",
+            "n": 1,
+            "clusters": 1,
+            "admitted": 1,
+            "meansBps": {
+              "original": 0,
+              "candidate": 995.0455397523665,
+              "neutralContinuation": 995.0455397523665,
+              "alwaysContinuation": 995.0455397523665,
+              "cash": 0,
+              "challenger": 995.0455397523665
+            },
+            "deltaOriginal": 995.0455397523665,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2025/H2",
+            "n": 11,
+            "clusters": 7,
+            "admitted": 2,
+            "meansBps": {
+              "original": 342.628298885045,
+              "candidate": 291.87557938033314,
+              "neutralContinuation": 288.57134182383464,
+              "alwaysContinuation": -730.1396860879686,
+              "cash": 0,
+              "challenger": 288.57134182383464
+            },
+            "deltaOriginal": -54.05695706121041,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2025/H2",
+            "n": 2,
+            "clusters": 2,
+            "admitted": 2,
+            "meansBps": {
+              "original": 0,
+              "candidate": -279.13995727591544,
+              "neutralContinuation": -297.31326383665726,
+              "alwaysContinuation": -297.31326383665726,
+              "cash": 0,
+              "challenger": -297.31326383665726
+            },
+            "deltaOriginal": -297.31326383665726,
+            "deltaNeutralContinuation": 0,
+            "withoutTop1": null,
+            "withoutTop3": null,
+            "withoutTopCluster1": null,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "2026/W1",
+            "n": 16,
+            "clusters": 11,
+            "admitted": 4,
+            "meansBps": {
+              "original": 87.03740557429627,
+              "candidate": 307.08037676211,
+              "neutralContinuation": 314.8837318444494,
+              "alwaysContinuation": 220.27045659399843,
+              "cash": 0,
+              "challenger": 121.09321052637527
+            },
+            "deltaOriginal": 34.05580495207901,
+            "deltaNeutralContinuation": -193.79052131807413,
+            "withoutTop1": 5.671584971056173,
+            "withoutTop3": -24.947847980626815,
+            "withoutTopCluster1": 5.671584971056173,
+            "withoutTopCluster3": -24.947847980626815
+          },
+          {
+            "scope": "neutral:2026/W1",
+            "n": 6,
+            "clusters": 6,
+            "admitted": 4,
+            "meansBps": {
+              "original": 0,
+              "candidate": 586.7812565008367,
+              "neutralContinuation": 607.590203387075,
+              "alwaysContinuation": 607.590203387075,
+              "cash": 0,
+              "challenger": 90.81547987221069
+            },
+            "deltaOriginal": 90.81547987221069,
+            "deltaNeutralContinuation": -516.7747235148644,
+            "withoutTop1": 17.01475491316852,
+            "withoutTop3": -108.10734124938286,
+            "withoutTopCluster1": 17.01475491316852,
+            "withoutTopCluster3": -108.10734124938286
+          },
+          {
+            "scope": "2026/W2",
+            "n": 8,
+            "clusters": 5,
+            "admitted": 3,
+            "meansBps": {
+              "original": 258.4100877397406,
+              "candidate": 258.4100877397406,
+              "neutralContinuation": 873.9599111381823,
+              "alwaysContinuation": 769.0005441831676,
+              "cash": 0,
+              "challenger": 899.36926802753
+            },
+            "deltaOriginal": 640.9591802877893,
+            "deltaNeutralContinuation": 25.409356889347723,
+            "withoutTop1": 414.80329270202907,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          },
+          {
+            "scope": "neutral:2026/W2",
+            "n": 4,
+            "clusters": 2,
+            "admitted": 3,
+            "meansBps": {
+              "original": 0,
+              "candidate": 0,
+              "neutralContinuation": 1231.0996467968832,
+              "alwaysContinuation": 1231.0996467968832,
+              "cash": 0,
+              "challenger": 1281.9183605755786
+            },
+            "deltaOriginal": 1281.9183605755786,
+            "deltaNeutralContinuation": 50.81871377869545,
+            "withoutTop1": 967.8743496380679,
+            "withoutTop3": 0,
+            "withoutTopCluster1": 0,
+            "withoutTopCluster3": null
+          }
+        ],
+        "gates": {
+          "neutral": false,
+          "admitted": false,
+          "clusters": false,
+          "positive": true,
+          "beatsOriginal": true,
+          "beatsNeutralContinuation": false,
+          "withoutTopCluster3": false
+        }
+      }
+    ],
+    "neutralEvents": [
+      {
+        "symbol": "BCHUSDT",
+        "t": 1738627200000,
+        "side": -1,
+        "prior": 0.025695074720737968,
+        "recent": 0.014714972819009856,
+        "ratio": 0.5726767864634269,
+        "admitted": true,
+        "controlBps": 995.0455397523665,
+        "challengerBps": 995.0455397523665
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1758326400000,
+        "side": 1,
+        "prior": 0.01845123120126173,
+        "recent": 0.008963530905671578,
+        "ratio": 0.4857958153523454,
+        "admitted": true,
+        "controlBps": -558.2799145518309,
+        "challengerBps": -558.2799145518309
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1758931200000,
+        "side": -1,
+        "prior": 0.01281750491686699,
+        "recent": 0.010619458314630417,
+        "ratio": 0.8285121311446435,
+        "admitted": true,
+        "controlBps": -36.680988896076116,
+        "challengerBps": -36.680988896076116
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "t": 1767484800000,
+        "side": 1,
+        "prior": 0.01705556056793332,
+        "recent": 0.009269305929195617,
+        "ratio": 0.5434770608843618,
+        "admitted": true,
+        "controlBps": 460.64029389647027,
+        "challengerBps": 460.64029389647027
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1768435200000,
+        "side": 1,
+        "prior": 0.013577440860413334,
+        "recent": 0.012898316927192888,
+        "ratio": 0.9499814478882752,
+        "admitted": true,
+        "controlBps": -323.34872740573616,
+        "challengerBps": -323.34872740573616
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "t": 1769990400000,
+        "side": -1,
+        "prior": 0.018927348954002936,
+        "recent": 0.021396876199808918,
+        "ratio": 1.130474016821236,
+        "admitted": false,
+        "controlBps": -10.787900878111884,
+        "challengerBps": 0
+      },
+      {
+        "symbol": "BCHUSDT",
+        "t": 1779235200000,
+        "side": -1,
+        "prior": 0.015431561332008199,
+        "recent": 0.01526601592932696,
+        "ratio": 0.9892722843061988,
+        "admitted": true,
+        "controlBps": 198.83327522196288,
+        "challengerBps": 198.83327522196288
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1779494400000,
+        "side": 1,
+        "prior": 0.01248223763581877,
+        "recent": 0.013271085129813762,
+        "ratio": 1.0631976026262577,
+        "admitted": false,
+        "controlBps": 3110.2914505768517,
+        "challengerBps": 0
+      },
+      {
+        "symbol": "BCHUSDT",
+        "t": 1780099200000,
+        "side": -1,
+        "prior": 0.014342387288190114,
+        "recent": 0.013720128724835292,
+        "ratio": 0.9566140175375681,
+        "admitted": true,
+        "controlBps": 209.91369114933605,
+        "challengerBps": 209.91369114933605
+      },
+      {
+        "symbol": "BCHUSDT",
+        "t": 1787270400000,
+        "side": 1,
+        "prior": 0.013236767757276766,
+        "recent": 0.010345951716146221,
+        "ratio": 0.781607104231216,
+        "admitted": true,
+        "controlBps": 2224.2797075969856,
+        "challengerBps": 2224.2797075969856
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "t": 1787270400000,
+        "side": 1,
+        "prior": 0.013236767757276766,
+        "recent": 0.010345951716146221,
+        "ratio": 0.781607104231216,
+        "admitted": true,
+        "controlBps": 1550.7201771286514,
+        "challengerBps": 1550.7201771286514
+      },
+      {
+        "symbol": "NEARUSDT",
+        "t": 1787270400000,
+        "side": 1,
+        "prior": 0.013236767757276766,
+        "recent": 0.010345951716146221,
+        "ratio": 0.781607104231216,
+        "admitted": true,
+        "controlBps": 1353.5418882662902,
+        "challengerBps": 1353.5418882662902
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "t": 1790121600000,
+        "side": 1,
+        "prior": 0.017648191296594305,
+        "recent": 0.022361081971468064,
+        "ratio": 1.2670466675972194,
+        "admitted": false,
+        "controlBps": -203.2748551147818,
+        "challengerBps": 0
+      }
+    ],
+    "holdoutActivated": false,
+    "executionAuthorized": false
+  },
+  "negativeTests": [
+    {
+      "name": "bad neutral flag",
+      "passed": true
+    },
+    {
+      "name": "bad net",
+      "passed": true
+    },
+    {
+      "name": "bad exit",
+      "passed": true
+    },
+    {
+      "name": "bad direction",
+      "passed": true
+    }
+  ],
+  "execution": "JS isolate, not native CI",
+  "limitations": [
+    "Previously exposed development events; hypothesis derived from Q036C, 10/20 partition and ratio 1 selected before computation, not independent validation. No new market request or full raw-data replay; reused exact archived matched economic outcomes. Funding assumptions inherited. No account return or real fills. No changes to production, keys, permissions, resources or prospective window."
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "classification": "Q035H_FORWARD_READINESS_BLOCKED",
+  "parent": "95c7ef1b499123e120b96d8c9383fa7bf737bf58",
+  "sourceBlob": "dc0b2695bd70aa31ee815d2dcf81b192b4a14f1b",
+  "sourceWindow": {
+    "start": 1795132800000,
+    "endExclusive": 1795392000000
+  },
+  "checks": {
+    "nativeResearchCore": "PASS_73_OF_73",
+    "preWindowWarmup": "PASS_STRUCTURAL_ONLY",
+    "historicalFundingSample": "PASS_SAME_VENUE_ENVELOPE_ONLY",
+    "actualFundingTimestamps": {
+      "total": 27,
+      "shifted": 15,
+      "shiftedAtUtcMidnight": 9,
+      "offsetsAtMidnight": [
+        {
+          "symbol": "BCHUSDT",
+          "nominal": 1795132800000,
+          "actual": 1795132800001
+        },
+        {
+          "symbol": "BCHUSDT",
+          "nominal": 1795219200000,
+          "actual": 1795219200002
+        },
+        {
+          "symbol": "BCHUSDT",
+          "nominal": 1795305600000,
+          "actual": 1795305600001
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "nominal": 1795132800000,
+          "actual": 1795132800001
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "nominal": 1795219200000,
+          "actual": 1795219200002
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "nominal": 1795305600000,
+          "actual": 1795305600001
+        },
+        {
+          "symbol": "NEARUSDT",
+          "nominal": 1795132800000,
+          "actual": 1795132800001
+        },
+        {
+          "symbol": "NEARUSDT",
+          "nominal": 1795219200000,
+          "actual": 1795219200002
+        },
+        {
+          "symbol": "NEARUSDT",
+          "nominal": 1795305600000,
+          "actual": 1795305600001
+        }
+      ]
+    },
+    "durableAppendOnlyCapture": "NOT_VERIFIED",
+    "independentFundingCompleteness": "NOT_VERIFIED",
+    "nativeNetworkRuntime": "NOT_VERIFIED",
+    "fullRepoCI": "NOT_RUN",
+    "ownerActivation": "NOT_GRANTED"
+  },
+  "decision": "DO_NOT_ACTIVATE. Preserve frozen exact actual-time (entry,exit] convention; do not round timestamps or silently assert exchange fill/funding ordering. Report nominal-clock sensitivity separately in a new preregistered diagnostic before accessing holdout returns. Need independent expected settlement evidence, exact source records, timestamp ordering and durable append-only daily capture. If approval and capture cannot precede 2026-12-01 00:00 UTC, invalidate proposed window and register a later future window without inspecting its returns.",
+  "holdoutActivated": false,
+  "evaluationWindowQueried": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

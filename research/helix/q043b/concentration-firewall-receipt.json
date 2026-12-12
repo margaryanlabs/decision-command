@@ -1,0 +1,309 @@
+{
+  "classification": "Q043B_CONCENTRATION_FIREWALL_DIAGNOSTIC_ONLY",
+  "parent": "cc9fe6e0e2801e41b4fd53e370537c4a81edd03d",
+  "codeCommit": "212786b9c80b5015f92f55bd301b150fa01a8880",
+  "codeBlob": "4314e20ed80cae315e28b7c5dfc020b46a37f880",
+  "sourceBlobs": [
+    "01bce4f713b39408d135e7f1aed0b654c5d69924",
+    "b9b3d2bdb05fb7abe8085fe4834923ed36015cbb"
+  ],
+  "policy": {
+    "minActiveGroups": 30,
+    "maxTopThreeShare": 0.5
+  },
+  "policyNote": "Illustrative conservative diagnostic thresholds chosen after historical results were known. Not validated or authorized for strategy selection. Original Q036F rejection remains unchanged.",
+  "method": "Exact exported function executed in JS isolate; grouped scheduled opportunities retain WAIT; original frozen event outcomes only.",
+  "tests": [
+    {
+      "name": "balanced diagnostic pass",
+      "pass": true
+    },
+    {
+      "name": "never authorizes trading",
+      "pass": true
+    },
+    {
+      "name": "duplicate veto",
+      "pass": true
+    },
+    {
+      "name": "WAIT must be zero",
+      "pass": true
+    },
+    {
+      "name": "nonfinite veto",
+      "pass": true
+    },
+    {
+      "name": "single regime veto",
+      "pass": true
+    },
+    {
+      "name": "negative window veto",
+      "pass": true
+    },
+    {
+      "name": "concentration veto",
+      "pass": true
+    },
+    {
+      "name": "small sample veto",
+      "pass": true
+    },
+    {
+      "name": "grouping preserves WAIT",
+      "pass": true
+    },
+    {
+      "name": "invalid policy veto",
+      "pass": true
+    },
+    {
+      "name": "missing trim veto",
+      "pass": true
+    },
+    {
+      "name": "actual/10 archive veto",
+      "pass": true
+    },
+    {
+      "name": "actual/25 archive veto",
+      "pass": true
+    },
+    {
+      "name": "nominal/10 archive veto",
+      "pass": true
+    },
+    {
+      "name": "nominal/25 archive veto",
+      "pass": true
+    }
+  ],
+  "scenarios": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "status": "REJECTED",
+      "checks": {
+        "capacity": false,
+        "positiveNet": true,
+        "concentration": false,
+        "trimmed": false,
+        "regime": false
+      },
+      "metrics": {
+        "n": 186,
+        "activeGroups": 15,
+        "positiveGroups": 7,
+        "netBps": 22.677387642148318,
+        "topThreeShare": 0.7956114373644327,
+        "withoutTop1": 2.8662832756766714,
+        "withoutTop3": -9.85024748652027,
+        "windows": [
+          {
+            "window": "2025/H1",
+            "n": 63,
+            "active": 5,
+            "netBps": 6.525517555327119,
+            "withoutWindow": 30.950296711007955
+          },
+          {
+            "window": "2025/H2",
+            "n": 45,
+            "active": 4,
+            "netBps": -40.73975326130673,
+            "withoutWindow": 42.91690069644248
+          },
+          {
+            "window": "2026/W1",
+            "n": 54,
+            "active": 9,
+            "netBps": 85.78524745949872,
+            "withoutWindow": -3.13946410131321
+          },
+          {
+            "window": "2026/W2",
+            "n": 24,
+            "active": 2,
+            "netBps": 41.99050122499381,
+            "withoutWindow": 19.816185629874912
+          }
+        ]
+      },
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "status": "REJECTED",
+      "checks": {
+        "capacity": false,
+        "positiveNet": true,
+        "concentration": false,
+        "trimmed": false,
+        "regime": false
+      },
+      "metrics": {
+        "n": 186,
+        "activeGroups": 15,
+        "positiveGroups": 7,
+        "netBps": 19.474527254748953,
+        "topThreeShare": 0.8122649479456959,
+        "withoutTop1": -0.09175686745112847,
+        "withoutTop3": -12.54999423782257,
+        "windows": [
+          {
+            "window": "2025/H1",
+            "n": 63,
+            "active": 5,
+            "netBps": 4.127608938990567,
+            "withoutWindow": 27.335143953064225
+          },
+          {
+            "window": "2025/H2",
+            "n": 45,
+            "active": 4,
+            "netBps": -43.36695057932742,
+            "withoutWindow": 39.53031805285843
+          },
+          {
+            "window": "2026/W1",
+            "n": 54,
+            "active": 9,
+            "netBps": 80.88037235157073,
+            "withoutWindow": -5.646045739405409
+          },
+          {
+            "window": "2026/W2",
+            "n": 24,
+            "active": 2,
+            "netBps": 39.424807304658906,
+            "withoutWindow": 16.51893021031785
+          }
+        ]
+      },
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "status": "REJECTED",
+      "checks": {
+        "capacity": false,
+        "positiveNet": true,
+        "concentration": false,
+        "trimmed": false,
+        "regime": false
+      },
+      "metrics": {
+        "n": 186,
+        "activeGroups": 15,
+        "positiveGroups": 7,
+        "netBps": 22.665501888581254,
+        "topThreeShare": 0.7957630468481331,
+        "withoutTop1": 2.8519604686550633,
+        "withoutTop3": -9.85477063282409,
+        "windows": [
+          {
+            "window": "2025/H1",
+            "n": 63,
+            "active": 5,
+            "netBps": 6.48312109835604,
+            "withoutWindow": 30.954038390891732
+          },
+          {
+            "window": "2025/H2",
+            "n": 45,
+            "active": 4,
+            "netBps": -40.6835847311107,
+            "withoutWindow": 42.88329549061061
+          },
+          {
+            "window": "2026/W1",
+            "n": 54,
+            "active": 9,
+            "netBps": 85.75903360593618,
+            "withoutWindow": -3.1454883594275764
+          },
+          {
+            "window": "2026/W2",
+            "n": 24,
+            "active": 2,
+            "netBps": 41.96334251079628,
+            "withoutWindow": 19.806562537141993
+          }
+        ]
+      },
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "status": "REJECTED",
+      "checks": {
+        "capacity": false,
+        "positiveNet": true,
+        "concentration": false,
+        "trimmed": false,
+        "regime": false
+      },
+      "metrics": {
+        "n": 186,
+        "activeGroups": 15,
+        "positiveGroups": 7,
+        "netBps": 19.462641501181885,
+        "topThreeShare": 0.812430265924111,
+        "withoutTop1": -0.10607967447273696,
+        "withoutTop3": -12.554517384126394,
+        "windows": [
+          {
+            "window": "2025/H1",
+            "n": 63,
+            "active": 5,
+            "netBps": 4.085212482019487,
+            "withoutWindow": 27.338885632947992
+          },
+          {
+            "window": "2025/H2",
+            "n": 45,
+            "active": 4,
+            "netBps": -43.3107820491314,
+            "withoutWindow": 39.49671284702656
+          },
+          {
+            "window": "2026/W1",
+            "n": 54,
+            "active": 9,
+            "netBps": 80.8541584980082,
+            "withoutWindow": -5.652069997519789
+          },
+          {
+            "window": "2026/W2",
+            "n": 24,
+            "active": 2,
+            "netBps": 39.39764859046138,
+            "withoutWindow": 16.509307117584925
+          }
+        ]
+      },
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    }
+  ],
+  "limitations": [
+    "Not wired into live or production admission. Full CI not run.",
+    "No new independent market data or strategy replay.",
+    "Q025–Q033 registry gaps and WS blocker remain."
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

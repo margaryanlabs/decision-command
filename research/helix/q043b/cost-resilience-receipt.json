@@ -1,0 +1,641 @@
+{
+  "classification": "Q043B_COST_RESILIENCE_DIAGNOSTIC_ONLY",
+  "parent": "87db20c016f21ec48d0db2bca4590c17f6b1e861",
+  "codeCommit": "5df843015bbd33ea215537097d054b3ea0c1ce1f",
+  "codeBlob": "04c4db17bf63fee245d528509e8f913417325a74",
+  "sourceBlobs": [
+    "01bce4f713b39408d135e7f1aed0b654c5d69924",
+    "b9b3d2bdb05fb7abe8085fe4834923ed36015cbb"
+  ],
+  "tests": [
+    "WAIT denominator",
+    "linear fee reconciliation",
+    "positive funding haircut",
+    "negative funding shock",
+    "slippage applied on both notionals",
+    "duplicate rejection",
+    "nonzero WAIT rejection",
+    "missing active exposure",
+    "fee mismatch rejection",
+    "nonfinite rejection",
+    "negative cost rejection",
+    "all WAIT no admission",
+    "no trading authority",
+    "actual archived scope",
+    "actual exact 10",
+    "actual exact 25",
+    "nominal archived scope",
+    "nominal exact 10",
+    "nominal exact 25"
+  ],
+  "scenarios": [
+    {
+      "name": "archived_10",
+      "feeBps": 10,
+      "slippageBps": 0,
+      "fundingStress": 0
+    },
+    {
+      "name": "archived_25",
+      "feeBps": 25,
+      "slippageBps": 0,
+      "fundingStress": 0
+    },
+    {
+      "name": "hypothetical_10_plus_5",
+      "feeBps": 10,
+      "slippageBps": 5,
+      "fundingStress": 0.5
+    },
+    {
+      "name": "hypothetical_25_plus_10",
+      "feeBps": 25,
+      "slippageBps": 10,
+      "fundingStress": 1
+    }
+  ],
+  "diagnostics": [
+    {
+      "clock": "actual",
+      "scope": "pooled",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 186,
+      "active": 20,
+      "grossBps": 24.564979393879486,
+      "observedFundingBps": 0.24764850653507556,
+      "absoluteEventFundingBps": 0.4365961208527576,
+      "turnoverPerOpportunity": 0.21352402582662447,
+      "breakEvenTotalCostPerSideBps": 116.2053207097253,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 22.677387642148318,
+          "costBps": 2.135240258266245,
+          "fundingBps": 0.24764850653507556,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 19.474527254748953,
+          "costBps": 5.3381006456656115,
+          "fundingBps": 0.24764850653507556,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 21.39146945258882,
+          "costBps": 3.202860387399367,
+          "fundingBps": 0.029350446108696724,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 16.902690875629947,
+          "costBps": 7.473340903931857,
+          "fundingBps": -0.1889476143176821,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "actual",
+      "scope": "2025/H1",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 63,
+      "active": 5,
+      "grossBps": 7.772760986323049,
+      "observedFundingBps": 0.35136231322844563,
+      "absoluteEventFundingBps": 0.3784070511625906,
+      "turnoverPerOpportunity": 0.15986057442243695,
+      "breakEvenTotalCostPerSideBps": 50.82005571982511,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 6.525517555327125,
+          "costBps": 1.5986057442243695,
+          "fundingBps": 0.35136231322844563,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 4.127608938990572,
+          "costBps": 3.9965143605609237,
+          "fundingBps": 0.35136231322844563,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 5.537011157633645,
+          "costBps": 2.3979086163365544,
+          "fundingBps": 0.16215878764715033,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 2.1505961436036114,
+          "costBps": 5.595120104785293,
+          "fundingBps": -0.027044737934144983,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "actual",
+      "scope": "2025/H2",
+      "status": "REJECTED",
+      "n": 45,
+      "active": 4,
+      "grossBps": -39.40489306382941,
+      "observedFundingBps": 0.41660468120314287,
+      "absoluteEventFundingBps": 0.4445585262837981,
+      "turnoverPerOpportunity": 0.17514648786804643,
+      "breakEvenTotalCostPerSideBps": -222.6038835103542,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": -40.73975326130673,
+          "costBps": 1.7514648786804643,
+          "fundingBps": 0.41660468120314287,
+          "positive": false
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": -43.36695057932743,
+          "costBps": 4.3786621967011605,
+          "fundingBps": 0.41660468120314287,
+          "positive": false
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": -41.837764963788864,
+          "costBps": 2.6271973180206962,
+          "fundingBps": 0.19432541806124384,
+          "positive": false
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": -45.562973984291695,
+          "costBps": 6.130127075381624,
+          "fundingBps": -0.02795384508065521,
+          "positive": false
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "actual",
+      "scope": "2026/W1",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 54,
+      "active": 9,
+      "grossBps": 88.91703125254038,
+      "observedFundingBps": 0.13813294557696235,
+      "absoluteEventFundingBps": 0.4117244252591049,
+      "turnoverPerOpportunity": 0.32699167386186473,
+      "breakEvenTotalCostPerSideBps": 272.34688622603295,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 85.7852474594987,
+          "costBps": 3.2699167386186474,
+          "fundingBps": 0.13813294557696235,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 80.88037235157073,
+          "costBps": 8.174791846546619,
+          "fundingBps": 0.13813294557696235,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 83.94442687755982,
+          "costBps": 4.904875107927971,
+          "fundingBps": -0.0677292670525901,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 77.19873118769299,
+          "costBps": 11.444708585165266,
+          "fundingBps": -0.27359147968214254,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "actual",
+      "scope": "2026/W2",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 24,
+      "active": 2,
+      "grossBps": 43.7959468899323,
+      "observedFundingBps": -0.09498305138189227,
+      "absoluteEventFundingBps": 0.6303742336919641,
+      "turnoverPerOpportunity": 0.1710462613556599,
+      "breakEvenTotalCostPerSideBps": 255.49207268367084,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 41.990501224993814,
+          "costBps": 1.710462613556599,
+          "fundingBps": -0.09498305138189227,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 39.42480730465891,
+          "costBps": 4.2761565338914975,
+          "fundingBps": -0.09498305138189227,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 40.82008280136953,
+          "costBps": 2.565693920334898,
+          "fundingBps": -0.4101701682278743,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 37.083970457410345,
+          "costBps": 5.986619147448096,
+          "fundingBps": -0.7253572850738563,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "scope": "pooled",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 186,
+      "active": 20,
+      "grossBps": 24.564979393879486,
+      "observedFundingBps": 0.23576275296801238,
+      "absoluteEventFundingBps": 0.43359522895865477,
+      "turnoverPerOpportunity": 0.21352402582662447,
+      "breakEvenTotalCostPerSideBps": 116.14965599695563,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 22.665501888581254,
+          "costBps": 2.135240258266245,
+          "fundingBps": 0.23576275296801238,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 19.46264150118189,
+          "costBps": 5.3381006456656115,
+          "fundingBps": 0.23576275296801238,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 21.38108414496881,
+          "costBps": 3.202860387399367,
+          "fundingBps": 0.01896513848868501,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 16.893806013956986,
+          "costBps": 7.473340903931857,
+          "fundingBps": -0.19783247599064238,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "scope": "2025/H1",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 63,
+      "active": 5,
+      "grossBps": 7.772760986323049,
+      "observedFundingBps": 0.3089658562573609,
+      "absoluteEventFundingBps": 0.33601059419150586,
+      "turnoverPerOpportunity": 0.15986057442243695,
+      "breakEvenTotalCostPerSideBps": 50.55484675805164,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 6.48312109835604,
+          "costBps": 1.5986057442243695,
+          "fundingBps": 0.3089658562573609,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 4.085212482019486,
+          "costBps": 3.9965143605609237,
+          "fundingBps": 0.3089658562573609,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 5.515812929148104,
+          "costBps": 2.3979086163365544,
+          "fundingBps": 0.14096055916160793,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 2.1505961436036114,
+          "costBps": 5.595120104785293,
+          "fundingBps": -0.027044737934144983,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "scope": "2025/H2",
+      "status": "REJECTED",
+      "n": 45,
+      "active": 4,
+      "grossBps": -39.40489306382941,
+      "observedFundingBps": 0.47277321139917744,
+      "absoluteEventFundingBps": 0.5046424703701415,
+      "turnoverPerOpportunity": 0.17514648786804643,
+      "breakEvenTotalCostPerSideBps": -222.28318892561123,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": -40.6835847311107,
+          "costBps": 1.7514648786804643,
+          "fundingBps": 0.47277321139917744,
+          "positive": false
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": -43.3107820491314,
+          "costBps": 4.3786621967011605,
+          "fundingBps": 0.47277321139917744,
+          "positive": false
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": -41.811638405636,
+          "costBps": 2.6271973180206962,
+          "fundingBps": 0.22045197621410664,
+          "positive": false
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": -45.566889398182,
+          "costBps": 6.130127075381624,
+          "fundingBps": -0.031869258970964154,
+          "positive": false
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "scope": "2026/W1",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 54,
+      "active": 9,
+      "grossBps": 88.91703125254038,
+      "observedFundingBps": 0.11191909201443886,
+      "absoluteEventFundingBps": 0.4128511392170766,
+      "turnoverPerOpportunity": 0.32699167386186473,
+      "breakEvenTotalCostPerSideBps": 272.26671949501826,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 85.75903360593618,
+          "costBps": 3.2699167386186474,
+          "fundingBps": 0.11191909201443886,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 80.8541584980082,
+          "costBps": 8.174791846546619,
+          "fundingBps": 0.11191909201443886,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 83.91764966701831,
+          "costBps": 4.904875107927971,
+          "fundingBps": -0.09450647759409946,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 77.17139062017249,
+          "costBps": 11.444708585165266,
+          "fundingBps": -0.3009320472026378,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    },
+    {
+      "clock": "nominal",
+      "scope": "2026/W2",
+      "status": "DIAGNOSTIC_PASS_ONLY",
+      "n": 24,
+      "active": 2,
+      "grossBps": 43.7959468899323,
+      "observedFundingBps": -0.12214176557942198,
+      "absoluteEventFundingBps": 0.6032155194944343,
+      "turnoverPerOpportunity": 0.1710462613556599,
+      "breakEvenTotalCostPerSideBps": 255.33329274903627,
+      "results": [
+        {
+          "name": "archived_10",
+          "feeBps": 10,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 41.963342510796274,
+          "costBps": 1.710462613556599,
+          "fundingBps": -0.12214176557942198,
+          "positive": true
+        },
+        {
+          "name": "archived_25",
+          "feeBps": 25,
+          "slippageBps": 0,
+          "fundingStress": 0,
+          "netBps": 39.39764859046138,
+          "costBps": 4.2761565338914975,
+          "fundingBps": -0.12214176557942198,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_10_plus_5",
+          "feeBps": 10,
+          "slippageBps": 5,
+          "fundingStress": 0.5,
+          "netBps": 40.80650344427077,
+          "costBps": 2.565693920334898,
+          "fundingBps": -0.4237495253266392,
+          "positive": true
+        },
+        {
+          "name": "hypothetical_25_plus_10",
+          "feeBps": 25,
+          "slippageBps": 10,
+          "fundingStress": 1,
+          "netBps": 37.083970457410345,
+          "costBps": 5.986619147448096,
+          "fundingBps": -0.7253572850738563,
+          "positive": true
+        }
+      ],
+      "alphaAuthorized": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    }
+  ],
+  "policy": "New stress scenarios are illustrative and post-hoc, not calibrated exchange fees or liquidity estimates. Funding shock reduces each archived event's net funding by fraction of absolute net event funding, not settlement-level shock. Slippage modeled as extra symmetric proportional entry/exit cost on original turnover. No actual execution or liquidation model.",
+  "decision": "Q036F original rejection retained regardless of pooled cost sensitivity. Do not use BTC/ETH/SOL snapshot costs for BCH/DOGE/NEAR historical fills.",
+  "limitations": [
+    "JS isolate only; full Node CI not run",
+    "Exposed archived outcomes only; no new or independent replay",
+    "Liquidity/market impact, actual fee tier and fill timing not verified",
+    "No production integration or alpha admission"
+  ],
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

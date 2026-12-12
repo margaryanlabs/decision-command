@@ -1,0 +1,273 @@
+{
+  "classification": "Q037E_ARCHIVED_DESCRIPTIVE_ONLY",
+  "protocolCommit": "9b6d816b01ec20e77132b8967e36e9f2b1137420",
+  "codeCommit": "0e37e229ec775e02d626ffd1783b6fe28a366d83",
+  "sourceBlobs": [
+    "01bce4f713b39408d135e7f1aed0b654c5d69924",
+    "b9b3d2bdb05fb7abe8085fe4834923ed36015cbb"
+  ],
+  "result": {
+    "classification": "DESCRIPTIVE_RESAMPLING_ONLY",
+    "n": 186,
+    "active": 20,
+    "activeGroups": 15,
+    "runs": [
+      {
+        "days": 14,
+        "blocks": 49,
+        "emptyBlocks": 13,
+        "draws": 4096,
+        "zeroCountDraws": 0,
+        "results": [
+          {
+            "clock": "actual",
+            "cost": 10,
+            "control": "cash",
+            "original": 22.677387642148318,
+            "p025": -16.505961396234927,
+            "median": 20.478517976056565,
+            "p975": 75.78605345855779,
+            "fractionPositive": 0.837646484375,
+            "withoutTop3": -9.85024748652027,
+            "remainingN": 177
+          },
+          {
+            "clock": "actual",
+            "cost": 10,
+            "control": "followBTC",
+            "original": 58.58924466973972,
+            "p025": -81.67013844021241,
+            "median": 58.609148288396504,
+            "p975": 191.93239045428916,
+            "fractionPositive": 0.798828125,
+            "withoutTop3": -30.781243657752082,
+            "remainingN": 162
+          },
+          {
+            "clock": "actual",
+            "cost": 25,
+            "control": "cash",
+            "original": 19.474527254748953,
+            "p025": -19.99913106872922,
+            "median": 17.51739333874542,
+            "p975": 71.89728248275662,
+            "fractionPositive": 0.794189453125,
+            "withoutTop3": -12.549994237822572,
+            "remainingN": 177
+          },
+          {
+            "clock": "actual",
+            "cost": 25,
+            "control": "followBTC",
+            "original": 85.60635630966824,
+            "p025": -54.31806303595246,
+            "median": 85.53398407049264,
+            "p975": 218.89288589274128,
+            "fractionPositive": 0.88671875,
+            "withoutTop3": -4.278057989027269,
+            "remainingN": 162
+          },
+          {
+            "clock": "nominal",
+            "cost": 10,
+            "control": "cash",
+            "original": 22.66550188858125,
+            "p025": -16.505403756546265,
+            "median": 20.470398048609447,
+            "p975": 75.77971302268637,
+            "fractionPositive": 0.837646484375,
+            "withoutTop3": -9.854770632824096,
+            "remainingN": 177
+          },
+          {
+            "clock": "nominal",
+            "cost": 10,
+            "control": "followBTC",
+            "original": 58.48614268742247,
+            "p025": -81.78647258752042,
+            "median": 58.43888710088919,
+            "p975": 191.79379904263754,
+            "fractionPositive": 0.798828125,
+            "withoutTop3": -30.92127311900887,
+            "remainingN": 162
+          },
+          {
+            "clock": "nominal",
+            "cost": 25,
+            "control": "cash",
+            "original": 19.462641501181885,
+            "p025": -20.008253370115035,
+            "median": 17.51217271218694,
+            "p975": 71.87079006273184,
+            "fractionPositive": 0.794189453125,
+            "withoutTop3": -12.554517384126394,
+            "remainingN": 177
+          },
+          {
+            "clock": "nominal",
+            "cost": 25,
+            "control": "followBTC",
+            "original": 85.50325432735093,
+            "p025": -54.44717995936787,
+            "median": 85.42681505170955,
+            "p975": 218.8169463587727,
+            "fractionPositive": 0.88623046875,
+            "withoutTop3": -4.418087450284138,
+            "remainingN": 162
+          }
+        ]
+      },
+      {
+        "days": 28,
+        "blocks": 26,
+        "emptyBlocks": 2,
+        "draws": 4096,
+        "zeroCountDraws": 0,
+        "results": [
+          {
+            "clock": "actual",
+            "cost": 10,
+            "control": "cash",
+            "original": 22.677387642148318,
+            "p025": -15.298953133966277,
+            "median": 20.529339877545826,
+            "p975": 72.62171611771662,
+            "fractionPositive": 0.854736328125,
+            "withoutTop3": -10.195870205345544,
+            "remainingN": 171
+          },
+          {
+            "clock": "actual",
+            "cost": 10,
+            "control": "followBTC",
+            "original": 58.58924466973972,
+            "p025": -86.50136838547998,
+            "median": 60.9774271236327,
+            "p975": 192.5654473271671,
+            "fractionPositive": 0.80322265625,
+            "withoutTop3": -35.052732893767256,
+            "remainingN": 153
+          },
+          {
+            "clock": "actual",
+            "cost": 25,
+            "control": "cash",
+            "original": 19.474527254748953,
+            "p025": -18.96327034298925,
+            "median": 17.450657817405755,
+            "p975": 69.63137910494312,
+            "fractionPositive": 0.8125,
+            "withoutTop3": -12.99034491283389,
+            "remainingN": 171
+          },
+          {
+            "clock": "actual",
+            "cost": 25,
+            "control": "followBTC",
+            "original": 85.60635630966819,
+            "p025": -59.40500562560707,
+            "median": 88.2373170376855,
+            "p975": 219.35015686664048,
+            "fractionPositive": 0.88671875,
+            "withoutTop3": -8.56277632252827,
+            "remainingN": 153
+          },
+          {
+            "clock": "nominal",
+            "cost": 10,
+            "control": "cash",
+            "original": 22.66550188858125,
+            "p025": -15.32488284724285,
+            "median": 20.522522587177157,
+            "p975": 72.59558803017634,
+            "fractionPositive": 0.854736328125,
+            "withoutTop3": -10.200552058537221,
+            "remainingN": 171
+          },
+          {
+            "clock": "nominal",
+            "cost": 10,
+            "control": "followBTC",
+            "original": 58.48614268742247,
+            "p025": -86.7048748448139,
+            "median": 60.822084816669225,
+            "p975": 192.4931630738358,
+            "fractionPositive": 0.80224609375,
+            "withoutTop3": -35.1902801773972,
+            "remainingN": 153
+          },
+          {
+            "clock": "nominal",
+            "cost": 25,
+            "control": "cash",
+            "original": 19.462641501181885,
+            "p025": -18.939113486761578,
+            "median": 17.420224474412883,
+            "p975": 69.63161807557074,
+            "fractionPositive": 0.812255859375,
+            "withoutTop3": -12.995026766025566,
+            "remainingN": 171
+          },
+          {
+            "clock": "nominal",
+            "cost": 25,
+            "control": "followBTC",
+            "original": 85.50325432735093,
+            "p025": -59.50493950115016,
+            "median": 88.12089191904192,
+            "p975": 219.26506708255442,
+            "fractionPositive": 0.88623046875,
+            "withoutTop3": -8.700323606158195,
+            "remainingN": 153
+          }
+        ]
+      }
+    ],
+    "holdoutActivated": false,
+    "executionAuthorized": false
+  },
+  "checks": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "duplicate event",
+      "passed": true,
+      "error": "Error: DUPLICATE"
+    },
+    {
+      "name": "economics mismatch",
+      "passed": true,
+      "error": "Error: ECONOMICS"
+    },
+    {
+      "name": "wrong window",
+      "passed": true,
+      "error": "Error: WINDOW 2025/H1"
+    },
+    {
+      "name": "missing opportunity",
+      "passed": true,
+      "error": "Error: GROUP"
+    },
+    {
+      "name": "Holm known answer",
+      "passed": true
+    },
+    {
+      "name": "invalid p",
+      "passed": true
+    },
+    {
+      "name": "duplicate hypothesis",
+      "passed": true
+    }
+  ],
+  "limitations": [
+    "Previously exposed and selected development experiment, no independent inference.",
+    "Fixed blocks do not guarantee independence across boundaries; empirical ranges are not confidence intervals or p-values.",
+    "No multiplicity-adjusted significance computed for archive; Holm helper requires valid predeclared family inputs.",
+    "Executed in JS isolate, not native Node/CI. No new market data or authorization."
+  ]
+}

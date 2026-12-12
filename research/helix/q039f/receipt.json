@@ -1,0 +1,94 @@
+{
+  "classification": "Q039F_OFFLINE_TEMPORAL_CONTRACT_PASS",
+  "protocolCommit": "95214e8ce385d2e2506e16908cf12b5c9722b0d1",
+  "codeCommit": "28e4e474beb50df5ef59f6a3ca5ca931eed4a545",
+  "testCommit": "ad3065e9165ec8ead360f89561369e1110b3b447",
+  "priorEvidenceBlob": "a93dc021d6394edf58cf4bb5ff84043a5556a8f0",
+  "priorDiagnostic": [
+    {
+      "name": "CSV to REST",
+      "offsetMinutes": 0,
+      "n": 287,
+      "exactRatios": 0,
+      "withinHalf4dp": 0,
+      "meanAbs": 0.46213081184669036,
+      "maxAbs": 2.0331859999999997
+    },
+    {
+      "name": "CSV to REST",
+      "offsetMinutes": -5,
+      "n": 288,
+      "exactRatios": 2,
+      "withinHalf4dp": 70,
+      "meanAbs": 0.000198895833333331,
+      "maxAbs": 0.0013369999999999216
+    }
+  ],
+  "tests": [
+    {
+      "name": "same interval labels",
+      "passed": true
+    },
+    {
+      "name": "not closed",
+      "passed": true
+    },
+    {
+      "name": "historical receipt absent",
+      "passed": true
+    },
+    {
+      "name": "late receipt",
+      "passed": true
+    },
+    {
+      "name": "exact boundary receipt",
+      "passed": true
+    },
+    {
+      "name": "embargo from end",
+      "passed": true
+    },
+    {
+      "name": "claimed timestamp not verified",
+      "passed": true
+    },
+    {
+      "name": "duplicate",
+      "passed": true
+    },
+    {
+      "name": "receipt before end",
+      "passed": true
+    },
+    {
+      "name": "unknown label",
+      "passed": true
+    },
+    {
+      "name": "off grid",
+      "passed": true
+    },
+    {
+      "name": "execution flag",
+      "passed": true
+    },
+    {
+      "name": "missing receipt not silently assumed",
+      "passed": true
+    },
+    {
+      "name": "invalid embargo",
+      "passed": true
+    }
+  ],
+  "limitations": [
+    "Synthetic tests executed in JS isolate, native Node/full CI not executed. Source label convention passed by caller, not authenticated; revision duplicate rejection within a single batch only.",
+    "No actual publication time, trusted clock, custody or source authenticity established. Historical embargo does not prove availability.",
+    "Not integrated with runtime or prior frozen protocols. No new market data or PnL."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

@@ -1,0 +1,21 @@
+// Q009B1: historical mark opening proxy, never exact funding settlement or execution authorization.
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+export function deriveMarkProxy(symbol,markPages,fundingPages){
+ const start=Date.UTC(2023,0,1),end=Date.UTC(2024,0,1),H4=14400000,H8=28800000;
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||!Array.isArray(markPages)||markPages.length!==2||!Array.isArray(fundingPages)||fundingPages.length!==2)throw Error("Invalid sources");
+ const marks=new Map(),events=[];
+ markPages.forEach((p,i)=>{const s=Date.UTC(2023,i*6,1),e=Date.UTC(2023,(i+1)*6,1);if(p.symbol!==symbol||p.year!==2023||p.half!==i+1||p.venue!=="BINANCE"||p.market!=="USD_M_PERPETUAL"||p.request.symbol!==symbol||p.request.interval!=="4h"||p.request.startTime!==s||p.request.endTime!==e-1||p.rows.length!==(e-s)/H4)throw Error("Mark provenance");p.rows.forEach((r,j)=>{if(!Array.isArray(r)||r.length!==12||r[0]!==s+j*H4||r[6]!==r[0]+H4-1||r.slice(1,5).some(v=>typeof v!=="string"||!v.trim()||!Number.isFinite(Number(v))||Number(v)<=0))throw Error("Mark row");const [o,h,l,c]=r.slice(1,5).map(Number);if(l>Math.min(o,c)||h<Math.max(o,c,l)||marks.has(r[0]))throw Error("Invalid mark OHLC");marks.set(r[0],{open:o,high:h,low:l});});});
+ fundingPages.forEach((p,i)=>{const s=Date.UTC(2023,i*6,1),e=Date.UTC(2023,(i+1)*6,1);if(p.symbol!==symbol||p.year!==2023||p.half!==i+1||p.venue!=="BINANCE"||p.market!=="USD_M_PERPETUAL"||p.request.symbol!==symbol||p.request.startTime!==s||p.request.endTime!==e-1||!Array.isArray(p.rows)||p.rows.length!==(e-s)/H8)throw Error("Funding provenance");p.rows.forEach(r=>events.push(r));});
+ if(marks.size!==2190||events.length!==1095)throw Error("Incomplete year");
+ const derived=[],errors=[],abs=[],controlFrom=Date.UTC(2023,10,1);let outside=0,proxyCount=0,observed=0;
+ events.forEach((r,i)=>{const t=r.fundingTime,scheduled=start+i*H8;if(r.symbol!==symbol||!Number.isSafeInteger(t)||t<scheduled||t-scheduled>60000||t>=end||(i&&t<=events[i-1].fundingTime)||typeof r.fundingRate!=="string"||!r.fundingRate.trim()||!Number.isFinite(Number(r.fundingRate))||Math.abs(Number(r.fundingRate))>.05)throw Error("Funding timestamp or rate mismatch");
+ const m=marks.get(scheduled);if(!m)throw Error("Missing aligned mark candle");
+ if(r.markPrice===""){proxyCount++;derived.push({t,rate:Number(r.fundingRate),mark:m.open,markSource:"H4_OPEN_PROXY",markCandleStart:scheduled,offsetMs:t-scheduled,rawMarkPrice:null});}
+ else{if(typeof r.markPrice!=="string"||!r.markPrice.trim()||!Number.isFinite(Number(r.markPrice))||Number(r.markPrice)<=0)throw Error("Invalid reported mark");const actual=Number(r.markPrice);observed++;derived.push({t,rate:Number(r.fundingRate),mark:actual,markSource:"REPORTED_FUNDING_MARK",rawMarkPrice:r.markPrice});if(t>=controlFrom){const error=(m.open/actual-1)*10000;errors.push(error);abs.push(Math.abs(error));if(actual<m.low||actual>m.high)outside++;}}
+ });
+ if(!abs.length)throw Error("Empty control");
+ const sorted=abs.slice().sort((a,b)=>a-b),q=p=>sorted[Math.ceil(p*sorted.length)-1],round=x=>Number(x.toFixed(8));
+ return {symbol,classification:"PROXY_SENSITIVITY_ONLY",exactFundingEligible:false,events:derived,summary:{events:derived.length,proxyCount,observed,controlCount:abs.length,meanSignedBps:round(errors.reduce((s,v)=>s+v,0)/errors.length),medianAbsBps:round(q(.5)),p95AbsBps:round(q(.95)),maxAbsBps:round(sorted.at(-1)),outsideCandleRange:outside}};
+}
+export function loadProxy(symbol,root="research/helix"){const read=p=>JSON.parse(readFileSync(root+"/"+p,"utf8")),hash=x=>createHash("sha256").update(JSON.stringify(x),"utf8").digest("hex");const marks=[1,2].map(h=>read("q009b1/data/"+symbol+"-mark-4h-2023-H"+h+".json"));const funding=[1,2].map(h=>{const p=read("q006b/data/"+symbol+"-usdm-4h-2023-H"+h+".json");const q=symbol==="SOLUSDT"?{symbol:p.symbol,year:p.year,half:p.half,venue:p.venue,market:p.market,request:p.funding.request,sha256:p.funding.sha256,rows:p.funding.rows}:read("q006b/recovery/"+symbol+"-funding-2023-H"+h+".json");if(q.sha256!==p.funding.sha256)throw Error("Funding provenance hash");return q;});for(const p of [...marks,...funding])if(hash(p.rows)!==p.sha256)throw Error("Source hash");return deriveMarkProxy(symbol,marks,funding);}

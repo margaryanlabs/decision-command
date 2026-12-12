@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import {evaluateHelixResearch,HELIX_PROTOCOL} from "../../../src/domain/veto-helix-research.ts";
+import {advanceHelixPaper,applyHelixPaperFunding} from "../../../src/domain/veto-helix-paper-simulator.ts";
+import {reconcilePaperFunding} from "../../../src/domain/veto-helix-paper-input.ts";
+import {adaptiveObservation} from "../q044d/adaptive-selector.mjs";
+const H=3600000,D=24*H,M=60000,t=Date.UTC(2026,11,5),scope="BINANCE_USDM:BTCUSDT";
+function fixture(sign){
+ const candle=(openTime,c)=>({openTime,open:c,high:c+.05,low:c-.05,close:c,volume:100});
+ const daily=Array.from({length:201},(_,i)=>candle(t-(201-i)*D,100+sign*i*.1));
+ const fourHour=Array.from({length:60},(_,i)=>candle(t-(60-i)*4*H,100+sign*i*.3));
+ const p=fourHour.at(-1).close,at=t+M;
+ const frame={symbol:"BTC",instrument:"PERPETUAL",observedAt:at,asOf:at,daily,fourHour,book:{observedAt:at,bid:p*.9999,ask:p*1.0001,depthUsd:200000},costs:{feeBpsPerSide:7,adverseSlippageBpsPerSide:3,fundingStressProxyBps:1},equityUsd:10000};
+ const rows=Array.from({length:65},(_,i)=>{const c=p-sign*(64-i)*.3;return {scope,t:t-(66-i)*H,availableAt:t-(64-i)*H,o:c,h:c+.05,l:c-.05,c};});
+ const crisisInput={scope,samples:rows.map((r,i)=>({scope,at:r.t+H,availableAt:r.availableAt,close:r.c,oiBase:200+i})),funding:[{scope,at:t-6*H,availableAt:t-5*H,rate:.0001}]};
+ const run={runId:"native_helix_run",ownerId:"native_helix_owner",symbol:"BTC",status:"RUNNING",initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(at/D),sequence:0,lastTickAt:0,lastEntryEvidenceAt:0,open:null,lastFundingAt:0,source:"BINANCE_USDM_CAPTURED_BOOK"};
+ const q={at,sourceAt:at,bid:frame.book.bid,ask:frame.book.ask,bidDepthUsd:100000,askDepthUsd:100000};
+ return {frame,rows,crisisInput,run,q};
+}
+for(const [sign,side] of [[1,"LONG"],[-1,"SHORT"]]){
+ const {frame,rows,crisisInput,run,q}=fixture(sign);
+ let previous=null,a;
+ for(let cutoff=t-2*H;cutoff<=t;cutoff+=H){a=adaptiveObservation({rows,crisisInput,cutoff,previous});previous=a.regimeState;}
+ assert.equal(a.mode,side+"_RESEARCH");
+ assert.equal(a.executionDecision,"WAIT");
+ assert.equal(advanceHelixPaper(run,q,a,"native_decision_001").action,"WAIT");
+ const v=evaluateHelixResearch(frame);
+ assert.equal(v.state,"CANDIDATE_"+side);
+ assert.equal(v.side,side);
+ assert.equal(v.paperAuthorized,false);
+ assert.equal(v.liveAuthorized,false);
+ assert.equal(v.validatedProfitability,false);
+ assert.equal(v.riskBudgetUsd,25);
+ assert.ok(v.maximumNotionalUsd<=10000*HELIX_PROTOCOL.maxGrossExposurePct/100);
+ const o=advanceHelixPaper(run,q,v,"native_decision_001");
+ assert.equal(o.action,"OPEN");
+ assert.equal(o.next.open.side,side);
+ assert.equal(o.liveTradingEligible,false);
+ assert.ok(o.fill.notionalUsd<=2500);
+ assert.equal(run.open,null);
+ assert.equal(advanceHelixPaper(o.next,q,v,"native_decision_001").state,"DUPLICATE");
+ const funding={eventId:"native_funding_001",settledAt:q.at+M,observedAt:q.at+M,markPrice:v.entryReference,fundingRate:.0001};
+ const f=applyHelixPaperFunding(o.next,funding),cash=-sign*funding.markPrice*o.next.open.quantity*funding.fundingRate;
+ assert.equal(f.state,"RECORDED");
+ assert.ok(reconcilePaperFunding(o.next.balanceUsd,f.next.balanceUsd,0,f.next.open.fundingUsd,cash));
+ assert.equal(applyHelixPaperFunding(f.next,funding).state,"BLOCKED");
+ const px=side==="LONG"?o.next.open.stop*.99:o.next.open.stop*1.01;
+ const gap={...q,at:q.at+2*M,sourceAt:q.at+2*M,bid:px*.9999,ask:px*1.0001};
+ const close=advanceHelixPaper(f.next,gap,null,null);
+ assert.equal(close.action,"CLOSE");
+ assert.equal(close.next.open,null);
+ assert.ok(Math.abs(close.next.balanceUsd-10000-close.fill.netPnlUsd)<1e-7);
+ const noBook=evaluateHelixResearch({...frame,book:null});
+ assert.equal(noBook.reason,"BOOK_INSUFFICIENT_OR_STALE");
+ assert.equal(advanceHelixPaper(run,q,noBook,"native_decision_001").action,"WAIT");
+ assert.equal(evaluateHelixResearch({...frame,costs:{...frame.costs,fundingStressProxyBps:null}}).reason,"FUNDING_UNKNOWN");
+ assert.equal(evaluateHelixResearch({...frame,observedAt:frame.asOf+1}).reason,"UNTRUSTED_SOURCE");
+ assert.equal(evaluateHelixResearch({...frame,fourHour:frame.fourHour.slice(1)}).reason,"MISSING_OR_INVALID_CLOSED_CANDLES");
+ assert.equal(evaluateHelixResearch({...frame,costs:{...frame.costs,feeBpsPerSide:100}}).reason,"EXECUTION_COST_TOO_HIGH");
+ assert.equal(evaluateHelixResearch({...frame,instrument:"SPOT"}).reason,side==="SHORT"?"SPOT_SHORT_NOT_ALLOWED":"CONFIRMED_BREAKOUT");
+}

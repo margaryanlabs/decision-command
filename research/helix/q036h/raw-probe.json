@@ -1,0 +1,3720 @@
+{
+  "startTime": 1795132800000,
+  "endTime": 1795391999999,
+  "records": [
+    {
+      "symbol": "BTCUSDT",
+      "type": "oi",
+      "result": [
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96998.71900000",
+          "sumOpenInterestValue": "6009972730.13670000",
+          "CMCCirculatingSupply": "20113584.00000000",
+          "timestamp": 1795132800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97756.49700000",
+          "sumOpenInterestValue": "6071255227.03230000",
+          "CMCCirculatingSupply": "20113584.00000000",
+          "timestamp": 1795136400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97074.10600000",
+          "sumOpenInterestValue": "5974396731.53820000",
+          "CMCCirculatingSupply": "20113584.00000000",
+          "timestamp": 1795140000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97050.61300000",
+          "sumOpenInterestValue": "6040746213.44428900",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795143600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97442.25200000",
+          "sumOpenInterestValue": "6053842184.36214350",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795147200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "98188.38600000",
+          "sumOpenInterestValue": "6038212623.13320000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795150800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97667.84500000",
+          "sumOpenInterestValue": "6046631916.66234100",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795154400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97376.47300000",
+          "sumOpenInterestValue": "6040800199.63795100",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795158000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97103.85800000",
+          "sumOpenInterestValue": "6005015789.88048000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795161600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97249.05100000",
+          "sumOpenInterestValue": "6010377778.65587000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795165200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96985.23100000",
+          "sumOpenInterestValue": "5975871859.12491400",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795168800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96703.44300000",
+          "sumOpenInterestValue": "5998328257.49403000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795172400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96748.06900000",
+          "sumOpenInterestValue": "5977695540.84780000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795176000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96562.29400000",
+          "sumOpenInterestValue": "5942250443.27436100",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795179600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95657.23400000",
+          "sumOpenInterestValue": "5917155615.04860000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795183200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96153.28900000",
+          "sumOpenInterestValue": "5936782907.39810000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795186800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97224.68400000",
+          "sumOpenInterestValue": "5778354644.17200000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795190400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97210.54800000",
+          "sumOpenInterestValue": "5785962095.90520000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795194000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "97172.14600000",
+          "sumOpenInterestValue": "5748002159.72350000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795197600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96171.18200000",
+          "sumOpenInterestValue": "5615214123.26140000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795201200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95677.32100000",
+          "sumOpenInterestValue": "5599993598.13000000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795204800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95999.16200000",
+          "sumOpenInterestValue": "5609183036.07900000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795208400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96042.83700000",
+          "sumOpenInterestValue": "5665231738.68251400",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795212000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96190.49800000",
+          "sumOpenInterestValue": "5688193867.98752900",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795215600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96082.30300000",
+          "sumOpenInterestValue": "5660944839.62689800",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795219200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96376.59300000",
+          "sumOpenInterestValue": "5685862393.60590000",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795222800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96204.01300000",
+          "sumOpenInterestValue": "5675983242.71213400",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795226400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "96174.99600000",
+          "sumOpenInterestValue": "5633447844.85071900",
+          "CMCCirculatingSupply": "20114434.00000000",
+          "timestamp": 1795230000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95411.55400000",
+          "sumOpenInterestValue": "5411065920.84660000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795233600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95492.55800000",
+          "sumOpenInterestValue": "5373251647.59040000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795237200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "95306.42100000",
+          "sumOpenInterestValue": "5315029425.04380000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795240800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94738.87800000",
+          "sumOpenInterestValue": "5498350788.59820000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795244400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94215.73200000",
+          "sumOpenInterestValue": "5461571403.37308000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795248000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93214.33300000",
+          "sumOpenInterestValue": "5385756374.94060000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795251600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93455.45200000",
+          "sumOpenInterestValue": "5419844727.10751600",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795255200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93428.85300000",
+          "sumOpenInterestValue": "5411743708.35086300",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795258800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93866.77500000",
+          "sumOpenInterestValue": "5460943689.24000000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795262400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93617.75000000",
+          "sumOpenInterestValue": "5507756915.10000000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795266000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93426.82300000",
+          "sumOpenInterestValue": "5657288406.83239300",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795269600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93514.77300000",
+          "sumOpenInterestValue": "5640212612.81280000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795273200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92794.04800000",
+          "sumOpenInterestValue": "5559328533.29920000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795276800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92421.56200000",
+          "sumOpenInterestValue": "5548251209.98400000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795280400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92248.17200000",
+          "sumOpenInterestValue": "5539428131.91553400",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795284000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92051.00000000",
+          "sumOpenInterestValue": "5535164706.50000000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795287600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92044.71400000",
+          "sumOpenInterestValue": "5553722467.93886300",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795291200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92155.14400000",
+          "sumOpenInterestValue": "5568281050.39760000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795294800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91903.64000000",
+          "sumOpenInterestValue": "5555312017.22283800",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795298400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91662.67800000",
+          "sumOpenInterestValue": "5511365175.03480000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795302000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91792.22400000",
+          "sumOpenInterestValue": "5525172076.78628600",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795305600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91679.86300000",
+          "sumOpenInterestValue": "5517349579.80342400",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795309200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91517.56600000",
+          "sumOpenInterestValue": "5499401690.18984000",
+          "CMCCirculatingSupply": "20114981.00000000",
+          "timestamp": 1795312800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91111.26200000",
+          "sumOpenInterestValue": "5419498308.53640000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795316400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91277.03600000",
+          "sumOpenInterestValue": "5415290956.64290200",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795320000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "91342.21700000",
+          "sumOpenInterestValue": "5416155025.45840000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795323600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92345.82900000",
+          "sumOpenInterestValue": "5439169328.10000000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795327200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92567.91000000",
+          "sumOpenInterestValue": "5473693188.27308900",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795330800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92915.74100000",
+          "sumOpenInterestValue": "5495847369.49499200",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795334400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93075.99800000",
+          "sumOpenInterestValue": "5564146743.76576400",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795338000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94177.67300000",
+          "sumOpenInterestValue": "5753492981.14870000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795341600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94211.56600000",
+          "sumOpenInterestValue": "5733263691.24320000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795345200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94697.52000000",
+          "sumOpenInterestValue": "5779976770.22400000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795348800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94163.01600000",
+          "sumOpenInterestValue": "5727616109.02560000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795352400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94209.79900000",
+          "sumOpenInterestValue": "5719853736.48600000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795356000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94008.55000000",
+          "sumOpenInterestValue": "5725130095.85500000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795359600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93966.44300000",
+          "sumOpenInterestValue": "5719271111.66379100",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795363200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "94185.57900000",
+          "sumOpenInterestValue": "5766866537.60637800",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795366800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93627.30300000",
+          "sumOpenInterestValue": "5692580417.83246800",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795370400000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93647.82100000",
+          "sumOpenInterestValue": "5687850077.87058600",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795374000000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93635.06800000",
+          "sumOpenInterestValue": "5684904117.12520300",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795377600000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93539.50300000",
+          "sumOpenInterestValue": "5695510775.79862700",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795381200000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "93103.49900000",
+          "sumOpenInterestValue": "5672516883.57300000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795384800000
+        },
+        {
+          "symbol": "BTCUSDT",
+          "sumOpenInterest": "92796.26500000",
+          "sumOpenInterestValue": "5668817671.94023000",
+          "CMCCirculatingSupply": "20115500.00000000",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    },
+    {
+      "symbol": "BTCUSDT",
+      "type": "basis",
+      "result": [
+        {
+          "indexPrice": "61983.90021739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "61959.30",
+          "annualizedBasisRate": "",
+          "basis": "-24.60021739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795132800000
+        },
+        {
+          "indexPrice": "62137.19043478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "62117.90",
+          "annualizedBasisRate": "",
+          "basis": "-19.29043478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795136400000
+        },
+        {
+          "indexPrice": "61568.54391304",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "61544.60",
+          "annualizedBasisRate": "",
+          "basis": "-23.94391304",
+          "pair": "BTCUSDT",
+          "timestamp": 1795140000000
+        },
+        {
+          "indexPrice": "62258.79108696",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "62247.60",
+          "annualizedBasisRate": "",
+          "basis": "-11.19108696",
+          "pair": "BTCUSDT",
+          "timestamp": 1795143600000
+        },
+        {
+          "indexPrice": "62158.59978261",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "62126.20",
+          "annualizedBasisRate": "",
+          "basis": "-32.39978261",
+          "pair": "BTCUSDT",
+          "timestamp": 1795147200000
+        },
+        {
+          "indexPrice": "61520.84717391",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "61491.30",
+          "annualizedBasisRate": "",
+          "basis": "-29.54717391",
+          "pair": "BTCUSDT",
+          "timestamp": 1795150800000
+        },
+        {
+          "indexPrice": "61924.70869565",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "61888.00",
+          "annualizedBasisRate": "",
+          "basis": "-36.70869565",
+          "pair": "BTCUSDT",
+          "timestamp": 1795154400000
+        },
+        {
+          "indexPrice": "62059.92847826",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "62024.70",
+          "annualizedBasisRate": "",
+          "basis": "-35.22847826",
+          "pair": "BTCUSDT",
+          "timestamp": 1795158000000
+        },
+        {
+          "indexPrice": "61862.03521739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "61822.30",
+          "annualizedBasisRate": "",
+          "basis": "-39.73521739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795161600000
+        },
+        {
+          "indexPrice": "61826.83500000",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "61800.30",
+          "annualizedBasisRate": "",
+          "basis": "-26.53500000",
+          "pair": "BTCUSDT",
+          "timestamp": 1795165200000
+        },
+        {
+          "indexPrice": "61646.04152174",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "61610.00",
+          "annualizedBasisRate": "",
+          "basis": "-36.04152174",
+          "pair": "BTCUSDT",
+          "timestamp": 1795168800000
+        },
+        {
+          "indexPrice": "62042.76826087",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "62025.10",
+          "annualizedBasisRate": "",
+          "basis": "-17.66826087",
+          "pair": "BTCUSDT",
+          "timestamp": 1795172400000
+        },
+        {
+          "indexPrice": "61811.80086957",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "61786.30",
+          "annualizedBasisRate": "",
+          "basis": "-25.50086957",
+          "pair": "BTCUSDT",
+          "timestamp": 1795176000000
+        },
+        {
+          "indexPrice": "61564.78391304",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "61535.00",
+          "annualizedBasisRate": "",
+          "basis": "-29.78391304",
+          "pair": "BTCUSDT",
+          "timestamp": 1795179600000
+        },
+        {
+          "indexPrice": "61873.41673913",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "61857.90",
+          "annualizedBasisRate": "",
+          "basis": "-15.51673913",
+          "pair": "BTCUSDT",
+          "timestamp": 1795183200000
+        },
+        {
+          "indexPrice": "61759.92847826",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "61744.10",
+          "annualizedBasisRate": "",
+          "basis": "-15.82847826",
+          "pair": "BTCUSDT",
+          "timestamp": 1795186800000
+        },
+        {
+          "indexPrice": "59466.35630435",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59445.10",
+          "annualizedBasisRate": "",
+          "basis": "-21.25630435",
+          "pair": "BTCUSDT",
+          "timestamp": 1795190400000
+        },
+        {
+          "indexPrice": "59534.09543478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59512.00",
+          "annualizedBasisRate": "",
+          "basis": "-22.09543478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795194000000
+        },
+        {
+          "indexPrice": "59164.55804348",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59139.50",
+          "annualizedBasisRate": "",
+          "basis": "-25.05804348",
+          "pair": "BTCUSDT",
+          "timestamp": 1795197600000
+        },
+        {
+          "indexPrice": "58428.18913043",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "58378.20",
+          "annualizedBasisRate": "",
+          "basis": "-49.98913043",
+          "pair": "BTCUSDT",
+          "timestamp": 1795201200000
+        },
+        {
+          "indexPrice": "58562.03913043",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "58525.10",
+          "annualizedBasisRate": "",
+          "basis": "-36.93913043",
+          "pair": "BTCUSDT",
+          "timestamp": 1795204800000
+        },
+        {
+          "indexPrice": "58451.44652174",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "58440.00",
+          "annualizedBasisRate": "",
+          "basis": "-11.44652174",
+          "pair": "BTCUSDT",
+          "timestamp": 1795208400000
+        },
+        {
+          "indexPrice": "59016.25021739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "58987.40",
+          "annualizedBasisRate": "",
+          "basis": "-28.85021739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795212000000
+        },
+        {
+          "indexPrice": "59171.36043478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "59131.90",
+          "annualizedBasisRate": "",
+          "basis": "-39.46043478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795215600000
+        },
+        {
+          "indexPrice": "58948.23260870",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "58915.00",
+          "annualizedBasisRate": "",
+          "basis": "-33.23260870",
+          "pair": "BTCUSDT",
+          "timestamp": 1795219200000
+        },
+        {
+          "indexPrice": "59045.32173913",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "58996.30",
+          "annualizedBasisRate": "",
+          "basis": "-49.02173913",
+          "pair": "BTCUSDT",
+          "timestamp": 1795222800000
+        },
+        {
+          "indexPrice": "59024.60913043",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "58996.40",
+          "annualizedBasisRate": "",
+          "basis": "-28.20913043",
+          "pair": "BTCUSDT",
+          "timestamp": 1795226400000
+        },
+        {
+          "indexPrice": "58601.35152174",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "58574.60",
+          "annualizedBasisRate": "",
+          "basis": "-26.75152174",
+          "pair": "BTCUSDT",
+          "timestamp": 1795230000000
+        },
+        {
+          "indexPrice": "56741.36891304",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "56704.70",
+          "annualizedBasisRate": "",
+          "basis": "-36.66891304",
+          "pair": "BTCUSDT",
+          "timestamp": 1795233600000
+        },
+        {
+          "indexPrice": "56304.61913043",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "56268.80",
+          "annualizedBasisRate": "",
+          "basis": "-35.81913043",
+          "pair": "BTCUSDT",
+          "timestamp": 1795237200000
+        },
+        {
+          "indexPrice": "55788.20239130",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0001",
+          "futuresPrice": "55779.90",
+          "annualizedBasisRate": "",
+          "basis": "-8.30239130",
+          "pair": "BTCUSDT",
+          "timestamp": 1795240800000
+        },
+        {
+          "indexPrice": "58061.50000000",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "58028.60",
+          "annualizedBasisRate": "",
+          "basis": "-32.90000000",
+          "pair": "BTCUSDT",
+          "timestamp": 1795244400000
+        },
+        {
+          "indexPrice": "57993.98456522",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "57965.00",
+          "annualizedBasisRate": "",
+          "basis": "-28.98456522",
+          "pair": "BTCUSDT",
+          "timestamp": 1795248000000
+        },
+        {
+          "indexPrice": "57791.93804348",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "57774.20",
+          "annualizedBasisRate": "",
+          "basis": "-17.73804348",
+          "pair": "BTCUSDT",
+          "timestamp": 1795251600000
+        },
+        {
+          "indexPrice": "58028.36043478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "57991.50",
+          "annualizedBasisRate": "",
+          "basis": "-36.86043478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795255200000
+        },
+        {
+          "indexPrice": "57949.37847826",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "57908.60",
+          "annualizedBasisRate": "",
+          "basis": "-40.77847826",
+          "pair": "BTCUSDT",
+          "timestamp": 1795258800000
+        },
+        {
+          "indexPrice": "58201.96326087",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "58178.00",
+          "annualizedBasisRate": "",
+          "basis": "-23.96326087",
+          "pair": "BTCUSDT",
+          "timestamp": 1795262400000
+        },
+        {
+          "indexPrice": "58864.07695652",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "58832.40",
+          "annualizedBasisRate": "",
+          "basis": "-31.67695652",
+          "pair": "BTCUSDT",
+          "timestamp": 1795266000000
+        },
+        {
+          "indexPrice": "60583.39043478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0010",
+          "futuresPrice": "60521.90",
+          "annualizedBasisRate": "",
+          "basis": "-61.49043478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795269600000
+        },
+        {
+          "indexPrice": "60331.37630435",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "60313.50",
+          "annualizedBasisRate": "",
+          "basis": "-17.87630435",
+          "pair": "BTCUSDT",
+          "timestamp": 1795273200000
+        },
+        {
+          "indexPrice": "59934.63782609",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59910.30",
+          "annualizedBasisRate": "",
+          "basis": "-24.33782609",
+          "pair": "BTCUSDT",
+          "timestamp": 1795276800000
+        },
+        {
+          "indexPrice": "60057.59521739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "60032.60",
+          "annualizedBasisRate": "",
+          "basis": "-24.99521739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795280400000
+        },
+        {
+          "indexPrice": "60074.65152174",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "60050.00",
+          "annualizedBasisRate": "",
+          "basis": "-24.65152174",
+          "pair": "BTCUSDT",
+          "timestamp": 1795284000000
+        },
+        {
+          "indexPrice": "60159.85717391",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60131.50",
+          "annualizedBasisRate": "",
+          "basis": "-28.35717391",
+          "pair": "BTCUSDT",
+          "timestamp": 1795287600000
+        },
+        {
+          "indexPrice": "60358.45021739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60324.70",
+          "annualizedBasisRate": "",
+          "basis": "-33.75021739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795291200000
+        },
+        {
+          "indexPrice": "60458.06391304",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60423.50",
+          "annualizedBasisRate": "",
+          "basis": "-34.56391304",
+          "pair": "BTCUSDT",
+          "timestamp": 1795294800000
+        },
+        {
+          "indexPrice": "60475.11021739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "60448.50",
+          "annualizedBasisRate": "",
+          "basis": "-26.61021739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795298400000
+        },
+        {
+          "indexPrice": "60156.25869565",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60127.10",
+          "annualizedBasisRate": "",
+          "basis": "-29.15869565",
+          "pair": "BTCUSDT",
+          "timestamp": 1795302000000
+        },
+        {
+          "indexPrice": "60218.20108696",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60191.00",
+          "annualizedBasisRate": "",
+          "basis": "-27.20108696",
+          "pair": "BTCUSDT",
+          "timestamp": 1795305600000
+        },
+        {
+          "indexPrice": "60209.50478261",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60180.40",
+          "annualizedBasisRate": "",
+          "basis": "-29.10478261",
+          "pair": "BTCUSDT",
+          "timestamp": 1795309200000
+        },
+        {
+          "indexPrice": "60109.39260870",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "60088.40",
+          "annualizedBasisRate": "",
+          "basis": "-20.99260870",
+          "pair": "BTCUSDT",
+          "timestamp": 1795312800000
+        },
+        {
+          "indexPrice": "59500.25847826",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59475.00",
+          "annualizedBasisRate": "",
+          "basis": "-25.25847826",
+          "pair": "BTCUSDT",
+          "timestamp": 1795316400000
+        },
+        {
+          "indexPrice": "59365.62086957",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "59335.70",
+          "annualizedBasisRate": "",
+          "basis": "-29.92086957",
+          "pair": "BTCUSDT",
+          "timestamp": 1795320000000
+        },
+        {
+          "indexPrice": "59316.55826087",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59290.40",
+          "annualizedBasisRate": "",
+          "basis": "-26.15826087",
+          "pair": "BTCUSDT",
+          "timestamp": 1795323600000
+        },
+        {
+          "indexPrice": "58927.44760870",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "58900.40",
+          "annualizedBasisRate": "",
+          "basis": "-27.04760870",
+          "pair": "BTCUSDT",
+          "timestamp": 1795327200000
+        },
+        {
+          "indexPrice": "59162.38521739",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "59129.20",
+          "annualizedBasisRate": "",
+          "basis": "-33.18521739",
+          "pair": "BTCUSDT",
+          "timestamp": 1795330800000
+        },
+        {
+          "indexPrice": "59174.67543478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "59145.10",
+          "annualizedBasisRate": "",
+          "basis": "-29.57543478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795334400000
+        },
+        {
+          "indexPrice": "59797.64413043",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "59775.20",
+          "annualizedBasisRate": "",
+          "basis": "-22.44413043",
+          "pair": "BTCUSDT",
+          "timestamp": 1795338000000
+        },
+        {
+          "indexPrice": "61136.61000000",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "61100.00",
+          "annualizedBasisRate": "",
+          "basis": "-36.61000000",
+          "pair": "BTCUSDT",
+          "timestamp": 1795341600000
+        },
+        {
+          "indexPrice": "60884.33043478",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60845.00",
+          "annualizedBasisRate": "",
+          "basis": "-39.33043478",
+          "pair": "BTCUSDT",
+          "timestamp": 1795345200000
+        },
+        {
+          "indexPrice": "61067.79326087",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "61036.10",
+          "annualizedBasisRate": "",
+          "basis": "-31.69326087",
+          "pair": "BTCUSDT",
+          "timestamp": 1795348800000
+        },
+        {
+          "indexPrice": "60857.01608696",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60826.50",
+          "annualizedBasisRate": "",
+          "basis": "-30.51608696",
+          "pair": "BTCUSDT",
+          "timestamp": 1795352400000
+        },
+        {
+          "indexPrice": "60741.72086957",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60714.00",
+          "annualizedBasisRate": "",
+          "basis": "-27.72086957",
+          "pair": "BTCUSDT",
+          "timestamp": 1795356000000
+        },
+        {
+          "indexPrice": "60937.38739130",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60901.90",
+          "annualizedBasisRate": "",
+          "basis": "-35.48739130",
+          "pair": "BTCUSDT",
+          "timestamp": 1795359600000
+        },
+        {
+          "indexPrice": "60894.00717391",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60863.40",
+          "annualizedBasisRate": "",
+          "basis": "-30.60717391",
+          "pair": "BTCUSDT",
+          "timestamp": 1795363200000
+        },
+        {
+          "indexPrice": "61255.15630435",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "61222.10",
+          "annualizedBasisRate": "",
+          "basis": "-33.05630435",
+          "pair": "BTCUSDT",
+          "timestamp": 1795366800000
+        },
+        {
+          "indexPrice": "60826.45804348",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "60799.60",
+          "annualizedBasisRate": "",
+          "basis": "-26.85804348",
+          "pair": "BTCUSDT",
+          "timestamp": 1795370400000
+        },
+        {
+          "indexPrice": "60774.34956522",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60736.30",
+          "annualizedBasisRate": "",
+          "basis": "-38.04956522",
+          "pair": "BTCUSDT",
+          "timestamp": 1795374000000
+        },
+        {
+          "indexPrice": "60739.18369565",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "60709.10",
+          "annualizedBasisRate": "",
+          "basis": "-30.08369565",
+          "pair": "BTCUSDT",
+          "timestamp": 1795377600000
+        },
+        {
+          "indexPrice": "60921.90217391",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "60888.00",
+          "annualizedBasisRate": "",
+          "basis": "-33.90217391",
+          "pair": "BTCUSDT",
+          "timestamp": 1795381200000
+        },
+        {
+          "indexPrice": "60949.86065217",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "60927.00",
+          "annualizedBasisRate": "",
+          "basis": "-22.86065217",
+          "pair": "BTCUSDT",
+          "timestamp": 1795384800000
+        },
+        {
+          "indexPrice": "61110.07239130",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "61086.00",
+          "annualizedBasisRate": "",
+          "basis": "-24.07239130",
+          "pair": "BTCUSDT",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    },
+    {
+      "symbol": "ETHUSDT",
+      "type": "oi",
+      "result": [
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2459167.96800000",
+          "sumOpenInterestValue": "4320094144.42464000",
+          "CMCCirculatingSupply": "122230379.06395555",
+          "timestamp": 1795132800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2467423.24900000",
+          "sumOpenInterestValue": "4333526529.32535300",
+          "CMCCirculatingSupply": "122230379.06395555",
+          "timestamp": 1795136400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2462690.43000000",
+          "sumOpenInterestValue": "4273038791.99730000",
+          "CMCCirculatingSupply": "122230379.06395555",
+          "timestamp": 1795140000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2470265.08400000",
+          "sumOpenInterestValue": "4320962982.28196000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795143600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2473421.15200000",
+          "sumOpenInterestValue": "4317402484.57399000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795147200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2489227.05000000",
+          "sumOpenInterestValue": "4298297700.85800000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795150800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2486351.93400000",
+          "sumOpenInterestValue": "4330511055.33706000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795154400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2486282.47000000",
+          "sumOpenInterestValue": "4349545768.88373500",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795158000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2495259.53400000",
+          "sumOpenInterestValue": "4372130913.76078100",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795161600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2481443.07600000",
+          "sumOpenInterestValue": "4344088692.13788000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795165200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2483926.54900000",
+          "sumOpenInterestValue": "4335364796.17681600",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795168800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2488671.82600000",
+          "sumOpenInterestValue": "4370588136.57933800",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795172400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2485521.85900000",
+          "sumOpenInterestValue": "4345388155.65252000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795176000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2479690.49800000",
+          "sumOpenInterestValue": "4311579576.46460000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795179600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2477911.26300000",
+          "sumOpenInterestValue": "4345760773.04940000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795183200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2483602.59500000",
+          "sumOpenInterestValue": "4328348094.48815000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795186800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2414338.76900000",
+          "sumOpenInterestValue": "3992430692.05023600",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795190400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2422496.12900000",
+          "sumOpenInterestValue": "3984400508.17275000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795194000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2421510.19900000",
+          "sumOpenInterestValue": "3948031936.65553950",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795197600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2412691.94600000",
+          "sumOpenInterestValue": "3898644788.62194000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795201200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2363584.76600000",
+          "sumOpenInterestValue": "3798600257.80093400",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795204800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2363238.53600000",
+          "sumOpenInterestValue": "3783001351.27272000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795208400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2354875.57700000",
+          "sumOpenInterestValue": "3810859549.30051300",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795212000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2357264.04000000",
+          "sumOpenInterestValue": "3822569810.69261550",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795215600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2358626.20500000",
+          "sumOpenInterestValue": "3825739772.93467760",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795219200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2360937.42200000",
+          "sumOpenInterestValue": "3829959904.71684000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795222800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2368116.26200000",
+          "sumOpenInterestValue": "3848283650.40048000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795226400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2372504.86000000",
+          "sumOpenInterestValue": "3842129270.47840000",
+          "CMCCirculatingSupply": "122233327.70694432",
+          "timestamp": 1795230000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2350769.12800000",
+          "sumOpenInterestValue": "3694492269.25608000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795233600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2342518.92000000",
+          "sumOpenInterestValue": "3654774593.79480000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795237200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2344029.84800000",
+          "sumOpenInterestValue": "3658444585.26600000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795240800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2327003.34300000",
+          "sumOpenInterestValue": "3815959702.05198000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795244400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2312861.77800000",
+          "sumOpenInterestValue": "3770923675.18513100",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795248000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2308046.35600000",
+          "sumOpenInterestValue": "3756742800.39722400",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795251600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2309017.53500000",
+          "sumOpenInterestValue": "3783071239.16865000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795255200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2317512.82200000",
+          "sumOpenInterestValue": "3802130219.60792100",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795258800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2318966.37600000",
+          "sumOpenInterestValue": "3830589767.45518300",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795262400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2323943.73700000",
+          "sumOpenInterestValue": "3864346603.63308000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795266000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2308456.79300000",
+          "sumOpenInterestValue": "3928648141.59652330",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795269600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2311014.54300000",
+          "sumOpenInterestValue": "3906007450.14231000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795273200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2315570.42500000",
+          "sumOpenInterestValue": "3899165882.95325000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795276800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2310723.47900000",
+          "sumOpenInterestValue": "3889422943.52385900",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795280400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2313899.59000000",
+          "sumOpenInterestValue": "3890359380.66700000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795284000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2315296.06900000",
+          "sumOpenInterestValue": "3894374293.97938000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795287600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2316371.98700000",
+          "sumOpenInterestValue": "3907010552.67582200",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795291200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2318903.39400000",
+          "sumOpenInterestValue": "3909276908.70702000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795294800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2318926.49700000",
+          "sumOpenInterestValue": "3913921343.01492830",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795298400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2316381.84500000",
+          "sumOpenInterestValue": "3892007939.78745000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795302000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2316779.72900000",
+          "sumOpenInterestValue": "3903449494.20294000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795305600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2317108.12900000",
+          "sumOpenInterestValue": "3901097903.03723860",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795309200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2316982.34200000",
+          "sumOpenInterestValue": "3905320420.83534000",
+          "CMCCirculatingSupply": "122236257.68111890",
+          "timestamp": 1795312800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2319429.00900000",
+          "sumOpenInterestValue": "3877528640.08584000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795316400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2322275.34800000",
+          "sumOpenInterestValue": "3855703895.84779930",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795320000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2321223.97000000",
+          "sumOpenInterestValue": "3861588196.49200000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795323600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2324239.89500000",
+          "sumOpenInterestValue": "3849955967.99119330",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795327200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2323642.68000000",
+          "sumOpenInterestValue": "3862946690.24611140",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795330800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2323940.26100000",
+          "sumOpenInterestValue": "3870558407.43450740",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795334400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2312149.85100000",
+          "sumOpenInterestValue": "3899480523.46365170",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795338000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2335341.95300000",
+          "sumOpenInterestValue": "4008310867.87061000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795341600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2338353.22600000",
+          "sumOpenInterestValue": "3996524616.07660400",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795345200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2342298.70300000",
+          "sumOpenInterestValue": "3999597597.51066800",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795348800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2333905.37500000",
+          "sumOpenInterestValue": "3982786183.38375000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795352400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2332003.45600000",
+          "sumOpenInterestValue": "3970095963.63264000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795356000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2336280.39000000",
+          "sumOpenInterestValue": "4000459637.40480000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795359600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2355329.91500000",
+          "sumOpenInterestValue": "4045708967.58330730",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795363200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2360547.28600000",
+          "sumOpenInterestValue": "4064933242.91058000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795366800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2357028.28500000",
+          "sumOpenInterestValue": "4039204034.84719400",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795370400000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2361611.71000000",
+          "sumOpenInterestValue": "4047714947.36649600",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795374000000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2360965.14300000",
+          "sumOpenInterestValue": "4048582441.55538650",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795377600000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2358081.81400000",
+          "sumOpenInterestValue": "4056148616.09532930",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795381200000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2351439.12900000",
+          "sumOpenInterestValue": "4043464183.05453000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795384800000
+        },
+        {
+          "symbol": "ETHUSDT",
+          "sumOpenInterest": "2343159.93900000",
+          "sumOpenInterestValue": "4025923680.79224000",
+          "CMCCirculatingSupply": "122238992.00432900",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    },
+    {
+      "symbol": "ETHUSDT",
+      "type": "basis",
+      "result": [
+        {
+          "indexPrice": "1756.88906977",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0001",
+          "futuresPrice": "1756.72",
+          "annualizedBasisRate": "",
+          "basis": "-0.16906977",
+          "pair": "ETHUSDT",
+          "timestamp": 1795132800000
+        },
+        {
+          "indexPrice": "1756.90302326",
+          "contractType": "PERPETUAL",
+          "basisRate": "0.0000",
+          "futuresPrice": "1756.90",
+          "annualizedBasisRate": "",
+          "basis": "-0.00302326",
+          "pair": "ETHUSDT",
+          "timestamp": 1795136400000
+        },
+        {
+          "indexPrice": "1735.61139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1734.77",
+          "annualizedBasisRate": "",
+          "basis": "-0.84139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795140000000
+        },
+        {
+          "indexPrice": "1749.88069767",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1749.14",
+          "annualizedBasisRate": "",
+          "basis": "-0.74069767",
+          "pair": "ETHUSDT",
+          "timestamp": 1795143600000
+        },
+        {
+          "indexPrice": "1746.18279070",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1745.43",
+          "annualizedBasisRate": "",
+          "basis": "-0.75279070",
+          "pair": "ETHUSDT",
+          "timestamp": 1795147200000
+        },
+        {
+          "indexPrice": "1727.39000000",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1726.55",
+          "annualizedBasisRate": "",
+          "basis": "-0.84000000",
+          "pair": "ETHUSDT",
+          "timestamp": 1795150800000
+        },
+        {
+          "indexPrice": "1741.84534884",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1740.53",
+          "annualizedBasisRate": "",
+          "basis": "-1.31534884",
+          "pair": "ETHUSDT",
+          "timestamp": 1795154400000
+        },
+        {
+          "indexPrice": "1750.15116279",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1749.20",
+          "annualizedBasisRate": "",
+          "basis": "-0.95116279",
+          "pair": "ETHUSDT",
+          "timestamp": 1795158000000
+        },
+        {
+          "indexPrice": "1752.70627907",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1751.90",
+          "annualizedBasisRate": "",
+          "basis": "-0.80627907",
+          "pair": "ETHUSDT",
+          "timestamp": 1795161600000
+        },
+        {
+          "indexPrice": "1751.32604651",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1750.64",
+          "annualizedBasisRate": "",
+          "basis": "-0.68604651",
+          "pair": "ETHUSDT",
+          "timestamp": 1795165200000
+        },
+        {
+          "indexPrice": "1746.28255814",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1745.22",
+          "annualizedBasisRate": "",
+          "basis": "-1.06255814",
+          "pair": "ETHUSDT",
+          "timestamp": 1795168800000
+        },
+        {
+          "indexPrice": "1757.55511628",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "1756.04",
+          "annualizedBasisRate": "",
+          "basis": "-1.51511628",
+          "pair": "ETHUSDT",
+          "timestamp": 1795172400000
+        },
+        {
+          "indexPrice": "1749.23604651",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1748.27",
+          "annualizedBasisRate": "",
+          "basis": "-0.96604651",
+          "pair": "ETHUSDT",
+          "timestamp": 1795176000000
+        },
+        {
+          "indexPrice": "1739.83093023",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "1738.55",
+          "annualizedBasisRate": "",
+          "basis": "-1.28093023",
+          "pair": "ETHUSDT",
+          "timestamp": 1795179600000
+        },
+        {
+          "indexPrice": "1754.28953488",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "1753.80",
+          "annualizedBasisRate": "",
+          "basis": "-0.48953488",
+          "pair": "ETHUSDT",
+          "timestamp": 1795183200000
+        },
+        {
+          "indexPrice": "1742.86302326",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0001",
+          "futuresPrice": "1742.61",
+          "annualizedBasisRate": "",
+          "basis": "-0.25302326",
+          "pair": "ETHUSDT",
+          "timestamp": 1795186800000
+        },
+        {
+          "indexPrice": "1655.07860465",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1654.33",
+          "annualizedBasisRate": "",
+          "basis": "-0.74860465",
+          "pair": "ETHUSDT",
+          "timestamp": 1795190400000
+        },
+        {
+          "indexPrice": "1645.70976744",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1644.40",
+          "annualizedBasisRate": "",
+          "basis": "-1.30976744",
+          "pair": "ETHUSDT",
+          "timestamp": 1795194000000
+        },
+        {
+          "indexPrice": "1630.93651163",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1630.26",
+          "annualizedBasisRate": "",
+          "basis": "-0.67651163",
+          "pair": "ETHUSDT",
+          "timestamp": 1795197600000
+        },
+        {
+          "indexPrice": "1617.07209302",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1615.85",
+          "annualizedBasisRate": "",
+          "basis": "-1.22209302",
+          "pair": "ETHUSDT",
+          "timestamp": 1795201200000
+        },
+        {
+          "indexPrice": "1608.90790698",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0012",
+          "futuresPrice": "1606.93",
+          "annualizedBasisRate": "",
+          "basis": "-1.97790698",
+          "pair": "ETHUSDT",
+          "timestamp": 1795204800000
+        },
+        {
+          "indexPrice": "1602.33837209",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1601.01",
+          "annualizedBasisRate": "",
+          "basis": "-1.32837209",
+          "pair": "ETHUSDT",
+          "timestamp": 1795208400000
+        },
+        {
+          "indexPrice": "1619.25720930",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1618.21",
+          "annualizedBasisRate": "",
+          "basis": "-1.04720930",
+          "pair": "ETHUSDT",
+          "timestamp": 1795212000000
+        },
+        {
+          "indexPrice": "1622.74139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1621.45",
+          "annualizedBasisRate": "",
+          "basis": "-1.29139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795215600000
+        },
+        {
+          "indexPrice": "1623.05302326",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1622.02",
+          "annualizedBasisRate": "",
+          "basis": "-1.03302326",
+          "pair": "ETHUSDT",
+          "timestamp": 1795219200000
+        },
+        {
+          "indexPrice": "1623.61116279",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "1622.22",
+          "annualizedBasisRate": "",
+          "basis": "-1.39116279",
+          "pair": "ETHUSDT",
+          "timestamp": 1795222800000
+        },
+        {
+          "indexPrice": "1625.88744186",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1625.05",
+          "annualizedBasisRate": "",
+          "basis": "-0.83744186",
+          "pair": "ETHUSDT",
+          "timestamp": 1795226400000
+        },
+        {
+          "indexPrice": "1620.28209302",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1619.30",
+          "annualizedBasisRate": "",
+          "basis": "-0.98209302",
+          "pair": "ETHUSDT",
+          "timestamp": 1795230000000
+        },
+        {
+          "indexPrice": "1572.29604651",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1571.30",
+          "annualizedBasisRate": "",
+          "basis": "-0.99604651",
+          "pair": "ETHUSDT",
+          "timestamp": 1795233600000
+        },
+        {
+          "indexPrice": "1561.26860465",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1560.31",
+          "annualizedBasisRate": "",
+          "basis": "-0.95860465",
+          "pair": "ETHUSDT",
+          "timestamp": 1795237200000
+        },
+        {
+          "indexPrice": "1561.43930233",
+          "contractType": "PERPETUAL",
+          "basisRate": "0.0000",
+          "futuresPrice": "1561.44",
+          "annualizedBasisRate": "",
+          "basis": "0.00069767",
+          "pair": "ETHUSDT",
+          "timestamp": 1795240800000
+        },
+        {
+          "indexPrice": "1640.41093023",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1639.81",
+          "annualizedBasisRate": "",
+          "basis": "-0.60093023",
+          "pair": "ETHUSDT",
+          "timestamp": 1795244400000
+        },
+        {
+          "indexPrice": "1630.84581395",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "1630.40",
+          "annualizedBasisRate": "",
+          "basis": "-0.44581395",
+          "pair": "ETHUSDT",
+          "timestamp": 1795248000000
+        },
+        {
+          "indexPrice": "1628.53139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1627.50",
+          "annualizedBasisRate": "",
+          "basis": "-1.03139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795251600000
+        },
+        {
+          "indexPrice": "1639.10046512",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1638.39",
+          "annualizedBasisRate": "",
+          "basis": "-0.71046512",
+          "pair": "ETHUSDT",
+          "timestamp": 1795255200000
+        },
+        {
+          "indexPrice": "1641.77139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "1640.29",
+          "annualizedBasisRate": "",
+          "basis": "-1.48139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795258800000
+        },
+        {
+          "indexPrice": "1652.62418605",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1651.76",
+          "annualizedBasisRate": "",
+          "basis": "-0.86418605",
+          "pair": "ETHUSDT",
+          "timestamp": 1795262400000
+        },
+        {
+          "indexPrice": "1663.51837209",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1662.77",
+          "annualizedBasisRate": "",
+          "basis": "-0.74837209",
+          "pair": "ETHUSDT",
+          "timestamp": 1795266000000
+        },
+        {
+          "indexPrice": "1702.09651163",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "1700.88",
+          "annualizedBasisRate": "",
+          "basis": "-1.21651163",
+          "pair": "ETHUSDT",
+          "timestamp": 1795269600000
+        },
+        {
+          "indexPrice": "1690.55372093",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "1690.27",
+          "annualizedBasisRate": "",
+          "basis": "-0.28372093",
+          "pair": "ETHUSDT",
+          "timestamp": 1795273200000
+        },
+        {
+          "indexPrice": "1684.13418605",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "1683.88",
+          "annualizedBasisRate": "",
+          "basis": "-0.25418605",
+          "pair": "ETHUSDT",
+          "timestamp": 1795276800000
+        },
+        {
+          "indexPrice": "1683.77558140",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1683.17",
+          "annualizedBasisRate": "",
+          "basis": "-0.60558140",
+          "pair": "ETHUSDT",
+          "timestamp": 1795280400000
+        },
+        {
+          "indexPrice": "1682.12558140",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1681.31",
+          "annualizedBasisRate": "",
+          "basis": "-0.81558140",
+          "pair": "ETHUSDT",
+          "timestamp": 1795284000000
+        },
+        {
+          "indexPrice": "1682.93139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1682.03",
+          "annualizedBasisRate": "",
+          "basis": "-0.90139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795287600000
+        },
+        {
+          "indexPrice": "1686.84162791",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "1686.40",
+          "annualizedBasisRate": "",
+          "basis": "-0.44162791",
+          "pair": "ETHUSDT",
+          "timestamp": 1795291200000
+        },
+        {
+          "indexPrice": "1686.51534884",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1685.83",
+          "annualizedBasisRate": "",
+          "basis": "-0.68534884",
+          "pair": "ETHUSDT",
+          "timestamp": 1795294800000
+        },
+        {
+          "indexPrice": "1688.57558140",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1687.91",
+          "annualizedBasisRate": "",
+          "basis": "-0.66558140",
+          "pair": "ETHUSDT",
+          "timestamp": 1795298400000
+        },
+        {
+          "indexPrice": "1680.83139535",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "1680.26",
+          "annualizedBasisRate": "",
+          "basis": "-0.57139535",
+          "pair": "ETHUSDT",
+          "timestamp": 1795302000000
+        },
+        {
+          "indexPrice": "1685.67790698",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1684.86",
+          "annualizedBasisRate": "",
+          "basis": "-0.81790698",
+          "pair": "ETHUSDT",
+          "timestamp": 1795305600000
+        },
+        {
+          "indexPrice": "1684.52162791",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1683.53",
+          "annualizedBasisRate": "",
+          "basis": "-0.99162791",
+          "pair": "ETHUSDT",
+          "timestamp": 1795309200000
+        },
+        {
+          "indexPrice": "1686.53418605",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1685.45",
+          "annualizedBasisRate": "",
+          "basis": "-1.08418605",
+          "pair": "ETHUSDT",
+          "timestamp": 1795312800000
+        },
+        {
+          "indexPrice": "1672.33674419",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1671.39",
+          "annualizedBasisRate": "",
+          "basis": "-0.94674419",
+          "pair": "ETHUSDT",
+          "timestamp": 1795316400000
+        },
+        {
+          "indexPrice": "1661.47511628",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1660.69",
+          "annualizedBasisRate": "",
+          "basis": "-0.78511628",
+          "pair": "ETHUSDT",
+          "timestamp": 1795320000000
+        },
+        {
+          "indexPrice": "1664.55162791",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "1663.33",
+          "annualizedBasisRate": "",
+          "basis": "-1.22162791",
+          "pair": "ETHUSDT",
+          "timestamp": 1795323600000
+        },
+        {
+          "indexPrice": "1657.21906977",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1656.47",
+          "annualizedBasisRate": "",
+          "basis": "-0.74906977",
+          "pair": "ETHUSDT",
+          "timestamp": 1795327200000
+        },
+        {
+          "indexPrice": "1663.40023256",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1662.41",
+          "annualizedBasisRate": "",
+          "basis": "-0.99023256",
+          "pair": "ETHUSDT",
+          "timestamp": 1795330800000
+        },
+        {
+          "indexPrice": "1666.52674419",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1665.51",
+          "annualizedBasisRate": "",
+          "basis": "-1.01674419",
+          "pair": "ETHUSDT",
+          "timestamp": 1795334400000
+        },
+        {
+          "indexPrice": "1687.40279070",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1686.34",
+          "annualizedBasisRate": "",
+          "basis": "-1.06279070",
+          "pair": "ETHUSDT",
+          "timestamp": 1795338000000
+        },
+        {
+          "indexPrice": "1717.74744186",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1716.31",
+          "annualizedBasisRate": "",
+          "basis": "-1.43744186",
+          "pair": "ETHUSDT",
+          "timestamp": 1795341600000
+        },
+        {
+          "indexPrice": "1710.06953488",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "1708.62",
+          "annualizedBasisRate": "",
+          "basis": "-1.44953488",
+          "pair": "ETHUSDT",
+          "timestamp": 1795345200000
+        },
+        {
+          "indexPrice": "1708.64000000",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "1707.49",
+          "annualizedBasisRate": "",
+          "basis": "-1.15000000",
+          "pair": "ETHUSDT",
+          "timestamp": 1795348800000
+        },
+        {
+          "indexPrice": "1707.31093023",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1706.50",
+          "annualizedBasisRate": "",
+          "basis": "-0.81093023",
+          "pair": "ETHUSDT",
+          "timestamp": 1795352400000
+        },
+        {
+          "indexPrice": "1703.39232558",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1702.44",
+          "annualizedBasisRate": "",
+          "basis": "-0.95232558",
+          "pair": "ETHUSDT",
+          "timestamp": 1795356000000
+        },
+        {
+          "indexPrice": "1712.93976744",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1712.11",
+          "annualizedBasisRate": "",
+          "basis": "-0.82976744",
+          "pair": "ETHUSDT",
+          "timestamp": 1795359600000
+        },
+        {
+          "indexPrice": "1718.56232558",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1717.57",
+          "annualizedBasisRate": "",
+          "basis": "-0.99232558",
+          "pair": "ETHUSDT",
+          "timestamp": 1795363200000
+        },
+        {
+          "indexPrice": "1722.93511628",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1722.02",
+          "annualizedBasisRate": "",
+          "basis": "-0.91511628",
+          "pair": "ETHUSDT",
+          "timestamp": 1795366800000
+        },
+        {
+          "indexPrice": "1714.58209302",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1713.68",
+          "annualizedBasisRate": "",
+          "basis": "-0.90209302",
+          "pair": "ETHUSDT",
+          "timestamp": 1795370400000
+        },
+        {
+          "indexPrice": "1714.84674419",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "1713.89",
+          "annualizedBasisRate": "",
+          "basis": "-0.95674419",
+          "pair": "ETHUSDT",
+          "timestamp": 1795374000000
+        },
+        {
+          "indexPrice": "1715.64395349",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1714.79",
+          "annualizedBasisRate": "",
+          "basis": "-0.85395349",
+          "pair": "ETHUSDT",
+          "timestamp": 1795377600000
+        },
+        {
+          "indexPrice": "1720.96432432",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "1720.10",
+          "annualizedBasisRate": "",
+          "basis": "-0.86432432",
+          "pair": "ETHUSDT",
+          "timestamp": 1795381200000
+        },
+        {
+          "indexPrice": "1720.85627907",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "1719.58",
+          "annualizedBasisRate": "",
+          "basis": "-1.27627907",
+          "pair": "ETHUSDT",
+          "timestamp": 1795384800000
+        },
+        {
+          "indexPrice": "1719.06465116",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "1718.45",
+          "annualizedBasisRate": "",
+          "basis": "-0.61465116",
+          "pair": "ETHUSDT",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    },
+    {
+      "symbol": "SOLUSDT",
+      "type": "oi",
+      "result": [
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8440895.45000000",
+          "sumOpenInterestValue": "617113866.34950000",
+          "CMCCirculatingSupply": "591796369.75712990",
+          "timestamp": 1795132800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8479198.13000000",
+          "sumOpenInterestValue": "618811879.52740000",
+          "CMCCirculatingSupply": "591796369.75712990",
+          "timestamp": 1795136400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8491627.76000000",
+          "sumOpenInterestValue": "612076528.94080000",
+          "CMCCirculatingSupply": "591796369.75712990",
+          "timestamp": 1795140000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8597496.04000000",
+          "sumOpenInterestValue": "627187336.11800000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795143600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8547169.67000000",
+          "sumOpenInterestValue": "622832253.85290000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795147200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8563186.28000000",
+          "sumOpenInterestValue": "617491362.65080000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795150800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8541787.21000000",
+          "sumOpenInterestValue": "621133133.54530450",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795154400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8544257.35000000",
+          "sumOpenInterestValue": "622659343.17194560",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795158000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8563415.90000000",
+          "sumOpenInterestValue": "622046530.97600000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795161600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8565247.82000000",
+          "sumOpenInterestValue": "620980466.95000000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795165200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8602883.82000000",
+          "sumOpenInterestValue": "619321606.20180000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795168800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8648243.64000000",
+          "sumOpenInterestValue": "626063825.94637570",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795172400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8634368.68000000",
+          "sumOpenInterestValue": "619602296.47680000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795176000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8474571.19000000",
+          "sumOpenInterestValue": "602298201.16196360",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795179600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8553534.10000000",
+          "sumOpenInterestValue": "609994030.05125950",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795183200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8500907.32000000",
+          "sumOpenInterestValue": "603734437.86640000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795186800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8337658.52000000",
+          "sumOpenInterestValue": "569465133.25148370",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795190400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8647208.54000000",
+          "sumOpenInterestValue": "600635105.18840000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795194000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8641019.83000000",
+          "sumOpenInterestValue": "598369983.97881570",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795197600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8542656.41000000",
+          "sumOpenInterestValue": "587997844.24271810",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795201200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8554360.34000000",
+          "sumOpenInterestValue": "583150744.37780000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795204800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8403136.98000000",
+          "sumOpenInterestValue": "566959652.04060000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795208400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8389561.81000000",
+          "sumOpenInterestValue": "578961453.46607460",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795212000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8387234.56000000",
+          "sumOpenInterestValue": "581235355.00800000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795215600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8401271.02000000",
+          "sumOpenInterestValue": "578259484.30660000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795219200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8396810.94000000",
+          "sumOpenInterestValue": "578708209.98480000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795222800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8387482.19000000",
+          "sumOpenInterestValue": "576974899.85010000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795226400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8404165.06000000",
+          "sumOpenInterestValue": "576021473.21240000",
+          "CMCCirculatingSupply": "591851376.90965130",
+          "timestamp": 1795230000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8353914.40000000",
+          "sumOpenInterestValue": "553613907.28800000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795233600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8392620.85000000",
+          "sumOpenInterestValue": "553930614.61946180",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795237200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8334610.83000000",
+          "sumOpenInterestValue": "545000202.17370000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795240800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8226448.43000000",
+          "sumOpenInterestValue": "561208311.89460000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795244400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8274766.28000000",
+          "sumOpenInterestValue": "557388256.62080000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795248000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8261793.03000000",
+          "sumOpenInterestValue": "555668812.32212960",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795251600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8251555.45000000",
+          "sumOpenInterestValue": "561518348.37250000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795255200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8274673.35000000",
+          "sumOpenInterestValue": "563174268.20100000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795258800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8259672.39000000",
+          "sumOpenInterestValue": "568265460.43200000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795262400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8228389.16000000",
+          "sumOpenInterestValue": "569264837.66120520",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795266000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8235602.99000000",
+          "sumOpenInterestValue": "582517440.60283120",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795269600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8228181.22000000",
+          "sumOpenInterestValue": "580571988.40070720",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795273200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8262602.05000000",
+          "sumOpenInterestValue": "581687184.32000000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795276800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8232682.21000000",
+          "sumOpenInterestValue": "581474344.49230000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795280400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8217229.15000000",
+          "sumOpenInterestValue": "579985255.66825300",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795284000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8192047.94000000",
+          "sumOpenInterestValue": "579669312.23440000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795287600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8171442.45000000",
+          "sumOpenInterestValue": "576822122.54550000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795291200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8157108.10000000",
+          "sumOpenInterestValue": "575239263.21200000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795294800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8145320.50000000",
+          "sumOpenInterestValue": "573381882.61057850",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795298400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8134496.78000000",
+          "sumOpenInterestValue": "570960328.98820000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795302000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8151351.84000000",
+          "sumOpenInterestValue": "572757971.98309120",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795305600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8153849.02000000",
+          "sumOpenInterestValue": "573297124.59620000",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795309200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8167659.95000000",
+          "sumOpenInterestValue": "574210475.30634940",
+          "CMCCirculatingSupply": "591906476.58151440",
+          "timestamp": 1795312800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8214837.28000000",
+          "sumOpenInterestValue": "571368550.37545790",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795316400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8197156.04000000",
+          "sumOpenInterestValue": "569118538.98233850",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795320000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8174757.34000000",
+          "sumOpenInterestValue": "567225465.47837260",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795323600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8163885.78000000",
+          "sumOpenInterestValue": "562706618.00252970",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795327200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8116740.67000000",
+          "sumOpenInterestValue": "561196540.33771120",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795330800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8086122.92000000",
+          "sumOpenInterestValue": "559155399.91800000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795334400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7994811.85000000",
+          "sumOpenInterestValue": "558527058.95405360",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795338000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7952657.97000000",
+          "sumOpenInterestValue": "561940470.55587220",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795341600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7980027.45000000",
+          "sumOpenInterestValue": "563266699.05447820",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795345200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7998346.80000000",
+          "sumOpenInterestValue": "564763267.54800000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795348800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "8009797.16000000",
+          "sumOpenInterestValue": "562228636.31426350",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795352400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7988530.47000000",
+          "sumOpenInterestValue": "559410555.27888950",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795356000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7980077.76000000",
+          "sumOpenInterestValue": "560839864.97280000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795359600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7977519.91000000",
+          "sumOpenInterestValue": "560739874.47390000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795363200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7987281.35000000",
+          "sumOpenInterestValue": "564181464.40208400",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795366800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7972216.24000000",
+          "sumOpenInterestValue": "560765690.32160000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795370400000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7978009.40000000",
+          "sumOpenInterestValue": "561473673.15939130",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795374000000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7978807.35000000",
+          "sumOpenInterestValue": "560750580.55800000",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795377600000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7974002.62000000",
+          "sumOpenInterestValue": "559237406.41038940",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795381200000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7965302.86000000",
+          "sumOpenInterestValue": "561165328.60996900",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795384800000
+        },
+        {
+          "symbol": "SOLUSDT",
+          "sumOpenInterest": "7906513.08000000",
+          "sumOpenInterestValue": "555872920.59833440",
+          "CMCCirculatingSupply": "591961625.69606770",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    },
+    {
+      "symbol": "SOLUSDT",
+      "type": "basis",
+      "result": [
+        {
+          "indexPrice": "73.14812842",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "73.1200",
+          "annualizedBasisRate": "",
+          "basis": "-0.02812842",
+          "pair": "SOLUSDT",
+          "timestamp": 1795132800000
+        },
+        {
+          "indexPrice": "73.02140072",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "73.0100",
+          "annualizedBasisRate": "",
+          "basis": "-0.01140072",
+          "pair": "SOLUSDT",
+          "timestamp": 1795136400000
+        },
+        {
+          "indexPrice": "72.10971213",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "72.0700",
+          "annualizedBasisRate": "",
+          "basis": "-0.03971213",
+          "pair": "SOLUSDT",
+          "timestamp": 1795140000000
+        },
+        {
+          "indexPrice": "72.98012744",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "72.9400",
+          "annualizedBasisRate": "",
+          "basis": "-0.04012744",
+          "pair": "SOLUSDT",
+          "timestamp": 1795143600000
+        },
+        {
+          "indexPrice": "72.90156675",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "72.8800",
+          "annualizedBasisRate": "",
+          "basis": "-0.02156675",
+          "pair": "SOLUSDT",
+          "timestamp": 1795147200000
+        },
+        {
+          "indexPrice": "72.14043765",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "72.0900",
+          "annualizedBasisRate": "",
+          "basis": "-0.05043765",
+          "pair": "SOLUSDT",
+          "timestamp": 1795150800000
+        },
+        {
+          "indexPrice": "72.74064114",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0011",
+          "futuresPrice": "72.6600",
+          "annualizedBasisRate": "",
+          "basis": "-0.08064114",
+          "pair": "SOLUSDT",
+          "timestamp": 1795154400000
+        },
+        {
+          "indexPrice": "72.90793129",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "72.8600",
+          "annualizedBasisRate": "",
+          "basis": "-0.04793129",
+          "pair": "SOLUSDT",
+          "timestamp": 1795158000000
+        },
+        {
+          "indexPrice": "72.67579792",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "72.6200",
+          "annualizedBasisRate": "",
+          "basis": "-0.05579792",
+          "pair": "SOLUSDT",
+          "timestamp": 1795161600000
+        },
+        {
+          "indexPrice": "72.52990095",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "72.5000",
+          "annualizedBasisRate": "",
+          "basis": "-0.02990095",
+          "pair": "SOLUSDT",
+          "timestamp": 1795165200000
+        },
+        {
+          "indexPrice": "72.03229656",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "71.9900",
+          "annualizedBasisRate": "",
+          "basis": "-0.04229656",
+          "pair": "SOLUSDT",
+          "timestamp": 1795168800000
+        },
+        {
+          "indexPrice": "72.42567143",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "72.4000",
+          "annualizedBasisRate": "",
+          "basis": "-0.02567143",
+          "pair": "SOLUSDT",
+          "timestamp": 1795172400000
+        },
+        {
+          "indexPrice": "71.78644677",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "71.7500",
+          "annualizedBasisRate": "",
+          "basis": "-0.03644677",
+          "pair": "SOLUSDT",
+          "timestamp": 1795176000000
+        },
+        {
+          "indexPrice": "71.12160623",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "71.0700",
+          "annualizedBasisRate": "",
+          "basis": "-0.05160623",
+          "pair": "SOLUSDT",
+          "timestamp": 1795179600000
+        },
+        {
+          "indexPrice": "71.35286548",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "71.3100",
+          "annualizedBasisRate": "",
+          "basis": "-0.04286548",
+          "pair": "SOLUSDT",
+          "timestamp": 1795183200000
+        },
+        {
+          "indexPrice": "71.05104592",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "71.0200",
+          "annualizedBasisRate": "",
+          "basis": "-0.03104592",
+          "pair": "SOLUSDT",
+          "timestamp": 1795186800000
+        },
+        {
+          "indexPrice": "68.35683798",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "68.3000",
+          "annualizedBasisRate": "",
+          "basis": "-0.05683798",
+          "pair": "SOLUSDT",
+          "timestamp": 1795190400000
+        },
+        {
+          "indexPrice": "69.50805229",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0010",
+          "futuresPrice": "69.4400",
+          "annualizedBasisRate": "",
+          "basis": "-0.06805229",
+          "pair": "SOLUSDT",
+          "timestamp": 1795194000000
+        },
+        {
+          "indexPrice": "69.27920500",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "69.2400",
+          "annualizedBasisRate": "",
+          "basis": "-0.03920500",
+          "pair": "SOLUSDT",
+          "timestamp": 1795197600000
+        },
+        {
+          "indexPrice": "68.88495214",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "68.8400",
+          "annualizedBasisRate": "",
+          "basis": "-0.04495214",
+          "pair": "SOLUSDT",
+          "timestamp": 1795201200000
+        },
+        {
+          "indexPrice": "68.22205078",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "68.1600",
+          "annualizedBasisRate": "",
+          "basis": "-0.06205078",
+          "pair": "SOLUSDT",
+          "timestamp": 1795204800000
+        },
+        {
+          "indexPrice": "67.50913558",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "67.4500",
+          "annualizedBasisRate": "",
+          "basis": "-0.05913558",
+          "pair": "SOLUSDT",
+          "timestamp": 1795208400000
+        },
+        {
+          "indexPrice": "69.07105024",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "69.0200",
+          "annualizedBasisRate": "",
+          "basis": "-0.05105024",
+          "pair": "SOLUSDT",
+          "timestamp": 1795212000000
+        },
+        {
+          "indexPrice": "69.35849256",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0010",
+          "futuresPrice": "69.2900",
+          "annualizedBasisRate": "",
+          "basis": "-0.06849256",
+          "pair": "SOLUSDT",
+          "timestamp": 1795215600000
+        },
+        {
+          "indexPrice": "68.87452347",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "68.8300",
+          "annualizedBasisRate": "",
+          "basis": "-0.04452347",
+          "pair": "SOLUSDT",
+          "timestamp": 1795219200000
+        },
+        {
+          "indexPrice": "68.97918365",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "68.9200",
+          "annualizedBasisRate": "",
+          "basis": "-0.05918365",
+          "pair": "SOLUSDT",
+          "timestamp": 1795222800000
+        },
+        {
+          "indexPrice": "68.82938009",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "68.7900",
+          "annualizedBasisRate": "",
+          "basis": "-0.03938009",
+          "pair": "SOLUSDT",
+          "timestamp": 1795226400000
+        },
+        {
+          "indexPrice": "68.58438755",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "68.5200",
+          "annualizedBasisRate": "",
+          "basis": "-0.06438755",
+          "pair": "SOLUSDT",
+          "timestamp": 1795230000000
+        },
+        {
+          "indexPrice": "66.29645290",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "66.2500",
+          "annualizedBasisRate": "",
+          "basis": "-0.04645290",
+          "pair": "SOLUSDT",
+          "timestamp": 1795233600000
+        },
+        {
+          "indexPrice": "66.05663253",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "66.0100",
+          "annualizedBasisRate": "",
+          "basis": "-0.04663253",
+          "pair": "SOLUSDT",
+          "timestamp": 1795237200000
+        },
+        {
+          "indexPrice": "65.44316832",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "65.4200",
+          "annualizedBasisRate": "",
+          "basis": "-0.02316832",
+          "pair": "SOLUSDT",
+          "timestamp": 1795240800000
+        },
+        {
+          "indexPrice": "68.26281489",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "68.2100",
+          "annualizedBasisRate": "",
+          "basis": "-0.05281489",
+          "pair": "SOLUSDT",
+          "timestamp": 1795244400000
+        },
+        {
+          "indexPrice": "67.41772158",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0010",
+          "futuresPrice": "67.3500",
+          "annualizedBasisRate": "",
+          "basis": "-0.06772158",
+          "pair": "SOLUSDT",
+          "timestamp": 1795248000000
+        },
+        {
+          "indexPrice": "67.31105831",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "67.2500",
+          "annualizedBasisRate": "",
+          "basis": "-0.06105831",
+          "pair": "SOLUSDT",
+          "timestamp": 1795251600000
+        },
+        {
+          "indexPrice": "68.11477518",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0010",
+          "futuresPrice": "68.0500",
+          "annualizedBasisRate": "",
+          "basis": "-0.06477518",
+          "pair": "SOLUSDT",
+          "timestamp": 1795255200000
+        },
+        {
+          "indexPrice": "68.12354675",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0012",
+          "futuresPrice": "68.0400",
+          "annualizedBasisRate": "",
+          "basis": "-0.08354675",
+          "pair": "SOLUSDT",
+          "timestamp": 1795258800000
+        },
+        {
+          "indexPrice": "68.84925829",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "68.8100",
+          "annualizedBasisRate": "",
+          "basis": "-0.03925829",
+          "pair": "SOLUSDT",
+          "timestamp": 1795262400000
+        },
+        {
+          "indexPrice": "69.23821159",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0008",
+          "futuresPrice": "69.1800",
+          "annualizedBasisRate": "",
+          "basis": "-0.05821159",
+          "pair": "SOLUSDT",
+          "timestamp": 1795266000000
+        },
+        {
+          "indexPrice": "70.77909551",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0011",
+          "futuresPrice": "70.7000",
+          "annualizedBasisRate": "",
+          "basis": "-0.07909551",
+          "pair": "SOLUSDT",
+          "timestamp": 1795269600000
+        },
+        {
+          "indexPrice": "70.60222127",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.5600",
+          "annualizedBasisRate": "",
+          "basis": "-0.04222127",
+          "pair": "SOLUSDT",
+          "timestamp": 1795273200000
+        },
+        {
+          "indexPrice": "70.42253605",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.3800",
+          "annualizedBasisRate": "",
+          "basis": "-0.04253605",
+          "pair": "SOLUSDT",
+          "timestamp": 1795276800000
+        },
+        {
+          "indexPrice": "70.67500129",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.6400",
+          "annualizedBasisRate": "",
+          "basis": "-0.03500129",
+          "pair": "SOLUSDT",
+          "timestamp": 1795280400000
+        },
+        {
+          "indexPrice": "70.63435283",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.5900",
+          "annualizedBasisRate": "",
+          "basis": "-0.04435283",
+          "pair": "SOLUSDT",
+          "timestamp": 1795284000000
+        },
+        {
+          "indexPrice": "70.79167039",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.7500",
+          "annualizedBasisRate": "",
+          "basis": "-0.04167039",
+          "pair": "SOLUSDT",
+          "timestamp": 1795287600000
+        },
+        {
+          "indexPrice": "70.62209669",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.5800",
+          "annualizedBasisRate": "",
+          "basis": "-0.04209669",
+          "pair": "SOLUSDT",
+          "timestamp": 1795291200000
+        },
+        {
+          "indexPrice": "70.55333499",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "70.5400",
+          "annualizedBasisRate": "",
+          "basis": "-0.01333499",
+          "pair": "SOLUSDT",
+          "timestamp": 1795294800000
+        },
+        {
+          "indexPrice": "70.43146244",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "70.4000",
+          "annualizedBasisRate": "",
+          "basis": "-0.03146244",
+          "pair": "SOLUSDT",
+          "timestamp": 1795298400000
+        },
+        {
+          "indexPrice": "70.21183249",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0003",
+          "futuresPrice": "70.1900",
+          "annualizedBasisRate": "",
+          "basis": "-0.02183249",
+          "pair": "SOLUSDT",
+          "timestamp": 1795302000000
+        },
+        {
+          "indexPrice": "70.30435574",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.2700",
+          "annualizedBasisRate": "",
+          "basis": "-0.03435574",
+          "pair": "SOLUSDT",
+          "timestamp": 1795305600000
+        },
+        {
+          "indexPrice": "70.33884336",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.3000",
+          "annualizedBasisRate": "",
+          "basis": "-0.03884336",
+          "pair": "SOLUSDT",
+          "timestamp": 1795309200000
+        },
+        {
+          "indexPrice": "70.33093264",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.2900",
+          "annualizedBasisRate": "",
+          "basis": "-0.04093264",
+          "pair": "SOLUSDT",
+          "timestamp": 1795312800000
+        },
+        {
+          "indexPrice": "69.56867912",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "69.5400",
+          "annualizedBasisRate": "",
+          "basis": "-0.02867912",
+          "pair": "SOLUSDT",
+          "timestamp": 1795316400000
+        },
+        {
+          "indexPrice": "69.46601750",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0002",
+          "futuresPrice": "69.4500",
+          "annualizedBasisRate": "",
+          "basis": "-0.01601750",
+          "pair": "SOLUSDT",
+          "timestamp": 1795320000000
+        },
+        {
+          "indexPrice": "69.43201839",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0009",
+          "futuresPrice": "69.3700",
+          "annualizedBasisRate": "",
+          "basis": "-0.06201839",
+          "pair": "SOLUSDT",
+          "timestamp": 1795323600000
+        },
+        {
+          "indexPrice": "68.96793266",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "68.9200",
+          "annualizedBasisRate": "",
+          "basis": "-0.04793266",
+          "pair": "SOLUSDT",
+          "timestamp": 1795327200000
+        },
+        {
+          "indexPrice": "69.18893101",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "69.1400",
+          "annualizedBasisRate": "",
+          "basis": "-0.04893101",
+          "pair": "SOLUSDT",
+          "timestamp": 1795330800000
+        },
+        {
+          "indexPrice": "69.19171936",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "69.1500",
+          "annualizedBasisRate": "",
+          "basis": "-0.04171936",
+          "pair": "SOLUSDT",
+          "timestamp": 1795334400000
+        },
+        {
+          "indexPrice": "69.88678795",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0004",
+          "futuresPrice": "69.8600",
+          "annualizedBasisRate": "",
+          "basis": "-0.02678795",
+          "pair": "SOLUSDT",
+          "timestamp": 1795338000000
+        },
+        {
+          "indexPrice": "70.71188357",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "70.6600",
+          "annualizedBasisRate": "",
+          "basis": "-0.05188357",
+          "pair": "SOLUSDT",
+          "timestamp": 1795341600000
+        },
+        {
+          "indexPrice": "70.63103441",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "70.5800",
+          "annualizedBasisRate": "",
+          "basis": "-0.05103441",
+          "pair": "SOLUSDT",
+          "timestamp": 1795345200000
+        },
+        {
+          "indexPrice": "70.64991433",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.6100",
+          "annualizedBasisRate": "",
+          "basis": "-0.03991433",
+          "pair": "SOLUSDT",
+          "timestamp": 1795348800000
+        },
+        {
+          "indexPrice": "70.23394861",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.2000",
+          "annualizedBasisRate": "",
+          "basis": "-0.03394861",
+          "pair": "SOLUSDT",
+          "timestamp": 1795352400000
+        },
+        {
+          "indexPrice": "70.06914105",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.0300",
+          "annualizedBasisRate": "",
+          "basis": "-0.03914105",
+          "pair": "SOLUSDT",
+          "timestamp": 1795356000000
+        },
+        {
+          "indexPrice": "70.32568145",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.2900",
+          "annualizedBasisRate": "",
+          "basis": "-0.03568145",
+          "pair": "SOLUSDT",
+          "timestamp": 1795359600000
+        },
+        {
+          "indexPrice": "70.32192521",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.2800",
+          "annualizedBasisRate": "",
+          "basis": "-0.04192521",
+          "pair": "SOLUSDT",
+          "timestamp": 1795363200000
+        },
+        {
+          "indexPrice": "70.67845568",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "70.6300",
+          "annualizedBasisRate": "",
+          "basis": "-0.04845568",
+          "pair": "SOLUSDT",
+          "timestamp": 1795366800000
+        },
+        {
+          "indexPrice": "70.36866593",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "70.3200",
+          "annualizedBasisRate": "",
+          "basis": "-0.04866593",
+          "pair": "SOLUSDT",
+          "timestamp": 1795370400000
+        },
+        {
+          "indexPrice": "70.42007899",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0007",
+          "futuresPrice": "70.3700",
+          "annualizedBasisRate": "",
+          "basis": "-0.05007899",
+          "pair": "SOLUSDT",
+          "timestamp": 1795374000000
+        },
+        {
+          "indexPrice": "70.31450119",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0006",
+          "futuresPrice": "70.2700",
+          "annualizedBasisRate": "",
+          "basis": "-0.04450119",
+          "pair": "SOLUSDT",
+          "timestamp": 1795377600000
+        },
+        {
+          "indexPrice": "70.16682754",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.1300",
+          "annualizedBasisRate": "",
+          "basis": "-0.03682754",
+          "pair": "SOLUSDT",
+          "timestamp": 1795381200000
+        },
+        {
+          "indexPrice": "70.48216278",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.4500",
+          "annualizedBasisRate": "",
+          "basis": "-0.03216278",
+          "pair": "SOLUSDT",
+          "timestamp": 1795384800000
+        },
+        {
+          "indexPrice": "70.34347023",
+          "contractType": "PERPETUAL",
+          "basisRate": "-0.0005",
+          "futuresPrice": "70.3100",
+          "annualizedBasisRate": "",
+          "basis": "-0.03347023",
+          "pair": "SOLUSDT",
+          "timestamp": 1795388400000
+        }
+      ],
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "classification": "Q040D_MARK_RANGE_SOURCE_DIAGNOSTIC_COMPLETE",
+  "protocolCommit": "8d7597ed23b99a4bb0cd308022d7e4fd8238e6b6",
+  "rawCommit": "a1512853f7db8114062d1131ad3ae9cd5ce4f0a7",
+  "rawBlob": "004b2fc74cc607c8f676b2e90c21f5f68c428c1b",
+  "codeCommit": "cfa595837fec443b70293fd7fac00f29299274fa",
+  "fundingBlobs": [
+    "b39347a7069261c9ce902400b39ab8cdae43c346",
+    "280f15af01d1b41967b481c08be0798fc310e312",
+    "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71",
+    "93e22ee03a30125ce1c11632027d1acd3087c324",
+    "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4",
+    "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e"
+  ],
+  "result": {
+    "classification": "SAME_VENUE_MARK_RANGE_DIAGNOSTIC_ONLY",
+    "rows": [
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "funding": 543,
+        "missing": 543,
+        "observed": 0,
+        "inside": 0,
+        "outside": [],
+        "missingWithRange": 543,
+        "meanRelativeWidth": 0.057324198751271815,
+        "maxRelativeWidth": 0.4471816769224789
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "funding": 552,
+        "missing": 367,
+        "observed": 185,
+        "inside": 185,
+        "outside": [],
+        "missingWithRange": 367,
+        "meanRelativeWidth": 0.06020812137956281,
+        "maxRelativeWidth": 0.27683627889726564
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "funding": 543,
+        "missing": 543,
+        "observed": 0,
+        "inside": 0,
+        "outside": [],
+        "missingWithRange": 543,
+        "meanRelativeWidth": 0.05951023640411452,
+        "maxRelativeWidth": 0.3756608492437682
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "funding": 552,
+        "missing": 367,
+        "observed": 185,
+        "inside": 185,
+        "outside": [],
+        "missingWithRange": 367,
+        "meanRelativeWidth": 0.04323040833967097,
+        "maxRelativeWidth": 0.23180404302758154
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "funding": 543,
+        "missing": 543,
+        "observed": 0,
+        "inside": 0,
+        "outside": [],
+        "missingWithRange": 543,
+        "meanRelativeWidth": 0.07529721114593596,
+        "maxRelativeWidth": 0.21660199306442046
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "funding": 552,
+        "missing": 367,
+        "observed": 185,
+        "inside": 185,
+        "outside": [],
+        "missingWithRange": 367,
+        "meanRelativeWidth": 0.046145072609573214,
+        "maxRelativeWidth": 0.2048554642406179
+      }
+    ],
+    "rangeContainmentSupportedForObserved": true,
+    "missingSettlementMarksAuthenticated": false,
+    "executionAuthorized": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "missing mark bar",
+      "passed": true,
+      "error": "Error: MARK_SOURCE"
+    },
+    {
+      "name": "off grid",
+      "passed": true,
+      "error": "Error: MARK_BAR"
+    },
+    {
+      "name": "bad high",
+      "passed": true,
+      "error": "Error: MARK_BAR"
+    },
+    {
+      "name": "outside mark not promoted",
+      "passed": true
+    }
+  ],
+  "limitations": [
+    "Same-venue mark-price range is not authenticated settlement mark, and coverage of observed values does not prove missing values fall inside.",
+    "Original Q021C frozen failure unchanged. No returns or outcomes computed, no imputation; JS isolate not native CI."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

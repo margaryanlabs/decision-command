@@ -1,0 +1,193 @@
+{
+  "classification": "Q042B_SOURCE_ALIGNED_CAPACITY_FAILED_NO_ECONOMIC_REPLAY",
+  "protocolCommit": "76695a4509f659e34ee7007a46ea5ddfa2befe4a",
+  "rawCommit": "c936c0bfbaa8c2d24cf1b8099303ecfa88f2ab92",
+  "codeCommit": "fca627fe8f8b35652b4ae198db5622092113b7b4",
+  "sourceBlobs": [
+    {
+      "path": "research/helix/q042b/raw-20-BTCUSDT-spot.json",
+      "sha": "81b37d083baf6f1a0e59ed8b40e8ca4b3245c4d1"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-BTCUSDT.json",
+      "sha": "d5098a6acb90a1d5241f0cc3ead0078ec9ce4cdd"
+    },
+    {
+      "path": "research/helix/q042b/raw-20-ETHUSDT-spot.json",
+      "sha": "d13173d1146b018ed8e7aa0217950860c0e02aa5"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-ETHUSDT.json",
+      "sha": "603d614255a258577ee04bf3ea3b4b7ba496d456"
+    },
+    {
+      "path": "research/helix/q042b/raw-20-SOLUSDT-spot.json",
+      "sha": "edbae7854c76f8319bd7e504049f29e218194860"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-SOLUSDT.json",
+      "sha": "65ae7a43ee83e09dcd0c52a1f5f56b1a1bb50328"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-BTCUSDT-spot.json",
+      "sha": "c192c749f274adbe9ffa4e55a442a3007182b4ad"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-BTCUSDT.json",
+      "sha": "67450943c8e2306fbd6ef277beac2a603a64c38b"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-ETHUSDT-spot.json",
+      "sha": "7be85b5cb5f1cf23532037b7ffb524afeab95093"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-ETHUSDT.json",
+      "sha": "8618f771deb3b06aef3bd595a5eaf89243e13ccf"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-SOLUSDT-spot.json",
+      "sha": "6db7b6137839a5d04a41896eb7e7d45c6cb08d79"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-SOLUSDT.json",
+      "sha": "7b9f063fe26390d717defa1f1b63e78f9be678ec"
+    }
+  ],
+  "windowBlobs": [
+    {
+      "path": "window-20.json",
+      "sha": "8f50e8eaf90d675e2c9e497f94bc51aeea394c5d"
+    },
+    {
+      "path": "window-30.json",
+      "sha": "4805d5f55e2564fbcda480ba3ebf89d6b62aa4dc"
+    }
+  ],
+  "overall": {
+    "scheduled": 282,
+    "opposite": 94,
+    "zero": 0,
+    "agreement": 188,
+    "flags": 28,
+    "groups": 20,
+    "correlation": 0.39628104386935087,
+    "spotPositivePerpNegative": 20,
+    "spotNegativePerpPositive": 8
+  },
+  "windows": [
+    {
+      "day": 20,
+      "scheduled": 141,
+      "opposite": 47,
+      "zero": 0,
+      "agreement": 94,
+      "flags": 13,
+      "groups": 10,
+      "correlation": 0.44889170118815674,
+      "spotPositivePerpNegative": 8,
+      "spotNegativePerpPositive": 5
+    },
+    {
+      "day": 30,
+      "scheduled": 141,
+      "opposite": 47,
+      "zero": 0,
+      "agreement": 94,
+      "flags": 15,
+      "groups": 10,
+      "correlation": 0.3528105706603886,
+      "spotPositivePerpNegative": 12,
+      "spotNegativePerpPositive": 3
+    }
+  ],
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "scheduled": 94,
+      "opposite": 31,
+      "zero": 0,
+      "agreement": 63,
+      "flags": 11,
+      "groups": 11,
+      "correlation": 0.465708500365459,
+      "spotPositivePerpNegative": 9,
+      "spotNegativePerpPositive": 2
+    },
+    {
+      "symbol": "ETHUSDT",
+      "scheduled": 94,
+      "opposite": 32,
+      "zero": 0,
+      "agreement": 62,
+      "flags": 7,
+      "groups": 7,
+      "correlation": 0.42000561264396297,
+      "spotPositivePerpNegative": 6,
+      "spotNegativePerpPositive": 1
+    },
+    {
+      "symbol": "SOLUSDT",
+      "scheduled": 94,
+      "opposite": 31,
+      "zero": 0,
+      "agreement": 63,
+      "flags": 10,
+      "groups": 10,
+      "correlation": 0.35895373506345024,
+      "spotPositivePerpNegative": 5,
+      "spotNegativePerpPositive": 5
+    }
+  ],
+  "capacity": false,
+  "tests": {
+    "initialFailure": "constant correlation null: floating-point mean accumulation; fixed before market analysis",
+    "tests": [
+      {
+        "name": "47 scheduled",
+        "pass": true
+      },
+      {
+        "name": "opposite threshold",
+        "pass": true
+      },
+      {
+        "name": "weak excluded",
+        "pass": true
+      },
+      {
+        "name": "same sign excluded",
+        "pass": true
+      },
+      {
+        "name": "gap rejected",
+        "pass": true
+      },
+      {
+        "name": "symbol mismatch",
+        "pass": true
+      },
+      {
+        "name": "constant correlation null",
+        "pass": true
+      },
+      {
+        "name": "signal cutoff t-2",
+        "pass": true
+      },
+      {
+        "name": "perfect negative correlation",
+        "pass": true
+      }
+    ]
+  },
+  "limitations": [
+    "Same exchange, matched candle timestamps not independently verified synchronized observations or causal publication times",
+    "Locally distinct feature, full semantic novelty not certified; Q025–Q033 missing",
+    "Two previously exposed calendar windows; researcher-selected capacity thresholds, no power calculation",
+    "No outcome labels, economic replay, funding or actual execution; JS isolate only"
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

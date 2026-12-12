@@ -1,0 +1,57 @@
+{
+  "classification": "OFFLINE_STOP_AMEND_JOURNAL_Q047D",
+  "parent": "a879375cd24aa4ad37a7555da5e8c2142613ac93",
+  "protocolCommit": "7952a927e82397e786c847debdc68b95ff592724",
+  "blobs": {
+    "oracle": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "journal": "4bb9a549610884d61e13f74197e4b9e778e54943",
+    "test": "a29c6fd88ded5ea68208d3dc4ec090877d915c5e",
+    "originalV14": "4d8fdbeb26f207baca899f031f4c56b469edcf7c",
+    "originalV8": "4a0faf507cef780f5c5daca5ff665db7e3be4df4"
+  },
+  "checks": {
+    "passed": 54,
+    "total": 54,
+    "sha256KnownVectors": 2,
+    "method": "JS isolate exact readback except native import replaced with independent SHA-256 implementation checked against empty and abc known vectors; not native Node/full CI"
+  },
+  "fixture": {
+    "initialStop": 95,
+    "firstStop": 105,
+    "secondStop": 106,
+    "runSequence": [
+      4,
+      5,
+      6
+    ],
+    "budgetRevision": [
+      6,
+      7,
+      8
+    ],
+    "retainedAllocationUsd": 400,
+    "retainedRiskUsd": 20.8,
+    "exactRetry": "original event digest, no extra event"
+  },
+  "parentCI": [
+    {
+      "id": 47532710313,
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47532695309,
+      "conclusion": "startup_failure"
+    }
+  ],
+  "limitations": [
+    "Single-run STOP_AMEND projection only; not full financial journal",
+    "No native crypto import test, SQL transaction, authenticated anchor/head, source or real recovery",
+    "Existing V15 carried-position immutability and worker entry/funding gates unchanged",
+    "QA last checked INACTIVE; no activation or SQL attempted",
+    "No proof of journal completeness without independent trusted terminal head",
+    "No OPEN/CLOSE/funding/reservation release or independent prospective validation"
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}

@@ -1,0 +1,19 @@
+# Q047B — institutional execution readiness / HOLD
+
+Parent db0b705531be8ff2a3361d6f74f5fc000c77c628. The original Q047A result and Q046 replay receipt are unchanged. No worker, database or production calls made. No paid resources created.
+
+## Findings
+- V6 review funding RPC: SQL three-valued logic means null expected sequence can escape the comparison and absent side can escape NOT IN. Candidate `qa-funding-null-guard.review.sql` preserves pinned V6 implementation and adds four narrowly scoped guards (explicit null/nonnegative expected sequence, IS DISTINCT FROM, missing side, missing initial equity). This is a review-only SQL file outside migration directories; not executed or applied. Current effective database function not checked.
+- V15 portfolio trigger explicitly makes carried position immutable except fundingUsd. Therefore Q046's research ratchet cannot be wired into worker or persisted under this protocol. Do not loosen V15. A separate stop-amendment transaction must bind evidence, identity, sequence, old/new stop, quote clocks, monotonic risk and reservation, journal/hash and rollback. Existing risk definition uses absolute entry-stop distance even after a stop crosses entry: must separately design and review before any change.
+- Funding staging is pure; complete schedule always false and worker vetoes funding writes before the RPC. New opening hard gate remains false. Do not infer settlement completeness from public pages or fixed 8h assumptions.
+- Added recovery-audit.mjs: conservative offline structural verification of contiguous funding receipt batch against pre/post run and staging; partial/interleaved recovery returns WAIT, requires reread/reconciliation. Synthetic receipt schema is normalized, not yet a DB adapter. Hash linkage only, not recomputed database canonical hash or cryptographic attestation.
+- 41 assertions passed against GitHub readback in JS isolate including LONG/SHORT, partial commit, sequence, owner, clock, economics, invalid digest linkage and V15 immutability. SQL checks are static only. Previous 397 assertions not rerun. Native reproduction: node --test research/helix/q047b/recovery-audit.test.mjs. Native command and PostgreSQL not run; psql/postgres unavailable in current container.
+
+## Next acceptance sequence (Q047C)
+1. Confirm effective QA SQL schema and privileges (read-only); compare pinned V6/V15 and later trigger/function definitions. Review SQL candidate against actual versions, do not replace a newer function.
+2. Rollback-only fixture tests in authorized isolated QA: NULL expected sequence and side, missing initial equity, exact duplicate, conflicting replay, no balance/tick mutation on rejection; append verified funding and market receipt, chain verification.
+3. Real two-session concurrent CAS and per-owner portfolio reservation test; rollback on budget violation; same owner vs two independent accounts; RLS authenticated/anon denial and owner-only reads. Do not use production identities or data. Existing V5 smoke seeds open rows, incompatible with V15 flat-start trigger: build fresh fixture through permitted OPEN path or dedicated isolated fixture schema; do not disable production guards.
+4. Authenticate funding timeline with independently documented exchange schedule/changes and reconciled source receipts; test partial commit and process restart against real ledger. Keep worker hard gate false until separately reviewed.
+5. Separately design a monotonic protective-stop amendment protocol and reservation semantics; no runtime integration until transaction, RLS, chain and risk checks pass.
+
+Q047 remains PARTIAL/HOLD. No real trading, paper authorization, source authentication or independently proven economic improvement.

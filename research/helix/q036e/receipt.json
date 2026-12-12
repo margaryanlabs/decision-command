@@ -1,0 +1,837 @@
+{
+  "classification": "Q036E_DEVELOPMENT_SCREEN_REJECTED",
+  "parent": "16586bccbe1cac94b0af44136ce876af6b495be2",
+  "protocolCommit": "6b8ded0dda845116cf7f30f51a2a874084cd6f99",
+  "replayCommit": "dd97b67c8cd1ba9ace2333959f948f6a00c145d4",
+  "codeBlob": "995e73657838203b0d2fb58acc2662915900b8d7",
+  "yearReceipts": [
+    {
+      "year": 2025,
+      "blob": "43acac0c09a0ba83344c1665028c0c0fb8dfa5b7"
+    },
+    {
+      "year": 2026,
+      "blob": "1301ca3cbd15b605832ef3dd3f51f3f0df7202da"
+    }
+  ],
+  "windows": [
+    {
+      "window": "2025/H1",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 16,
+          "negative": 9,
+          "means": {
+            "fundingReversal": {
+              "gross": 66.80319034914517,
+              "funding": 2.932686162900611,
+              "fee": 20.029584161317658,
+              "net": 49.706292350728134
+            },
+            "reverse": {
+              "gross": -66.80319034914517,
+              "funding": -2.932686162900611,
+              "fee": 20.029584161317658,
+              "net": -89.76546067336344
+            },
+            "momentum": {
+              "gross": 8.00297278442185,
+              "funding": -0.024800667694436083,
+              "fee": 20.052622464240052,
+              "net": -12.074450347512634
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 139.47175302409156,
+          "deltaMomentum": 61.78074269824076,
+          "withoutTop1": 23.749961720283952,
+          "withoutTop3": -27.236459851963183
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 15,
+          "negative": 10,
+          "means": {
+            "fundingReversal": {
+              "gross": 66.80319034914517,
+              "funding": 2.932686162900611,
+              "fee": 50.07396040329414,
+              "net": 19.661916108751644
+            },
+            "reverse": {
+              "gross": -66.80319034914517,
+              "funding": -2.932686162900611,
+              "fee": 50.07396040329414,
+              "net": -119.80983691533991
+            },
+            "momentum": {
+              "gross": 8.00297278442185,
+              "funding": -0.024800667694436083,
+              "fee": 50.13155616060013,
+              "net": -42.153384043872705
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 139.47175302409156,
+          "deltaMomentum": 61.81530015262433,
+          "withoutTop1": -6.336195989219632,
+          "withoutTop3": -57.33460409932163
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 16,
+          "negative": 9,
+          "means": {
+            "fundingReversal": {
+              "gross": 66.80319034914517,
+              "funding": 2.9317319530923736,
+              "fee": 20.029584161317658,
+              "net": 49.705338140919885
+            },
+            "reverse": {
+              "gross": -66.80319034914517,
+              "funding": -2.9317319530923736,
+              "fee": 20.029584161317658,
+              "net": -89.7645064635552
+            },
+            "momentum": {
+              "gross": 8.00297278442185,
+              "funding": -0.23939940983406827,
+              "fee": 20.052622464240052,
+              "net": -12.289049089652298
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 139.46984460447504,
+          "deltaMomentum": 61.99438723057214,
+          "withoutTop1": 23.81026956560386,
+          "withoutTop3": -27.170864164968858
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 15,
+          "negative": 10,
+          "means": {
+            "fundingReversal": {
+              "gross": 66.80319034914517,
+              "funding": 2.9317319530923736,
+              "fee": 50.07396040329414,
+              "net": 19.6609618989434
+            },
+            "reverse": {
+              "gross": -66.80319034914517,
+              "funding": -2.9317319530923736,
+              "fee": 50.07396040329414,
+              "net": -119.80888270553167
+            },
+            "momentum": {
+              "gross": 8.00297278442185,
+              "funding": -0.23939940983406827,
+              "fee": 50.13155616060013,
+              "net": -42.367982786012355
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 139.46984460447504,
+          "deltaMomentum": 62.02894468495574,
+          "withoutTop1": -6.275888143899723,
+          "withoutTop3": -57.269008412327324
+        }
+      ]
+    },
+    {
+      "window": "2025/H2",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 14,
+          "negative": 11,
+          "means": {
+            "fundingReversal": {
+              "gross": 7.353189146996654,
+              "funding": 2.671629179938589,
+              "fee": 20.077944263726863,
+              "net": -10.053125936791618
+            },
+            "reverse": {
+              "gross": -7.353189146996654,
+              "funding": -2.671629179938589,
+              "fee": 20.077944263726863,
+              "net": -30.102762590662095
+            },
+            "momentum": {
+              "gross": 8.819891706946544,
+              "funding": 0.7108037983127709,
+              "fee": 20.096291115626794,
+              "net": -10.565595610367469
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 20.04963665387046,
+          "deltaMomentum": 0.5124696735758403,
+          "withoutTop1": -48.52794242266856,
+          "withoutTop3": -123.70997242982371
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 13,
+          "negative": 12,
+          "means": {
+            "fundingReversal": {
+              "gross": 7.353189146996654,
+              "funding": 2.671629179938589,
+              "fee": 50.194860659317165,
+              "net": -40.17004233238191
+            },
+            "reverse": {
+              "gross": -7.353189146996654,
+              "funding": -2.671629179938589,
+              "fee": 50.194860659317165,
+              "net": -60.219678986252404
+            },
+            "momentum": {
+              "gross": 8.819891706946544,
+              "funding": 0.7108037983127709,
+              "fee": 50.24072778906699,
+              "net": -40.71003228380766
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 20.04963665387046,
+          "deltaMomentum": 0.5399899514257572,
+          "withoutTop1": -78.67091856366868,
+          "withoutTop3": -153.86212134609994
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 14,
+          "negative": 11,
+          "means": {
+            "fundingReversal": {
+              "gross": 7.353189146996654,
+              "funding": 2.594679687653516,
+              "fee": 20.077944263726863,
+              "net": -10.130075429076705
+            },
+            "reverse": {
+              "gross": -7.353189146996654,
+              "funding": -2.594679687653516,
+              "fee": 20.077944263726863,
+              "net": -30.025813098377036
+            },
+            "momentum": {
+              "gross": 8.819891706946544,
+              "funding": 0.5650730603948958,
+              "fee": 20.096291115626794,
+              "net": -10.711326348285338
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 19.895737669300328,
+          "deltaMomentum": 0.5812509192086452,
+          "withoutTop1": -48.60421503397825,
+          "withoutTop3": -123.73976084512697
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 13,
+          "negative": 12,
+          "means": {
+            "fundingReversal": {
+              "gross": 7.353189146996654,
+              "funding": 2.594679687653516,
+              "fee": 50.194860659317165,
+              "net": -40.246991824667
+            },
+            "reverse": {
+              "gross": -7.353189146996654,
+              "funding": -2.594679687653516,
+              "fee": 50.194860659317165,
+              "net": -60.14272949396732
+            },
+            "momentum": {
+              "gross": 8.819891706946544,
+              "funding": 0.5650730603948958,
+              "fee": 50.24072778906699,
+              "net": -40.85576302172556
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 19.895737669300328,
+          "deltaMomentum": 0.6087711970585508,
+          "withoutTop1": -78.74719117497841,
+          "withoutTop3": -153.89190976140327
+        }
+      ]
+    },
+    {
+      "window": "2026/W1",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 11,
+          "negative": 14,
+          "means": {
+            "fundingReversal": {
+              "gross": -72.79267994784786,
+              "funding": 2.5544169088873137,
+              "fee": 19.943028694436553,
+              "net": -90.18129173339709
+            },
+            "reverse": {
+              "gross": 72.79267994784786,
+              "funding": -2.5544169088873137,
+              "fee": 19.943028694436553,
+              "net": 50.29523434452399
+            },
+            "momentum": {
+              "gross": 48.04986115822345,
+              "funding": -1.1533967920307386,
+              "fee": 19.929359397838756,
+              "net": 26.96710496835396
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": -140.47652607792108,
+          "deltaMomentum": -117.14839670175103,
+          "withoutTop1": -109.81014619394388,
+          "withoutTop3": -147.22458890625342
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 7,
+          "negative": 18,
+          "means": {
+            "fundingReversal": {
+              "gross": -72.79267994784786,
+              "funding": 2.5544169088873137,
+              "fee": 49.85757173609138,
+              "net": -120.09583477505191
+            },
+            "reverse": {
+              "gross": 72.79267994784786,
+              "funding": -2.5544169088873137,
+              "fee": 49.85757173609138,
+              "net": 20.380691302869167
+            },
+            "momentum": {
+              "gross": 48.04986115822345,
+              "funding": -1.1533967920307386,
+              "fee": 49.823398494596894,
+              "net": -2.92693412840419
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": -140.47652607792108,
+          "deltaMomentum": -117.16890064664773,
+          "withoutTop1": -139.78863251048097,
+          "withoutTop3": -177.22607929922322
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 25,
+          "active": 25,
+          "positive": 11,
+          "negative": 14,
+          "means": {
+            "fundingReversal": {
+              "gross": -72.79267994784786,
+              "funding": 2.822770633728639,
+              "fee": 19.943028694436553,
+              "net": -89.91293800855576
+            },
+            "reverse": {
+              "gross": 72.79267994784786,
+              "funding": -2.822770633728639,
+              "fee": 19.943028694436553,
+              "net": 50.02688061968265
+            },
+            "momentum": {
+              "gross": 48.04986115822345,
+              "funding": -1.5157157438381321,
+              "fee": 19.929359397838756,
+              "net": 26.604786016546555
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": -139.93981862823844,
+          "deltaMomentum": -116.51772402510232,
+          "withoutTop1": -109.5173106647107,
+          "withoutTop3": -146.87848870178615
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 25,
+          "active": 25,
+          "positive": 7,
+          "negative": 18,
+          "means": {
+            "fundingReversal": {
+              "gross": -72.79267994784786,
+              "funding": 2.822770633728639,
+              "fee": 49.85757173609138,
+              "net": -119.8274810502106
+            },
+            "reverse": {
+              "gross": 72.79267994784786,
+              "funding": -2.822770633728639,
+              "fee": 49.85757173609138,
+              "net": 20.11233757802784
+            },
+            "momentum": {
+              "gross": 48.04986115822345,
+              "funding": -1.5157157438381321,
+              "fee": 49.823398494596894,
+              "net": -3.289253080211568
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": -139.93981862823844,
+          "deltaMomentum": -116.53822796999901,
+          "withoutTop1": -139.49579698124776,
+          "withoutTop3": -176.87997909475595
+        }
+      ]
+    },
+    {
+      "window": "2026/W2",
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 16,
+          "active": 16,
+          "positive": 9,
+          "negative": 7,
+          "means": {
+            "fundingReversal": {
+              "gross": 47.97386363163768,
+              "funding": 1.8286942758918938,
+              "fee": 20.153706565380194,
+              "net": 29.648851342149356
+            },
+            "reverse": {
+              "gross": -47.97386363163768,
+              "funding": -1.8286942758918938,
+              "fee": 20.153706565380194,
+              "net": -69.95626447290977
+            },
+            "momentum": {
+              "gross": 7.627182729427856,
+              "funding": -0.3866147701428711,
+              "fee": 20.24276714546147,
+              "net": -13.002199186176492
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 99.60511581505911,
+          "deltaMomentum": 42.651050528325854,
+          "withoutTop1": -37.3563394895251,
+          "withoutTop3": -109.93569778557418
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 16,
+          "active": 16,
+          "positive": 9,
+          "negative": 7,
+          "means": {
+            "fundingReversal": {
+              "gross": 47.97386363163768,
+              "funding": 1.8286942758918938,
+              "fee": 50.38426641345049,
+              "net": -0.5817085059209317
+            },
+            "reverse": {
+              "gross": -47.97386363163768,
+              "funding": -1.8286942758918938,
+              "fee": 50.38426641345049,
+              "net": -100.18682432098004
+            },
+            "momentum": {
+              "gross": 7.627182729427856,
+              "funding": -0.3866147701428711,
+              "fee": 50.606917863653685,
+              "net": -43.3663499043687
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 99.60511581505911,
+          "deltaMomentum": 42.78464139844782,
+          "withoutTop1": -67.41200787564341,
+          "withoutTop3": -139.74263145251504
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 16,
+          "active": 16,
+          "positive": 9,
+          "negative": 7,
+          "means": {
+            "fundingReversal": {
+              "gross": 47.97386363163768,
+              "funding": 1.8310288648798068,
+              "fee": 20.153706565380194,
+              "net": 29.651185931137277
+            },
+            "reverse": {
+              "gross": -47.97386363163768,
+              "funding": -1.8310288648798068,
+              "fee": 20.153706565380194,
+              "net": -69.95859906189767
+            },
+            "momentum": {
+              "gross": 7.627182729427856,
+              "funding": -0.36149511017330604,
+              "fee": 20.24276714546147,
+              "net": -12.977079526206937
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 99.60978499303496,
+          "deltaMomentum": 42.62826545734421,
+          "withoutTop1": -37.35383723338597,
+          "withoutTop3": -109.9328105669521
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 16,
+          "active": 16,
+          "positive": 9,
+          "negative": 7,
+          "means": {
+            "fundingReversal": {
+              "gross": 47.97386363163768,
+              "funding": 1.8310288648798068,
+              "fee": 50.38426641345049,
+              "net": -0.579373916932993
+            },
+            "reverse": {
+              "gross": -47.97386363163768,
+              "funding": -1.8310288648798068,
+              "fee": 50.38426641345049,
+              "net": -100.18915890996796
+            },
+            "momentum": {
+              "gross": 7.627182729427856,
+              "funding": -0.36149511017330604,
+              "fee": 50.606917863653685,
+              "net": -43.34123024439914
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "deltaReverse": 99.60978499303496,
+          "deltaMomentum": 42.76185632746616,
+          "withoutTop1": -67.40950561950429,
+          "withoutTop3": -139.73974423389296
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "n": 91,
+      "active": 91,
+      "positive": 50,
+      "negative": 41,
+      "means": {
+        "fundingReversal": {
+          "gross": 8.809607767181893,
+          "funding": 2.5629386231586055,
+          "fee": 20.040914648715503,
+          "net": -8.668368258374992
+        },
+        "reverse": {
+          "gross": -8.809607767181893,
+          "funding": -2.5629386231586055,
+          "fee": 20.040914648715503,
+          "net": -31.413461039055978
+        },
+        "momentum": {
+          "gross": 19.163220493523543,
+          "funding": -0.19638107535819815,
+          "fee": 20.06418789857169,
+          "net": -1.0973484804063551
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "deltaReverse": 22.74509278068097,
+      "deltaMomentum": -7.571019777968646,
+      "withoutTop1": -20.26164694810434,
+      "withoutTop3": -40.28883864656369
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "n": 91,
+      "active": 91,
+      "positive": 44,
+      "negative": 47,
+      "means": {
+        "fundingReversal": {
+          "gross": 8.809607767181893,
+          "funding": 2.5629386231586055,
+          "fee": 50.102286621788764,
+          "net": -38.72974023144823
+        },
+        "reverse": {
+          "gross": -8.809607767181893,
+          "funding": -2.5629386231586055,
+          "fee": 50.102286621788764,
+          "net": -61.474833012129196
+        },
+        "momentum": {
+          "gross": 19.163220493523543,
+          "funding": -0.19638107535819815,
+          "fee": 50.160469746429236,
+          "net": -31.193630328263875
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "deltaReverse": 22.745092780680963,
+      "deltaMomentum": -7.536109903184362,
+      "withoutTop1": -50.291990478907856,
+      "withoutTop3": -70.31511537479078
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "n": 91,
+      "active": 91,
+      "positive": 50,
+      "negative": 41,
+      "means": {
+        "fundingReversal": {
+          "gross": 8.809607767181893,
+          "funding": 2.615670535164176,
+          "fee": 20.040914648715503,
+          "net": -8.615636346369435
+        },
+        "reverse": {
+          "gross": -8.809607767181893,
+          "funding": -2.615670535164176,
+          "fee": 20.040914648715503,
+          "net": -31.46619295106157
+        },
+        "momentum": {
+          "gross": 19.163220493523543,
+          "funding": -0.39049422082093976,
+          "fee": 20.06418789857169,
+          "net": -1.2914616258691058
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "deltaReverse": 22.850556604692148,
+      "deltaMomentum": -7.324174720500353,
+      "withoutTop1": -20.208327121317826,
+      "withoutTop3": -40.22430704211797
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "n": 91,
+      "active": 91,
+      "positive": 44,
+      "negative": 47,
+      "means": {
+        "fundingReversal": {
+          "gross": 8.809607767181893,
+          "funding": 2.615670535164176,
+          "fee": 50.102286621788764,
+          "net": -38.677008319442685
+        },
+        "reverse": {
+          "gross": -8.809607767181893,
+          "funding": -2.615670535164176,
+          "fee": 50.102286621788764,
+          "net": -61.527564924134765
+        },
+        "momentum": {
+          "gross": 19.163220493523543,
+          "funding": -0.39049422082093976,
+          "fee": 50.160469746429236,
+          "net": -31.387743473726644
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "deltaReverse": 22.850556604692148,
+      "deltaMomentum": -7.289264845716041,
+      "withoutTop1": -50.238670652121336,
+      "withoutTop3": -70.25058377034507
+    }
+  ],
+  "gates": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "activeTotal": true,
+      "eachWindow": false,
+      "positiveWithoutTop3": false
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "activeTotal": true,
+      "eachWindow": false,
+      "positiveWithoutTop3": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "activeTotal": true,
+      "eachWindow": false,
+      "positiveWithoutTop3": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "activeTotal": true,
+      "eachWindow": false,
+      "positiveWithoutTop3": false
+    }
+  ],
+  "decision": "Reject fixed funding reversal hypothesis; do not invert or optimize based on observed output.",
+  "limitations": [
+    "Previously exposed raw archival data, no independent holdout, no actual fills or portfolio risk. Equal-gross-dollar pair returns; not beta-neutral or guaranteed hedge. Funding completeness based on structurally validated nominal grid, not independent attestation. JS isolate, not native Node or CI. No new market queries, resources, deployment or trading permission."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false
+}

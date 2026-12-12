@@ -1,0 +1,982 @@
+{
+  "classification": "Q040G_PREDECISION_REGIME_DIAGNOSTIC_COMPLETE_NO_ALPHA_ADMISSION",
+  "protocolCommit": "b528b220ec9ee8fff66e5fce446dd94002cf0d3d",
+  "codeCommit": "df4ed207702712e0745e19895b0aaa96a890a3bd",
+  "codeBlob": "c0efd0a4cb491b8576e8ea1746406a508c05e5c3",
+  "sourceBlobs": [
+    "cdbc384ff3075ac05d1dafd1c98e9f8fa062acce",
+    "7f11f331faeaa3cfd2b8407c0638cffc3336dd78",
+    "b39347a7069261c9ce902400b39ab8cdae43c346",
+    "280f15af01d1b41967b481c08be0798fc310e312",
+    "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71",
+    "93e22ee03a30125ce1c11632027d1acd3087c324",
+    "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4",
+    "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e"
+  ],
+  "result": {
+    "classification": "PREDECISION_REGIME_DIAGNOSTIC_ONLY",
+    "rows": [
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1673654400000,
+        "shockCloseAt": 1673567999999,
+        "contextCloseAt": 1673481599999,
+        "features": {
+          "shock": 0.08576557381730618,
+          "shockZ": 3.74481101675147,
+          "volumeRatio": 6.365530815742322,
+          "btc30": 0.042773255813953526,
+          "btcRecent7": 0.06291143592526065,
+          "btcPrior23": -0.021027679692124504,
+          "disagreement": true,
+          "relative7": 0.015712643482972855,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 69.12354537384354,
+          "high": 69.6049590377397
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1682035200000,
+        "shockCloseAt": 1681948799999,
+        "contextCloseAt": 1681862399999,
+        "features": {
+          "shock": -0.0678541292729427,
+          "shockZ": -2.902235703445385,
+          "volumeRatio": 1.5695944739372156,
+          "btc30": 0.08621139874873451,
+          "btcRecent7": 0.005968549978003837,
+          "btcPrior23": 0.07672731073830674,
+          "disagreement": false,
+          "relative7": 0.028235187900915514,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -504.1226656643285,
+          "high": -502.63515628680557
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1683763200000,
+        "shockCloseAt": 1683676799999,
+        "contextCloseAt": 1683590399999,
+        "features": {
+          "shock": 0.09414777923467572,
+          "shockZ": 4.589750336746172,
+          "volumeRatio": 6.899963516482067,
+          "btc30": -0.00949331958216515,
+          "btcRecent7": -0.014165386859648577,
+          "btcPrior23": 0.004626718483867733,
+          "disagreement": true,
+          "relative7": -0.03679937984649019,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 257.9111516669743,
+          "high": 258.10942645404225
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1686528000000,
+        "shockCloseAt": 1686441599999,
+        "contextCloseAt": 1686355199999,
+        "features": {
+          "shock": -0.0688638891573518,
+          "shockZ": -3.215933107279298,
+          "volumeRatio": 2.7705128300736206,
+          "btc30": -0.04041634490934609,
+          "btcRecent7": -0.02829827588909894,
+          "btcPrior23": -0.012957505316899888,
+          "disagreement": false,
+          "relative7": -0.007617799071122099,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -70.18073183008948,
+          "high": -69.92123441344016
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "BCHUSDT",
+        "t": 1687478400000,
+        "shockCloseAt": 1687391999999,
+        "contextCloseAt": 1687305599999,
+        "features": {
+          "shock": 0.20950177418345198,
+          "shockZ": 8.044144566932799,
+          "volumeRatio": 17.446362731192842,
+          "btc30": 0.058272983002154666,
+          "btcRecent7": 0.0875918859830885,
+          "btcPrior23": -0.030953567867441655,
+          "disagreement": true,
+          "relative7": -0.0447673420952711,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1675296000000,
+        "shockCloseAt": 1675209599999,
+        "contextCloseAt": 1675123199999,
+        "features": {
+          "shock": 0.08526410724367965,
+          "shockZ": 2.942086508065864,
+          "volumeRatio": 3.1959098125870056,
+          "btc30": 0.3798797890866876,
+          "btcRecent7": -0.004075837098957362,
+          "btcPrior23": 0.3260722231163575,
+          "disagreement": true,
+          "relative7": 0.0007973309686329648,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1680652800000,
+        "shockCloseAt": 1680566399999,
+        "contextCloseAt": 1680479999999,
+        "features": {
+          "shock": 0.1944835855044724,
+          "shockZ": 4.857920540621948,
+          "volumeRatio": 10.53311799566248,
+          "btc30": 0.2604149882736273,
+          "btcRecent7": 0.007374110096421606,
+          "btcPrior23": 0.22406691241397853,
+          "disagreement": false,
+          "relative7": 0.05382821020122207,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1686096000000,
+        "shockCloseAt": 1686009599999,
+        "contextCloseAt": 1685923199999,
+        "features": {
+          "shock": -0.08809092468871446,
+          "shockZ": -4.7365178976926074,
+          "volumeRatio": 1.7561426141642882,
+          "btc30": -0.08100978247969748,
+          "btcRecent7": -0.034569535030812656,
+          "btcPrior23": -0.04991026635272506,
+          "disagreement": false,
+          "relative7": 0.02018276911174746,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "DOGEUSDT",
+        "t": 1686528000000,
+        "shockCloseAt": 1686441599999,
+        "contextCloseAt": 1686355199999,
+        "features": {
+          "shock": -0.11835932151010806,
+          "shockZ": -4.709205819141267,
+          "volumeRatio": 3.7252601123061844,
+          "btc30": -0.04041634490934609,
+          "btcRecent7": -0.02829827588909894,
+          "btcPrior23": -0.012957505316899888,
+          "disagreement": false,
+          "relative7": -0.015934286635764513,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -169.35897717914403,
+          "high": -169.07307856061465
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1672963200000,
+        "shockCloseAt": 1672876799999,
+        "contextCloseAt": 1672790399999,
+        "features": {
+          "shock": 0.14942761394129953,
+          "shockZ": 3.8604356728565365,
+          "volumeRatio": 7.984224715720188,
+          "btc30": -0.02528144097780638,
+          "btcRecent7": -0.0018582129343651455,
+          "btcPrior23": -0.023748294132629515,
+          "disagreement": false,
+          "relative7": -0.01891404729952355,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -774.2835250862461,
+          "high": -773.8647535700591
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1673827200000,
+        "shockCloseAt": 1673740799999,
+        "contextCloseAt": 1673654399999,
+        "features": {
+          "shock": 0.14187246801277834,
+          "shockZ": 2.5585172253931896,
+          "volumeRatio": 3.988396579750547,
+          "btc30": 0.11909188436241491,
+          "btcRecent7": 0.16203308810450912,
+          "btcPrior23": -0.04951554922139244,
+          "disagreement": true,
+          "relative7": 0.04462308910067986,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1676073600000,
+        "shockCloseAt": 1675987199999,
+        "contextCloseAt": 1675900799999,
+        "features": {
+          "shock": -0.15276275455241028,
+          "shockZ": -2.803825236477409,
+          "volumeRatio": 1.547492638420834,
+          "btc30": 0.337000646487708,
+          "btcRecent7": -0.03316508637065375,
+          "btcPrior23": 0.32359386802639983,
+          "disagreement": true,
+          "relative7": 0.11687613033162678,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -554.0063874144608,
+          "high": -553.1515858988544
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1682035200000,
+        "shockCloseAt": 1681948799999,
+        "contextCloseAt": 1681862399999,
+        "features": {
+          "shock": -0.0899582577573433,
+          "shockZ": -2.561774167962605,
+          "volumeRatio": 1.6931031124758325,
+          "btc30": 0.08621139874873451,
+          "btcRecent7": 0.005968549978003837,
+          "btcPrior23": 0.07672731073830674,
+          "disagreement": false,
+          "relative7": 0.12926787289760247,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -1341.2083320229908,
+          "high": -1340.2807040330797
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1686096000000,
+        "shockCloseAt": 1686009599999,
+        "contextCloseAt": 1685923199999,
+        "features": {
+          "shock": -0.07654007712233438,
+          "shockZ": -2.7813937919693803,
+          "volumeRatio": 2.177847892164414,
+          "btc30": -0.08100978247969748,
+          "btcRecent7": -0.034569535030812656,
+          "btcPrior23": -0.04991026635272506,
+          "disagreement": false,
+          "relative7": 0.00407936827302538,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1686528000000,
+        "shockCloseAt": 1686441599999,
+        "contextCloseAt": 1686355199999,
+        "features": {
+          "shock": -0.14410034397375687,
+          "shockZ": -4.702569941598401,
+          "volumeRatio": 2.7921431134451735,
+          "btc30": -0.04041634490934609,
+          "btcRecent7": -0.02829827588909894,
+          "btcPrior23": -0.012957505316899888,
+          "disagreement": false,
+          "relative7": -0.12399539319094677,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -250.1850619225333,
+          "high": -249.70102759502086
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1691539200000,
+        "shockCloseAt": 1691452799999,
+        "contextCloseAt": 1691366399999,
+        "features": {
+          "shock": 0.06313313415139378,
+          "shockZ": 2.6889927135484855,
+          "volumeRatio": 1.6326143162697968,
+          "btc30": -0.0412821197643094,
+          "btcRecent7": -0.006691028784888423,
+          "btcPrior23": -0.035467399786817795,
+          "disagreement": false,
+          "relative7": -0.11927119961487942,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 402.360800030146,
+          "high": 402.6620483335578
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1692403200000,
+        "shockCloseAt": 1692316799999,
+        "contextCloseAt": 1692230399999,
+        "features": {
+          "shock": -0.12446807232190342,
+          "shockZ": -3.9536921300801215,
+          "volumeRatio": 1.5558643420183564,
+          "btc30": -0.046859699728806437,
+          "btcRecent7": -0.02945628085093445,
+          "btcPrior23": -0.018536885720722717,
+          "disagreement": false,
+          "relative7": -0.10742190336011619,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -49.01699921135152,
+          "high": -48.1824319862884
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1693440000000,
+        "shockCloseAt": 1693353599999,
+        "contextCloseAt": 1693267199999,
+        "features": {
+          "shock": 0.16659737968057908,
+          "shockZ": 4.625705094024902,
+          "volumeRatio": 2.4441878878405108,
+          "btc30": -0.11018061222055209,
+          "btcRecent7": -0.00034085317026644944,
+          "btcPrior23": -0.11639591875906652,
+          "disagreement": false,
+          "relative7": 0.02555495486683205,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 1884.8976035466633,
+          "high": 1887.707406366976
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1696464000000,
+        "shockCloseAt": 1696377599999,
+        "contextCloseAt": 1696291199999,
+        "features": {
+          "shock": -0.06681605587837021,
+          "shockZ": -2.7617212154643087,
+          "volumeRatio": 1.7142398300394888,
+          "btc30": 0.06272480449260898,
+          "btcRecent7": 0.04416347009637174,
+          "btcPrior23": 0.01667271003894986,
+          "disagreement": false,
+          "relative7": 0.11309299182553219,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -237.13156877670997,
+          "high": -236.748798109137
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1697587200000,
+        "shockCloseAt": 1697500799999,
+        "contextCloseAt": 1697414399999,
+        "features": {
+          "shock": 0.07025707065511702,
+          "shockZ": 2.6803845585492976,
+          "volumeRatio": 2.2184672207749134,
+          "btc30": 0.020634723648137898,
+          "btcRecent7": -0.027668413472259453,
+          "btcPrior23": 0.04809312532012462,
+          "disagreement": true,
+          "relative7": -0.02927811132440233,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -609.2327384900448,
+          "high": -608.6206486270321
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "BCHUSDT",
+        "t": 1701820800000,
+        "shockCloseAt": 1701734399999,
+        "contextCloseAt": 1701647999999,
+        "features": {
+          "shock": 0.09239887747274635,
+          "shockZ": 5.722121864369976,
+          "volumeRatio": 3.608855592479992,
+          "btc30": 0.1521394566056875,
+          "btcRecent7": 0.06568826499951162,
+          "btcPrior23": 0.07593234602881763,
+          "disagreement": false,
+          "relative7": -0.05093802492698969,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1689379200000,
+        "shockCloseAt": 1689292799999,
+        "contextCloseAt": 1689206399999,
+        "features": {
+          "shock": 0.08039778348595229,
+          "shockZ": 3.6344382329453517,
+          "volumeRatio": 2.5974555803187966,
+          "btc30": 0.17277986313854532,
+          "btcRecent7": -0.0039272249537290835,
+          "btcPrior23": 0.16330410705424284,
+          "disagreement": true,
+          "relative7": -0.025939316942498132,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1690416000000,
+        "shockCloseAt": 1690329599999,
+        "contextCloseAt": 1690243199999,
+        "features": {
+          "shock": 0.09828416879082363,
+          "shockZ": 3.2664262048406956,
+          "volumeRatio": 6.729254199492478,
+          "btc30": -0.044567916603875046,
+          "btcRecent7": -0.03246369151618563,
+          "btcPrior23": -0.01312790596012239,
+          "disagreement": false,
+          "relative7": 0.09318943749632552,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -269.0344965484007,
+          "high": -268.6901711636915
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1696982400000,
+        "shockCloseAt": 1696895999999,
+        "contextCloseAt": 1696809599999,
+        "features": {
+          "shock": -0.03696382014560829,
+          "shockZ": -3.00208597102459,
+          "volumeRatio": 1.6537769516382783,
+          "btc30": 0.07727472799017754,
+          "btcRecent7": -0.002870305070331188,
+          "btcPrior23": 0.07730475705744827,
+          "disagreement": true,
+          "relative7": -0.03372602512442647,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -241.53619245786334,
+          "high": -241.21792169199233
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1698192000000,
+        "shockCloseAt": 1698105599999,
+        "contextCloseAt": 1698019199999,
+        "features": {
+          "shock": 0.0895889936503633,
+          "shockZ": 6.589330035114312,
+          "volumeRatio": 4.71620970713163,
+          "btc30": 0.12853685252590652,
+          "btcRecent7": 0.09957923959558253,
+          "btcPrior23": 0.021342733350395982,
+          "disagreement": false,
+          "relative7": -0.06022230831145742,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1698537600000,
+        "shockCloseAt": 1698451199999,
+        "contextCloseAt": 1698364799999,
+        "features": {
+          "shock": -0.05872248155290586,
+          "shockZ": -2.783389779568143,
+          "volumeRatio": 1.7636889037597632,
+          "btc30": 0.3031500869936816,
+          "btcRecent7": 0.17409060647067945,
+          "btcPrior23": 0.09069387075906309,
+          "disagreement": false,
+          "relative7": 0.026734658053236104,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -247.25723313307162,
+          "high": -246.2332035973625
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1699401600000,
+        "shockCloseAt": 1699315199999,
+        "contextCloseAt": 1699228799999,
+        "features": {
+          "shock": 0.07214731535936604,
+          "shockZ": 2.5589612278691196,
+          "volumeRatio": 2.1991857026342743,
+          "btc30": 0.25466125525230776,
+          "btcRecent7": 0.014288401512809613,
+          "btcPrior23": 0.21257721850340258,
+          "disagreement": false,
+          "relative7": 0.010196807471159731,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1692403200000,
+        "shockCloseAt": 1692316799999,
+        "contextCloseAt": 1692230399999,
+        "features": {
+          "shock": -0.08086949564953039,
+          "shockZ": -3.308568376405861,
+          "volumeRatio": 2.0370310048767553,
+          "btc30": -0.046859699728806437,
+          "btcRecent7": -0.02945628085093445,
+          "btcPrior23": -0.018536885720722717,
+          "disagreement": false,
+          "relative7": -0.07928693676603468,
+          "choice": "WAIT",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -58.69862445816835,
+          "high": -58.084387374307695
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1698969600000,
+        "shockCloseAt": 1698883199999,
+        "contextCloseAt": 1698796799999,
+        "features": {
+          "shock": 0.13727811862613126,
+          "shockZ": 5.5449219715346905,
+          "volumeRatio": 5.623928156866663,
+          "btc30": 0.23837263324922975,
+          "btcRecent7": 0.021421765243966863,
+          "btcPrior23": 0.19237635989072463,
+          "disagreement": false,
+          "relative7": 0.13598747117009155,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1699488000000,
+        "shockCloseAt": 1699401599999,
+        "contextCloseAt": 1699315199999,
+        "features": {
+          "shock": -0.09247508576484834,
+          "shockZ": -2.907786240716384,
+          "volumeRatio": 2.08511727249476,
+          "btc30": 0.25460401531689514,
+          "btcRecent7": 0.016497069618269997,
+          "btcPrior23": 0.21032292753287968,
+          "disagreement": false,
+          "relative7": 0.16494159628147936,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 1768.0074865952524,
+          "high": 1768.0074865952524
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1700697600000,
+        "shockCloseAt": 1700611199999,
+        "contextCloseAt": 1700524799999,
+        "features": {
+          "shock": -0.1315293899538495,
+          "shockZ": -2.8675258243478496,
+          "volumeRatio": 1.6689506666612863,
+          "btc30": 0.25311920897529383,
+          "btcRecent7": 0.02640632573720889,
+          "btcPrior23": 0.19922948449831165,
+          "disagreement": false,
+          "relative7": 0.20037610279641363,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 628.7993433004381,
+          "high": 628.7993433004381
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1702425600000,
+        "shockCloseAt": 1702339199999,
+        "contextCloseAt": 1702252799999,
+        "features": {
+          "shock": -0.1181300427239378,
+          "shockZ": -2.582012340635229,
+          "volumeRatio": 1.6877863832462696,
+          "btc30": 0.17357435227053553,
+          "btcRecent7": 0.09149027653358233,
+          "btcPrior23": 0.06856381718070757,
+          "disagreement": false,
+          "relative7": 0.1494555251013492,
+          "choice": "recovery",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": -1019.5093409495532,
+          "high": -1019.5093409495532
+        }
+      },
+      {
+        "id": "H2",
+        "symbol": "NEARUSDT",
+        "t": 1703203200000,
+        "shockCloseAt": 1703116799999,
+        "contextCloseAt": 1703030399999,
+        "features": {
+          "shock": 0.15749192974834375,
+          "shockZ": 3.0062628423322564,
+          "volumeRatio": 4.585608714605301,
+          "btc30": 0.13169983866609236,
+          "btcRecent7": 0.01869208840533831,
+          "btcPrior23": 0.1050286960255099,
+          "disagreement": false,
+          "relative7": 0.0344849962044306,
+          "choice": "continuation",
+          "qualifies": true
+        },
+        "pairedDifference": {
+          "low": 0,
+          "high": 0
+        }
+      }
+    ],
+    "summaries": [
+      {
+        "id": "H1",
+        "choices": {
+          "WAIT": {
+            "n": 6,
+            "disagreement": 2,
+            "means": {
+              "shockZ": -0.07211864027746466,
+              "volumeRatio": 5.089605850628259,
+              "btc30": -0.018875089912342713,
+              "btcRecent7": -0.00633449858934165,
+              "btcPrior23": -0.013170295215264326,
+              "relative7": -0.03125804376014571
+            },
+            "sumLow": -936.973598977195,
+            "sumHigh": -934.8457086473527
+          },
+          "continuation": {
+            "n": 6,
+            "disagreement": 3,
+            "means": {
+              "shockZ": 1.8141261918919687,
+              "volumeRatio": 6.516296270920264,
+              "btc30": 0.10927334662758159,
+              "btcRecent7": 0.030630696170572753,
+              "btcPrior23": 0.061641580956008635,
+              "relative7": 0.013123904260006106
+            },
+            "sumLow": 0,
+            "sumHigh": 0
+          },
+          "recovery": {
+            "n": 3,
+            "disagreement": 1,
+            "means": {
+              "shockZ": -2.7559450359618,
+              "volumeRatio": 1.603396741611294,
+              "btc30": 0.16980781466172568,
+              "btcRecent7": -0.007075995471548691,
+              "btcPrior23": 0.15901616316767112,
+              "relative7": 0.09145973037671491
+            },
+            "sumLow": -2399.3373851017805,
+            "sumHigh": -2396.06744621874
+          }
+        },
+        "recoveryByDisagreement": {
+          "yes": {
+            "n": 1,
+            "disagreement": 1,
+            "means": {
+              "shockZ": -2.803825236477409,
+              "volumeRatio": 1.547492638420834,
+              "btc30": 0.337000646487708,
+              "btcRecent7": -0.03316508637065375,
+              "btcPrior23": 0.32359386802639983,
+              "relative7": 0.11687613033162678
+            },
+            "sumLow": -554.0063874144608,
+            "sumHigh": -553.1515858988544
+          },
+          "no": {
+            "n": 2,
+            "disagreement": 0,
+            "means": {
+              "shockZ": -2.732004935703995,
+              "volumeRatio": 1.631348793206524,
+              "btc30": 0.08621139874873451,
+              "btcRecent7": 0.005968549978003837,
+              "btcPrior23": 0.07672731073830674,
+              "relative7": 0.07875153039925899
+            },
+            "sumLow": -1845.3309976873193,
+            "sumHigh": -1842.9158603198853
+          }
+        }
+      },
+      {
+        "id": "H2",
+        "choices": {
+          "WAIT": {
+            "n": 5,
+            "disagreement": 1,
+            "means": {
+              "shockZ": 0.27470859409049925,
+              "volumeRatio": 2.8346462166864597,
+              "btc30": -0.03178694243553189,
+              "btcRecent7": -0.02514713909504048,
+              "btcPrior23": -0.007515190373652199,
+              "relative7": -0.04841374271382142
+            },
+            "sumLow": -583.6220586778193,
+            "sumHigh": -580.9155908177619
+          },
+          "continuation": {
+            "n": 6,
+            "disagreement": 1,
+            "means": {
+              "shockZ": 4.509339362360951,
+              "volumeRatio": 3.8885405756727756,
+              "btc30": 0.17969831657296154,
+              "btcRecent7": 0.03595708913391331,
+              "btcPrior23": 0.12842691014218227,
+              "relative7": 0.007261604110789438
+            },
+            "sumLow": 0,
+            "sumHigh": 0
+          },
+          "recovery": {
+            "n": 7,
+            "disagreement": 1,
+            "means": {
+              "shockZ": -1.7541166111045146,
+              "volumeRatio": 1.8596782708114794,
+              "btc30": 0.1448952262598058,
+              "btcRecent7": 0.04991951288793068,
+              "btcPrior23": 0.07805594975832766,
+              "relative7": 0.09234711482863087
+            },
+            "sumLow": 2536.2700981251555,
+            "sumHigh": 2540.804971914621
+          }
+        },
+        "recoveryByDisagreement": {
+          "yes": {
+            "n": 1,
+            "disagreement": 1,
+            "means": {
+              "shockZ": -3.00208597102459,
+              "volumeRatio": 1.6537769516382783,
+              "btc30": 0.07727472799017754,
+              "btcRecent7": -0.002870305070331188,
+              "btcPrior23": 0.07730475705744827,
+              "relative7": -0.03372602512442647
+            },
+            "sumLow": -241.53619245786334,
+            "sumHigh": -241.21792169199233
+          },
+          "no": {
+            "n": 6,
+            "disagreement": 0,
+            "means": {
+              "shockZ": -1.5461217177845021,
+              "volumeRatio": 1.8939951573403464,
+              "btc30": 0.15616530930474384,
+              "btcRecent7": 0.05871781588097433,
+              "btcPrior23": 0.07818114854180756,
+              "relative7": 0.11335930482080708
+            },
+            "sumLow": 2777.8062905830193,
+            "sumHigh": 2782.022893606614
+          }
+        }
+      }
+    ],
+    "publicationTimingVerified": false,
+    "predictiveEvidence": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "tests": [
+    {
+      "name": "all 33 rule joins and future entry bar mutation invariance",
+      "passed": true
+    },
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "no authority",
+      "passed": true
+    },
+    {
+      "name": "invalid choice",
+      "passed": true,
+      "error": "Error: JOIN"
+    },
+    {
+      "name": "missing row",
+      "passed": true,
+      "error": "Error: RECEIPT"
+    },
+    {
+      "name": "authority injection",
+      "passed": true,
+      "error": "Error: RECEIPT"
+    },
+    {
+      "name": "off grid",
+      "passed": true,
+      "error": "Error: BAR"
+    }
+  ],
+  "limitations": [
+    "Previously exposed 2023, only 10 recovery choices; no fitting, inference or independent replication. Feature timestamps nominal, publication time not verified. Conditional funding bounds inherited from Q040E.",
+    "Future mutation check modifies entry-day close only; not comprehensive causal validation. JS isolate, not native CI. No trading rules changed or new outcomes queried."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}

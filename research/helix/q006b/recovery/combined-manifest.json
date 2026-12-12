@@ -1,0 +1,205 @@
+{
+  "schema": "helix.futures-combined-manifest.v1",
+  "originalAudit": "b26c3035e8aff91bbb87999ca7413dc2bb426806",
+  "recoveryRef": "c643eea7bf05a5ea8330289d1e8fc7028187eea6",
+  "status": "RAW_CAPTURE_RECOVERED_MARK_GAPS_REMAIN",
+  "sourceHashReceiptsVerified": true,
+  "sourceHashesRecomputedInEarlierReceipts": true,
+  "fullPeriodExactFundingEligible": false,
+  "summary": [
+    {
+      "symbol": "BTCUSDT",
+      "candles": 4386,
+      "funding": 2193,
+      "missingMark": 910,
+      "observedMarks": 1283,
+      "firstMissing": 1672531200000,
+      "lastMissing": 1698710400001,
+      "cadence": {
+        "8": 2192
+      },
+      "irregular": [],
+      "firstFromStartMs": 0,
+      "endFromLastMs": 28800000,
+      "exactFundingEligible": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "candles": 4386,
+      "funding": 2193,
+      "missingMark": 910,
+      "observedMarks": 1283,
+      "firstMissing": 1672531200000,
+      "lastMissing": 1698710400001,
+      "cadence": {
+        "8": 2192
+      },
+      "irregular": [],
+      "firstFromStartMs": 0,
+      "endFromLastMs": 28800000,
+      "exactFundingEligible": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "candles": 4386,
+      "funding": 2193,
+      "missingMark": 910,
+      "observedMarks": 1283,
+      "firstMissing": 1672531200000,
+      "lastMissing": 1698710400001,
+      "cadence": {
+        "8": 2192
+      },
+      "irregular": [],
+      "firstFromStartMs": 0,
+      "endFromLastMs": 28800000,
+      "exactFundingEligible": false
+    }
+  ],
+  "pages": [
+    {
+      "symbol": "BTCUSDT",
+      "year": 2023,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2023-H1.json",
+      "candleSha256": "a3ee209bb2977883d46514757fa8a18f6a150c838a84f833d4f57873a6c1b7ca",
+      "fundingPath": "research/helix/q006b/recovery/BTCUSDT-funding-2023-H1.json",
+      "fundingSha256": "fc13eddbcc0f10b7a7619e566bf5a82fba9820c14fefa73d2c7f60051c9f7d11",
+      "candles": 1086,
+      "funding": 543,
+      "missingMark": 543
+    },
+    {
+      "symbol": "BTCUSDT",
+      "year": 2023,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2023-H2.json",
+      "candleSha256": "24a95b9cb6babbc9c7006adde034122dd20fbca71c016b8d403f18677ced1911",
+      "fundingPath": "research/helix/q006b/recovery/BTCUSDT-funding-2023-H2.json",
+      "fundingSha256": "75b536a4bdf3af9afe4182e7e8fea50aa388330e00784d7bf68a682458caf085",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 367
+    },
+    {
+      "symbol": "BTCUSDT",
+      "year": 2024,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2024-H1.json",
+      "candleSha256": "94edd4e5f6a9deddcaf55373f712d6f1b1ef99e39b6f5c0f10c079ce67223be1",
+      "fundingPath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2024-H1.json",
+      "fundingSha256": "d551373e620e348faaf8370213d0685ff3c78482c8019ce8b776746e4c56ece9",
+      "candles": 1092,
+      "funding": 546,
+      "missingMark": 0
+    },
+    {
+      "symbol": "BTCUSDT",
+      "year": 2024,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2024-H2.json",
+      "candleSha256": "457c90d27dd4a8f14b89b248c20b2b2a3759870ae5a83cbfa0f49c65ae024f1b",
+      "fundingPath": "research/helix/q006b/data/BTCUSDT-usdm-4h-2024-H2.json",
+      "fundingSha256": "126fc1cad5cf22aeef1134b47f151ddd91fbdcd6781cd81078223d0dc73774e7",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2023,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/ETHUSDT-usdm-4h-2023-H1.json",
+      "candleSha256": "2dfae3ae4d2513fc01201f5f385627d7a7c146f6043556dc895fb6b4e4ab86a1",
+      "fundingPath": "research/helix/q006b/recovery/ETHUSDT-funding-2023-H1.json",
+      "fundingSha256": "35bf5a48874997ddd32227e8d4ddad40f3898473a58f3e0d9ab31ca5496104d3",
+      "candles": 1086,
+      "funding": 543,
+      "missingMark": 543
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2023,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/ETHUSDT-usdm-4h-2023-H2.json",
+      "candleSha256": "2b0dfb11567b2a75af29b0849559f9e96d5a5b8109b56ab90b7ca00315ed1b33",
+      "fundingPath": "research/helix/q006b/recovery/ETHUSDT-funding-2023-H2.json",
+      "fundingSha256": "eda7253e368b124ecf80aa79c3f70326ca2d57713a053498a089dbe5b02a22f4",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 367
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2024,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/ETHUSDT-usdm-4h-2024-H1.json",
+      "candleSha256": "f3a8d6e1954a337008b01af0fa2698c7a09c709f782946520a3d6b1410eb3778",
+      "fundingPath": "research/helix/q006b/recovery/ETHUSDT-funding-2024-H1.json",
+      "fundingSha256": "3e3cbf5e7d69e0327819bf7a87823182c89a807397c30672462f77c66470be2b",
+      "candles": 1092,
+      "funding": 546,
+      "missingMark": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "year": 2024,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/ETHUSDT-usdm-4h-2024-H2.json",
+      "candleSha256": "cb881d69e486e37d879456a2bec21e0383bf10c82e0dad3323731c70ab681eaf",
+      "fundingPath": "research/helix/q006b/data/ETHUSDT-usdm-4h-2024-H2.json",
+      "fundingSha256": "d835fb08647fe24feef4f4c110a745bdaf492496552071b90a46abd2e98fbf6f",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "year": 2023,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2023-H1.json",
+      "candleSha256": "6d6c59d5fd8177e5ad7e09055495f3760812918c3ff4bfc85591827e7c7507a0",
+      "fundingPath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2023-H1.json",
+      "fundingSha256": "81a5eb38e222d22e223ecdb180aa82ca6ff96cab1b8735aefa8b5cb1c8700dda",
+      "candles": 1086,
+      "funding": 543,
+      "missingMark": 543
+    },
+    {
+      "symbol": "SOLUSDT",
+      "year": 2023,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2023-H2.json",
+      "candleSha256": "cb23a6926986a52f066e58c884b8b81e7ef4f542203c05f39d43cf3a1bb7d007",
+      "fundingPath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2023-H2.json",
+      "fundingSha256": "f5c17ffb64c24bc47a61249f276b14eb61a0d6e65dcc3a7fea96036467b1f9f7",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 367
+    },
+    {
+      "symbol": "SOLUSDT",
+      "year": 2024,
+      "half": 1,
+      "candlePath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2024-H1.json",
+      "candleSha256": "e5bbe4383c2ffe9e56e4ce26d53c0878a062b6605725b5457c9a99ae71fd22b6",
+      "fundingPath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2024-H1.json",
+      "fundingSha256": "924f74cc2abc7e8c4b2ec7aaf50d4eafa524fa25302fa356066d0e82d4763724",
+      "candles": 1092,
+      "funding": 546,
+      "missingMark": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "year": 2024,
+      "half": 2,
+      "candlePath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2024-H2.json",
+      "candleSha256": "1ab2c3bce5f633613a729bbeeb98deb7c61d0ec0a6b5416302090588e736c9fc",
+      "fundingPath": "research/helix/q006b/data/SOLUSDT-usdm-4h-2024-H2.json",
+      "fundingSha256": "4bd0ee706abc843dccde7bee3830e1777fbfc8b69d1788b669598fb7190edfc9",
+      "candles": 1104,
+      "funding": 552,
+      "missingMark": 0
+    }
+  ]
+}

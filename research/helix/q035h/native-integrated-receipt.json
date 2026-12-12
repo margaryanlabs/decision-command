@@ -1,0 +1,43 @@
+{
+  "classification": "Q035H_NATIVE_INTEGRATED_SYNTHETIC_PASS",
+  "parent": "ac0bc144d52da67d21bfde43d7deef67ffc3c1a4",
+  "node": "v22.16.0",
+  "command": "node q035f/integrated.test.mjs",
+  "method": "Transfer exact fetched repository files into local container; git hash-object verified all five against repository blob identifiers; native ESM imports unchanged; two sequential complete runner invocations exited successfully and cmp showed byte-identical stdout.",
+  "blobs": {
+    "q035c/admission.mjs": "6fb79220b8e15dae0cd2273435cd4dcd8d0f83db",
+    "q035d/economics.mjs": "67f890c9e9ba9a1ca7ac9a7fe08c239f8ececdaf",
+    "q035e/portfolio.mjs": "c57836a9de797a68378d699f01a08b6d69b3af2c",
+    "q035f/integrated.mjs": "6adc7fc9cf668e5ccf43ba4bb5a051d29b05bf3f",
+    "q035f/integrated.test.mjs": "6e1a4b9d0df8ba2b7fd74d26351114aa47c51c4f"
+  },
+  "stdoutSha256": "4be6d67197cdb1b212b2cb2886c5f35011cc45e8db97e732d95379e7b12a3101",
+  "tests": {
+    "admission": 18,
+    "economics": 22,
+    "portfolio": 19,
+    "integration": 14,
+    "total": 73,
+    "passed": 73,
+    "runs": 2
+  },
+  "summary": {
+    "dailyInputs": 537,
+    "marks": 546,
+    "uniqueInputBars": 840,
+    "opportunities": 38,
+    "portfolioRuns": 20,
+    "neutral": 38
+  },
+  "fullRepositoryCI": false,
+  "realMarketReplay": false,
+  "externalSourcesVerified": false,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Synthetic only, no forward performance evidence. No native network capture or full repository checkout.",
+    "External funding schedule completeness remains unverified.",
+    "Q033 source unrecovered. No activation or production changes."
+  ]
+}

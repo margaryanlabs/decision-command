@@ -1,0 +1,65 @@
+{
+  "classification": "Q049C_SYNTHETIC_SINGLE_RUN_OFFLINE_LIFECYCLE",
+  "parent": "08c591e7af2b57ac10f5096b99deca5caf39a9d7",
+  "pins": {
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "src/domain/veto-helix-paper-input.ts": "212870287006ed69429cb549ea014971c855a735",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "research/helix/q044a/crisis-context.mjs": "e87973cee580992a153f512414f447dac02111c2",
+    "research/helix/q044c/early-regime.mjs": "42be5f71df5ebc0fefbe4f41a0617fb36bea987f",
+    "research/helix/q044d/adaptive-selector.mjs": "c2e175710c812ebd7364f11983a96fbb3a22beef",
+    "research/helix/q004c/risk-exit.mjs": "9c797905d08e0e1db9c034be7894da4098c17b7d",
+    "research/helix/q044e/dynamic-stop.mjs": "7e541b501a159207cd5b1dd239529a0e8fac8947",
+    "research/helix/q044b/fusion.mjs": "5dffc76cca5f7a13a98bf80abe675df1811f48a7",
+    "research/helix/q047a/preflight.mjs": "6287c8e02f2150195668bd578a5d3ae4a2bc0ef7",
+    "src/domain/veto-sentinel-release.mjs": "b9c52369ff391c3d4a8af270bc3f32fc345e7ea3",
+    "research/helix/q049a/decision-engine.mjs": "6b5fe2345f0ec8b37a9e0ce1fa0a45670eddc817",
+    "research/helix/q049b/marked-transition.mjs": "cd919e56daa3fc95c2e0b9b88f63e3ed8f54f696",
+    "research/helix/q047c/transaction-oracle.mjs": "c5117a25890947dbf6c6bd6e4460e04f62a6b3cc",
+    "research/helix/q049c/unified-simulator.mjs": "43869fe4afe030fc62ad35f54f157e21955b04af",
+    "research/helix/q049c/unified-simulator.test.mjs": "9522b386a3301c60a11c2eeee41b796524c63b52"
+  },
+  "externalSentinelCommit": "91184bf63fe7cd5630cd1e16cc79c1ed2dd3f359",
+  "results": {
+    "assertions": 166,
+    "passed": 166,
+    "failed": 0,
+    "syntheticLifecycles": [
+      "original-long",
+      "original-short",
+      "adaptive-long",
+      "adaptive-short"
+    ],
+    "method": "GitHub readback in JS isolate; exact module functions explicitly bound, V1 TS annotations stripped; no native ESM run",
+    "accumulatedDistinct": 976,
+    "previousNative": 689,
+    "priorNativeRerun": false
+  },
+  "parentCI": [
+    {
+      "id": 47550714240,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    },
+    {
+      "id": 47550710888,
+      "status": "completed",
+      "conclusion": "startup_failure"
+    }
+  ],
+  "knownDefectsAndLimits": [
+    "First fixture run omitted original V1 lastEntryEvidenceAt and lastFundingAt; correctly rejected CORRUPT_RUN_STATE; fixture fixed, no production change.",
+    "Single-run budget, synthetic caller state and revision checks, not concurrent PostgreSQL CAS/RLS.",
+    "Funding coverage is an explicit fixture declaration only; no authenticated complete schedule. Separate modeled funding step increments sequence; does not claim DB transaction.",
+    "Missing or insufficient protective depth returns operator review/no next state; persistent RISK_HALTED state and journal still need separate implementation.",
+    "Stop reference is existing synthetic CORE digest, not independently authenticated or cryptographically bound to stop inputs; no full journal/recovery integration.",
+    "No real historical or prospective run of Q049C. Q049B historical comparison is distinct.",
+    "New 166 assertions not native; old 689 native assertions not rerun; original worker gates and V15 unchanged."
+  ],
+  "candidateLocked": false,
+  "actualFill": false,
+  "sourceAuthenticated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
