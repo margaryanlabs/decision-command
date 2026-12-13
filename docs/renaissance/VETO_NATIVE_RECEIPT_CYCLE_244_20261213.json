@@ -1,0 +1,62 @@
+{
+  "version": "veto-native-synthetic-receipt-v1",
+  "sourceCommit": "238a9983b2b31a870aae59e14e0adadef919aa33",
+  "scope": "EXACT_BLOB_RECONSTRUCTION_SYNTHETIC_RULE_COVERAGE",
+  "runtime": {
+    "python": "3.13.5",
+    "httpx": "0.28.1"
+  },
+  "files": {
+    "veto_research/__init__.py": "907269db0965fd9df41b62a5d764cc53b3d75488",
+    "veto_research/benchmark_boundary.py": "7c1006ab27de2c1b677d5be83dc58620292184c9",
+    "veto_research/candle_projection.py": "364fcfab2501a9cabe327af9338942a3cb77e7e2",
+    "veto_research/challenge.py": "cf69a3663c23a6b6abbf8f57c24b067424e5608f",
+    "veto_research/export_boundary.py": "930becc00222a42f78e911825eca45796594f5c2",
+    "veto_research/financial_reasoning.py": "8a8fe28b7884d11aaacf80d883b0b9ddc58da966",
+    "veto_research/hypothesis_book.py": "fb457a2905ecc9e9e83d61b8c270b0f2ffc2ae9d",
+    "veto_research/market.py": "7347353ae835117159ef46132ed8ae94a11501a7",
+    "veto_research/model_gateway.py": "de5cf3721aa0bc23b032cbf5604286c5df918fe1",
+    "veto_research/native_dev_benchmark.py": "e14060508bf3df232f8c89ccf839efff967d06a2",
+    "tests/test_financial_reasoning.py": "d94a90572742a7ad1d7f74bba0bcc537a7641eff",
+    "tests/test_model_gateway.py": "2b6552dbd814f64a96a2de22b67ad45038a10b48",
+    "tests/test_native_dev_benchmark.py": "e1449ce7ce6a63904a443c064bdf6d97e0156654"
+  },
+  "pathsRelativeTo": "services/veto_research",
+  "tests": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "financialReasoning": 8,
+    "modelGateway": 11,
+    "nativeBenchmark": 9
+  },
+  "benchmark": {
+    "cases": 81,
+    "passed": 81,
+    "nativeCalls": 162,
+    "structuredLocaleParity": 81,
+    "bySymbol": {
+      "BTCUSDT": 27,
+      "ETHUSDT": 27,
+      "SOLUSDT": 27
+    },
+    "mockedObservationVerifier": true,
+    "independentHoldoutVerified": false,
+    "competitorScores": null,
+    "qualityClaim": "NOT_ESTABLISHED"
+  },
+  "logs": {
+    "suiteSha256": "bfacc13a6ac0fb8637a6e1d76abec24368d07fc28b316e0a5b5ac701c4639492",
+    "benchmarkSha256": "ec3647b074c7ce43ecb37264a2fc5728c7640a4c48e9d67111c8aab577bef80b",
+    "runnerSha256": "57de51a3bfbf44680f7d8e6354049c80e71144becb3ac49d08937565a26bfd9c"
+  },
+  "runner": {
+    "path": "scripts/recovery/check-native-reasoning.sh",
+    "blob": "8af21afbb84e9e145a07c2f5bff0f4f2aed59cb0",
+    "syntax": "PASS",
+    "localSubset": "PASS"
+  },
+  "externalCalls": 0,
+  "fullRepositorySuite": "NOT_RUN",
+  "productionAuthorized": false
+}
