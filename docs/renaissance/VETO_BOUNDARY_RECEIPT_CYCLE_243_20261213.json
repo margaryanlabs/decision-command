@@ -1,0 +1,53 @@
+{
+  "version": "veto-recovery-boundary-receipt-v1",
+  "sourceCommit": "f839210e584b8e387124f13d6d4c5f9f45cef185",
+  "ownerReleaseBase": "31a9dae473bb88fde391b942d3fc99de79ad7a57",
+  "compare": {
+    "ahead": 11,
+    "behind": 0,
+    "changedFiles": 32
+  },
+  "scope": "EXACT_BLOB_RECONSTRUCTION_OFFLINE_SUBSET",
+  "runtime": {
+    "python": "3.13.5",
+    "node": "22.16.0"
+  },
+  "files": {
+    "src/lib/veto-bounded-evidence.ts": "c740f473974b9075cbf533b2d4c112be37407251",
+    "tests/veto-bounded-evidence.test.mjs": "d71b47940a421a221be6a06dcc1adaa118b0725b",
+    "supabase/functions/veto-charts-telegram/request.ts": "11bd5b2404752e659c6c0dbd3a2cc59e78b097a7",
+    "tests/veto-telegram-request-boundary.test.mjs": "ef2ee0041da0469a599543fe8e3785ee54cdd8ed",
+    "services/veto_research/veto_research/benchmark_boundary.py": "7c1006ab27de2c1b677d5be83dc58620292184c9",
+    "services/veto_research/tests/test_benchmark_boundary.py": "fbe9f07a0c77d7a406bcb4ff7c19a5d472be2573",
+    "services/veto_research/veto_research/authenticated_hybrid_runtime.py": "9300d3e7ba8f42772a7b73590ba7f43632b26a96",
+    "services/veto_research/tests/test_authenticated_hybrid_runtime.py": "668e099aee2a2ae76b912d649cc6ad1b81d93958",
+    "services/veto_research/veto_research/unified_intelligence_policy.py": "eea3fa548870fb43790bdd816aec0aac7993c4ba",
+    "services/veto_research/tests/test_unified_intelligence_policy.py": "50758596e4541446ca98309cb5133e68efc09ce4"
+  },
+  "tests": {
+    "total": 27,
+    "passed": 27,
+    "failed": 0,
+    "evidence": 1,
+    "telegram": 3,
+    "benchmarkBoundary": 5,
+    "authenticatedRuntime": 10,
+    "routingPolicy": 8
+  },
+  "logs": {
+    "nodeSha256": "e00ef37b32b2e135a0be0a31f6792151b9f645ffdec3ee8f7597a1d973c2232b",
+    "pythonSha256": "9728ed875a0847554405342d9dca44fa3979b94ceefb2866fb1722efdc0a7387",
+    "runnerSha256": "6151854e0e3e43293bb46d228917ad64988e5edcbfc9d186eac6be04fd11ef90"
+  },
+  "runner": {
+    "path": "scripts/recovery/check-ai-boundaries.sh",
+    "blob": "331de096591df47e02cfbbaee8979d8a3fc81fb2",
+    "syntax": "PASS",
+    "localSubset": "PASS"
+  },
+  "mockedAuthDependencies": true,
+  "liveDatabaseVerified": false,
+  "fullRepositorySuite": "NOT_RUN",
+  "native81CaseBenchmark": "NOT_RUN",
+  "productionAuthorized": false
+}
