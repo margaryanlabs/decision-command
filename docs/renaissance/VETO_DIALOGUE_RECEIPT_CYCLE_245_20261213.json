@@ -1,0 +1,54 @@
+{
+  "version": "veto-dialogue-authorization-receipt-v1",
+  "sourceCommit": "9bfe71476bba8e46b6172e39735ecae098230a79",
+  "scope": "EXACT_BLOBS_AND_OPERATOR_FUNCTION_EXCERPT",
+  "runtime": {
+    "python": "3.13.5",
+    "fastapi": "0.128.2",
+    "httpx": "0.28.1",
+    "pinnedFastapi": "0.123.8",
+    "pinnedRuntimeVerified": false
+  },
+  "pathsRelativeTo": "services/veto_research",
+  "exactFiles": {
+    "veto_research/__init__.py": "907269db0965fd9df41b62a5d764cc53b3d75488",
+    "veto_research/unified_intelligence_policy.py": "eea3fa548870fb43790bdd816aec0aac7993c4ba",
+    "veto_research/unified_dialogue.py": "0569312087ffb8fc6a03c2493410e0ff13360a7b",
+    "veto_research/unified_runtime.py": "72444b9ae0f2a7b63409b44099ef9453aee2767c",
+    "veto_research/cross_market.py": "4399ac04a28d75ec18d7b48709da03478bd2c9ad",
+    "tests/test_unified_dialogue.py": "09d27101bf723dd6d1a428104f23f4a362c0c89d",
+    "tests/test_unified_runtime.py": "1f06dd66d77c6bad073faf0faa3db6aa573f8c89",
+    "tests/test_operator_boundary.py": "f4f667dbde567db5b8442cc22031958d0a642829"
+  },
+  "operator": {
+    "originalApiBlob": "8a23dd195facbdb948826cae878f049191c57a4d",
+    "excerptSha256": "8b5a4b16ae38a3e2239309ea7baa2b25b43ad90613b9b10a7be201f26ad4380b",
+    "wholeApiReconstructed": false,
+    "httpScenarios": 13,
+    "passed": 13
+  },
+  "tests": {
+    "total": 31,
+    "passed": 31,
+    "failed": 0,
+    "unifiedDialogue": 20,
+    "unifiedRuntime": 10,
+    "operatorBoundary": 1
+  },
+  "suiteLogSha256": "9c2caa357c11e6352516860c27567b469939f81dde95c62c9a3608b0b369cea7",
+  "combinedGate": {
+    "status": "INCOMPLETE_TOOL_TIMEOUT",
+    "individualSubsetCounts": [
+      27,
+      28,
+      31
+    ],
+    "combinedUniqueMethods": 86,
+    "combinedExitZeroVerified": false,
+    "completedPriorGates": true
+  },
+  "mockedNativeAndReplyValidation": true,
+  "liveDatabaseVerified": false,
+  "fullRepositorySuite": "NOT_RUN",
+  "productionAuthorized": false
+}
