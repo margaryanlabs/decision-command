@@ -1,0 +1,2 @@
+# Cycle 246 — new Render SSR build repair
+New VETO Render account, service veto-renaissance-qa (srv-dcf9kt0m7kps73dlsbig), Free. Deploy dep-dcf9lg2u0lps73e4dcm0 of 93893c9b failed at full TypeScript check: TS4111, veto-synapse-evidence.server.ts line 21. Use bracket access for Record<string,string> index signature. No tests removed, no old branch substituted. Full build and hosted acceptance pending. Existing auto-deploy follows branch commits; do not double-trigger. No paid resources or secrets changed.

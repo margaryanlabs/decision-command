@@ -18,7 +18,7 @@ export async function readHelixPaperEvidence(request:Request, owner:string, symb
     const url=new URL("/rest/v1/"+table,config!.url);
     url.search=new URLSearchParams(query).toString();
     const response=await fetch(url,{headers:header,signal:AbortSignal.timeout(4_000),redirect:"error",cache:"no-store"});
-    return readBoundedEvidence(response,Number(query.limit));
+    return readBoundedEvidence(response,Number(query["limit"]));
   }
 
   try {
