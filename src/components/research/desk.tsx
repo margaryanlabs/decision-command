@@ -355,6 +355,7 @@ export function ResearchDesk({ ru, connected }: { ru: boolean; connected: ReactN
                     return (
                       <button
                         key={label}
+                        disabled={state.owner === undefined}
                         onClick={() => {
                           if (!s && i === 4) {
                             router.history.push("/veto-charts" + (ru ? "?lang=ru" : ""));
@@ -464,6 +465,7 @@ export function ResearchDesk({ ru, connected }: { ru: boolean; connected: ReactN
             )}
             <textarea
               ref={editor}
+              disabled={state.owner === undefined}
               rows={1}
               maxLength={1600}
               value={draft}

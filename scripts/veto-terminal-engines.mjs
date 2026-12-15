@@ -15,17 +15,26 @@ for (const [engine, options] of [
   results.push(item);
   let browser, page;
   try {
-    browser = await engine.launch(
-      engine === webkit && process.env.WEBKIT_PATH
-        ? { executablePath: process.env.WEBKIT_PATH }
-        : {},
-    );
-    item.version = browser.version();
-    page = await browser.newPage({ ...options, reducedMotion: "reduce" });
+    const context = { ...options, reducedMotion: "reduce" };
+    // A disposable QA profile can use the same system trust roots as Chromium.
+    // Never disable HTTPS verification or reuse a personal browser profile.
+    if (engine === firefox && process.env.FIREFOX_QA_PROFILE) {
+      browser = await firefox.launchPersistentContext(process.env.FIREFOX_QA_PROFILE, context);
+      item.version = browser.browser().version();
+      page = await browser.newPage();
+    } else {
+      browser = await engine.launch(
+        engine === webkit && process.env.WEBKIT_PATH
+          ? { executablePath: process.env.WEBKIT_PATH }
+          : {},
+      );
+      item.version = browser.version();
+      page = await browser.newPage(context);
+    }
     page.on("pageerror", (e) => item.events.push(e.message.slice(0, 140)));
     page.on("requestfailed", (req) => {
       if (new URL(req.url()).hostname === "api.hyperliquid.xyz")
-        item.exchangeFailure = req.failure()?.errorText;
+        item.lastIncompleteExchangeRequest = req.failure()?.errorText;
     });
     page.setDefaultTimeout(18000);
     const shot = (name) =>
