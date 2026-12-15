@@ -47,7 +47,8 @@ export const useResearchSession = () => useContext(SessionContext);
 export function ResearchSessionProvider({ children }: { children: ReactNode }) {
   const [state, set] = useState<Session>(() => initial());
   useEffect(() => {
-    const client = vetoChartsSupabase();
+    const client =
+      import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? vetoChartsSupabase() : null;
     if (!client) {
       set(initial(null));
       return;

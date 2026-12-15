@@ -60,7 +60,11 @@ export function proposeChartAction(input: string, s: ActionContext): ChartAction
     return null;
   if ((command.kind === "focus_range" || command.kind === "analyze_range") && s.range?.last == null)
     return null;
-  if (command.kind === "inspect_candle" && !s.point) return null;
+  if (
+    command.kind === "inspect_candle" &&
+    (!s.point || !c.result.rows.some((b) => b.closeTime === s.point))
+  )
+    return null;
   if (c.replaying && ["set_timeframe", "set_chart_layout", "set_instrument"].includes(command.kind))
     return null;
   return {

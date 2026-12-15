@@ -77,6 +77,7 @@ function Proof({
     witnesses.add(s.range.first);
     witnesses.add(s.range.last!);
   }
+  if (s.point) witnesses.add(s.point);
   witnesses.add(s.cutoff - 1);
   return (
     <aside className="vi-proof" data-study-evidence>
@@ -442,6 +443,7 @@ export function ResearchDesk({ ru, connected }: { ru: boolean; connected: ReactN
                 <button type="button" title={utc(s.cutoff - 1)} onClick={() => inspect([])}>
                   {chip}
                   {s.range ? " · A–B" : ""}
+                  {s.point ? t(" · Bar", " · Свеча") : ""}
                 </button>
                 <button
                   type="button"

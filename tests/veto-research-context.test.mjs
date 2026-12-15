@@ -59,3 +59,16 @@ test("local answers have no model or network authority", () => {
     "explanation",
   );
 });
+test("an exact selected candle is never replaced by a later bar", () => {
+  const selected = rows[85];
+  const take = (point) =>
+    captureStudy(c, source, market, c.asOf, range, ids, [], { count: 72, endTime: null }, point);
+  const s = take(selected.closeTime);
+  assert.equal(
+    studyAnswer("Объясни эту свечу", "ask", s, true).refs[0],
+    "candle:BTC:4h:" + selected.closeTime,
+  );
+  assert.equal(take(selected.closeTime + 1), null);
+  assert.equal(take(c.asOf + 14400000 - 1), null);
+  assert.equal(readStudy({ ...s, point: c.asOf }), null);
+});

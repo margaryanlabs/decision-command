@@ -125,13 +125,13 @@ export function UnsupportedPilotHandoff({ru}:{ru:boolean}){
  </div></section>;
 }
 
-export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false,handoffQuestion}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean;handoffQuestion?:string}){
+export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false,handoffQuestion,assetLink=false}:{assetLink?:boolean;ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode|((asset:Asset)=>ReactNode);embedded?:boolean;handoffQuestion?:string}){
  const tr=(en:string,rus:string)=>ru?rus:en;
- const [connected,connect]=useState(false);
+ const [connected,connect]=useState(assetLink);
  const [session]=useResearchSession();
  const [historySearch,setHistorySearch]=useState("");
  const stopped=useRef<AbortController|null>(null);
- useEffect(()=>{connect(false);setHistorySearch("")},[session.owner]);
+ useEffect(()=>{connect(assetLink);setHistorySearch("")},[session.owner,assetLink]);
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  useEffect(()=>{
   setTheme(readVetoAppearance());

@@ -25,6 +25,7 @@ export type ResearchSnapshot = Readonly<{
   cutoff: number;
   retrieved: number;
   rows: Candle[];
+  point: number | null;
   range: RangeSelection | null;
   ids: string[];
   studies: ChartStudy[];
@@ -63,6 +64,7 @@ export function captureStudy(
   ids: string[],
   studies: ChartStudy[],
   viewport: ChartViewport,
+  point: number | null = null,
 ): ResearchSnapshot | null {
   const { coin, kind, venue, base, quote } = market;
   if (
@@ -95,6 +97,7 @@ export function captureStudy(
   const id = chartSliceKey(frozen);
   if (frozen.result.status !== "READY" || chartSliceKey({ ...c, replaying: true }) !== id)
     return null;
+  if (point !== null && !rows.some((b) => b.closeTime === point)) return null;
   const selection = range?.last ? { scope: id, first: range.first, last: range.last } : null;
   if (
     selection &&
@@ -127,6 +130,7 @@ export function captureStudy(
     cutoff: c.asOf,
     retrieved,
     range: selection,
+    point,
     rows,
     ids: [...ids],
     studies: readChartStudies(studies),
@@ -136,6 +140,7 @@ export function captureStudy(
 export function readStudy(s: ResearchSnapshot) {
   if (
     s.schema !== "veto.study/1" ||
+    (s.point !== null && !s.rows.some((b) => b.closeTime === s.point)) ||
     s.source !== "Hyperliquid/candleSnapshot" ||
     s.market.venue !== "Hyperliquid" ||
     !Number.isSafeInteger(s.retrieved) ||
@@ -253,7 +258,7 @@ export function studyAnswer(
         );
   }
   if (question?.kind === "inspect_candle" || /свеч|candle/.test(q)) {
-    const b = s.rows.find((r) => r.closeTime === s.range?.last) ?? last;
+    const b = s.rows.find((r) => r.closeTime === (s.point ?? s.range?.last)) ?? last;
     return {
       kind: "calculation",
       text: utc(b.closeTime),

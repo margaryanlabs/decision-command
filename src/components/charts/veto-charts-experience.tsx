@@ -1316,6 +1316,11 @@ export function VetoChartsExperience() {
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
   const [rangeSelection,setRangeSelection]=useState<RangeSelection|null>(null);
   const selectedRange=activeRange(rangeSelection,rangeScope);
+  const [localPin,setLocalPin]=useState<{scope:string;time:number}|null>(null);
+  const reportPinnedBar=useCallback((time:number|null)=>{
+    setLocalPin(rangeScope&&time?{scope:rangeScope,time}:null);
+  },[rangeScope]);
+  const localPoint=localPin&&localPin.scope===rangeScope&&displayedWindow.rows.some(bar=>bar.closeTime===localPin.time)?localPin.time:null;
   const [rangeAsk,setRangeAsk]=useState<RangeSelection|null>(null);
   const rangeReport=useMemo(()=>rangeAsk&&selectedRange&&rangeAsk===selectedRange?analyzeSelectedRange(result.rows,rangeAsk,rangeScope,asOf,nativeCandleSpan(candleVenue,interval)):null,[rangeAsk,selectedRange,result.rows,rangeScope,asOf,candleVenue,interval]);
   const [evidenceNavigation,setEvidenceNavigation]=useState<RangeEvidenceRequest|null>(null);
@@ -2273,7 +2278,7 @@ export function VetoChartsExperience() {
     owner:memberOwnerId,market:selectedVerifiedMarket??null,retrieved:replay?.fetchedAt??current.fetchedAt??0,
     chart:context,source:candleSource,venue:candleVenue,pane:activeWorkspacePane,
     scope:designActive&&!nativePrimaryActive&&rangeScope&&!playing?rangeScope:null,
-    studies:view.studies,range:selectedRange,point:activePoint?.closeTime??null,
+    studies:view.studies,range:selectedRange,point:activePoint?.closeTime??localPoint,
   },ru,workspaceRef,view,setView,cmd=>{
     if(cmd.kind==="set_timeframe"){
       if(isTerminalTimeframe(cmd.interval))chooseMarket(symbol,cmd.interval);
@@ -3270,7 +3275,7 @@ export function VetoChartsExperience() {
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>{renderNative(true)}</Suspense>
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
-                  recoveryLayout={designActive} chartStyle={chartStyle} aiIds={control.ids}
+                  recoveryLayout={designActive} onPinnedBar={reportPinnedBar} chartStyle={chartStyle} aiIds={control.ids}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval),venue:candleVenue}:undefined}
                   evidenceNavigationScope={rangeScope}

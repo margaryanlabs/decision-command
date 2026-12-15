@@ -19,5 +19,5 @@ function Workspace(){
  const {symbol,interval,mode}=Route.useSearch();
  if(symbol==="unsupported")return <UnsupportedPilotHandoff ru={ru}/>;
  const asset=pilotSymbol(symbol);
- return <VetoAiDialogue key={asset} ru={ru} initialAsset={asset} restrictedWorkspace={synapseUiEnabled?(currentAsset)=><SynapsePanel key={currentAsset+":"+interval+":"+mode} context={synapseContext(ru,currentAsset==="ETHUSDT"?"ETH":"BTC",interval,mode)} pilotAsset={currentAsset} workspace/>:undefined}/>;
+ return <VetoAiDialogue assetLink={symbol!==undefined} key={asset} ru={ru} initialAsset={asset} restrictedWorkspace={synapseUiEnabled?(currentAsset)=><SynapsePanel key={currentAsset+":"+interval+":"+mode} context={synapseContext(ru,currentAsset==="ETHUSDT"?"ETH":"BTC",interval,mode)} pilotAsset={currentAsset} workspace/>:undefined}/>;
 }

@@ -165,7 +165,7 @@ export function VetoChartsCanvas({
   onScenarioDismiss,
   onCandleReplay,
   onCandleAsk,
-  rangeSelection,pickingRange,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
+  rangeSelection,pickingRange,onPinnedBar,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
   replayAvailable,
   focused,
   layout,
@@ -230,6 +230,7 @@ export function VetoChartsCanvas({
   onCandleReplay: (closeTime: number) => void;
   onCandleAsk?: (closeTime: number) => void;
   rangeSelection?:RangeSelection|null;
+  onPinnedBar?:(closeTime:number|null)=>void;
   pickingRange?:boolean;
   onRangeBoundary?:(closeTime:number)=>void;
   onRangeClear?:()=>void;
@@ -821,6 +822,8 @@ export function VetoChartsCanvas({
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
+  const displayedClose=candle?.closeTime??null;
+  useEffect(()=>{onPinnedBar?.(displayedClose)},[onPinnedBar,displayedClose]);
   const exactReceipt=candle&&exactEvidenceScope&&result.status==="READY"&&!inspectionBlocked&&!waiting&&!sourceFailed?exactCandleEvidence(result.rows,candle.closeTime,exactEvidenceScope.cutoff,exactEvidenceScope.span):null;
   const forensicTime=candleDetailsOpen?exactReceipt?.closeTime??null:null;
   const forensicVenue=exactEvidenceScope?.venue??null;
@@ -2163,10 +2166,11 @@ export function VetoChartsCanvas({
           data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}
+          data-price-view={chartStyle}
           role="group"
           tabIndex={0}
           aria-label={
-            ru
+            chartStyle!=="candles"?((ru?"График · ":"Chart · ")+({line:ru?"Линия":"Line",area:ru?"Область":"Area",bars:"OHLC"}[chartStyle])):ru
               ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }

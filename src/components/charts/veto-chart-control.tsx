@@ -100,7 +100,7 @@ export function useChartControl(
   const marks = state.ids.flatMap((id) => c.objects.filter((o) => o.id === id));
   function submit(question: string): boolean {
     const cmd = chartCommand(question);
-    if (!cmd || cmd.kind === "inspect_candle") return false;
+    if (!cmd || (cmd.kind === "inspect_candle" && !s.point)) return false;
     const proposal = proposeChartAction(question, s);
     const action = acceptChartAction(question, proposal, current.current);
     const log = (receipt: Omit<Receipt, "question">, change?: Change, undo = false) => {
@@ -152,6 +152,33 @@ export function useChartControl(
       if (Object.keys(after).length) patch(after);
       return log(receipt, { before, after, ids: state.ids, next });
     };
+    if (cmd.kind === "inspect_candle") {
+      const b = c.result.rows.find((bar) => bar.closeTime === s.point);
+      if (!b) return unavailable();
+      const pct = (b.close / b.open - 1) * 100;
+      if (!Number.isFinite(pct)) return unavailable();
+      return log({
+        status: "applied",
+        detail:
+          new Date(b.closeTime).toISOString().slice(0, 19).replace("T", " ") +
+          " UTC · " +
+          formatVetoPrice(b.open) +
+          " → " +
+          formatVetoPrice(b.close) +
+          " (" +
+          pct.toFixed(2) +
+          "%) · " +
+          t("Range", "Размах") +
+          " " +
+          formatVetoPrice(b.high - b.low) +
+          " · " +
+          t("Body", "Тело") +
+          " " +
+          formatVetoPrice(Math.abs(b.close - b.open)) +
+          " · " +
+          source,
+      });
+    }
     if (cmd.kind === "undo_chart_action") {
       const prior = state.history.at(-1);
       if (!prior) return unavailable(t("No reversible action here.", "Нет действий для отмены."));
@@ -296,7 +323,9 @@ export function useChartControl(
   const matches =
     !!scope &&
     session.owner === s.owner &&
-    session.snapshot?.id === chartSliceKey({ ...c, replaying: true });
+    session.snapshot?.id === chartSliceKey({ ...c, replaying: true }) &&
+    session.snapshot.range?.first === s.range?.first &&
+    session.snapshot.range?.last === s.range?.last;
   return {
     matches,
     navigation:
@@ -318,6 +347,7 @@ export function useChartControl(
                 state.ids,
                 view.studies,
                 view.viewport,
+                s.point,
               );
             if (!snapshot || current.current !== s) {
               update({
@@ -495,11 +525,11 @@ function NavigationReceipt({
       const pane = target.compare
         ? host.querySelector<HTMLElement>("[data-chart-comparison-pane]")
         : host;
-      if (!pane || pane.dataset.chartCoin !== target.market) return;
+      if (!pane || pane.dataset["chartCoin"] !== target.market) return;
       const extended = !target.compare && host.querySelector("[data-vcp-extended-research]");
       const ready = extended
         ? extended.querySelector("[data-vcp-extended-state=ready]")
-        : pane.dataset.closedReady === "true";
+        : pane.dataset["closedReady"] === "true";
       const plot = pane.querySelector<SVGSVGElement>(
         target.compare || extended
           ? "svg[data-vcd-perf-interval]"
@@ -508,8 +538,8 @@ function NavigationReceipt({
       if (
         ready &&
         plot &&
-        plot.dataset.vcdPerfInterval === target.interval &&
-        Number(plot.dataset.bars) > 0 &&
+        plot.dataset["vcdPerfInterval"] === target.interval &&
+        Number(plot.dataset["bars"]) > 0 &&
         plot.getBoundingClientRect().width > 0
       )
         report("applied");
