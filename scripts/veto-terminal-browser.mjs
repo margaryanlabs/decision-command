@@ -191,6 +191,16 @@ try {
   });
   await test("terminal", async ({ p, l, rest, resize, shot, go, ask, fit }) => {
     await go(terminal.replace("ru", "en"));
+    for (const rail of await p.locator("[data-v13-scenario-rail]").all()) {
+      assert.equal(await rail.getAttribute("role"), "group");
+      assert.ok(await rail.getAttribute("aria-label"));
+    }
+    const summaries = p.locator(
+      ".v10-panel details:is([data-vcd-volatility-evidence],[data-vcd-volume-evidence],[data-vcd-price-volume]) > summary:visible",
+    );
+    for (const summary of await summaries.all()) {
+      assert.ok((await summary.boundingBox()).height >= 24, "Evidence control is too small");
+    }
     await shot("desktop");
     for (const style of ["line", "area", "bars", "candles"]) {
       await l(".vi-chart-actions select").selectOption(style);

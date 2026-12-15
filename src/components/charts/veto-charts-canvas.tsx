@@ -2401,6 +2401,7 @@ export function VetoChartsCanvas({
           {scenarioRail.length > 0 && g.futureBars > 0 && (
             <g
               data-v13-scenario-rail="true"
+              role="group"
               data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
               pointerEvents="none"
               aria-label={ru

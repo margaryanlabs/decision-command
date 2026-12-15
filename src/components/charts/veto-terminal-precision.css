@@ -196,3 +196,11 @@ html .v10-workspace[data-vcd-review][data-theme] .vi-plot-history .vi-history-in
     min-width:36px;
   }
 }
+.v10-workspace .v10-panel details:is([data-vcd-volatility-evidence],[data-vcd-volume-evidence],[data-vcd-price-volume]) > summary {
+  min-height:32px; padding-block:6px; line-height:20px; cursor:pointer;
+}
+@media(pointer:coarse) {
+  .v10-workspace .v10-panel details:is([data-vcd-volatility-evidence],[data-vcd-volume-evidence],[data-vcd-price-volume]) > summary {
+    min-height:44px; padding-block:12px;
+  }
+}
