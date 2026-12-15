@@ -232,6 +232,8 @@ try {
       y = b.y + b.height * 0.4;
     const attr = (k) => l(plot).getAttribute(k);
     const bars = await attr("data-bars");
+    // A pointer-anchored zoom can itself end before the most recent bar.
+    const latest = await attr("data-end");
     await p.mouse.move(x, y);
     await p.mouse.wheel(0, -220);
     await rest(400);
@@ -263,7 +265,7 @@ try {
     const zoomed = await attr("data-bars");
     await l(".v10-integrity-return").click();
     await history.waitFor({ state: "detached" });
-    assert.equal(await attr("data-end"), prior);
+    assert.equal(await attr("data-end"), latest);
     assert.equal(await attr("data-bars"), zoomed);
     const rail = p.locator("#vcd-drawing-rail-tools button");
     await rail.nth(4).click();
@@ -314,6 +316,15 @@ try {
     assert.deepEqual(await l(plot).boundingBox(), b, "history must not displace the touch plot");
     await fit("Mobile history");
     await shot("mobile-history");
+    for (const w of [320, 321, 322, 323, 324, 325, 326, 327, 328, 344]) {
+      await resize(w, 882);
+      const gap = await l(".vcd-workspace-primary .v10-canvas-foot").evaluate((foot) => {
+        const latest = foot.querySelector(".v10-integrity-return").getBoundingClientRect();
+        const group = foot.querySelector("[data-v85-zoom-controls]").getBoundingClientRect();
+        return group.left - latest.right;
+      });
+      assert.ok(gap >= 0, "Return and scale buttons overlap at " + w + "px");
+    }
     await l(".vi-history-info").tap();
     await l(".vi-history-explanation:popover-open").waitFor();
     await p.keyboard.press("Escape");

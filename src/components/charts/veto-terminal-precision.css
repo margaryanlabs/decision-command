@@ -174,3 +174,25 @@ html .v10-workspace[data-vcd-review][data-theme] .vi-plot-history .vi-history-in
 @container plot-history (width < 135px) {
   .vi-history-info span {display:none}
 }
+/* Keep seven controls reachable even when a desktop scrollbar consumes
+   part of a 320px viewport. The plot height is independent of history mode. */
+@media(max-width:399px) {
+  html[data-veto-charts-glass] body:has(.v10-workspace[data-vcd-review]) {min-width:0}
+  html body .v10-workspace[data-vcd-review][data-theme] .v10-canvas-foot {
+    padding-inline:2px; gap:2px;
+  }
+  html body .v10-workspace[data-vcd-review][data-theme] .v10-canvas-foot > [data-v85-zoom-controls] {
+    padding-inline:0; gap:0;
+  }
+  html body .v10-workspace[data-vcd-review][data-theme] .v10-canvas-foot > [data-v85-zoom-controls] > button {
+    width:40px; min-width:40px; height:44px; padding-inline:2px;
+  }
+  html body .v10-workspace[data-vcd-review][data-theme] .vi-plot-history button {
+    min-width:40px; height:44px; padding-inline:2px;
+  }
+}
+@media(max-width:339px) {
+  html body .v10-workspace[data-vcd-review][data-theme] .vi-plot-history button {
+    min-width:36px;
+  }
+}
