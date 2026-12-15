@@ -2573,6 +2573,7 @@ export function VetoChartsExperience() {
       ref={workspaceRef}
       className={`v10-workspace layout-${researchActive||(professionalPreview && layout === "rail" && professionalDockSpace === "stacked") ? "dock" : layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-professional-preview={professionalPreview ? "true" : undefined}
+      data-chart-coin={selectedIdentityReady?symbol:undefined} data-closed-ready={result.status==="READY"&&!liveSourceUntrusted}
       data-professional-product={productionProfessional ? "true" : undefined}
       data-vcd-review={designActive?"true":undefined}
       data-vcd-section={designActive?designSection:undefined}
@@ -2661,6 +2662,7 @@ export function VetoChartsExperience() {
           {labels.signIn}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
+      {control.navigation}
       {researchActive?researchContent:<>
       <main className="v10-main">
         <VetoTerminalMarket

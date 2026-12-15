@@ -2181,3 +2181,13 @@
  .g-network path[data-signal=true]{animation:g-signal 1.5s ease-out}
  @keyframes g-signal {from{stroke-dashoffset:50;opacity:.3}to{stroke-dashoffset:0;opacity:1}}
 }
+.g-device .vi-candle,.g-device .vi-install {
+  color:#d8d9df;
+  font:500 13px/1.6 "VETO Manrope",sans-serif;
+  margin:12px 0;
+  border-block:1px solid #37373f;
+  padding:10px 0;
+}
+.g-device .vi-candle summary,.g-device .vi-install summary {cursor:pointer}
+.g-device .vi-candle dl>div{display:flex;justify-content:space-between;gap:8px}
+.g-device .vi-candle dd{margin:0;font-variant-numeric:tabular-nums}

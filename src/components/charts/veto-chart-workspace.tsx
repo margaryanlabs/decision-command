@@ -362,7 +362,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     stale: ru ? "Данные устарели" : "Stale snapshot",
     unavailable: ru ? "Источник недоступен" : "Source unavailable",
   };
-  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-comparison-source-kind={sourceKind}
+  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-chart-coin={market?.coin} data-closed-ready={fullResult.status==="READY"} data-comparison-source-kind={sourceKind}
     data-vcd-pane-index={reviewLayout?paneIndex:undefined} data-vcd-pane-active={reviewLayout?activePane===paneIndex:undefined}
     data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}

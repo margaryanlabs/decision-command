@@ -1,3 +1,5 @@
+import {CandleFacts} from "@/components/research/evidence";
+import {VetoInstall} from "../../veto-install";
 import { lazy, useState, useEffect } from "react";
 import { ChevronRight, ArrowUpRight } from "lucide-react";
 import { VetoHelixOriginalMark } from "../../veto-helix-original-mark";
@@ -660,7 +662,7 @@ function Research() {
 }
 
 function Devices() {
-  const { t } = useG();
+  const { t, ru } = useG();
   const [device, choose] = useState(0),
     [mode, switchTo] = useState(0),
     [range, pick] = useState<[number, number]>([initial, initial]);
@@ -669,6 +671,8 @@ function Devices() {
     [t("Chart", "График"), "VETO AI", "CoPilot"],
     [t("Chart + CoPilot", "График + CoPilot"), t("Dual Chart", "Два графика")],
     [t("Research Workspace", "Исследования")],
+    [t("Chart", "График"), "VETO AI", "CoPilot"],
+    [t("Install VETO", "Установка VETO")],
   ];
   const c = archive[range[1]]!;
   const changeDevice = (i: number) => {
@@ -687,6 +691,8 @@ function Devices() {
         {t("Open to close", "От открытия до закрытия")} · {pct(change(c.open, c.close))}.{" "}
         {t("Volume", "Объём")} · {price(c.volume)} BTC.
       </p>
+      <CandleFacts bar={c} ru={ru}/>
+      {device===5&&<VetoInstall ru={ru}/>}
       <Action plain href={historical(c.closeTime)}>
         {t("Open candle", "К свече")}
       </Action>
@@ -704,14 +710,16 @@ function Devices() {
           name={t("Device", "Устройство")}
           items={[
             t("Desktop", "Компьютер"),
-            t("Mobile", "Смартфон"),
+            "Android",
             "Fold",
             t("Tablet", "Планшет"),
+            "iPhone",
+            "PWA",
           ]}
           value={device}
           select={changeDevice}
         />
-        {device !== 3 && (
+        {device !== 3 && device !== 5 && (
           <Choices
             name={t("Workspace", "Режим")}
             items={views[device]!}
@@ -720,8 +728,8 @@ function Devices() {
           />
         )}
       </div>
-      <div className="g-device" data-device={device}>
-        {(mode === 0 || device >= 2) && (
+      <div className="g-device" data-device={device===4?1:device===5?3:device}>
+        {(mode === 0 || (device >= 2 && device!==4)) && (
           <Deferred label="BTC">
             <Plot mode="device" range={range} setRange={pick} />
           </Deferred>
@@ -731,7 +739,7 @@ function Devices() {
             <Plot mode="daily" />
           </Deferred>
         ) : (
-          (device >= 2 || mode !== 0) && answer
+          ((device >= 2 && device!==4) || mode !== 0) && answer
         )}
       </div>
       <div className="g-actions">

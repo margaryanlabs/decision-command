@@ -1,3 +1,4 @@
+import {RENAISSANCE_WORKSPACES} from "../src/domain/veto-charts-workspaces.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -103,8 +104,12 @@ test("pricing uses the shared touch-safe platform navigation and one HELIX card"
  const nav=read("src/components/charts/veto-charts-global-nav.tsx");
  const css=read("src/components/charts/veto-platform.css");
  assert.doesNotMatch(pricing,/vc-final-pricing-nav|vc-money-helix-separate/);
- for(const route of ["/veto-charts","/charts-bots","/eye-lite","/helix-private","/academy","/community","/pricing"])
-  assert.ok(nav.includes(route),route+" is reachable");
+ assert.deepEqual(Object.values(RENAISSANCE_WORKSPACES),["/account","/veto-charts","/veto-ai","/eye-lite","/helix-private"]);
+ for(const name of Object.keys(RENAISSANCE_WORKSPACES))
+  assert.ok(nav.includes("[routes."+name+","),name+" is reachable");
+ for(const frozen of ["/charts-bots","/community","/invest","/portfolio","/scalp"])
+  assert.equal(nav.includes('"'+frozen+'"'),false,frozen+" stays out of navigation");
+ assert.ok(nav.includes('"/pricing"'));
  assert.match(nav,/aria-current/);
  assert.match(css,/--vi-accent: #681a2b/);
  assert.match(css,/min-height: 44px/);

@@ -37,6 +37,15 @@ const bar = (index, close, volume = 1) => ({
 });
 const rows = [bar(0, 10, 2), bar(1, 20, 1), bar(2, 40, 3), bar(3, 50, 6)];
 
+// The overflow-safe online mean changes the last rounding bit versus a
+// single division. Bound only measured values, never lengths or warm-up gaps.
+function assertWeighted(actual,expected) {
+  assert.equal(actual.length,expected.length);
+  expected.forEach((x,i)=>{
+    if(x===null||Number.isInteger(x))return assert.equal(actual[i],x);
+    assert.ok(Number.isFinite(actual[i])&&Math.abs(actual[i]-x)<=Math.abs(x)*Number.EPSILON);
+  });
+}
 test("price studies match hand-calculated values and preserve alignment on a prefix", () => {
   const run = (id) => calculateChartStudy(rows, step, { id, period: 2 });
   assert.deepEqual(run("sma")[0], [null, 15, 30, 45]);
@@ -47,8 +56,8 @@ test("price studies match hand-calculated values and preserve alignment on a pre
     [3, 395 / 9],
   ])
     assert.ok(Math.abs(run("ema")[0][index] - expected) < 1e-12);
-  assert.deepEqual(run("wma")[0], [null, 50 / 3, 100 / 3, 140 / 3]);
-  assert.deepEqual(run("vwma")[0], [null, 40 / 3, 35, 140 / 3]);
+  assertWeighted(run("wma")[0], [null, 50 / 3, 100 / 3, 140 / 3]);
+  assertWeighted(run("vwma")[0], [null, 40 / 3, 35, 140 / 3]);
   assert.deepEqual(run("bollinger"), [
     [null, 15, 30, 45],
     [null, 25, 50, 55],
@@ -88,7 +97,7 @@ test("indicator warmup and VWAP resume only at a valid boundary after gaps", () 
     calculateChartStudy(gapped, step, { id: "ema", period: 2 })[0],
     [null, 15, null, 52.5, null],
   );
-  assert.deepEqual(
+  assertWeighted(
     calculateChartStudy(gapped, step, { id: "vwap", period: 1 })[0],
     [10, 40 / 3, null, null, 60],
   );
@@ -188,7 +197,8 @@ test("saved drawings preserve exact market identity and existing client data", (
     x: (t) => (t === points[0].time ? 10 : 20),
     y: (p) => 100 - p,
   };
-  assert.deepEqual(drawingSegments("vertical", points, plot), [
+  assert.deepEqual(drawingSegments("vertical", points, plot), []);
+  assert.deepEqual(drawingSegments("vertical", [points[0]], plot), [
     { x1: 10, x2: 10, y1: 0, y2: 100 },
   ]);
   assert.equal(drawingSegments("rectangle", points, plot).length, 4);

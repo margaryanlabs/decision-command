@@ -4,7 +4,7 @@ import { StudySave } from "@/components/research/records";
 import { captureStudy } from "@/domain/veto-research-context";
 import { chartSliceKey } from "@/domain/chart-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { chartCommand, type ChartCommand } from "@/domain/veto-chart-command";
 import {
   acceptChartAction,
@@ -47,6 +47,14 @@ export function useChartControl(
   patch: (v: Partial<View>) => void,
   navigate: (cmd: ChartCommand) => boolean,
 ) {
+  const [destination, setDestination] = useState<{
+    owner: string | null;
+    market: string;
+    interval: string;
+    compare: boolean;
+    nonce: number;
+  } | null>(null);
+  const serial = useRef(0);
   const [record, update] = useState<State>(empty);
   const state = record.scope === s.scope ? record : empty;
   const { chart: c, source, scope } = s;
@@ -73,7 +81,10 @@ export function useChartControl(
       );
       const ok =
         !!pane &&
-        (!latest.expected || latest.expected.every((key) => ids.has(key))) &&
+        (!latest.expected ||
+          (latest.expected.length
+            ? latest.expected.every((key) => ids.has(key))
+            : ids.size === 0)) &&
         (!latest.study || pane.querySelector(latest.study));
       update((old) =>
         old.scope !== scope || old.log.at(-1) !== latest
@@ -156,14 +167,19 @@ export function useChartControl(
         });
       patch(prior.before);
       return log(
-        { status: "applied", detail: t("Previous view restored", "Предыдущий вид восстановлен") },
+        {
+          status: "preview",
+          expected: prior.ids,
+          detail: t("Previous view restored", "Предыдущий вид восстановлен"),
+        },
         { ...prior, next: prior.ids },
         true,
       );
     }
     if (cmd.kind === "hide_ai_objects")
       return apply({}, [], {
-        status: "applied",
+        status: "preview",
+        expected: [],
         detail: t(
           "AI layer cleared. Manual drawings unchanged.",
           "Слой ИИ очищен. Ручные рисунки сохранены.",
@@ -262,6 +278,19 @@ export function useChartControl(
     }
     if (!navigate(action.command))
       return unavailable(t("Market or interval unavailable.", "Рынок или интервал недоступен."));
+    if (
+      cmd.kind === "set_timeframe" ||
+      cmd.kind === "set_instrument" ||
+      cmd.kind === "set_chart_layout"
+    ) {
+      setDestination({
+        owner: s.owner,
+        market: cmd.kind === "set_timeframe" ? c.symbol : cmd.asset,
+        interval: cmd.kind === "set_timeframe" ? cmd.interval : c.interval,
+        compare: cmd.kind === "set_chart_layout",
+        nonce: ++serial.current,
+      });
+    }
     return true;
   }
   const matches =
@@ -270,6 +299,10 @@ export function useChartControl(
     session.snapshot?.id === chartSliceKey({ ...c, replaying: true });
   return {
     matches,
+    navigation:
+      destination && s.owner === destination.owner ? (
+        <NavigationReceipt key={destination.nonce} target={destination} root={root} ru={ru} />
+      ) : null,
     restore: (ids: string[]) => update({ ...empty, scope, ids }),
     research:
       scope && s.market?.venue === "Hyperliquid" && session.owner === s.owner
@@ -437,5 +470,85 @@ export function ActionReceipts({ control, ru }: { control: ChartControl; ru: boo
         )}
       </div>
     </section>
+  );
+}
+
+// A completed navigation is not evidence that new candles were painted.
+function NavigationReceipt({
+  target,
+  root,
+  ru,
+}: {
+  target: { market: string; interval: string; compare: boolean };
+  root: RefObject<HTMLElement | null>;
+  ru: boolean;
+}) {
+  const [phase, report] = useState<"pending" | "applied" | "unavailable" | "closed">("pending");
+  useEffect(() => {
+    const host = root.current;
+    if (!host || phase === "closed") return;
+    if (phase !== "pending") {
+      const expire = setTimeout(() => report("closed"), 3400);
+      return () => clearTimeout(expire);
+    }
+    const verify = () => {
+      const pane = target.compare
+        ? host.querySelector<HTMLElement>("[data-chart-comparison-pane]")
+        : host;
+      if (!pane || pane.dataset.chartCoin !== target.market) return;
+      const extended = !target.compare && host.querySelector("[data-vcp-extended-research]");
+      const ready = extended
+        ? extended.querySelector("[data-vcp-extended-state=ready]")
+        : pane.dataset.closedReady === "true";
+      const plot = pane.querySelector<SVGSVGElement>(
+        target.compare || extended
+          ? "svg[data-vcd-perf-interval]"
+          : ".vcd-workspace-primary svg[data-vcd-perf-interval]",
+      );
+      if (
+        ready &&
+        plot &&
+        plot.dataset.vcdPerfInterval === target.interval &&
+        Number(plot.dataset.bars) > 0 &&
+        plot.getBoundingClientRect().width > 0
+      )
+        report("applied");
+    };
+    const observer = new MutationObserver(verify);
+    observer.observe(host, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: [
+        "data-closed-ready",
+        "data-chart-coin",
+        "data-vcd-perf-snapshot",
+        "data-vcp-extended-state",
+        "data-vcd-perf-interval",
+      ],
+    });
+    const timeout = setTimeout(() => report("unavailable"), 15000);
+    verify();
+    return () => {
+      observer.disconnect();
+      clearTimeout(timeout);
+    };
+  }, [target, phase, root]);
+  if (phase === "closed") return null;
+  return (
+    <output className="vi-navigation-receipt" data-navigation-receipt={phase}>
+      {target.market} · {target.interval.toUpperCase()} ·{" "}
+      {phase === "pending"
+        ? ru
+          ? "Проверяем свечи"
+          : "Checking bars"
+        : phase === "applied"
+          ? ru
+            ? "Применено"
+            : "Applied"
+          : ru
+            ? "Отображение не подтверждено"
+            : "Display unverified"}
+    </output>
   );
 }

@@ -5,7 +5,8 @@ import {buildFinancialAnswer} from "../src/domain/veto-financial-answer.ts";
 import {composeFinancialResearch} from "../src/domain/veto-financial-composition.ts";
 import {parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope} from "../src/domain/veto-synapse-request.ts";
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
-import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
+import {readBoundedEvidence} from "../src/lib/veto-bounded-evidence.ts";
+import {pilotHandoff,pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -90,7 +91,7 @@ test("VETO AI BTC, ETH and SOL search normalization survives repeated router val
     "@/lib/i18n":{useI18n:()=>({locale:"en"})},
     "@/lib/veto-charts-public-seo":{chartsProductSite:true},
     "react":{useState:()=>["dark",()=>{}]},
-    "@/domain/veto-ai-workspace":{pilotSymbol},
+    "@/domain/veto-ai-workspace":{pilotSymbol,pilotHandoff},
     "react/jsx-runtime":{jsx:()=>null,jsxs:()=>null},
   },{},()=>{});
   const initial=Route.validateSearch({symbol:"ETHUSDT",interval:"1h",mode:"paper"});
@@ -104,7 +105,10 @@ test("VETO AI BTC, ETH and SOL search normalization survives repeated router val
     assert.deepEqual(Route.validateSearch(value),value);
     assert.equal(pilotSymbol(value.symbol),asset);
   }
-  assert.equal(Route.validateSearch({symbol:"DOGEUSDT"}).symbol,undefined);
+  // An explicit unsupported asset must never default to BTC on a second pass.
+  const rejected=Route.validateSearch({symbol:"DOGEUSDT"});
+  assert.equal(rejected.symbol,"unsupported");
+  assert.equal(Route.validateSearch(rejected).symbol,"unsupported");
   assert.equal(Route.validateSearch({}).symbol,undefined);
   const sol=Route.validateSearch({symbol:"SOLUSDT",interval:"1h"});
   assert.equal(sol.symbol,"SOL");
@@ -157,6 +161,7 @@ test("HELIX journal projection filters foreign runs and strips financial fields"
   const observed="2024-12-31T23:59:00.000Z";
   const adjacent="33333333-3333-4333-8333-333333333333";
   const {readHelixPaperEvidence}=load("src/lib/veto-synapse-evidence.server.ts",{
+    "@/lib/veto-bounded-evidence":{readBoundedEvidence},
     "@tanstack/react-start/server-only":{},
     "@/lib/veto-charts-auth.server":{vetoChartsPublicServerConfig:()=>({url:"https://fixture.invalid",publishableKey:"fixture"})},
   },{},async(url,init)=>{

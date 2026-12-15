@@ -1614,7 +1614,11 @@ export function VetoChartsCanvas({
     const element = svg.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.altKey) return;
+      // The full professional plot owns a vertical desktop wheel. Preserve
+      // horizontal trackpad scrolling, touch scrolling and embedded charts.
+      if (!event.ctrlKey && !event.altKey && (!recoveryLayout ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+        !window.matchMedia("(any-pointer: fine)").matches)) return;
       event.preventDefault();
       if (!g || g.right <= g.left || !Number.isFinite(event.deltaY) || event.deltaY===0) return;
       const mouse = position(event);
@@ -1627,7 +1631,7 @@ export function VetoChartsCanvas({
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [result.rows, viewport, onViewport, g, position]);
+  }, [result.rows, viewport, onViewport, g, position, recoveryLayout]);
   const choose = useCallback(
     (object: ChartIntelligenceObject<NativeChartInterval>) =>
       onSelect(selectedId === object.id ? null : object.id),
@@ -3090,7 +3094,7 @@ export function VetoChartsCanvas({
       })}
       <div
         className="v10-canvas-foot"
-        title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
+        title={recoveryLayout?(ru?"Сдвиг · Масштаб жестом или колесом · UTC":"Pan · Pinch or wheel to zoom · UTC"):ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
       >
         {!recoveryLayout&&<div className="v85-mobile-tools" role="group"
           aria-label={ru?"Быстрые инструменты графика":"Quick chart tools"}

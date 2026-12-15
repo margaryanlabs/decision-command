@@ -13,19 +13,19 @@ test("VETO Eye remains a public independent Charts route",()=>{
   assert.match(globe,/\bpublicMode\s+liteMode\b/);
   assert.match(globe,/\bcontext=\{liveContext\}/);
   assert.match(globe,/\bworkspaceVisible=\{workspace==="world"\}/);
-  assert.match(page,/<h1>VETO EYE<\/h1>/);
+  assert.match(page,/<h1>\{chartsProductSite\?"VETO ATLAS":"VETO EYE"\}<\/h1>/);
   assert.doesNotMatch(page,/service_role|serviceRole|getSession\(|placeOrder\(|createOrder\(/i);
 });
 
 test("VETO Eye stays in landing, terminal and personal member navigation",()=>{
   assert.match(read("src/components/charts/veto-landing-product-scenes.tsx"),/<TextLink ru=\{ru\} href="\/eye-lite"/);
   assert.match(read("src/components/charts/veto-terminal-v18.tsx"),/Link to="\/eye-lite" className="v18-eye-lite-link"/);
-  assert.match(read("src/routes/__root.tsx"),/chartsProductSite\?<VetoChartsGlobalNav\/>:null/);
+  assert.match(read("src/routes/__root.tsx"),/chartsProductSite\s*&&\s*!genesis\?<VetoChartsGlobalNav\/>:null/);
   const nav=read("src/components/charts/veto-charts-global-nav.tsx");
-  assert.match(nav,/\["\/eye-lite", "VETO EYE", "VETO EYE"\]/);
-  assert.match(nav,/const primary = \[trade, scalp, invest, portfolio, eye\]/);
-  assert.match(nav,/\["\/markets",[^\n]+\],\s*eye,/);
-  assert.match(read("src/components/charts/veto-eye-lite.tsx"),/Link to="\/veto-charts"/);
+  assert.match(nav,/\[routes\.atlas,"ATLAS","ATLAS"\]/);
+  assert.match(nav,/const primary = \[[\s\S]*?routes\.today,[\s\S]*?routes\.terminal,[\s\S]*?routes\.ai,[\s\S]*?routes\.atlas,[\s\S]*?routes\.helix,/);
+  assert.match(read("src/domain/veto-charts-workspaces.ts"),/atlas: "\/eye-lite"/);
+  assert.match(read("src/components/charts/veto-eye-lite.tsx"),/href=\{continuityHref\("charts",selectedMarket,ru\)!\}/);
 });
 
 test("Obsidian is opt-in only, and the finance view hides nature event clutter",()=>{

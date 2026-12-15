@@ -824,7 +824,9 @@ test("primary Canvas is explicit, preview-only and falls back for unsupported st
  assert.match(source,/\[nativePrimaryRequested,setNativePrimaryRequested\]=useState\(false\)/);
  assert.match(source,/nativePrimaryActive\?<VetoChartsErrorBoundary[^\n]*onRendererError=\{restoreSvg\}/);
  assert.match(source,/onRendererError=\{primary\?restoreSvg:undefined\}/);
- assert.match(source,/if\(nativePrimaryActive\)\{setNativePrimaryRequested\(false\);return;\}/);
+ // Canvas remains active until the user explicitly selects SVG.
+ assert.match(source,/nativePrimaryActive&&<button type="button" onClick=\{\(\)=>setNativePrimaryRequested\(false\)\}/);
+ assert.match(source,/toolsExpanded&&nativePrimaryActive&&<div[^\n]*data-vcd-settings-page="export"/);
  assert.match(source,/toolsExpanded && !nativePrimaryActive && <div[^\n]*data-chart-export/);
 });
 
