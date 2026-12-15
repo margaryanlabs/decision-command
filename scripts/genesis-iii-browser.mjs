@@ -72,6 +72,12 @@ try {
           ]
             .filter((k) => k.clientWidth && k.scrollWidth > k.clientWidth + 3)
             .map((k) => k.tagName + "." + k.className + "+" + (k.scrollWidth - k.clientWidth));
+          const chapter = e.querySelector(".g-kicker > span");
+          if (
+            chapter &&
+            chapter.clientHeight > parseFloat(getComputedStyle(chapter).lineHeight) + 2
+          )
+            problems.push("Chapter number wrapped");
           for (const item of e.querySelectorAll("h1,h2,h3,p,button,a,summary,.g-chart,.g-nav")) {
             const box = item.getBoundingClientRect();
             if (box.width && (box.left < -1 || box.right > innerWidth + 1))

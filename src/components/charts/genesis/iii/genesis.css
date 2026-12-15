@@ -692,6 +692,8 @@
 }
 .g-scene .g-kicker span {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 13px;
   color: var(--dim);

@@ -22,6 +22,13 @@ try {
     page.setDefaultTimeout(8000);
     const see = async (name) => {
       await page.waitForTimeout(120);
+      if (name === "fold") {
+        const device = page.locator("#everywhere .g-device").first();
+        await device.scrollIntoViewIfNeeded();
+        await device.locator(".g-plot").first().waitFor();
+        await device.screenshot({ path: out + "/" + width + "-fold.png", animations: "disabled" });
+        return;
+      }
       await page.screenshot({
         path: out + "/" + width + "-" + name + ".png",
         animations: "disabled",

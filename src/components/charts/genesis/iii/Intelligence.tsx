@@ -450,7 +450,7 @@ export function World({ step }: { step: number }) {
   const news = [
     t(
       "Bitcoin returns above $81,000 ahead of the Fed decision.",
-      "Биткоин снова выше $81 000 перед решением ФРС.",
+      "Биткоин снова выше $81 000 перед решением ФРС.",
     ),
     t(
       "A recovery from the previous day’s close.",
