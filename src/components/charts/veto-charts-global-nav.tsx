@@ -1,3 +1,4 @@
+import {VetoInstall} from "./veto-install";
 import { useEffect, useRef } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, LayoutGrid, LifeBuoy, UserRound, X } from "lucide-react";
@@ -155,6 +156,7 @@ export function VetoChartsGlobalNav() {
               window.requestAnimationFrame(() => document.getElementById(id!)?.scrollIntoView({ block: "start" }));
             }}>{label}<ChevronRight size={14} aria-hidden="true"/></a>)}
         </nav>}
+        <VetoInstall ru={ru}/>
         <div className="vi-nav-preferences">
           <VetoLanguageSwitcher mode="full" />
           <VetoAppearanceToggle/>

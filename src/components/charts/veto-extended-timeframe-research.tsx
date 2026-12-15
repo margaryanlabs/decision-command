@@ -28,7 +28,9 @@ import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 const NativeChart=lazy(()=>import("./veto-terminal-native-preview"));
 const noop=()=>{};
 type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[];viewport:ChartViewport;researchRenderer?:"svg"|"canvas"};
+type ChartStyle="candles"|"line"|"area"|"bars";
 type ResearchProps={
+ chartStyle?:ChartStyle;onChartStyle?:(style:ChartStyle)=>void;
  professionalShell?:boolean;rendererLab?:boolean;marketPicker?:ReactNode;
  section?:"chart"|"intelligence"|"decisions";onSectionChange?:(section:"chart"|"intelligence"|"decisions")=>void;
  timeframeOpen?:boolean;onTimeframeOpenChange?:(open:boolean)=>void;showPriceGrid?:boolean;showTimeGrid?:boolean;
@@ -46,7 +48,7 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  // evidence, selected objects, viewport and frozen Replay before rendering.
  return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
 }
-function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,marketPicker,section="chart",onSectionChange,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true,settingsOpen=false,onSettingsOpenChange,onPriceGridChange,onTimeGridChange}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+function VerifiedResearch({chartStyle,onChartStyle,market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,marketPicker,section="chart",onSectionChange,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true,settingsOpen=false,onSettingsOpenChange,onPriceGridChange,onTimeGridChange}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const panelId=useId();
  const settingsDialog=useRef<HTMLDialogElement>(null);
  const settingsTrigger=useRef<HTMLButtonElement>(null);
@@ -177,7 +179,10 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   <details className="vcp-extended-admission" open={unifiedSections?undefined:true}><summary>{ru?"Закрытые свечи · ограничения":"Closed bars · limitations"}</summary><p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. LIVE, торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. LIVE, trading scenarios and orders are not available yet."}</p></details>
   <div className="vcp-extended-controls" data-vcd-research-command={professionalShell?"true":undefined}>
    <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval} {...(timeframeOpen!==undefined&&onTimeframeOpenChange?{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange}:{})}/>
-   <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean","Clean"],["smart","Smart"],["pro","Pro"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={v60VisualMode(mode)===value} onClick={()=>{onPresentation(v60VisualPreset(value));setSelected(null)}}>{label}</button>)}</div>
+   {onChartStyle&&<select aria-label={ru?"Тип графика":"Chart type"} value={chartStyle} onChange={e=>onChartStyle(e.target.value as ChartStyle)}>
+    <option value="candles">{ru?"Свечи":"Candles"}</option><option value="line">{ru?"Линия":"Line"}</option>
+    <option value="area">{ru?"Область":"Area"}</option><option value="bars">OHLC</option></select>}
+   <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean",ru?"Цена":"Price"],["smart",ru?"Структура":"Structure"],["pro",ru?"Анализ":"Research"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={v60VisualMode(mode)===value} onClick={()=>{onPresentation(v60VisualPreset(value));setSelected(null)}}>{label}</button>)}</div>
    {modalSettings&&<button ref={settingsTrigger} type="button" data-vcp-research-settings aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={()=>onSettingsOpenChange?.(true)}>{ru?"Настройки":"Settings"}</button>}
    {!replay&&<button type="button" data-vcp-research-replay-start disabled={!evidence||evidence.result.rows.length<=MIN_AUTO_CHART_READY_BARS} onClick={()=>{const stamp=evidence?.result.rows.at(-2)?.closeTime;if(stamp!==undefined)startReplay(stamp)}}>Replay</button>}
    <span role="status" data-vcp-extended-state={evidence?(replay?"replay":"ready"):snapshot.status==="loading"?"loading":"withheld"}>{evidence?(replay?"Replay":ru?"Свечи подтверждены":"Closed bars verified"):snapshot.status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Данные не подтверждены":"Data unverified")}</span>
@@ -198,7 +203,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={selectDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
-  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} inspectionBlocked={professionalShell&&(section!=="chart"||settingsOpen||!!timeframeOpen)} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
+  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas chartStyle={chartStyle??"candles"} recoveryLayout={professionalShell} inspectionBlocked={professionalShell&&(section!=="chart"||settingsOpen||!!timeframeOpen)} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={selectChartEvidence} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
     onDrawingTool={selectDrawingTool} onUndoDrawing={undoDrawing} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{if(modalSettings){const menu=settingsDialog.current?.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu)menu.open=true;onSettingsOpenChange?.(true);return;}const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing} onTranslateDrawing={translateDrawing}

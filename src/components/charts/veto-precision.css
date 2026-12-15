@@ -52,3 +52,7 @@ html[data-veto-charts-glass=true] .vi-nav .vc-global-nav__inner {min-height:var(
  html[data-veto-charts-glass=true] .vi-nav .vc-global-nav__links .vc-global-nav__link{font-size:clamp(10px,3vw,13px);justify-content:center;min-height:50px;padding:0;min-width:0}
  body:has(.vi-nav:is([data-workspace="/veto-ai"],[data-workspace="/eye-lite"],[data-workspace="/account"],[data-workspace="/helix-private"])) {padding-bottom:calc(51px + env(safe-area-inset-bottom))}
 }
+.vi-install{font-size:13px;color:var(--vi-muted);padding:10px 0}
+.vi-install summary{cursor:pointer;color:var(--vi-text);padding:10px 0}
+.vi-offline{position:fixed;top:0;left:0;right:0;padding:8px;text-align:center;background:#681a2b;color:white;font:600 14px var(--vi-font);z-index:10000}
+.vi-templates div{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}

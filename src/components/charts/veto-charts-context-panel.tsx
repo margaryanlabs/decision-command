@@ -1,3 +1,4 @@
+import {ActionReceipts,type ChartControl} from "./veto-chart-control";
 import {MIN_CHART_STRUCTURE_BARS,type RangeReport} from "@/domain/veto-copilot-selected-range";
 import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
 import {isKeyLevelsQuestion,buildKeyLevelsPlan,type KeyLevelsPlan} from "@/domain/veto-copilot-key-levels";
@@ -110,7 +111,7 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
-  keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
+  control,keyLevelsScope,keyLevelsSource,onApplyKeyLevels,
   rangeRequested=false,rangeReport,rangeSource,onClearRange,onNavigateRangeEvidence,
   copilotProjection,
   copilotStrategyReview=false,
@@ -153,6 +154,7 @@ export function VetoChartsContextPanel({
   rangeSource?:ChartCandleSource;
   onClearRange?:()=>void;
   onNavigateRangeEvidence?:(scope:string,bar:import("@/domain/veto-exact-candle-evidence").ExactCandleEvidence)=>boolean;
+  control?:ChartControl|undefined;
   keyLevelsScope?:string|null;
   keyLevelsSource?:ChartCandleSource;
   onApplyKeyLevels?:(proposal:KeyLevelsPlan)=>boolean;
@@ -659,6 +661,10 @@ export function VetoChartsContextPanel({
     // composed question when the replay cursor moves.
     historicalSeedApplied.current = null;
     setInput("");
+    if(control&&!isKeyLevelsQuestion(q)&&control.submit(q)){
+      requestAnimationFrame(()=>{const el=panelRef.current?.querySelector(".v10-panel-scroll");if(el)el.scrollTop=0;});
+      return;
+    }
     const baseline = askChartEvidence(q, context, ru, level, Date.now());
     const id=++nextTurnId.current;
     if(isKeyLevelsQuestion(q)){
@@ -1759,6 +1765,26 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}>{scenarioWatch}</div></>}
         {space === "charts" && tab === "ask" && (
           <>
+            <form
+              className="v10-composer"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                submitAndReveal(input,"scroll");
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={350}
+                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
+                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
+              />
+              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
+                onPointerDown={(event) => event.preventDefault()}>
+                <ArrowUpRight size={19} />
+              </button>
+            </form>
+            {control&&<ActionReceipts control={control} ru={ru}/>}
             <div className="v11-copilot-context" data-copilot-context>
               <strong>
                 {context.symbol} · {context.interval}
@@ -1906,31 +1932,12 @@ export function VetoChartsContextPanel({
               ))}
             </div>
             </details>
-            <form
-              className="v10-composer"
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                submitAndReveal(input,"scroll");
-              }}
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                maxLength={350}
-                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
-                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
-              />
-              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
-                onPointerDown={(event) => event.preventDefault()}>
-                <ArrowUpRight size={19} />
-              </button>
-            </form>
             <div className="v10-transcript vsi-native-transcript" ref={askTranscriptRef} aria-live="polite">
               {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
-                    ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Действия применяются только после нажатия."
-                    : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
+                    ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Явные команды меняют график."
+                    : "Answers use this asset, timeframe, slice and selected object. Explicit commands can change the chart."}
                 </p>
               )}
               {visibleTurns.map((turn) => (

@@ -10,6 +10,7 @@ export const CHART_STUDIES = [
   { id: "atr", name: "ATR (Wilder)", period: 14, color: "#9CB5A7" },
   { id: "macd", name: "MACD (12/26)", period: 9, color: "#9AAEBC" },
   { id: "adx", name: "ADX / DMI (Wilder)", period: 14, color: "#9CB5A7" },
+  { id: "stochastic", name: "Stochastic (%K / %D 3)", period: 14, color: "#9AAEBC" },
   { id: "stoch-rsi", name: "Stochastic RSI (3/3)", period: 14, color: "#9AAEBC" },
   { id: "supertrend", name: "Supertrend (3 × ATR)", period: 10, color: "#A5B7C6" },
   { id: "volume-ma", name: "Volume MA", period: 20, color: "#A8C2D6" },
@@ -73,7 +74,7 @@ export function readChartStudies(value: unknown): ChartStudy[] {
 
 export function isPaneStudy(id: ChartStudy["id"]): boolean {
   return id === "rsi" || id === "atr" || id === "macd" || id === "adx" ||
-    id === "stoch-rsi" || id === "volume-ma" || id === "obv";
+    id === "stochastic" || id === "stoch-rsi" || id === "volume-ma" || id === "obv";
 }
 
 function wilderSeries(values: StudyValues, period: number) {
@@ -127,6 +128,22 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
       return ema;
     });
     return [line, signal, line.map((value, i) => value == null || signal[i] == null ? null : finiteStudyValue(value - signal[i]!))];
+  }
+  if (id === "stochastic") {
+    // Fast %K, with a three-period SMA of contiguous valid %K values.
+    // A flat window has no defined rank.
+    let run=0;
+    const k=rows.map((b,i)=>{
+      if(!Number.isSafeInteger(b.openTime)||b.closeTime!==b.openTime+step-1||
+        ![b.open,b.high,b.low,b.close].every(x=>Number.isFinite(x)&&x>0)||
+        b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)){run=0;return null;}
+      run=i&&rows[i-1]!.closeTime+1===b.openTime?run+1:1;
+      if(run<period)return null;
+      const window=rows.slice(i+1-period,i+1);
+      const low=Math.min(...window.map(r=>r.low)),high=Math.max(...window.map(r=>r.high));
+      return high===low?null:(b.close-low)/(high-low)*100;
+    });
+    return [k,k.map((v,i)=>v==null||k[i-1]==null||k[i-2]==null?null:(v+k[i-1]!+k[i-2]!)/3)];
   }
   if (id === "stoch-rsi") {
     const rsi = paneStudy(rows, step, "rsi", period)[0]!;
@@ -405,6 +422,7 @@ export function studyPath(
 export function chartStudyReferenceLevels(id:ChartStudy["id"]):readonly number[]{
   switch(id){
     case "rsi": return [30,70];
+    case "stochastic":
     case "stoch-rsi": return [20,80];
     case "adx": return [25];
     case "atr": case "macd": case "volume-ma": case "obv": return [0];

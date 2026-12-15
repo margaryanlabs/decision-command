@@ -1,0 +1,92 @@
+/* The existing chart measures its own available space. Keep the controls in
+   flow, including on Fold. Never scale the SVG to fit a different viewport. */
+html[data-veto-charts-glass] .v10-workspace[data-vcd-review][data-theme] {
+ --v19-font:var(--vi-font);--vcd-line:var(--vi-line);--vcd-bg:var(--vi-bg);
+ --vcd-text:var(--vi-text);--vcd-muted:var(--vi-muted);--vcd-surface:var(--vi-surface);
+ background:var(--vi-bg);font-family:var(--vi-font);
+}
+.v10-workspace[data-vcd-review][data-theme] .vi-chart-actions{display:flex;gap:5px;align-items:center;min-width:0}
+.v10-workspace[data-vcd-review][data-theme] .vi-chart-actions :is(select,button) {
+ display:inline-flex;align-items:center;gap:6px;justify-content:center;font:600 12px var(--vi-font);padding:0 10px;
+ height:36px;background:var(--vi-surface);color:var(--vi-text);border:1px solid var(--vi-line);border-radius:6px;cursor:pointer;
+}
+.v10-workspace[data-vcd-review][data-theme] .vi-chart-actions .vi-ask {background:#681a2b;color:white;border-color:#93364b}
+.v10-workspace[data-vcd-review][data-theme] .vi-chart-actions :is(select,button):hover {border-color:var(--vi-titanium)}
+[data-vcd-review][data-theme] .v10-panel-scroll:has([data-action-log]) .v10-composer{display:flex;position:sticky;inset:0 auto auto;z-index:3;gap:5px;padding:8px 0;background:var(--vi-bg);margin:0}
+[data-vcd-review][data-theme] .v10-panel-scroll:has([data-action-log]) .v10-composer input{min-width:0;flex:1;font:500 14px var(--vi-font);background:var(--vi-surface);border:1px solid var(--vi-line);color:var(--vi-text);border-radius:8px;padding:9px}
+.vi-command {display:grid;gap:8px;color:var(--vi-text);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.vi-command .vi-shortcuts {display:flex;gap:5px;flex-wrap:wrap}
+.vi-command .vi-shortcuts button{font-size:12px;padding:6px 9px}
+.vi-command [data-receipt]{display:block;padding:10px 12px;background:var(--vi-surface);border-inline-start:2px solid var(--vi-titanium);margin-bottom:5px}
+.vi-command [data-receipt]:first-child{border-color:#a44960}
+.vi-command [data-receipt] small{display:block;margin-bottom:4px}
+.vi-command details{border-bottom:1px solid var(--vi-line);padding:8px 0}
+.vi-command summary{cursor:pointer;font-weight:650}
+.vi-command small{color:var(--vi-muted);font-size:12px}
+.v10-workspace[data-vcd-review] [data-veto-ai-id] {opacity:1!important}
+@media(min-width:901px) {
+ html .v10-workspace[data-vcd-review][data-theme]>.v18-header {min-height:34px!important;padding:2px 12px!important}
+ .v10-workspace[data-vcd-review][data-theme] .v18-header .v18-header-edition {font:600 12px var(--vi-font);letter-spacing:.03em}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta{padding-block:1px!important;min-height:40px!important}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-hero{padding-block:1px!important}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-feed summary {max-width:155px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-chart-buttons{justify-content:flex-start;gap:5px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .vi-chart-actions {margin-inline-end:auto}
+}
+@media(max-width:1150px){
+ .v10-workspace[data-vcd-review][data-theme] .vi-chart-actions :is(.vi-studies,.vi-ask span){display:none}
+}
+@media(max-width:900px){
+ .v10-workspace[data-vcd-review][data-theme] .vi-chart-actions :is(button,select){height:42px;min-width:40px}
+ .v10-workspace[data-vcd-review][data-theme] .vi-chart-actions select{width:73px;padding:0 2px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta .v18-chart-buttons{padding:0;gap:3px;min-height:44px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta .v18-chart-tools{padding:0;min-height:44px}
+ [data-vcd-review][data-theme] .v10-panel-scroll:has([data-action-log]) .v10-composer input{font-size:16px}
+}
+@media(max-width:760px) {
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta{flex-wrap:nowrap!important;gap:2px;padding:2px 4px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta .v18-chart-tools {flex:1 1 0!important;width:auto!important}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-meta .v18-chart-buttons{flex-wrap:nowrap!important;justify-content:flex-end}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .vcd-layout-selector{display:none!important}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v60-mode-anchor button[data-v60-mode-trigger]{width:44px;padding:0;overflow:hidden}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v60-mode-anchor button[data-v60-mode-trigger] span{overflow:hidden;text-overflow:ellipsis;max-width:40px}
+}
+@media(max-width:419px) {
+ .v10-workspace[data-vcd-review][data-theme] .vi-chart-actions select{width:58px;font-size:10px}
+ html .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v60-mode-anchor{display:none!important}
+}
+@media(min-width:700px) and (max-width:900px) and (min-height:570px){
+ html body .v10-workspace[data-vcd-review][data-theme]:not(.analysis-fullscreen):not(.is-focused):is([data-vcd-context=open],[data-vcd-section=decisions],[data-vcd-section=live]) .v10-work-area{
+ display:grid!important;grid-template-columns:minmax(0,1fr) clamp(288px,40vw,365px)!important;gap:4px;align-items:start;
+ }
+ html body .v10-workspace[data-vcd-review][data-theme]:not(.analysis-fullscreen):not(.is-focused) .v10-work-area .v10-chart-column{grid-column:1;min-width:0}
+ html body .v10-workspace[data-vcd-review][data-theme]:not(.analysis-fullscreen):not(.is-focused) .v10-work-area [data-vcd-inspector].is-open {
+ position:relative!important;inset:auto!important;grid-column:2;grid-row:1;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:calc(var(--vcd-visual-height,100dvh) - 250px)!important;max-height:none!important;transform:none!important;box-shadow:none!important;
+ }
+ html body .v10-workspace[data-vcd-review][data-theme]:not(.analysis-fullscreen):not(.is-focused) .v10-work-area :is([data-vcd-group=decisions],[data-vcd-group=live]){
+ width:clamp(288px,40vw,365px)!important;left:auto!important;right:0!important;max-height:calc(100dvh - 250px)!important;height:calc(100dvh - 250px)!important;
+ }
+}
+html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-chart-buttons .vi-chart-actions button {
+ width:auto!important;flex:0 0 auto!important;white-space:nowrap!important;gap:5px!important;padding-inline:10px!important;
+}
+html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .vi-chart-actions :is(.vi-ask,[aria-pressed=true]){background:#681a2b!important;color:white!important}
+.vi-replay-date{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.vi-replay-date select{background:var(--vi-surface);color:var(--vi-text);min-height:40px;border:1px solid var(--vi-line);border-radius:6px}
+@media(max-width:1280px){
+ html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .vi-chart-actions :is(.vi-studies,.vi-ask span){display:none!important}
+}
+@media(max-width:760px){
+ html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .vi-chart-actions .vi-range{display:none!important}
+}
+/* A selected range and its controls must fit the actual pane, also in split view. */
+html body .v10-workspace[data-vcd-review] .vcd-plot-context:has([data-veto-range-controls]){display:flex!important;flex-wrap:wrap;gap:4px}
+html body .v10-workspace[data-vcd-review] .vcd-plot-context [data-veto-range-controls]{display:flex!important;flex:1 1 345px;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:4px}
+html body .v10-workspace[data-vcd-review] [data-veto-range-controls] :is(.v21-ribbon-identity,.v21-ribbon-actions){flex-wrap:wrap;gap:4px}
+html body .v10-workspace[data-vcd-review] [data-veto-range-controls] small{white-space:normal}
+@media(max-width:900px){
+ html body .v10-workspace[data-vcd-review] [data-veto-range-controls] .v21-ribbon-identity{flex:1 1 125px}
+ html body .v10-workspace[data-vcd-review] [data-veto-range-controls] .v21-ribbon-actions{display:flex;flex-direction:row}
+ html body .v10-workspace[data-vcd-review] [data-replay-integrity=READY]{padding:4px 10px;font-size:11px}
+}

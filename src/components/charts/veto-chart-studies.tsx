@@ -1,12 +1,15 @@
+import {StudyTemplates} from "./veto-study-templates";
 import { useState } from "react";
 import { CHART_STUDIES, type ChartStudy } from "@/domain/chart-studies";
 import "./veto-chart-studies.css";
 
 export function VetoChartStudies({
+  owner=null,
   studies,
   onChange,
   ru,
 }: {
+  owner?:string|null;
   studies: ChartStudy[];
   onChange: (studies: ChartStudy[]) => void;
   ru: boolean;
@@ -42,6 +45,7 @@ export function VetoChartStudies({
         {ru ? "Индикаторы" : "Indicators"}
         {studies.length ? " · " + studies.length : ""}
       </summary>
+      <StudyTemplates key={owner} owner={owner} studies={studies} onChange={onChange} ru={ru}/>
       <form
         onSubmit={(event) => {
           event.preventDefault();

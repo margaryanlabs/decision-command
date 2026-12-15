@@ -31,7 +31,7 @@ export type ChartCommand =
 // A closed grammar, independent of providers. Match the entire request.
 // Never extract a command from quoted text, conditions or multiple instructions.
 export function chartCommand(input: string): ChartCommand | null {
-  if (!input || input.length > 220) return null;
+  if (!input || input.length > 220 || /\d\s*M(?:[.!?\s]|$)/.test(input)) return null;
   let q = input
     .trim()
     .toLowerCase()

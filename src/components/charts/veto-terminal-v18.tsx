@@ -227,12 +227,14 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 }
 
 export function VetoTerminalChartActions({
+  controls,
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false, compact=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
   comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,workspaceSize=1,onWorkspaceSize,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
+  controls?:ReactNode;
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;compact?:boolean;
   researchOnly?:boolean;
   secondaryOpen?:boolean;
@@ -301,28 +303,30 @@ export function VetoTerminalChartActions({
       mobile.removeEventListener("change",resize);
     };
   },[moreOpen]);
+  const profile=(choice:V60VisualMode)=>choice==="clean"?(ru?"Цена":"Price"):choice==="smart"?(ru?"Структура":"Structure"):(ru?"Анализ":"Research");
   return <div className="v18-chart-tools" data-v18-chart-tools data-vcp-command-bar={professionalPreview ? "true" : undefined}>
     {!compact&&<span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
     </span>}
     <div className="v18-chart-buttons">
-      {compact&&<span className="vcd-candle-kind" title={ru?"Свечной график":"Candlestick chart"} aria-label={ru?"Свечной график":"Candlestick chart"}><ChartCandlestick size={16}/></span>}
+      {controls}
+      {compact&&!controls&&<span className="vcd-candle-kind" title={ru?"Свечной график":"Candlestick chart"} aria-label={ru?"Свечной график":"Candlestick chart"}><ChartCandlestick size={16}/></span>}
       {professionalPreview && <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
         {(["clean","smart","pro"] as V60VisualMode[]).map(choice => <button key={choice} type="button"
           data-vcp-mode={choice} aria-pressed={mode===choice}
           title={V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}
           onClick={()=>{setMenuOpen(false);setMoreOpen(false);onMode(choice);}}>
-          {choice==="clean"?"Clean":choice==="smart"?"Smart":"Pro"}
+          {profile(choice)}
         </button>)}
       </div>}
       {(!professionalPreview||compact)&&<div className={"v60-mode-anchor"+(professionalPreview?" vcd-compact-mode":"")} ref={menuRef} data-v60-mode-picker>
         <button type="button" ref={modeTriggerRef}
           data-v60-mode-trigger data-v60-active-mode={mode}
-          title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
-          aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
+          title={ru?"Режимы: Цена / Структура / Анализ":"Modes: Price / Structure / Research"}
+          aria-label={ru?"Режим графика · Цена / Структура / Анализ":"Chart display mode · Price / Structure / Research"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
           onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
-          {compact?<><span>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</span><ChevronDown size={12}/></>:<Layers3 size={18}/>}
+          {compact?<><span>{profile(mode)}</span><ChevronDown size={12}/></>:<Layers3 size={18}/>}
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
@@ -339,8 +343,7 @@ export function VetoTerminalChartActions({
             <button key={choice} type="button" data-v60-option={choice}
               aria-pressed={mode===choice}
               onClick={()=>{onMode(choice);setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
-              <span>{choice==="clean"?(ru?"Чистый":"Clean"):
-                choice==="smart"?"Smart":"Pro"}</span>
+              <span>{profile(choice)}</span>
               <small>{V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}</small>
             </button>
           ))}

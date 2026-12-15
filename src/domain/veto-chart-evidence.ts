@@ -86,6 +86,7 @@ export function confirmedObjects(
       o.candleRefs.length &&
       o.candleRefs.every((t) => times.has(t)) &&
       o.anchors.length >= 2 &&
+      new Set(o.anchors.map((a) => a.time)).size === o.anchors.length &&
       o.anchors.length === o.evidenceRefs.length &&
       o.anchors.every((a, i) => {
         const b = rows[a.index];
@@ -111,6 +112,7 @@ export function confirmedObjects(
           o.band &&
           o.band[0] === Math.min(...o.anchors.map((a) => a.price)) &&
           o.band[1] === Math.max(...o.anchors.map((a) => a.price)) &&
+          o.price === o.anchors.reduce((mean, a, i) => mean + (a.price - mean) / (i + 1), 0) &&
           o.price >= o.band[0] &&
           o.price <= o.band[1] &&
           (side === "support" ? o.band[1] < price : o.band[0] > price),

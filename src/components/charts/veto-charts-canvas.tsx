@@ -121,6 +121,7 @@ const time = (n: number, ru: boolean) =>
     minute: "2-digit",
   });
 export function VetoChartsCanvas({
+  aiIds,chartStyle="candles",
   result,
   openCandle,
   liveMidPrice,
@@ -164,7 +165,7 @@ export function VetoChartsCanvas({
   onScenarioDismiss,
   onCandleReplay,
   onCandleAsk,
-  rangeSelection,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
+  rangeSelection,pickingRange,onRangeBoundary,onRangeClear,onRangeAsk,exactEvidenceScope,evidenceNavigationScope=null,evidenceNavigationRequest,onEvidenceNavigationConsumed,evidenceNavigationFailed=false,
   replayAvailable,
   focused,
   layout,
@@ -184,6 +185,7 @@ export function VetoChartsCanvas({
   openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
   liveMidPrice: number | null;
   interval: NativeChartInterval;
+  aiIds?:readonly string[];chartStyle?:"candles"|"line"|"area"|"bars";
   objects: ChartIntelligenceObject<NativeChartInterval>[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -228,6 +230,7 @@ export function VetoChartsCanvas({
   onCandleReplay: (closeTime: number) => void;
   onCandleAsk?: (closeTime: number) => void;
   rangeSelection?:RangeSelection|null;
+  pickingRange?:boolean;
   onRangeBoundary?:(closeTime:number)=>void;
   onRangeClear?:()=>void;
   onRangeAsk?:()=>void;
@@ -487,7 +490,8 @@ export function VetoChartsCanvas({
         const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
         const dock=root?.querySelector<HTMLElement>(".vcd-mobile-dock");
         const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
-        const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
+        const footer=Array.from(node.querySelectorAll<HTMLElement>(".v10-canvas-foot,.vc-chart-study-pane"))
+          .reduce((total,part)=>total+part.getBoundingClientRect().height,0);
         const local=bounded?availableChartHeight(bounded.clientHeight,bounded.getBoundingClientRect().top+bounded.clientTop,svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top,bounded.scrollTop,dockHeight,footer,parseFloat(getComputedStyle(bounded).paddingBottom)||0):null;
         const available=local??Math.floor(sample.height-top-dockHeight-footer-8);
         // Keep the minimum usable plot on unusually short viewports; allow real
@@ -500,14 +504,14 @@ export function VetoChartsCanvas({
     observer.observe(host.current);
     if(bounded)observer.observe(bounded);
     nodeObserverTargets();
-    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot").forEach(node=>observer.observe(node));}
+    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot,.vc-chart-study-pane").forEach(node=>observer.observe(node));}
     root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
     window.addEventListener("resize",measure);
     window.visualViewport?.addEventListener("resize",measure);
     document.addEventListener("focusout",measure);
     measure();
     return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
-  },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport]);
+  },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport,studies]);
   useEffect(() => {
     if (!host.current) return;
     let frame:number|null=null;
@@ -690,6 +694,31 @@ export function VetoChartsCanvas({
         : [],
     [g, ema, result.ema20, result.ema50],
   );
+  const priceMarks=useMemo(()=>{
+    if(!g||chartStyle==="candles"||!g.rows.length)return null;
+    const stroke=CHART_INK.textBright;
+    if(chartStyle==="bars"){
+      const sides=["",""];
+      g.rows.forEach((b,i)=>{
+        const x=g.x(g.start+i),half=g.bar/2;
+        sides[b.close>=b.open?0:1]+=`M${x} ${g.y(b.high)}V${g.y(b.low)}M${x-half} ${g.y(b.open)}H${x}M${x} ${g.y(b.close)}h${half}`;
+      });
+      return <g data-price-style="bars" fill="none" strokeWidth={1.4} pointerEvents="none">{sides.map((d,i)=><path key={i} d={d} stroke={i?CHART_INK.bear:CHART_INK.bull}/>)}</g>;
+    }
+    const segments:string[]=[];
+    const span=NATIVE_FIXED_CHART_INTERVALS[interval];
+    let start=0;
+    g.rows.forEach((b,i)=>{
+      if(i===0||b.openTime!==g.rows[i-1]!.openTime+span){segments.push("");start=i;}
+      segments[segments.length-1]+=(start===i?"M":"L")+g.x(g.start+i)+" "+g.y(b.close);
+      const next=g.rows[i+1];
+      if(chartStyle==="area"&&(!next||next.openTime!==b.openTime+span))segments[segments.length-1]+=`V${g.bottom}H${g.x(g.start+start)}Z`;
+    });
+    return <g data-price-style={chartStyle} pointerEvents="none">
+      {chartStyle==="area"&&<path d={segments.join("")} fill={stroke} fillOpacity={.11}/>}
+      <path d={segments.map(d=>d.split("V")[0]).join("")} fill="none" stroke={stroke} strokeWidth={1.75}/>
+    </g>;
+  },[chartStyle,g,interval]);
   const studySeries = useMemo(() => (studies ?? []).filter(study => !study.hidden).map(study => ({
     study,
     values: calculateChartStudy(result.rows, NATIVE_FIXED_CHART_INTERVALS[interval], study, pinnedCloseTime),
@@ -1562,7 +1591,8 @@ export function VetoChartsCanvas({
       const selectedCandle = result.rows[g.index(p.x)];
       if (selectedCandle) {
         if(recoveryLayout&&selectedDrawingId)onClearDrawing?.();
-        selectCandle(selectedCandle.closeTime);
+        if(pickingRange&&onRangeBoundary)onRangeBoundary(selectedCandle.closeTime);
+        else selectCandle(selectedCandle.closeTime);
         suppressClick.current = true; // ignore follow-up synthetic click
       }
       return;
@@ -1613,7 +1643,8 @@ export function VetoChartsCanvas({
     return plottedObjects.map((object) => {
               const structure = structureVisuals.get(object.id);
               const structureBadge = structureBadgePositions.get(object.id);
-              const active = selectedId === object.id,
+              const ai=aiIds?.includes(object.id)===true;
+              const active = selectedId === object.id||ai,
                 dim = selectedId != null && !active;
               const color =
                 object.side === "support"
@@ -1624,7 +1655,7 @@ export function VetoChartsCanvas({
               const labelPosition = priceLabelPositions.get(object.id);
               const tier=highlightTiers.get(object.id)??"STANDARD";
               const highlight=chartHighlightStyle(tier,highlightMode);
-              const visualRole=recoveryEvidencePriority.roles.get(object.id)??"context";
+              const visualRole=ai?"primary":recoveryEvidencePriority.roles.get(object.id)??"context";
               const lifecycle=evidenceLifecycleLabel(object.kind,object.state,ru);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
@@ -1639,6 +1670,7 @@ export function VetoChartsCanvas({
                      (ru ? " · нажать для объяснения" : " · tap to explain") : ""),
                 "aria-pressed": active,
                 "data-object-id": object.id,
+                "data-veto-ai-id": ai&&object.price>=g.low&&object.price<=g.high?object.id:undefined,
                 "data-kind": object.kind,
                 "data-vcd-evidence-state": recoveryLayout ? object.state : undefined,
                 "data-confirmed-at": object.confirmedAt,
@@ -1667,7 +1699,7 @@ export function VetoChartsCanvas({
                           y={g.y(object.band[1])}
                           height={Math.max(2, g.y(object.band[0]) - g.y(object.band[1]))}
                           fill={color}
-                          opacity={recoveryLayout?(active ? .10 : recoveryEvidencePriority.primary.has(object.id) ? .035 : .012):.08}
+                          opacity={ai?.22:recoveryLayout?(active ? .10 : recoveryEvidencePriority.primary.has(object.id) ? .035 : .012):.08}
                         />
                       )}
                       <line
@@ -1686,7 +1718,7 @@ export function VetoChartsCanvas({
                         stroke={color}
                         opacity={active ? 1 : recoveryLayout ? (tier==="STANDARD"?.48:tier==="IMPORTANT"?.68:.9) : .65}
                         strokeWidth={(active ? 2 : 1)+highlight.strokeBoost}
-                        strokeDasharray="5 4"
+                        strokeDasharray={ai?"9 2":"5 4"}
                       />
                       {labelPosition && (
                         <g
@@ -1968,7 +2000,7 @@ export function VetoChartsCanvas({
               );
             });
   }, [
-    g, plottedObjects, structureVisuals, structureBadgePositions,
+    aiIds,g, plottedObjects, structureVisuals, structureBadgePositions,
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
@@ -2465,7 +2497,7 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            {rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
+            {chartStyle!=="candles"?priceMarks:rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
               data-v79-rendered-bars={batchedMarks?.renderedBars}
               pointerEvents="none">
               <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none" vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
@@ -3037,13 +3069,13 @@ export function VetoChartsCanvas({
       {g && studySeries.filter(({ study }) => isPaneStudy(study.id)).map(({ study, values }) => {
         const plotted = values.flatMap(series => series.slice(g.start, g.end + 1))
           .filter((value): value is number => value !== null && Number.isFinite(value));
-        const oscillator = study.id === "rsi" || study.id === "stoch-rsi" || study.id === "adx";
+        const oscillator = study.id === "rsi" || study.id === "stochastic" || study.id === "stoch-rsi" || study.id === "adx";
         const low = oscillator ? 0 : Math.min(0, ...plotted);
         const top = oscillator ? 100 : Math.max(0, ...plotted);
         const y = (value: number) => 53 - 42 * (value - low) / Math.max(top - low, 1e-12);
         const cursor = hover?.index ?? (linkedIndex >= 0 ? linkedIndex : g.end);
         const close = values[0]?.[cursor];
-        return <section key={study.id + study.period} className="vc-chart-study-pane" data-chart-study-pane={study.id}>
+        return <section key={study.id + study.period} className="vc-chart-study-pane" data-chart-study-pane={study.id} data-study-period={study.period}>
           <span>{CHART_STUDIES.find(item => item.id === study.id)?.name} {study.period} · {close == null ? (ru ? "Недостаточно данных для свечи" : "No value at this candle") : f(close)}</span>
           <svg viewBox={`0 0 ${width} 61`} role="img" aria-label={study.id.toUpperCase()} preserveAspectRatio="none">
             {chartStudyReferenceLevels(study.id).map(level => <line key={level} x1={g.left} x2={g.right}

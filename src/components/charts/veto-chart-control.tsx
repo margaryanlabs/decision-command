@@ -1,0 +1,374 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { chartCommand, type ChartCommand } from "@/domain/veto-chart-command";
+import {
+  acceptChartAction,
+  proposeChartAction,
+  updatedStudies,
+  type ActionContext,
+} from "@/domain/veto-chart-action";
+import { chartObjectFocusViewport, type ChartViewport } from "@/domain/chart-viewport";
+import { v60VisualMode, v60VisualPreset } from "@/domain/veto-charts-v60-display";
+import { objectSummary } from "@/domain/veto-chart-evidence";
+import type { ChartMode, ChartLayer, ChartIntelligenceObject } from "@/domain/chart-intelligence";
+import { analyzeSelectedRange } from "@/domain/veto-copilot-selected-range";
+import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
+import type { ChartStudy } from "@/domain/chart-studies";
+import { formatVetoPrice } from "@/domain/veto-price-format";
+
+type View = {
+  mode: ChartMode;
+  layers: ChartLayer[];
+  viewport: ChartViewport;
+  studies: ChartStudy[];
+  selectedId: string | null;
+};
+type Change = { before: Partial<View>; after: Partial<View>; ids: string[]; next: string[] };
+type Receipt = {
+  question: string;
+  detail: string;
+  status: "preview" | "applied" | "unavailable" | "failed" | "stale";
+  expected?: string[];
+  study?: string;
+};
+type State = { scope: string | null; ids: string[]; history: Change[]; log: Receipt[] };
+const empty: State = { scope: null, ids: [], history: [], log: [] };
+
+export function useChartControl(
+  s: ActionContext,
+  ru: boolean,
+  root: RefObject<HTMLElement | null>,
+  view: View,
+  patch: (v: Partial<View>) => void,
+  navigate: (cmd: ChartCommand) => boolean,
+) {
+  const [record, update] = useState<State>(empty);
+  const state = record.scope === s.scope ? record : empty;
+  const { chart: c, source, scope } = s;
+  const current = useRef(s);
+  const t = (en: string, rus: string) => (ru ? rus : en);
+  useLayoutEffect(() => {
+    current.current = s;
+  });
+  useLayoutEffect(() => {
+    update((prev) => (prev.scope === scope ? prev : empty));
+  }, [scope]);
+  const latest = state.log.at(-1);
+  // Confirm a committed SVG mark on the target pane, not a successful parse.
+  useLayoutEffect(() => {
+    if (!latest || latest.status !== "preview" || (!latest.expected && !latest.study)) return;
+    const id = requestAnimationFrame(() => {
+      const pane = root.current?.querySelector(".vcd-workspace-primary .v10-canvas");
+      const ids = new Set(
+        Array.from(pane?.querySelectorAll("[data-veto-ai-id]") ?? [], (n) =>
+          n.getAttribute("data-veto-ai-id"),
+        ),
+      );
+      const ok =
+        !!pane &&
+        (!latest.expected || latest.expected.every((key) => ids.has(key))) &&
+        (!latest.study || pane.querySelector(latest.study));
+      update((old) =>
+        old.scope !== scope || old.log.at(-1) !== latest
+          ? old
+          : {
+              ...old,
+              log: [...old.log.slice(0, -1), { ...latest, status: ok ? "applied" : "failed" }],
+            },
+      );
+    });
+    return () => cancelAnimationFrame(id);
+  }, [latest, scope, root]);
+  const marks = state.ids.flatMap((id) => c.objects.filter((o) => o.id === id));
+  function submit(question: string): boolean {
+    const cmd = chartCommand(question);
+    if (!cmd || cmd.kind === "inspect_candle") return false;
+    const proposal = proposeChartAction(question, s);
+    const action = acceptChartAction(question, proposal, current.current);
+    const log = (receipt: Omit<Receipt, "question">, change?: Change, undo = false) => {
+      update({
+        scope,
+        log: [...state.log.slice(-5), { question, ...receipt }],
+        ids: change?.next ?? state.ids,
+        history: undo
+          ? state.history.slice(0, -1)
+          : change
+            ? [...state.history.slice(-11), change]
+            : state.history,
+      });
+      return true;
+    };
+    const unavailable = (
+      reason = t(
+        "No confirmed object or insufficient continuous bars.",
+        "Нет подтверждённого объекта или недостаточно непрерывных данных.",
+      ),
+    ) => log({ status: "unavailable", detail: reason });
+    if (
+      !proposal &&
+      scope &&
+      (cmd.kind === "highlight_support" || cmd.kind === "highlight_resistance")
+    ) {
+      const levels = cmd.kind === "highlight_support" ? c.result.supports : c.result.resistances;
+      if (levels.length && levels.every((l) => l.touches === 1))
+        return unavailable(
+          t(
+            "Only isolated pivots here. A zone needs two confirmed extremes in the same cluster.",
+            "Есть только отдельные экстремумы. Для зоны нужны два подтверждённых экстремума в одной группе.",
+          ),
+        );
+    }
+    if (!action)
+      return proposal
+        ? log({ status: "stale", detail: t("Context changed", "Контекст изменился") })
+        : unavailable(
+            c.replaying && cmd.kind.startsWith("set_")
+              ? t(
+                  "Exit Replay before changing markets or intervals.",
+                  "Сначала завершите исторический повтор.",
+                )
+              : undefined,
+          );
+    const apply = (after: Partial<View>, next: string[], receipt: Omit<Receipt, "question">) => {
+      const before = Object.fromEntries(Object.keys(after).map((k) => [k, view[k as keyof View]]));
+      if (Object.keys(after).length) patch(after);
+      return log(receipt, { before, after, ids: state.ids, next });
+    };
+    if (cmd.kind === "undo_chart_action") {
+      const prior = state.history.at(-1);
+      if (!prior) return unavailable(t("No reversible action here.", "Нет действий для отмены."));
+      if (
+        Object.keys(prior.after).some(
+          (k) =>
+            JSON.stringify(view[k as keyof View]) !== JSON.stringify(prior.after[k as keyof View]),
+        )
+      )
+        return log({
+          status: "stale",
+          detail: t("Manual changes preserved.", "Ручные изменения сохранены."),
+        });
+      patch(prior.before);
+      return log(
+        { status: "applied", detail: t("Previous view restored", "Предыдущий вид восстановлен") },
+        { ...prior, next: prior.ids },
+        true,
+      );
+    }
+    if (cmd.kind === "hide_ai_objects")
+      return apply({}, [], {
+        status: "applied",
+        detail: t(
+          "AI layer cleared. Manual drawings unchanged.",
+          "Слой ИИ очищен. Ручные рисунки сохранены.",
+        ),
+      });
+    if (action.objectIds.length) {
+      const targets = c.objects.filter((o) => action.objectIds.includes(o.id));
+      const next = [...new Set([...state.ids, ...action.objectIds])];
+      const stamps = targets.flatMap((o) => [...o.anchors.map((a) => a.time), o.confirmedAt]);
+      const visible = c.visibleWindow;
+      const needFocus = targets.some(
+        (o) =>
+          o.confirmedAt > (visible?.lastCloseTime ?? 0) ||
+          (o.kind === "structure_event" && o.confirmedAt < (visible?.firstCloseTime ?? 0)) ||
+          (o.kind === "trendline" && o.endTime < (visible?.firstCloseTime ?? 0)),
+      );
+      const viewport = needFocus
+        ? chartObjectFocusViewport(c.result.rows, view.viewport, stamps, true)
+        : null;
+      return apply(viewport ? { viewport } : {}, next, {
+        status: "preview",
+        expected: action.objectIds,
+        detail: targets.map((o) => objectSummary(o, ru)).join(" · "),
+      });
+    }
+    if (
+      cmd.kind === "add_indicator" ||
+      cmd.kind === "remove_indicator" ||
+      cmd.kind === "hide_indicators"
+    ) {
+      const studies = updatedStudies(action, s);
+      if (!studies)
+        return unavailable(
+          t(
+            "Check period, available bars and the 8-study limit.",
+            "Проверьте период, количество свечей и лимит в 8 индикаторов.",
+          ),
+        );
+      const detail =
+        "study" in cmd
+          ? cmd.study.toUpperCase() + " " + cmd.period
+          : t("Studies hidden", "Индикаторы скрыты");
+      return apply(
+        { studies },
+        state.ids,
+        cmd.kind === "add_indicator"
+          ? {
+              status: "preview",
+              detail,
+              study: `[data-chart-study="${cmd.study}"][data-study-period="${cmd.period}"] path[d]:not([d=""]),[data-chart-study-pane="${cmd.study}"][data-study-period="${cmd.period}"] path[d]:not([d=""])`,
+            }
+          : { status: "applied", detail },
+      );
+    }
+    if (cmd.kind === "set_chart_profile")
+      return apply(v60VisualPreset(v60VisualMode(cmd.mode)), state.ids, {
+        status: "applied",
+        detail: t("Profile changed", "Профиль изменён"),
+      });
+    if (cmd.kind === "focus_range" || cmd.kind === "analyze_range") {
+      const r = analyzeSelectedRange(
+        c.result.rows,
+        s.range,
+        s.range?.scope ?? null,
+        c.asOf,
+        NATIVE_FIXED_CHART_INTERVALS[c.interval],
+      );
+      if (!r) return unavailable();
+      const detail =
+        r.count +
+        " × " +
+        c.interval +
+        " · " +
+        formatVetoPrice(r.open) +
+        " → " +
+        formatVetoPrice(r.close) +
+        " · " +
+        r.changePct.toFixed(2) +
+        "% · " +
+        t("Volume", "Объём") +
+        " " +
+        formatVetoPrice(r.volume);
+      if (cmd.kind === "analyze_range") return log({ status: "applied", detail });
+      return apply(
+        {
+          viewport: chartObjectFocusViewport(
+            c.result.rows,
+            { count: r.count + 6, endTime: null },
+            [r.first, r.last],
+            true,
+          ),
+        },
+        state.ids,
+        { status: "applied", detail },
+      );
+    }
+    if (!navigate(action.command))
+      return unavailable(t("Market or interval unavailable.", "Рынок или интервал недоступен."));
+    return true;
+  }
+  return {
+    submit,
+    marks,
+    ids: state.ids,
+    log: state.log,
+    source,
+    undo: state.history.length > 0,
+    locate: (o: ChartIntelligenceObject) =>
+      patch({
+        viewport: chartObjectFocusViewport(
+          c.result.rows,
+          view.viewport,
+          [...o.anchors.map((a) => a.time), o.confirmedAt],
+          true,
+        ),
+      }),
+  };
+}
+export type ChartControl = ReturnType<typeof useChartControl>;
+export function ActionReceipts({ control, ru }: { control: ChartControl; ru: boolean }) {
+  const t = (en: string, rus: string) => (ru ? rus : en);
+  const labels = {
+    applied: t("Applied", "Применено"),
+    failed: t(
+      "Outside visible plot · locate or reset scale",
+      "Вне графика · найдите объект или сбросьте масштаб",
+    ),
+    preview: t("Checking", "Проверка"),
+    stale: t("Stale context", "Контекст устарел"),
+    unavailable: t("Unavailable", "Недоступно"),
+  };
+  const iso = (stamp: number) => new Date(stamp).toISOString().replace("T", " ").slice(0, 19);
+  return (
+    <section className="vi-command" data-action-log>
+      <div className="vi-shortcuts">
+        {[
+          t("Show support", "Покажи поддержку"),
+          t("Show resistance", "Покажи сопротивление"),
+          t("Add EMA 200", "Добавь EMA 200"),
+          t("Show RSI", "Покажи RSI"),
+        ].map((q) => (
+          <button type="button" key={q} onClick={() => control.submit(q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {control.log
+          .slice(-3)
+          .reverse()
+          .map((r, i) => (
+            <article data-receipt={r.status} key={i}>
+              <small>{r.question}</small>
+              <strong>{labels[r.status]}</strong> {r.detail}
+            </article>
+          ))}
+      </div>
+      {control.marks.length > 0 && (
+        <small>
+          VETO AI · {t("Temporary layer", "Временный слой")} · {control.source}
+        </small>
+      )}
+      {control.marks.map((o) => (
+        <details key={o.id}>
+          <summary>
+            {objectSummary(o, ru)} · {t("Evidence", "Данные")}
+          </summary>
+          <small>
+            {o.symbol} · {o.interval} · UTC · {iso(o.asOf - 1)}
+          </small>
+          <p>
+            {o.band
+              ? t(
+                  "Nearest zone edge from a cluster of confirmed extremes. Three later closes per pivot.",
+                  "Ближняя граница зоны по группе экстремумов. Для каждого нужны три последующие свечи.",
+                )
+              : o.algorithm}
+          </p>
+          {o.anchors.map((a) => (
+            <div key={a.time}>
+              {iso(a.time)} · {formatVetoPrice(a.price)}
+              <br />
+              <small>
+                {t("Confirmed", "Подтверждено")} {iso(a.confirmedAt)}
+              </small>
+            </div>
+          ))}
+          <p>
+            {t(
+              "Historical observation. No forecast or trading instruction.",
+              "Историческое наблюдение. Не является прогнозом или торговой рекомендацией.",
+            )}
+          </p>
+          <button type="button" onClick={() => control.locate(o)}>
+            {t("Locate on chart", "Найти на графике")}
+          </button>
+        </details>
+      ))}
+      <div className="vi-shortcuts">
+        {!!control.ids.length && (
+          <button
+            type="button"
+            onClick={() => control.submit(t("Hide AI drawings", "Убери свои рисунки"))}
+          >
+            {t("Hide AI", "Скрыть ИИ")}
+          </button>
+        )}
+        {control.undo && (
+          <button type="button" onClick={() => control.submit(t("Undo", "Отмени"))}>
+            {t("Undo", "Отменить")}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

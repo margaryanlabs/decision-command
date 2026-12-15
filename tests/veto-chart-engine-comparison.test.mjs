@@ -700,11 +700,11 @@ test("native drawing appearance separates selection, lock, axis labels and editi
 });
 
 
-test("native study parity covers all sixteen indicators, reference guides and malformed closed bars",async()=>{
+test("native study parity covers all seventeen indicators, reference guides and malformed closed bars",async()=>{
  const {projectNativeStudies}=await import("../review/charts/engine-comparison-studies.ts");
  const {CHART_STUDIES,calculateChartStudy,chartStudyReferenceLevels}=await import("../src/domain/chart-studies.ts");
  const closed=rows.slice(0,240);
- assert.equal(CHART_STUDIES.length,16);
+ assert.equal(CHART_STUDIES.length,17);
  for(const spec of CHART_STUDIES){
    const study={id:spec.id,period:spec.period,color:spec.color,dashed:false};
    const anchor=spec.id==="anchored-vwap"?closed[100].closeTime:null;

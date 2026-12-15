@@ -130,6 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       ],
       links: [
+        ...(chartsProductSite ? [{rel:"manifest",href:"/veto.webmanifest"},{rel:"apple-touch-icon",href:"/veto-icons/apple-touch-icon.png"}] : []),
         ...(genesisFont ? [{ rel: "preload", as: "font", type: "font/woff2",
           href: "/assets/genesis/manrope-" + genesisFont + ".woff2", crossOrigin: "anonymous" as const }] : []),
         { rel: "stylesheet", href: appCss },
