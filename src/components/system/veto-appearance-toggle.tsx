@@ -8,7 +8,8 @@ export const VETO_APPEARANCE_STORAGE_KEY = "veto-intelligence-appearance";
 export function readVetoAppearance(): VetoAppearance {
   if (typeof window === "undefined") return "dark";
   try {
-    return window.localStorage.getItem(VETO_APPEARANCE_STORAGE_KEY) === "light" ? "light" : "dark";
+    const pref=window.localStorage.getItem(VETO_APPEARANCE_STORAGE_KEY);
+    return pref==="light" || (pref==="system" && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light":"dark";
   } catch {
     return "dark";
   }
@@ -25,11 +26,12 @@ export function applyVetoAppearance(value: VetoAppearance) {
 }
 
 /** One source of truth for Chart, Academy, Community, billing and account themes. */
-export function setVetoAppearancePreference(value: VetoAppearance) {
-  applyVetoAppearance(value);
+export function setVetoAppearancePreference(value: VetoAppearance|"system") {
+  const resolved=value==="system" ? (typeof window!=="undefined" && window.matchMedia("(prefers-color-scheme: light)").matches ? "light":"dark") : value;
   if (typeof window === "undefined") return;
   try { window.localStorage.setItem(VETO_APPEARANCE_STORAGE_KEY,value); }
   catch { /* Still apply the theme in private browsing. */ }
+  applyVetoAppearance(resolved);
 }
 
 export function VetoAppearanceToggle() {
@@ -37,6 +39,11 @@ export function VetoAppearanceToggle() {
   const [theme, setTheme] = useState<VetoAppearance>("dark");
   const ru = locale === "ru";
   useEffect(() => {
+    const system=window.matchMedia("(prefers-color-scheme: light)");
+    const follow=()=>{
+      try { if(window.localStorage.getItem(VETO_APPEARANCE_STORAGE_KEY)==="system") applyVetoAppearance(readVetoAppearance()); } catch { /* private browsing */ }
+    };
+    system.addEventListener("change",follow);
     const current = readVetoAppearance();
     setTheme(current);
     applyVetoAppearance(current);
@@ -53,6 +60,7 @@ export function VetoAppearanceToggle() {
     window.addEventListener("storage", onStorage);
     window.addEventListener("veto:appearance-change", onAppearance);
     return () => {
+      system.removeEventListener("change",follow);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("veto:appearance-change", onAppearance);
     };

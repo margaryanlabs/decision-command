@@ -353,12 +353,12 @@ function Atlas() {
               edges
                 .filter((j) => j > i)
                 .map((j) => (
-                  <line
+                  <path
                     key={i + "-" + j}
-                    x1={positions[i]![0]}
-                    y1={positions[i]![1]}
-                    x2={positions[j]![0]}
-                    y2={positions[j]![1]}
+                    d={`M${positions[i]!.join(" ")} Q${(positions[i]![0]!+positions[j]![0]!)/2 + 7} ${(positions[i]![1]!+positions[j]![1]!)/2 - 6} ${positions[j]!.join(" ")}`}
+                    fill="none"
+                    data-signal={focus===i||focus===j}
+                    strokeWidth={focus===i||focus===j ? 1.8 : 1}
                     stroke={focus === i || focus === j ? "#c7c8d0" : "#404147"}
                     strokeDasharray={j > 2 ? "5 5" : undefined}
                     vectorEffect="non-scaling-stroke"

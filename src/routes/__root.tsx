@@ -188,7 +188,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang={urlLocale ?? "en"} dir={urlLocale === "ar" ? "rtl" : "ltr"} data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try { const pref=localStorage.getItem("veto-intelligence-appearance"); document.documentElement.dataset.vetoAppearance = pref==="light" || (pref==="system" && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
       </head>
       <body>

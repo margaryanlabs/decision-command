@@ -6,6 +6,7 @@ import { Scene, Choices, Modal, Action, Deferred, Logo } from "./shared";
 import { useG, clock, price, pct, historical, source } from "./context";
 import { Intelligence, World } from "./Intelligence";
 
+import { ChartDialogue, type CaseLayer } from "./ChartDialogue";
 const Plot = lazy(() => import("./Plot"));
 export function Receipt({ index }: { index: number }) {
   const { t } = useG();
@@ -44,6 +45,7 @@ function CaseDesk({ range, setRange }: { range: Range; setRange: (r: Range) => v
   const [answer, ask] = useState<Range | null>(null);
   const [proof, show] = useState(false);
   const [sheet, open] = useState(false);
+  const [marks, layer] = useState<CaseLayer>({objects:[],average:false});
   const [revision, reset] = useState(0);
   const [from, to] = answer ?? range;
   const first = archive[from]!,
@@ -138,6 +140,7 @@ function CaseDesk({ range, setRange }: { range: Range; setRange: (r: Range) => v
             <Plot
               key={revision}
               mode="copilot"
+              marks={marks}
               range={range}
               setRange={(r) => {
                 setRange(r);
@@ -147,7 +150,7 @@ function CaseDesk({ range, setRange }: { range: Range; setRange: (r: Range) => v
             />
           </Deferred>
         </div>
-        {!sheet && response}
+        <div className="g-discussion"><ChartDialogue value={marks} onChange={next=>{ layer(next); reset(n=>n+1); }} />{!sheet && response}</div>
       </div>
       {sheet && (
         <Modal title="VETO CoPilot" close={() => open(false)} style="g-sheet">
@@ -195,7 +198,7 @@ function Evidence() {
               key={v}
               onClick={() => {
                 focus(i);
-                show(false);
+                show(true);
               }}
             >
               {v} <sup>[0{i + 1}]</sup>
@@ -208,7 +211,7 @@ function Evidence() {
             )}
           </p>
         </div>
-        <article className="g-panel" key={claim}>
+        <article className="g-panel" aria-live="polite" key={claim}>
           <div className="g-row">
             <strong>
               {t("Evidence Inspector", "Проверка данных")} / 0{claim + 1}

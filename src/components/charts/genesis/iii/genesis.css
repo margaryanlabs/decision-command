@@ -2165,3 +2165,19 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+.g-discussion {min-width:0;display:flex;flex-direction:column;background:#111114}
+.g3 .g-command {display:grid;gap:12px;padding:clamp(18px,2.2vw,38px);border-bottom:1px solid var(--line);font-size:14px}
+.g-command small,.g-command output{font-variant-numeric:tabular-nums;color:#c9cbd3;line-height:1.65}
+.g-command div {display:flex;flex-wrap:wrap;gap:6px}
+.g3 .g-command button{padding:8px 10px;border:1px solid #39393f;border-radius:8px;color:#eee;font-size:13px;line-height:1.4}
+.g3 .g-command button:hover,.g3 .g-command form button{background:#681a2b}
+.g-command form{display:flex;gap:8px}
+.g3 .g-command input {flex:1;min-width:0;width:0;background:#0a0a0c;padding:8px 12px;color:#fff;border:1px solid #414148;border-radius:8px}
+.g-command summary {cursor:pointer}
+.g3 .g-evidence .g-panel {border-left:2px solid #933248}
+@media(min-width:941px){.g3 .g-case {grid-template-columns:minmax(0,1.34fr) minmax(365px,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+ .g-network path[data-signal=true]{animation:g-signal 1.5s ease-out}
+ @keyframes g-signal {from{stroke-dashoffset:50;opacity:.3}to{stroke-dashoffset:0;opacity:1}}
+}

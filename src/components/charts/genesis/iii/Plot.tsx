@@ -1,3 +1,4 @@
+import {CaseMarks,type CaseLayer} from "./ChartDialogue";
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
   Minus,
@@ -17,6 +18,7 @@ import { Choices, Action } from "./shared";
 import { useG, price, clock, historical } from "./context";
 
 type Options = {
+  marks?:CaseLayer;
   cut?: number;
   mode?: "terminal" | "copilot" | "decision" | "device" | "daily";
   scenario?: number;
@@ -30,6 +32,7 @@ const up = "#51c3a1",
   down = "#e06d75";
 
 export default function Plot({
+  marks: commandMarks,
   cut = initial,
   mode = "terminal",
   range,
@@ -50,7 +53,7 @@ export default function Plot({
     [swings, setSwings] = useState(true);
   const [width, size] = useState(960);
   const [offset, shift] = useState(0);
-  const [count, zoom] = useState(0);
+  const [count, zoom] = useState(commandMarks && (commandMarks.average || commandMarks.objects.length) ? cut+1 : 0);
   const [pin, select] = useState<number | null>(null);
   const [hover, point] = useState<number | null>(null);
   const [selecting, start] = useState(false);
@@ -403,6 +406,7 @@ export default function Plot({
               </g>
             );
           })}
+        {commandMarks && <CaseMarks value={commandMarks} x={x} y={y} begin={begin} end={end} width={horizontal}/>}
         {scenario !== undefined && (
           <rect
             x={horizontal * 0.68}

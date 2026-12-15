@@ -1,51 +1,42 @@
 import { useEffect, useRef } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, LayoutGrid, LifeBuoy, UserRound, X } from "lucide-react";
-import { chartsWorkspaceDestination } from "@/domain/veto-charts-workspaces";
+import { chartsWorkspaceDestination, RENAISSANCE_WORKSPACES as routes } from "@/domain/veto-charts-workspaces";
 import { useI18n } from "@/lib/i18n";
-import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
+import { VetoAppearanceToggle, setVetoAppearancePreference } from "@/components/system/veto-appearance-toggle";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import "./veto-charts-global-nav.css";
 import "./veto-platform.css";
 import "./veto-responsive-global.css";
+import "./veto-precision.css";
 
 export function VetoChartsGlobalNav() {
   const { locale, t } = useI18n();
   const ru = locale === "ru";
-  const hrefFor = (path: string) => locale === "en" ? path : `${path}?lang=${encodeURIComponent(locale)}`;
+  const hrefFor = (path: string) => locale === "en" ? path : `${path}${path.includes("?")?"&":"?"}lang=${encodeURIComponent(locale)}`;
   const router = useRouter();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const trade = ["/veto-charts", "VETO Trade", ru ? "Терминал" : "Trade"] as const;
-  const scalp = ["/scalp", "VETO Scalp", "Scalp"] as const;
-  const invest = ["/invest", "VETO Invest", ru ? "Инвестиции" : "Invest"] as const;
-  const portfolio = ["/portfolio", "VETO Portfolio", ru ? "Портфель" : "Portfolio"] as const;
-  const eye = ["/eye-lite", "VETO EYE", "VETO EYE"] as const;
   const genesisHome = pathname === "/" && (locale === "en" || ru);
-  const primary = genesisHome ? [
-    ["/veto-ai", "VETO AI", "VETO AI"],
-    ["/veto-charts", "VETO Charts", "Charts"],
-    ["/helix-private", "HELIX Private", "HELIX Private"],
-    ["/pricing", t("chartNavPricing"), t("chartNavPricing")],
-  ] as const : [trade, scalp, invest, portfolio, eye];
+  const primary = [
+    [routes.today, ru ? "Сегодня":"Today", ru ? "Сегодня":"Today"],
+    [routes.terminal, "VETO Terminal", ru ? "Терминал":"Terminal"],
+    [routes.ai, "VETO AI", "AI"],
+    [routes.atlas,"ATLAS","ATLAS"],
+    [routes.helix,"HELIX Private","HELIX"],
+  ] as const;
   const groups = [
-    [ru ? "Торговля и капитал" : "Trading & capital", [
-      trade, scalp, invest, portfolio,
-      ["/charts-bots", "VETO Bots"],
-      ["/helix-private", "HELIX Private"],
+    [ru?"Рабочие пространства":"Workspaces", primary],
+    [ru?"Исследования":"Research",[
+      ["/markets",ru?"Поиск рынков":"Search markets"],
+      ["/account?view=journal",ru?"Библиотека":"Library"],
+      ["/account?view=watch",ru?"Уведомления":"Notifications"],
     ]],
-    [ru ? "Рынки и аналитика" : "Markets & intelligence", [
-      ["/markets", ru ? "Мировые рынки" : "Global Markets"],
-      eye,
-      ["/veto-ai", "VETO AI"],
-    ]],
-    [ru ? "Кабинет и помощь" : "Account & resources", [
-      ["/account", t("chartNavAccount")],
-      ["/pricing", t("chartNavPricing")],
-      ["/academy", t("chartNavAcademy")],
-      ["/community", t("chartNavCommunity")],
-      ["/support", t("chartNavHelp")],
+    [ru?"Аккаунт и помощь":"Account & help",[
+      ["/account?view=profile",ru?"Настройки":"Settings"],
+      ["/pricing",t("chartNavPricing")],
+      ["/support",t("chartNavHelp")],
     ]],
   ] as const;
   const destination = chartsWorkspaceDestination(pathname);
@@ -91,11 +82,11 @@ export function VetoChartsGlobalNav() {
     return () => window.removeEventListener("popstate", handleBack);
   }, []);
 
-  return <header className="vc-global-nav vi-nav" data-vc-global-nav="true">
+  return <header className="vc-global-nav vi-nav" data-vc-global-nav="true" data-workspace={destination}>
     <div className="vc-global-nav__inner">
-      <a href={hrefFor("/")} className="vc-global-nav__brand" aria-label={genesisHome ? "VETO Intelligence" : "VETO Global"}>
+      <a href={hrefFor("/")} className="vc-global-nav__brand" aria-label="VETO Intelligence">
         <img src="/veto-mark.svg" width={32} height={32} alt=""/>
-        <span><strong>VETO</strong><small>{genesisHome ? "INTELLIGENCE" : "GLOBAL"}</small></span>
+        <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
       </a>
       <span className="vi-nav-context">{activeRoute?.[1]}</span>
       <nav className="vc-global-nav__links" aria-label={ru ? "Основная навигация" : "Primary navigation"}>
@@ -105,6 +96,7 @@ export function VetoChartsGlobalNav() {
       </nav>
       <div className="vc-global-nav__actions">
         <VetoLanguageSwitcher mode="compact" />
+        <VetoAppearanceToggle/>
         <a href={hrefFor("/support")} className="vc-global-nav__help" aria-label={t("chartNavHelp")}
           aria-current={activations === "/support" ? "page" : undefined}><LifeBuoy size={18}/></a>
         <button type="button" ref={trigger} className="vi-nav-menu" aria-haspopup="dialog"
@@ -166,6 +158,7 @@ export function VetoChartsGlobalNav() {
         <div className="vi-nav-preferences">
           <VetoLanguageSwitcher mode="full" />
           <VetoAppearanceToggle/>
+          <button type="button" className="vi-nav-menu" onClick={()=>setVetoAppearancePreference("system")}>{ru?"Как в системе":"System theme"}</button>
         </div>
       </div>
     </dialog>
