@@ -1,3 +1,4 @@
+import {ResearchSessionProvider} from "@/components/research/session";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -224,7 +225,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider urlLocale={urlLocale === "hy" ? "en" : urlLocale} documentLocale={urlLocale}
         onLocaleChange={chartsProductSite ? changeUrlLocale : undefined}>
-        <ActiveAssetProvider>
+        <ActiveAssetProvider><ResearchSessionProvider>
         {!chartsProductSite&&pathname!=="/eye"?<CloudMemoryHydrator/>:null}
         {!chartsProductSite&&<FunnelAnalytics />}
         {landing&&!chartsProductSite ? (
@@ -237,7 +238,7 @@ function RootComponent() {
         {publicSurface && !genesis && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
         {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
-        </ActiveAssetProvider>
+        </ResearchSessionProvider></ActiveAssetProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

@@ -1,3 +1,5 @@
+import {useResearchSession} from "@/components/research/session";
+import {readStudy} from "@/domain/veto-research-context";
 import {useChartControl} from "./veto-chart-control";
 import {createPortal} from "react-dom";
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
@@ -2266,7 +2268,9 @@ export function VetoChartsExperience() {
         <button type="button" aria-label={ru?"Вернуться к графику":"Return to chart"} onClick={()=>designNavigate("chart")}><X size={18}/></button>
       </div>
     </header>;
+  const [studySession,changeStudy]=useResearchSession();
   const control=useChartControl({
+    owner:memberOwnerId,market:selectedVerifiedMarket??null,retrieved:replay?.fetchedAt??current.fetchedAt??0,
     chart:context,source:candleSource,venue:candleVenue,pane:activeWorkspacePane,
     scope:designActive&&!nativePrimaryActive&&rangeScope&&!playing?rangeScope:null,
     studies:view.studies,range:selectedRange,point:activePoint?.closeTime??null,
@@ -2285,6 +2289,28 @@ export function VetoChartsExperience() {
     }
     return false;
   });
+  // Return only to an explicitly requested frozen prefix. Never mix a new
+  // exchange response into an earlier observation or copy its market identity.
+  useEffect(()=>{
+    const {snapshot:s,resume,owner}=studySession;
+    if(!resume||!s||owner!==memberOwnerId||!storageReady||requestedSavedMarket||!selectedIdentityReady||!designActive)return;
+    if(s.market.coin!==symbol||s.interval!==interval||s.source!==candleSource||selectedVerifiedMarket?.kind!==s.market.kind||selectedVerifiedMarket?.quote!==s.market.quote||!readStudy(s)){
+      changeStudy(old=>({...old,resume:false}));setSavedMarketLinkError(true);return;
+    }
+    if(!replay){
+      const index=s.rows.length-1;
+      const check=buildNativeFixedReplayWindow(s.rows,index,s.retrieved,candleVenue,interval);
+      if(check.cursor!==index||check.candles.at(-1)?.closeTime!==s.cutoff-1){setSavedMarketLinkError(true);changeStudy(old=>({...old,resume:false}));return;}
+      setPlaying(false);setReplay({rows:freezeChartReplayCandles(s.rows),index,fetchedAt:s.retrieved});
+      setView({viewport:s.viewport,studies:s.studies,selectedId:null});
+      return;
+    }
+    if(!rangeScope||chartSliceKey(context)!==s.id)return;
+    setRangeSelection(s.range?{...s.range,scope:rangeScope}:null);
+    control.restore(s.ids);
+    changeStudy(old=>({...old,resume:false}));
+    openTab("ask");
+  },[studySession,memberOwnerId,storageReady,requestedSavedMarket,selectedIdentityReady,designActive,symbol,interval,candleSource,rangeScope,replay]);
   const visible=control.ids.length?[...autoVisible.filter(o=>!control.ids.includes(o.id)),...control.marks]:autoVisible;
   const chartActions=designActive?<div className="vi-chart-actions">
     <select aria-label={ru?"Тип графика":"Chart type"} value={chartStyle} onChange={e=>setChartStyle(e.target.value as typeof chartStyle)}>

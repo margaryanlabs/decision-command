@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { ArrowUpRight, ArrowUp, Plus } from "lucide-react";
-import { VetoMark } from "@/components/shared/logo";
+import {Pulse} from "@/components/shared/veto-intelligence-pulse";
+export {Pulse};
 import { Scene, Action, Choices } from "./shared";
 import { ai, source, useG, clock, price, pct, historical } from "./context";
 import { archive, initial, change, lowLevel } from "./archive";
@@ -10,30 +11,6 @@ const sec = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/a
 const gold = "https://www.gold.org/goldhub/data/how-much-gold";
 const bitcoin = "https://bitcoin.org/en/faq";
 const calendar = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm";
-
-export function Pulse({ state }: { state: string }) {
-  return (
-    <div className="g-pulse" aria-hidden data-state={state}>
-      <svg viewBox="0 0 520 320">
-        <g transform="translate(260 160)">
-          {Array.from({ length: 64 }, (_, i) => (
-            <ellipse
-              key={i}
-              rx={136 + 28 * Math.sin(i * 0.1)}
-              ry={80 + 15 * Math.cos(i * 0.15)}
-              fill="none"
-              stroke={i === 8 ? "#94304a" : "#d9deea"}
-              strokeWidth={i === 8 ? 2 : 0.6}
-              opacity={i === 8 ? 1 : 0.13 + i * 0.005}
-              transform={"rotate(" + i * 2.82 + ")"}
-            />
-          ))}
-        </g>
-      </svg>
-      <VetoMark />
-    </div>
-  );
-}
 
 export function Intelligence() {
   const { t } = useG();

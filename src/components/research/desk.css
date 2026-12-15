@@ -1,0 +1,512 @@
+.vi-studio {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--desk-height, 100dvh) - 54px);
+  min-height: 240px;
+  background: var(--vi-bg);
+  color: var(--vi-text);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow: hidden;
+}
+.vi-studio * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.vi-studio header,
+.vi-mode-row,
+.vi-context-actions,
+.vi-note-actions,
+.vi-studio button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vi-studio button {
+  justify-content: center;
+  min-height: 36px;
+  font-weight: 600;
+}
+.vi-studio button svg {
+  flex-shrink: 0;
+}
+.vi-studio button:not(:disabled) {
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.vi-studio > header {
+  border-bottom: 1px solid var(--vi-line);
+  padding: 7px 18px;
+  gap: 14px;
+}
+.vi-studio > header strong {
+  letter-spacing: 0.08em;
+}
+.vi-studio > header > div {
+  margin-left: auto;
+}
+.vi-studio > header button,
+.vi-mode-row button,
+.vi-context-actions button,
+.vi-note-actions button {
+  font-size: 12px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  background: none;
+  min-height: 34px;
+}
+.vi-studio > header button[data-connected] {
+  border-color: var(--vi-line);
+}
+.vi-desk-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.vi-dialogue {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.vi-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px;
+  scrollbar-width: thin;
+}
+.vi-welcome {
+  width: min(100%, 680px);
+  margin: auto;
+  text-align: center;
+}
+:is(.vi-studio, .vai) .g-pulse {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.62;
+  margin: 0 auto clamp(12px, 2vh, 30px);
+  width: clamp(230px, 36vh, 390px);
+  max-width: 100%;
+  --surface: #0a0a0c;
+  --foreground: white;
+  --primary: #962844;
+  --hairline: #5a5b64;
+  --background: #0a0a0c;
+}
+:is(.vi-studio, .vai) .g-pulse > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:is(.vi-studio, .vai) .g-pulse > svg + svg {
+  z-index: 1;
+  width: 18%;
+  height: auto;
+}
+html[data-veto-appearance="light"] :is(.vi-studio, .vai) .g-pulse ellipse:not(:nth-child(9)) {
+  stroke: #363940;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vi-studio .g-pulse > svg:first-child {
+    animation: vi-breathe 9s ease-in-out alternate infinite;
+  }
+  @keyframes vi-breathe {
+    from {
+      transform: scale(0.96);
+    }
+    to {
+      transform: scale(1.035);
+    }
+  }
+}
+.vi-welcome h1 {
+  margin: 0 auto;
+  max-width: 21ch;
+  font-size: clamp(30px, 3.4vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.047em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.vi-welcome p {
+  margin: 15px 0 28px;
+  color: var(--vi-muted);
+  font-size: 15px;
+}
+.vi-prompts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.vi-prompts button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 15px;
+  background: transparent;
+  font-size: 13px;
+  color: var(--vi-text);
+}
+.vi-prompts svg {
+  color: var(--vi-muted);
+}
+.vi-prompts button:hover svg {
+  color: var(--vi-text);
+}
+.vi-compose {
+  margin: 10px auto 0;
+  width: min(calc(100% - 34px), 742px);
+  border: 1px solid var(--vi-line);
+  border-radius: 20px;
+  background: var(--vi-surface);
+  padding: 10px 13px;
+  box-shadow: 0 9px 38px #0001;
+}
+.vi-compose:focus-within {
+  border-color: var(--vi-titanium);
+}
+.vi-studio .vi-compose textarea {
+  width: 100%;
+  display: block;
+  resize: none;
+  border: none;
+  background: transparent;
+  outline: 0;
+  line-height: 1.45;
+  font-size: 16px;
+  padding: 10px 7px 16px;
+}
+.vi-compose textarea::placeholder {
+  color: var(--vi-muted);
+}
+.vi-mode-row,
+.vi-context-actions,
+.vi-note-actions {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.vi-mode-row button[type="submit"] {
+  margin-left: auto;
+  min-width: 36px;
+  border-radius: 12px;
+}
+.vi-context-actions button {
+  font-size: 12px;
+  background: var(--vi-raised);
+  color: var(--vi-muted);
+}
+.vi-studio small {
+  color: var(--vi-muted);
+  font-size: 12px;
+}
+.vi-studio .vi-notice {
+  margin: 11px auto max(13px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.vi-scroll article {
+  width: min(100%, 705px);
+  margin: 12px auto 24px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 500;
+}
+.vi-scroll article p {
+  white-space: pre-wrap;
+}
+.vi-scroll article > small {
+  display: block;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.vi-question {
+  margin: 0 0 22px auto;
+  max-width: 88%;
+  width: fit-content;
+  padding: 12px 18px;
+  border-radius: 16px 16px 2px 16px;
+  background: var(--vi-raised);
+  white-space: pre-wrap;
+  font-size: 15px;
+}
+.vi-studio dl,
+.vi-candle dl {
+  display: grid;
+  font-size: 13px;
+  gap: 5px;
+  margin: 12px 0;
+}
+.vi-studio dl > div,
+.vi-candle dl > div {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--vi-line, #333);
+}
+.vi-studio dt,
+.vi-candle dt {
+  color: var(--vi-muted, #aaa);
+}
+.vi-studio dd,
+.vi-candle dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vi-note-actions button {
+  padding: 4px 8px;
+  color: var(--vi-muted);
+  border-color: var(--vi-line);
+}
+.vi-studio aside {
+  width: min(285px, 85vw);
+  background: var(--vi-surface);
+  padding: 15px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.vi-studio aside header {
+  justify-content: space-between;
+}
+.vi-studio aside a {
+  font-size: 13px;
+  display: block;
+  margin: 12px 0;
+  text-decoration: underline;
+}
+.vi-studio aside button,
+.vi-record button {
+  margin: 6px 0;
+  font-size: 13px;
+  white-space: normal;
+}
+.vi-studio .vi-proof {
+  width: min(var(--proof-w), 43vw);
+  background: var(--vi-surface);
+}
+.vi-divider {
+  position: relative;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  border-left: 1px solid var(--vi-line);
+}
+.vi-divider:is(:hover, :focus-visible) {
+  background: var(--vi-accent);
+}
+.vi-proof h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-top: 18px;
+}
+.vi-proof h3 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 14px 0 5px;
+}
+.vi-proof > section,
+.vi-proof > details,
+.vi-library details {
+  margin: 10px 0;
+  padding: 8px 0;
+  border-block-start: 1px solid var(--vi-line);
+}
+.vi-candle summary,
+.vi-library summary {
+  padding-block: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.vi-candle time {
+  font-size: 12px;
+}
+.vi-library,
+.vi-record form,
+.vi-record label {
+  display: grid;
+  gap: 6px;
+}
+.vi-studio .vi-library {
+  margin: 12px auto;
+  border-top: 1px solid var(--vi-line);
+  padding-block: 16px;
+}
+.vi-studio input,
+.vi-record input {
+  max-width: 100%;
+  background: var(--vi-bg);
+  color: var(--vi-text);
+  font-size: 16px;
+}
+.vi-record form {
+  margin-top: 10px;
+}
+.vi-command [data-continue-study],
+.vi-command .vi-record > button,
+.vi-proof [data-return-study],
+.vi-proof .vi-record > button {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--vi-line);
+  border-radius: 8px;
+  min-height: 38px;
+  background: var(--vi-raised);
+  color: var(--vi-text);
+}
+.vi-proof [data-return-study] {
+  background: #681a2b;
+  color: white;
+}
+@media (max-width: 1040px) {
+  .vi-studio .vi-history {
+    position: absolute;
+    z-index: 4;
+    inset: 0 auto 0 0;
+    box-shadow: 0 0 0 100vw #0007;
+  }
+  .vi-prompts {
+    grid-template-columns: 1fr;
+  }
+  .vi-prompts button {
+    min-height: 42px;
+  }
+  .vi-welcome {
+    max-width: 520px;
+  }
+  .vi-welcome .g-pulse {
+    width: min(228px, 25vh);
+  }
+  .vi-welcome p {
+    margin: 10px 0 16px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  .vi-studio {
+    height: calc(var(--desk-height, 100dvh) - 50px);
+  }
+  .vi-studio .vi-proof {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding-bottom: max(30px, env(safe-area-inset-bottom));
+    z-index: 2;
+  }
+  .vi-divider {
+    display: none;
+  }
+  .vi-proof header {
+    position: sticky;
+    top: -16px;
+    background: var(--vi-surface);
+    padding-block: 7px;
+  }
+  .vi-studio > header {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .vi-studio > header button {
+    padding: 7px;
+  }
+  .vi-studio > header button span {
+    display: none;
+  }
+  .vi-compose {
+    padding: 6px 8px;
+    border-radius: 14px;
+    margin-top: 4px;
+    width: calc(100% - 20px);
+  }
+  .vi-scroll {
+    padding: 10px 13px;
+  }
+  .vi-scroll article {
+    font-size: 15px;
+  }
+  .vi-studio .vi-mode-row button {
+    font-size: 12px;
+    padding: 6px 7px;
+  }
+  .vi-studio .vi-notice {
+    font-size: 10px;
+    margin: 7px auto max(8px, env(safe-area-inset-bottom));
+  }
+  .vi-studio .vi-compose textarea {
+    padding: 8px 6px;
+  }
+  .vi-context-actions button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .vi-welcome h1 {
+    font-size: clamp(25px, 7vw, 32px);
+  }
+  .vi-prompts {
+    gap: 4px;
+  }
+  .vi-prompts button {
+    padding: 5px 11px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .vi-studio > header strong {
+    font-size: 12px;
+  }
+  .vi-studio .vi-mode-row button {
+    font-size: 11px;
+    padding: 6px 5px;
+  }
+  .vi-studio .vi-notice svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .vi-studio .vi-notice,
+  .vi-welcome .g-pulse {
+    display: none;
+  }
+  .vi-compose {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 900px) {
+  .vi-studio {
+    height: calc(var(--desk-height, 100dvh) - 101px - env(safe-area-inset-bottom));
+  }
+  .vi-studio[data-keyboard] {
+    height: calc(var(--desk-height, 100dvh) - 50px);
+  }
+  html[data-veto-charts-glass="true"]
+    body:has(.vi-studio[data-keyboard])
+    .vi-nav[data-workspace="/veto-ai"]
+    .vc-global-nav__links {
+    display: none !important;
+  }
+  html[data-veto-charts-glass="true"] body:has(.vi-studio[data-keyboard]) {
+    padding-bottom: 0;
+  }
+}
+.vi-history .vi-library details {
+  overflow-wrap: anywhere;
+}
+.vi-history .vi-library details button {
+  width: 100%;
+}

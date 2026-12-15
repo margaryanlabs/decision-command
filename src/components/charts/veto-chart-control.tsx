@@ -1,3 +1,9 @@
+import { useRouter } from "@tanstack/react-router";
+import { useResearchSession } from "@/components/research/session";
+import { StudySave } from "@/components/research/records";
+import { captureStudy } from "@/domain/veto-research-context";
+import { chartSliceKey } from "@/domain/chart-intelligence";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { chartCommand, type ChartCommand } from "@/domain/veto-chart-command";
 import {
@@ -34,7 +40,7 @@ type State = { scope: string | null; ids: string[]; history: Change[]; log: Rece
 const empty: State = { scope: null, ids: [], history: [], log: [] };
 
 export function useChartControl(
-  s: ActionContext,
+  s: ActionContext & { owner: string | null; market: VetoMarket | null; retrieved: number },
   ru: boolean,
   root: RefObject<HTMLElement | null>,
   view: View,
@@ -45,6 +51,8 @@ export function useChartControl(
   const state = record.scope === s.scope ? record : empty;
   const { chart: c, source, scope } = s;
   const current = useRef(s);
+  const [session, save] = useResearchSession(),
+    router = useRouter();
   const t = (en: string, rus: string) => (ru ? rus : en);
   useLayoutEffect(() => {
     current.current = s;
@@ -256,7 +264,60 @@ export function useChartControl(
       return unavailable(t("Market or interval unavailable.", "Рынок или интервал недоступен."));
     return true;
   }
+  const matches =
+    !!scope &&
+    session.owner === s.owner &&
+    session.snapshot?.id === chartSliceKey({ ...c, replaying: true });
   return {
+    matches,
+    restore: (ids: string[]) => update({ ...empty, scope, ids }),
+    research:
+      scope && s.market?.venue === "Hyperliquid" && session.owner === s.owner
+        ? () => {
+            const snapshot =
+              s.market &&
+              captureStudy(
+                c,
+                source,
+                s.market,
+                s.retrieved,
+                s.range,
+                state.ids,
+                view.studies,
+                view.viewport,
+              );
+            if (!snapshot || current.current !== s) {
+              update({
+                ...state,
+                scope,
+                log: [
+                  ...state.log.slice(-5),
+                  {
+                    question: "VETO AI",
+                    status: "stale",
+                    detail: t("Snapshot unavailable", "Срез недоступен"),
+                  },
+                ],
+              });
+              return;
+            }
+            const notes = state.log
+              .filter((l) => l.status === "applied" && chartCommand(l.question))
+              .map((l) => ({
+                question: l.question,
+                finding: { kind: "observation" as const, text: l.detail },
+                created: Date.now(),
+              }));
+            save({
+              ...session,
+              snapshot,
+              notes: matches ? [...session.notes, ...notes].slice(-30) : notes,
+              draft: matches ? session.draft : "",
+              resume: false,
+            });
+            router.history.push(ru ? "/veto-ai?lang=ru" : "/veto-ai");
+          }
+        : null,
     submit,
     marks,
     ids: state.ids,
@@ -354,6 +415,12 @@ export function ActionReceipts({ control, ru }: { control: ChartControl; ru: boo
           </button>
         </details>
       ))}
+      {control.research && (
+        <button type="button" data-continue-study onClick={control.research}>
+          {t("Continue in VETO AI · frozen chart", "В VETO AI · срез графика")} ↗
+        </button>
+      )}
+      {control.matches && <StudySave ru={ru} decision />}
       <div className="vi-shortcuts">
         {!!control.ids.length && (
           <button

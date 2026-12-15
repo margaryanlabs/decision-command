@@ -31,7 +31,7 @@ export function VetoChartsGlobalNav() {
     [ru?"Рабочие пространства":"Workspaces", primary],
     [ru?"Исследования":"Research",[
       ["/markets",ru?"Поиск рынков":"Search markets"],
-      ["/account?view=journal",ru?"Библиотека":"Library"],
+      ["/veto-ai?library=1",ru?"Библиотека":"Library"],
       ["/account?view=watch",ru?"Уведомления":"Notifications"],
     ]],
     [ru?"Аккаунт и помощь":"Account & help",[
@@ -92,7 +92,7 @@ export function VetoChartsGlobalNav() {
       <span className="vi-nav-context">{activeRoute?.[1]}</span>
       <nav className="vc-global-nav__links" aria-label={ru ? "Основная навигация" : "Primary navigation"}>
         {primary.map(([to, name, shortName]) =>
-          <a key={to} href={hrefFor(to)} className="vc-global-nav__link" aria-label={name}
+          <a key={to} href={hrefFor(to)} onClick={e=>{if(!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();router.history.push(hrefFor(to))}}} className="vc-global-nav__link" aria-label={name}
             aria-current={activations === to ? "page" : undefined}>{shortName}</a>)}
       </nav>
       <div className="vc-global-nav__actions">
@@ -127,7 +127,7 @@ export function VetoChartsGlobalNav() {
                   const href = hrefFor(to);
                   return <li key={to}>
                     <a href={href} aria-current={activeRoute?.[0] === to ? "page" : undefined}
-                      onClick={to === "/veto-ai" ? undefined : event => openDestination(event, href)}>
+                      onClick={event => openDestination(event, href)}>
                       {name}<ChevronRight size={16} aria-hidden="true"/>
                     </a>
                   </li>;
