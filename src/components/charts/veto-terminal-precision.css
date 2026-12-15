@@ -122,3 +122,24 @@ html .v10-workspace[data-theme] [data-vcd-research-shell="true"] [data-vcd-resea
  html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-hero .v18-feed{max-width:40px!important}
  html body .v10-workspace[data-vcd-review][data-theme] [data-vcd-market] .v18-market-hero .v43-selected-label small{font-size:8px!important;letter-spacing:0!important}
 }
+/* After a verified command the plot and its evidence remain reachable together. */
+html body .v10-workspace[data-theme] button.vi-plot-receipt { display:none }
+@media(max-width:599px) {
+ html body .v10-workspace[data-theme] button.vi-plot-receipt {
+   display:flex; align-items:center; gap:9px; flex:none; width:100%; min-width:0;
+   min-height:44px; padding:6px 10px; text-align:left; font:600 12px var(--vi-font);
+   color:var(--vi-text); background:var(--vi-surface); border:0; border-left:3px solid #a44960;
+ }
+ .vi-plot-receipt strong { color:var(--vi-muted) }
+ .vi-plot-receipt span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+}
+.vc-chart-replay-banner button .vi-replay-exit { display:none }
+@media(max-width:599px) {
+ html .v10-workspace[data-vcd-review] .vc-chart-replay-banner {
+   flex-wrap:nowrap; padding:0 7px; margin:2px 0; gap:4px; font-size:12px;
+ }
+ .vc-chart-replay-banner > span { gap:3px; min-width:0 }
+ .vc-chart-replay-banner button span:first-child { display:none }
+ .vc-chart-replay-banner button .vi-replay-exit { display:inline }
+ .vc-chart-replay-banner button { min-width:44px; flex:none }
+}

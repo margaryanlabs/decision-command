@@ -320,6 +320,27 @@ try {
       assert.equal(await l(".v10-composer input").inputValue(), "Покажи поддержку");
       await shot("fold-" + w);
     }
+    await go(terminal + "&at=" + cut);
+    await l('[data-vcd-perf-snapshot="' + cut + '"]').waitFor();
+    await l("[data-ask-veto]").tap();
+    await l(".v10-composer input").fill("Show support zones");
+    await l(".v10-composer button[type=submit]").tap();
+    await l("[data-plot-receipt]").waitFor();
+    await rest(300);
+    assert.equal(await p.locator(AI).count(), 1);
+    assert.ok(
+      await l(AI).evaluate((mark) => {
+        const b = mark.getBoundingClientRect();
+        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+        return !!hit?.closest(".vcd-workspace-primary svg[data-vcd-perf-snapshot]");
+      }),
+    );
+    await shot("mobile-support");
+    await l("[data-plot-receipt]").tap();
+    await l("[data-receipt=applied]").waitFor();
+    await l(".vi-command details summary").tap();
+    await l(".vi-command details[open]").waitFor();
+    assert.equal(await l(plot).getAttribute("data-vcd-perf-snapshot"), String(cut));
   });
   await test("ai", async ({ p, l, rest, go, resize, shot, fit }) => {
     await go("/veto-ai");

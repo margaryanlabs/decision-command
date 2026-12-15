@@ -1717,7 +1717,12 @@ export function VetoChartsExperience() {
   useEffect(() => {
     if (linkedReplayClose === null || !selectedIdentityReady || current.pending || current.failed) return;
     const index = closed.findIndex(bar => bar.closeTime === linkedReplayClose);
-    if (canReplay && index >= replayMin) startReplay(linkedReplayClose);
+    if (canReplay && index >= replayMin) {
+      startReplay(linkedReplayClose);
+      // A link opens the historical chart. The controls are an overlay on
+      // phones and can still be opened explicitly through Tools.
+      if (designRecovery && window.matchMedia("(max-width:900px)").matches) setTimelineOpen(false);
+    }
     else setLinkedReplayError(true);
     setLinkedReplayClose(null);
     // Resolve once against the exact market's accepted REST snapshot.
@@ -2317,6 +2322,20 @@ export function VetoChartsExperience() {
     openTab("ask");
   },[studySession,memberOwnerId,storageReady,requestedSavedMarket,selectedIdentityReady,designActive,symbol,interval,candleSource,rangeScope,replay]);
   const visible=control.ids.length?[...autoVisible.filter(o=>!control.ids.includes(o.id)),...control.marks]:autoVisible;
+  const receipt = control.log.at(-1);
+  const drawn = receipt?.status === "applied" && (receipt.expected?.length || receipt.study)
+    ? receipt : null;
+  const shownReceipt = useRef<typeof drawn>(null);
+  useEffect(() => {
+    // Reveal the plot once, after the renderer has acknowledged an object.
+    // Reopening its evidence or folding the display must not dismiss the panel.
+    if (shownReceipt.current === drawn) return;
+    shownReceipt.current = drawn;
+    if (drawn && panelOpen && tab === "ask" && designActive &&
+        window.matchMedia("(max-width:599px)").matches) {
+      designNavigate("chart");
+    }
+  }, [drawn, panelOpen, tab, designActive, designNavigate]);
   const chartActions=designActive?<div className="vi-chart-actions">
     <select aria-label={ru?"Тип графика":"Chart type"} value={chartStyle} onChange={e=>setChartStyle(e.target.value as typeof chartStyle)}>
       <option value="candles">{ru?"Свечи":"Candles"}</option><option value="line">{ru?"Линия":"Line"}</option>
@@ -2703,7 +2722,9 @@ export function VetoChartsExperience() {
         </div>}
         {replay && <div className="vc-chart-replay-banner" role="status">
           <span><Clock3 size={15} aria-hidden="true"/><strong>{labels.historicalReplay}</strong> · {date(result.lastCloseTime, ru)}</span>
-          <button type="button" onClick={returnToCurrent}>{labels.backToLive}</button>
+          <button type="button" onClick={returnToCurrent} aria-label={labels.backToLive} title={labels.backToLive}>
+            <span>{labels.backToLive}</span><span className="vi-replay-exit" aria-hidden="true">{ru?"Выйти":"Exit"}</span>
+          </button>
         </div>}
         <div className="vcd-legacy-tabs"><VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
@@ -3129,6 +3150,14 @@ export function VetoChartsExperience() {
                   <X size={14} />
                 </button>
               </form>
+            )}
+            {designActive && drawn && !panelOpen && !focus && designSection === "chart" && (
+              <button type="button" className="vi-plot-receipt" data-plot-receipt
+                onClick={() => openTab("ask")}>
+                <strong>{ru ? "Нанесено" : "Applied"}</strong>
+                <span>{drawn.detail}</span>
+                <MessageSquare size={15} aria-hidden="true" />
+              </button>
             )}
             {(result.status !== "READY" || replay) && (
               <div
