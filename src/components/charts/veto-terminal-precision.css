@@ -143,3 +143,34 @@ html body .v10-workspace[data-theme] button.vi-plot-receipt { display:none }
  .vc-chart-replay-banner button .vi-replay-exit { display:inline }
  .vc-chart-replay-banner button { min-width:44px; flex:none }
 }
+/* The history warning shares the existing footer. Measure the remaining
+   space after the zoom buttons, including a narrowed dock or folded display. */
+html .v10-workspace[data-vcd-review][data-theme] .vi-plot-history {
+  container: plot-history / inline-size;
+  flex:1 1 0; min-width:0; align-items:center; gap:2px;
+  padding:0; margin:0; color:var(--vi-text);
+}
+html .v10-workspace[data-vcd-review][data-theme] .vi-plot-history button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  flex:0 0 auto; width:auto; height:32px; min-width:32px; min-height:32px;
+  padding:0 7px; font:600 12px var(--vi-font); white-space:nowrap;
+  color:var(--vi-text); cursor:pointer;
+}
+html .v10-workspace[data-vcd-review][data-theme] .vi-plot-history .vi-history-info {
+  border-color:transparent; background:transparent; padding-inline:3px;
+}
+.vi-history-explanation {
+  position:fixed; inset:0; margin:auto; width:min(340px,88vw); height:fit-content;
+  padding:16px; color:var(--vi-text); background:var(--vi-surface); font:500 14px/1.6 var(--vi-font);
+  border:1px solid var(--vi-line); border-radius:9px; box-shadow:0 12px 58px #0004;
+}
+.vi-history-explanation::backdrop {background:#0004}
+@container plot-history (width < 555px) {
+  .vi-history-info span:last-child {display:none}
+}
+@container plot-history (width < 260px) {
+  .vi-plot-history .v10-integrity-return span {display:none}
+}
+@container plot-history (width < 135px) {
+  .vi-history-info span {display:none}
+}

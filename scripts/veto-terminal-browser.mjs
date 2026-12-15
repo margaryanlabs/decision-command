@@ -246,11 +246,25 @@ try {
     const prior = await attr("data-end");
     await drag(x, y, 121, 0);
     assert.notEqual(await attr("data-end"), prior, "pan");
+    const history = l("[data-viewport-provenance=current-snapshot]");
+    await history.waitFor();
+    // Read the actual SVG box without scrolling, refocusing, or retrying the drag.
+    assert.deepEqual(await l(plot).boundingBox(), b, "history must not displace the plot");
     await drag(b.x + b.width - 20, y, 0, 42);
     assert.equal(await attr("data-vcd-price-scale"), "manual");
+    assert.deepEqual(await l(plot).boundingBox(), b, "first scale drag keeps the plot stable");
+    await shot("panned-scale");
     await p.mouse.dblclick(b.x + b.width - 20, y);
     await rest(350);
     assert.equal(await attr("data-vcd-price-scale"), "auto");
+    await l(".vi-history-info").click();
+    await l(".vi-history-explanation:popover-open").waitFor();
+    await p.keyboard.press("Escape");
+    const zoomed = await attr("data-bars");
+    await l(".v10-integrity-return").click();
+    await history.waitFor({ state: "detached" });
+    assert.equal(await attr("data-end"), prior);
+    assert.equal(await attr("data-bars"), zoomed);
     const rail = p.locator("#vcd-drawing-rail-tools button");
     await rail.nth(4).click();
     await rail.nth(2).click();
@@ -292,6 +306,20 @@ try {
         touchPoints: points.map((dx, id) => ({ x: x + dx, y, id })),
       });
     const before = await l(plot).getAttribute("data-bars");
+    await touch("touchStart", [0]);
+    for (let n = 10; n <= 80; n += 10) await touch("touchMove", [n]);
+    await touch("touchEnd", []);
+    await l(".vi-history-info").waitFor();
+    await rest(350);
+    assert.deepEqual(await l(plot).boundingBox(), b, "history must not displace the touch plot");
+    await fit("Mobile history");
+    await shot("mobile-history");
+    await l(".vi-history-info").tap();
+    await l(".vi-history-explanation:popover-open").waitFor();
+    await p.keyboard.press("Escape");
+    await l(".v10-integrity-return").tap();
+    await l(".vi-history-info").waitFor({ state: "detached" });
+    assert.equal(await l(plot).getAttribute("data-bars"), before);
     await touch("touchStart", [-32, 32]);
     for (let n = 38; n <= 80; n += 7) await touch("touchMove", [-n, n]);
     await touch("touchEnd", []);

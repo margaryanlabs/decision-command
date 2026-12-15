@@ -24,7 +24,7 @@ import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import {formatDrawingEditorPrice,resolveDrawingEditorPrice} from "@/domain/veto-price-format";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin, professionalReviewOptions, primaryCanvasCandidateAllowed } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -2574,6 +2574,37 @@ export function VetoChartsExperience() {
             </button>
           </div>
         </details>);
+  // Panning through earlier bars does not change the analysis cutoff. Keep
+  // the notice in the existing scale row so that the plot never moves during
+  // a drag or acquires a deferred height change on the next focus transition.
+  const footerProvenance = designActive && !nativePrimaryActive && (workspace.size === 1 || focus);
+  const historyInfoId = useId();
+  const historyText = ru
+    ? "История · автоматические объекты учитывают текущий срез, включая более поздние свечи. Для анализа на выбранную дату используйте Replay."
+    : "History · objects use the current snapshot, including later bars. Use Replay to avoid look-ahead.";
+  const latestLabel = ru
+    ? "К последней закрытой свече, сохранив масштаб"
+    : "Go to last closed candle without changing zoom";
+  const historyNotice = !replay && result.status === "READY" && view.viewport.endTime != null &&
+    result.lastCloseTime != null && view.viewport.endTime < result.lastCloseTime && (
+      <div className={footerProvenance ? "vi-plot-history" : "v10-integrity-banner"}
+        role="status" data-viewport-provenance="current-snapshot">
+        {footerProvenance ? <>
+          <button type="button" className="vi-history-info" popoverTarget={historyInfoId}
+            title={historyText} aria-label={historyText}>
+            <Clock3 size={15} aria-hidden="true" />
+            <span>{ru ? "История" : "History"}</span>
+            <span>{ru ? " · Анализ учитывает более поздние свечи" : " · Analysis includes later bars"}</span>
+          </button>
+          <div popover="auto" className="vi-history-explanation" id={historyInfoId}>{historyText}</div>
+        </> : <span>{historyText}</span>}
+        <button type="button" className="v10-integrity-return" title={latestLabel} aria-label={latestLabel}
+          onClick={() => setView({ viewport: { ...view.viewport, endTime: null } })}>
+          <SkipForward size={13} aria-hidden="true" />
+          <span>{ru ? "К последней свече" : "Latest closed"}</span>
+        </button>
+      </div>
+    );
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
@@ -3216,40 +3247,7 @@ export function VetoChartsExperience() {
                   : "Reconnecting candle stream · checking closed bars via REST"}
               </p>
             )}
-            {!replay &&
-              result.status === "READY" &&
-              view.viewport.endTime != null &&
-              result.lastCloseTime != null &&
-              view.viewport.endTime < result.lastCloseTime && (
-                <div
-                  className="v10-integrity-banner"
-                  role="status"
-                  data-viewport-provenance="current-snapshot"
-                >
-                  <span>
-                    {ru
-                      ? "История · объекты учитывают текущий срез, включая будущие свечи. Без будущих данных — Replay."
-                      : "History · objects use the current snapshot, including later bars. Use Replay to avoid look-ahead."}
-                  </span>
-                  <button
-                    type="button"
-                    className="v10-integrity-return"
-                    onClick={() =>
-                      setView({
-                        viewport: { ...view.viewport, endTime: null },
-                      })
-                    }
-                    aria-label={
-                      ru
-                        ? "К последней закрытой свече, сохранив масштаб"
-                        : "Go to last closed candle without changing zoom"
-                    }
-                  >
-                    <SkipForward size={13} />
-                    {ru ? "К последней свече" : "Latest closed"}
-                  </button>
-                </div>
-              )}
+            {!footerProvenance && historyNotice}
             <div className="v17-lens-stage" data-veto-lens-stage
               data-veto-decision-layout={!designActive&&decisionBeside&&!focus&&!researchOnlySelected?"beside":"below"}>
               <div className="vcd-workspace-layout" data-vcd-workspace-grid={designActive&&!replay&&!focus&&workspace.size>1?workspace.size:undefined} data-vcd-expanded-pane={expandedWorkspacePane??undefined}>
@@ -3304,6 +3302,7 @@ export function VetoChartsExperience() {
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>{renderNative(true)}</Suspense>
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
+                  historyNotice={footerProvenance ? historyNotice : null}
                   recoveryLayout={designActive} onPinnedBar={reportPinnedBar} chartStyle={chartStyle} aiIds={control.ids}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval),venue:candleVenue}:undefined}
