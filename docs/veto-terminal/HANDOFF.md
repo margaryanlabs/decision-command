@@ -1,6 +1,6 @@
 # VETO Renaissance · QA handoff
 
-Draft [#1081](https://github.com/margaryanlabs/decision-command/pull/1081) targets the auto-deploying QA branch. Keep the branch separate until owner review. Base `b158fc9921d6f7b2472f195b7392741a435b8b8b`. See [source inventory](RECOVERY.md) for reviewed PRs and deployment identity. Each feature here is a client change unless marked as existing.
+[#1081](https://github.com/margaryanlabs/decision-command/pull/1081) reached the QA branch on 2026-12-15 at 09:11 UTC. Render deployment `dep-dcgg8m5bedkc73fes9ng` served `599739ea1a67db0803894abb3db8c50f74fe8037` at the subsequent check. Changes in the geometry follow-up require a separate review. Base `b158fc9921d6f7b2472f195b7392741a435b8b8b`. See [source inventory](RECOVERY.md) for reviewed PRs and deployment identity. Each feature here is a client change unless marked as existing.
 
 | Area | Available path | Coverage and open work |
 |---|---|---|
@@ -44,6 +44,20 @@ No fuzzy execution. Unsupported combinations, arbitrary prices, trading commands
 - Next P0 work should extend verified scope through the secondary/extended panes, finish the AI object manager and viewport controls, and add signed-in cross-device storage only after isolation and entitlement checks. Validate the existing Native and Hybrid gateways against approved QA credentials, test accounts, budgets and cancellation before widening access. Follow with provider-backed research, source rights, financial memory, rich streaming, monitoring and full physical device acceptance.
 - Confirm with two real QA accounts that logout, owner replacement, RLS and delayed provider responses cannot reveal another user's records. Exercise folded and unfolded Z Fold 5, physical iPhone Safari, standalone install/update, keyboard and offline recovery. Simulators do not close these gates.
 
+## First price drag after horizontal pan
+
+On 599739e the current-snapshot notice inserted a 40px row as soon as the view stopped following the last bar. A later focus transition updated the SVG height during the first price-axis drag. The resize guard correctly cancelled the obsolete gesture. Reproduced locally and on Render QA.
+
+In the single SVG workspace the notice now shares the existing scale row. Its clock button explains that analysis includes later candles. Use Replay for a historical cutoff. The adjacent return button keeps the zoom. The geometry test asserts unchanged SVG bounds and checks the very first drag. It captures the latest closed time before wheel zoom because pointer-anchored zoom can itself pan away from that time. The touch test measures the gap between return and zoom controls across the narrowest widths.
+
 ## Rollback
 
-Nothing has been merged or deployed by this PR. Stop the preview or close the draft to leave hosted QA at its existing baseline. To remove the changes from a future merge, branch from that merge's target, use `git revert -m 1 <merge-SHA>` for a merge commit or revert the squash commit directly, and review the reversal before any deploy. There is no database rollback. The worker stores no response cache. If retiring it after deployment, serve a replacement at the same URL that unregisters its own registration and allow existing windows to close. Preserve user exports and pre-existing workspaces.
+To discard the separate geometry follow-up before merge, close that draft. For the original QA deployment, the seven commits form a linear history with no merge commit. At the exact QA tip 599739e first create a rollback branch, then run
+
+```sh
+git revert --no-commit b158fc9921d6f7b2472f195b7392741a435b8b8b..599739ea1a67db0803894abb3db8c50f74fe8037
+git diff --cached --quiet b158fc9921d6f7b2472f195b7392741a435b8b8b
+git write-tree
+```
+
+A disposable local clone returned the original Genesis III tree `e411a38df6505d45870ff07144e7b2249ac221f2`. If QA has advanced, preserve later work and review the reversal against the new tip. Review and test before committing and opening a rollback PR. The QA branch auto-deploys. There is no database rollback. The worker stores no response cache. If retiring it after deployment, serve a replacement at the same URL that unregisters its own registration and allow existing windows to close. Preserve user exports and pre-existing workspaces.

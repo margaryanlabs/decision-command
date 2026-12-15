@@ -14,7 +14,7 @@ import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,chartPriceGestureOrigin,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
-import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -121,7 +121,7 @@ const time = (n: number, ru: boolean) =>
     minute: "2-digit",
   });
 export function VetoChartsCanvas({
-  aiIds,chartStyle="candles",
+  historyNotice, aiIds,chartStyle="candles",
   result,
   openCandle,
   liveMidPrice,
@@ -185,6 +185,7 @@ export function VetoChartsCanvas({
   openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
   liveMidPrice: number | null;
   interval: NativeChartInterval;
+  historyNotice?: ReactNode;
   aiIds?:readonly string[];chartStyle?:"candles"|"line"|"area"|"bars";
   objects: ChartIntelligenceObject<NativeChartInterval>[];
   selectedId: string | null;
@@ -2400,6 +2401,7 @@ export function VetoChartsCanvas({
           {scenarioRail.length > 0 && g.futureBars > 0 && (
             <g
               data-v13-scenario-rail="true"
+              role="group"
               data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
               pointerEvents="none"
               aria-label={ru
@@ -3164,6 +3166,7 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
+        {historyNotice}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(null);setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
