@@ -133,31 +133,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         ...(genesisFont ? [{ rel: "preload", as: "font", type: "font/woff2",
           href: "/assets/genesis/manrope-" + genesisFont + ".woff2", crossOrigin: "anonymous" as const }] : []),
         { rel: "stylesheet", href: appCss },
-        ...(chartsLanding ? [] : [
-          { rel: "stylesheet", href: clientExperienceCss },
-          { rel: "stylesheet", href: workspaceModesCss },
-          { rel: "stylesheet", href: opsWorkspacesCss },
-          { rel: "stylesheet", href: finalClientPolishCss },
-          { rel: "stylesheet", href: decisionExperienceCss },
+        // Genesis III supplies its own dark palette, grids and touch rules.
+        ...(genesisFont ? [] : [
+          ...(chartsLanding ? [] : [
+            { rel: "stylesheet", href: clientExperienceCss },
+            { rel: "stylesheet", href: workspaceModesCss },
+            { rel: "stylesheet", href: opsWorkspacesCss },
+            { rel: "stylesheet", href: finalClientPolishCss },
+            { rel: "stylesheet", href: decisionExperienceCss },
+          ]),
+          { rel: "stylesheet", href: vetoRedThemeCss },
+          // The Charts homepage uses its own scenes and chart presentation.
+          // Terminal, private workspaces and Intelligence keep their CSS order.
+          ...(chartsLanding ? [] : [
+            { rel: "stylesheet", href: institutionalWorkstationCss },
+            { rel: "stylesheet", href: vetoCommandPolishCss },
+            { rel: "stylesheet", href: researchVisualSystemCss },
+            { rel: "stylesheet", href: researchPremiumCss },
+          ]),
+          // High-specificity appearance tokens load after legacy skins, while
+          // design-system + responsive CSS keep their established final positions.
+          { rel: "stylesheet", href: vetoLightAppearanceCss },
+          { rel: "stylesheet", href: vetoDesignSystemCss },
+          // Scoped product glass; institutional Decision Command never receives this sheet.
+          ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
+          ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsBalancedThemeCss }] : []),
+          // Touch, safe-area and small-screen constraints must remain last.
+          { rel: "stylesheet", href: responsiveSafetyCss },
         ]),
-        { rel: "stylesheet", href: vetoRedThemeCss },
-        // The Charts homepage uses its own scenes and chart presentation.
-        // Terminal, private workspaces and Intelligence keep their CSS order.
-        ...(chartsLanding ? [] : [
-          { rel: "stylesheet", href: institutionalWorkstationCss },
-          { rel: "stylesheet", href: vetoCommandPolishCss },
-          { rel: "stylesheet", href: researchVisualSystemCss },
-          { rel: "stylesheet", href: researchPremiumCss },
-        ]),
-        // High-specificity appearance tokens load after legacy skins, while
-        // design-system + responsive CSS keep their established final positions.
-        { rel: "stylesheet", href: vetoLightAppearanceCss },
-        { rel: "stylesheet", href: vetoDesignSystemCss },
-        // Scoped product glass; institutional Decision Command never receives this sheet.
-        ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
-        ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsBalancedThemeCss }] : []),
-        // Touch, safe-area and small-screen constraints must remain last.
-        { rel: "stylesheet", href: responsiveSafetyCss },
         { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
         { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
         ...(seo?.links ?? []),
@@ -202,6 +205,7 @@ function RootComponent() {
   const router = useRouter();
   const publicSurface = chartsProductSite && publicPage(pathname);
   const landing = pathname === "/";
+  const genesis = chartsProductSite && landing && (!urlLocale || urlLocale === "ru" || urlLocale === "en");
   const telegramSurface = /^\/telegram\/?$/.test(pathname);
   function changeUrlLocale(locale: Locale) {
     if (!chartsProductSite) return;
@@ -227,9 +231,9 @@ function RootComponent() {
             <PublicNav />
           </div>
         ) : null}
-        {chartsProductSite?<VetoChartsGlobalNav/>:null}
+        {chartsProductSite && !genesis?<VetoChartsGlobalNav/>:null}
         <Outlet />
-        {publicSurface && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
+        {publicSurface && !genesis && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
         {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>

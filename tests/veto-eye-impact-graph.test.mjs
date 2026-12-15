@@ -227,7 +227,8 @@ test("Impact graph selects one expanded path without hiding other publications o
  assert.ok(!ui.includes("shown.map(path=>"));
  assert.ok(ui.includes("shown.find(path=>path.eventId===selectedEvent)??shown[0]??null"));
  assert.match(ui,/aria-pressed=\{focused\}/);
- assert.match(ui,/onClick=\{\(\)=>setSelectedEvent\(path\.eventId\)\}/);
+ // A manual selection must clear any deep-linked source focus first.
+ assert.match(ui,/onClick=\{\(\)=>\{setFocus\(null\);setSelectedEvent\(path\.eventId\);\}\}/);
  assert.match(ui,/vel-impact-causal-collapsible/);
  assert.match(ui,/NOT IDENTIFIED/);
  assert.match(ui,/onInvestigate\(active\.eventId\)/);

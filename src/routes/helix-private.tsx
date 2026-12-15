@@ -217,7 +217,7 @@ function HelixDiscover({ru}:{ru:boolean}) {
       <a className="vhx-primary" href="#vh246-process">
         {ru?"Как работает HELIX":"How HELIX works"} <ArrowUpRight size={15} aria-hidden="true"/>
       </a>
-      <span className="vh246-price">$149 / {ru?"месяц":"month"}</span>
+      <a className="vh246-price" href={ru?"/?lang=ru#private-access":"/#private-access"}>HELIX Private · $499 / {ru?"месяц · по запросу":"month · by request"}</a>
     </nav>
     <section className="vhx-research" aria-label={ru?"Исследовательский контур VETO":"VETO research"}>
       <HelixResearchScale ru={ru}/>

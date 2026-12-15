@@ -71,7 +71,7 @@ function accountReturn(search: string): string {
  return accountHref(tab,readAccountRun(search),readBotMode(search),readAccountPaperStrategy(search));
 }
 
-/** OTP returns only to explicit account tabs, billing SKUs and the support inbox.
+/** OTP returns only to explicit account tabs, billing SKUs, the support inbox and fixed public replay steps.
  * Restrict the destination to the same site and approved query parameters.
  * The billing route independently checks server readiness, auth and entitlements.
  */
@@ -83,6 +83,8 @@ export function safeAuthReturn(pathname:string,search:string):string{
   if(raw.startsWith("/")&&!raw.startsWith("//")&&!raw.includes("\\")&&!raw.includes("#")){
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
+    // Public archive step only. No free-form redirects, action or access grant.
+    if (/^\/\?case=[0-2]&resume=decision-[0-2]&lang=(en|ru)$/.test(raw)) return raw;
     if(isChartsAccountPath(target.pathname))
      return accountReturn(target.search);
     if (target.pathname === "/telegram" && target.search === "?view=link") return "/telegram?view=link";

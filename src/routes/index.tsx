@@ -13,7 +13,9 @@ import {
   Waves,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { VetoChartsLanding } from "@/components/charts/veto-charts-v86-landing";
+import { lazy, Suspense } from "react";
+import { GenesisIII } from "@/components/charts/genesis/iii/Home";
+const VetoChartsLanding = lazy(() => import("@/components/charts/veto-charts-v86-landing").then(m=>({default:m.VetoChartsLanding})));
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
@@ -53,8 +55,11 @@ export const Route = createFileRoute("/")({
 });
 
 function VetoHomeByProduct(){
- const { case: initialClose = 1 } = Route.useSearch();
- return chartsProductSite?<VetoChartsLanding key={initialClose} genesis initialClose={initialClose}/>:<Landing/>;
+ const { case: initialClose = 0 } = Route.useSearch();
+ const {locale} = useI18n();
+ if (!chartsProductSite) return <Landing/>;
+ if (locale === "en" || locale === "ru") return <GenesisIII key={initialClose} initialClose={initialClose}/>;
+ return <Suspense fallback={<div aria-busy="true">VETO</div>}><VetoChartsLanding key={initialClose} genesis initialClose={initialClose}/></Suspense>;
 }
 
 function Landing() {

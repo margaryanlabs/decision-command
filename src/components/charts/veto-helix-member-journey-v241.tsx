@@ -236,7 +236,7 @@ function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
         <p>{phase==="member"?t.startNote:t[(phase+"Hint") as keyof typeof t]}</p>
       </div>
       {phase==="nonmember" || phase==="visitor" ?
-        <a className="vhx-secondary" href="/billing?plan=HELIX">{t.plans} <ArrowRight size={14} aria-hidden="true"/></a> :
+        <a className="vhx-secondary" href={ru?"/?lang=ru#private-access":"/#private-access"}>{ru?"Условия доступа":"Access terms"} <ArrowRight size={14} aria-hidden="true"/></a> :
         phase==="unavailable" ? <button className="vhx-member-retry" type="button" onClick={recheck}>{t.retry}</button> :
         null}
     </div>

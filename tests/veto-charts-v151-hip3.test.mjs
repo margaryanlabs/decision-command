@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { chartVenueCapabilities } from "../src/domain/chart-venue-capabilities.ts";
 import { readFileSync } from "node:fs";
 import {
   combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
@@ -165,7 +166,19 @@ test("picker and paper actions remain contract-specific and fail closed for HIP-
   assert.match(picker, /not owned shares\/ETFs/);
   assert.match(picker, /assetFilter/);
   assert.match(workspace, /setCatalogStatus\(result.coverageComplete \? "ready" : "degraded"\)/);
-  assert.match(workspace, /memberExperienceEnabled && !researchOnlySelected/);
+  assert.match(workspace, /memberExperienceEnabled && marketCapabilities\.paperBot \? \{ onPaper/);
+  // Even a verified HIP-3 contract with a complete source receipt stays research-only.
+  const permissions = (symbol) =>
+    chartVenueCapabilities({
+      symbol,
+      verifiedMarket: true,
+      requestedSource: "Hyperliquid/candleSnapshot",
+      result: { status: "READY", rows: Array.from({ length: 60 }), lastCloseTime: 120 },
+      objects: [],
+    });
+  assert.equal(permissions("BTC").paperBot, true);
+  assert.equal(permissions("xyz:NVDA").reason, "READY");
+  assert.equal(permissions("xyz:NVDA").paperBot, false);
   assert.match(workspace, /!replaying&&!researchOnlySelected/);
   assert.match(workspace, /autoTradeOpen && !researchOnlySelected/);
 });
