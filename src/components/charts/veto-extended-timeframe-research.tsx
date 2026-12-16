@@ -42,7 +42,7 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  const {market,interval,ru,onExit}=props;
  const venue=workspaceMarketVenue(market);
  if(!market||!venue)return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-research-trade-authorized="false">
-   <header className="vcp-extended-header">{props.marketPicker&&<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{props.marketPicker}</div></div>}<span role="status">{ru?"Источник не подтверждён":"Source not verified"}</span><button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button></header>
+   <header className="vcp-extended-header">{props.marketPicker&&<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{props.marketPicker}</div></div>}<span role="status">{ru?"Источник не подтверждён":"Source not verified"}</span><button type="button" onClick={onExit}>{ru?"Основной график":"Primary chart"}</button></header>
  </section>;
  // Source revalidation/removal and exact venue changes must discard local
  // evidence, selected objects, viewport and frozen Replay before rendering.
@@ -174,7 +174,7 @@ function VerifiedResearch({chartStyle,onChartStyle,market,venue,interval,onInter
  return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-vcd-research-professional={professionalShell?"true":undefined} data-research-trade-authorized="false">
   <header className="vcp-extended-header" data-vcd-research-header={professionalShell?"true":undefined}>
    {marketPicker?<div className="v18-market vcd-research-market" data-v18-market><div className="v18-market-hero">{marketPicker}</div><small data-vcd-research-identity>{market.base}/{market.quote} · {market.venue} · {interval.toUpperCase()}</small><small>{ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>:<div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>}
-   <button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button>
+   <button type="button" onClick={onExit}>{ru?"Основной график":"Primary chart"}</button>
   </header>
   <details className="vcp-extended-admission" open={unifiedSections?undefined:true}><summary>{ru?"Закрытые свечи · ограничения":"Closed bars · limitations"}</summary><p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. LIVE, торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. LIVE, trading scenarios and orders are not available yet."}</p></details>
   <div className="vcp-extended-controls" data-vcd-research-command={professionalShell?"true":undefined}>

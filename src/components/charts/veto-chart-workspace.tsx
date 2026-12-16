@@ -1,7 +1,12 @@
-import { useCallback,useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
+import { ComparisonDock, EvidenceQuestions, MarketTrace } from "./veto-terminal-insights";
+import { isTerminalTimeframe } from "@/domain/chart-timeframe-preferences";
+import { analyzeChartStructure } from "@/domain/veto-charts-structure";
+import type {ChartContext, ChartIntelligenceObject} from "@/domain/chart-intelligence";
+import { useContext,useCallback,useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
-import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
+import {chartObjectFocusViewport,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {ChevronDown,Maximize2,Minimize2,List} from "lucide-react";
 import { fetchCandles, fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
@@ -338,7 +343,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     if(!drawingManagerRequested||!reviewLayout||activePane!==paneIndex)return;
     const manager=drawingManager.current;
     setDrawingManagerRequested(false);
-    if(!manager||!manager.getClientRects().length)return;
+    if(!manager)return;
     manager.open=true;
     manager.querySelector("summary")?.focus({preventScroll:true});
     manager.scrollIntoView({block:"nearest"});
@@ -362,11 +367,49 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     stale: ru ? "Данные устарели" : "Stale snapshot",
     unavailable: ru ? "Источник недоступен" : "Source unavailable",
   };
+  const dock=useContext(ComparisonDock);
+  const activeDock=activePane===paneIndex&&reviewLayout&&dock?.target;
+  const dockContext=useMemo<ChartContext|null>(()=>{
+    if(!activeDock||!summary||!market||!isTerminalTimeframe(pane.interval))return null;
+    return {
+      symbol:market.coin,interval:pane.interval,asOf:summary.asOf+1,replaying:summary.historical,
+      result:summary.result,structure:analyzeChartStructure(summary.result),
+      objects:summary.objects.filter((o):o is ChartIntelligenceObject=>o.interval===pane.interval&&isTerminalTimeframe(o.interval)),
+      selectedObjectId:activeEvidenceId,
+    };
+  },[activeDock,summary,pane.interval,market,activeEvidenceId]);
+  const locatePaneEvidence=(id:string)=>{
+    const object=summary?.objects.find(o=>o.id===id);
+    if(!object||fullResult.status!=="READY")return;
+    setShowEvidence(true);setSelectedObject(id);setPaneDrawingId(null);
+    updateFullViewport(chartObjectFocusViewport(fullResult.rows,fullViewport,[...object.anchors.map(a=>a.time),object.confirmedAt],true));
+  };
   return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-chart-coin={market?.coin} data-closed-ready={fullResult.status==="READY"} data-comparison-source-kind={sourceKind}
     data-vcd-pane-index={reviewLayout?paneIndex:undefined} data-vcd-pane-active={reviewLayout?activePane===paneIndex:undefined}
     data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
     onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
+    {activeDock&&createPortal(<div className="vt-observation" data-terminal-pane={paneIndex} onPointerDown={e=>e.stopPropagation()}>
+      <div className="vt-focus-chip"><strong>{market?.base}/{market?.quote} · {pane.interval.toUpperCase()}</strong>
+        <span>{market?.venue} · {market?.kind}</span>
+        <span>{historical?(ru?"История":"Historical"):statusText[status]}</span></div>
+      {!summary?<p role="status">{ru?"Подтверждённых данных недостаточно.":"Verified history unavailable."}</p>:<>
+        <small>{new Date(summary.asOf).toISOString().slice(0,16).replace("T"," ")} UTC · {summary.bars} {ru?"свечей":"bars"}</small>
+        {dock.ask&&(dockContext?<EvidenceQuestions key={dock.owner} context={dockContext} source={market?.venue??""} ru={ru}/>:<p>{ru?"Вопросы недоступны для этого интервала.":"Questions unavailable for this interval."}</p>)}
+        {dockContext&&<MarketTrace context={dockContext} ru={ru} onSelect={locatePaneEvidence}/>}
+        <dl className="vt-pane-indicators"><div><dt>RSI 14</dt><dd>{summary.rsi?.toFixed(2)??"—"}</dd></div>
+          <div><dt>ATR 14</dt><dd>{formatVetoPrice(summary.atr)}</dd></div>
+          <div><dt>{ru?"Закрытие":"Close"}</dt><dd>{formatVetoPrice(summary.result.rows.at(-1)?.close??null)}</dd></div></dl>
+        <h4>{ru?"Ключевые уровни":"Key levels"}</h4>
+        {summary.objects.filter(o=>o.kind==="support_zone"||o.kind==="resistance_zone").map(o=>
+          <button className="vt-level" key={o.id} type="button" disabled={fullResult.status!=="READY"} aria-pressed={o.id===activeEvidenceId} onClick={()=>locatePaneEvidence(o.id)}>
+            <span>{o.kind==="support_zone"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance")}
+            <small>{o.source} · {new Date(o.confirmedAt).toISOString().slice(5,16).replace("T"," ")} UTC</small></span>
+            <b>{formatVetoPrice(o.price)}</b>
+          </button>)}
+        <button type="button" aria-pressed={showEvidence} onClick={()=>setShowEvidence(v=>!v)}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")}</button>
+      </>}
+    </div>,activeDock)}
     {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" data-vcd-pane-drawing-manager aria-label={ru?"Рисунки графика":"Chart drawings"} title={ru?"Рисунки графика":"Chart drawings"} onPointerDown={event=>event.stopPropagation()} onClick={showPaneDrawings}><List size={15}/></button><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
     {!reviewLayout&&<ComparisonPaneControls pane={pane} markets={markets} onChange={onChange} ru={ru}/>}
 

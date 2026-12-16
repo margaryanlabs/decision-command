@@ -1,3 +1,4 @@
+import { DecisionPath } from "./veto-terminal-insights";
 import { useLayoutEffect,useMemo,useRef,useState } from "react";
 import {chartVenueForSymbol} from "@/domain/chart-venue-capabilities";
 import {createPortal} from "react-dom";
@@ -33,7 +34,8 @@ export function VetoDecisionCockpit(props:Parameters<typeof ScopedDecisionCockpi
  const sessionKey=JSON.stringify([historyOwner,context.symbol,context.interval,spot,context.replaying]);
  return <ScopedDecisionCockpit key={sessionKey} {...props}/>;
 }
-function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onTrackOpened, now:parentNow, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+function ScopedDecisionCockpit({ onInterval, context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, onTrackOpened, now:parentNow, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+  onInterval?:(interval:AutoChartInterval)=>void;
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
@@ -173,6 +175,11 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
             <button type="button" disabled={loading} onClick={() => void loadTimeframes()}>
               {loading ? pick(["Загрузка…", "Loading…"]) : pick(["Проверить 5 интервалов", "Check 5 intervals"])}</button></div>
           {timeframes && !tied && <p>{pick(["Срез от предыдущего закрытия. Обновите интервалы.", "Previous snapshot. Refresh intervals."])}</p>}
+          {tied&&onInterval&&<div className="vt-intervals" role="group" aria-label={pick(["Выбрать график","Open timeframe"])}>
+            {currentFrames.map(f=><button key={f.interval} type="button" aria-pressed={context.interval===f.interval} disabled={!f.view} data-direction={f.view?.direction} onClick={()=>onInterval(f.interval)}>
+              {f.interval.toUpperCase()}<span>{f.view?.direction==="UP"?"↗":f.view?.direction==="DOWN"?"↘":f.view?"→":"—"}</span>
+            </button>)}
+          </div>}
           {timeframes && tied && <ul>{currentFrames.map(frame => <li key={frame.interval} data-mtf-interval={frame.interval}>
             <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
               ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
@@ -199,7 +206,7 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
         </div>;
   const scenarioCards=(available||recoveryLayout) && <div className="vdc-cases" data-vcd-scenario-cards={recoveryLayout?"true":undefined}>
           {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => {const review=scenarioReviews.get(item.id);return <article key={item.id} data-scenario-category={item.category}>
-            <div className="vdc-row"><b>{recoveryLayout?(item.category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])):item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
+            <div className="vdc-row"><b>{recoveryLayout&&(item.category==="PRIMARY"?"A · ":"B · ")}{recoveryLayout?(item.category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])):item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
               {recoveryLayout?<small>{item.direction==="ABOVE"?pick(["Выше","Above"]):pick(["Ниже","Below"])}</small>:primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
             <p className={recoveryLayout?"vcd-case-condition":undefined}>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} </small>}<span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.confirmationOperator??"—"):(item.direction === "ABOVE" ? "↑" : "↓")} {formatVetoPrice(item.trigger)}</span> · {pick(["2 закрытия", "2 closes"])}</p>
             <p className={recoveryLayout?"vcd-case-invalidation":undefined}>{pick(["Отмена", "Invalidation"])} · <span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.invalidation!=null?`${chartScenarioDisplayConditions(item)!.invalidationOperator} ${formatVetoPrice(chartScenarioDisplayConditions(item)!.invalidation)}`:pick(["Граница не установлена","Boundary unavailable"])):formatVetoPrice(item.invalidation)}</span></p>
@@ -252,10 +259,13 @@ function ScopedDecisionCockpit({ context, marketReady, candidates, sliceKey, spo
           title={authorityExplanation ?? undefined}>
           {readout.phase === "confirmed" && (long
             ? <ArrowUpRight size={15} aria-hidden/> : <ArrowDownRight size={15} aria-hidden/>)}
-          {status}
+          {recoveryLayout&&readout.phase==="watch" ? (readout.side==="up"?pick(["Выше уровня","Watch above"]):readout.side==="down"?pick(["Ниже уровня","Watch below"]):pick(["Ожидание","Watch"])) : status}
         </strong>
       </summary>
       <div className="vdc-body">
+        {recoveryLayout&&<DecisionPath ru={ru} hasCase={available&&!!orderedCases.length}
+          hasEvidence={available&&orderedCases.some(c=>c.evidenceObjectId&&context.objects.some(o=>o.id===c.evidenceObjectId))}
+          observing={!!currentTrack} outcome={lifecycle&&["CONFIRMED","INVALIDATED","EXPIRED"].includes(lifecycle.state)?lifecycle.state:undefined}/>}
         {authorityExplanation && <div className="vdc-authority-note" data-cockpit-authority-note role="note">
           <strong>{pick(["VETO · НАБЛЮДЕНИЕ, НЕ СДЕЛКА", "VETO · OBSERVATION, NOT AN ORDER"])}</strong>
           <span>{authorityExplanation}</span>

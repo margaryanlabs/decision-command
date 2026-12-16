@@ -23,6 +23,7 @@ export type WorkspacePane = {
 };
 export type ChartWorkspace = {
   size: WorkspaceSize;
+  stacked?: boolean;
   linked: boolean;
   layouts: { 2: WorkspacePane[]; 4: WorkspacePane[] };
 };
@@ -59,6 +60,7 @@ export function readChartWorkspace(value: unknown): ChartWorkspace {
   const two = Array.isArray(state.layouts?.[2]) ? state.layouts[2] : [];
   const four = Array.isArray(state.layouts?.[4]) ? state.layouts[4] : [];
   return {
+    ...(state.stacked === true ? { stacked: true } : {}),
     size: state.size === 2 || state.size === 4 ? state.size : 1,
     linked: state.linked !== false,
     layouts: {
@@ -201,7 +203,7 @@ export function workspaceTechnicalSummary(history:readonly Candle[],market:VetoM
   const evidence=buildNativeChartEvidence(history,market.coin,venue,interval,historical?last.closeTime+1:observedAt);
   if(!evidence||evidence.result.lastCloseTime!==last.closeTime)return null;
   const {result}=evidence;
-  return {direction:result.direction,rsi:result.rsi14,atr:result.atr14,support:result.supports[0]?.price??null,
+  return {result,direction:result.direction,rsi:result.rsi14,atr:result.atr14,support:result.supports[0]?.price??null,
     resistance:result.resistances[0]?.price??null,bars:result.rows.length,asOf:last.closeTime,historical,objects:evidence.objects, layers:evidence.projection.layers};
 }
 

@@ -1,3 +1,6 @@
+import { EvidenceQuestions } from "./veto-terminal-insights";
+import { MarketTrace } from "./veto-terminal-insights";
+import { Maximize2 as Enlarge, Minimize2 as Shrink } from "lucide-react";
 import {ActionReceipts,type ChartControl} from "./veto-chart-control";
 import {MIN_CHART_STRUCTURE_BARS,type RangeReport} from "@/domain/veto-copilot-selected-range";
 import {VetoExactCandleEvidence} from "./veto-exact-candle-evidence";
@@ -235,6 +238,9 @@ export function VetoChartsContextPanel({
   const displayObjectState = (object: ChartIntelligenceObject) =>
     chartObjectReviewStatusLabel(object.state, reviewForObject(object).state, ru);
   const [input, setInput] = useState("");
+  const [pinnedContext,pinContextView]=useState<{owner:string;chart:ChartContext;source:string}|null>(null);
+  const pinnedSnapshot=pinnedContext?.owner===copilotOwnerKey&&!context.replaying?pinnedContext:null;
+  useLayoutEffect(()=>{if(context.replaying||pinnedContext&&pinnedContext.owner!==copilotOwnerKey)pinContextView(null);},[copilotOwnerKey,context.replaying,pinnedContext]);
   const pinScope=pinnedLevelScope(context,copilotOwnerKey);
   const [pinSession,setPinSession]=useState<{scope:string;level:PinnedChartLevel}|null>(null);
   const pinnedLevel=pinSession?.scope===pinScope?pinSession.level:null;
@@ -592,7 +598,7 @@ export function VetoChartsContextPanel({
     };
   }, []);
   useEffect(() => {
-    if (!open || !mobile) return;
+    if (!open || !mobile || recoveryLayout) return;
     const marker = "veto-chart-analysis";
     let popped = false;
     window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
@@ -605,7 +611,7 @@ export function VetoChartsContextPanel({
       window.removeEventListener("popstate", back);
       if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
     };
-  }, [open, mobile]);
+  }, [open, mobile,recoveryLayout]);
   useEffect(() => {
     try {
       const raw=localStorage.getItem(MEMORY_KEY);
@@ -1004,7 +1010,7 @@ export function VetoChartsContextPanel({
           sheetGesture.current = null;
         }}
       >
-        {recoveryLayout?<span className="vcd-inspector-heading">{ru?"Аналитика":"Intelligence"}</span>:<span className="v94-inspector-heading">
+        {recoveryLayout?<span className="vcd-inspector-heading">{space!=="charts"?heading:tab==="ask"?"VETO CoPilot":ru?"Аналитика":"Intelligence"} <small>{context.symbol} · {context.interval.toUpperCase()}</small></span>:<span className="v94-inspector-heading">
           <i aria-hidden="true"/>
           <strong>VETO <em>CHARTS</em></strong>
           <b className="v94-inspector-edition">RESEARCH</b>
@@ -1048,6 +1054,7 @@ export function VetoChartsContextPanel({
         >
           <span aria-hidden="true" />
         </button>}
+        {recoveryLayout&&<button className="vt-panel-size" type="button" aria-label={fullscreen?(ru?"Свернуть исследование":"Exit full research"):(ru?"Открыть исследование на весь экран":"Open full research")} aria-pressed={fullscreen} onClick={onFullscreen}>{fullscreen?<Shrink size={16}/>:<Enlarge size={16}/>}</button>}
         {recoveryLayout&&mobile?<div className="vcd-intelligence-sizes" role="group" aria-label={ru?"Высота панели":"Panel height"}>{(["peek","half","full"] as const).map(size=><button key={size} type="button" aria-pressed={sheetSize===size} onClick={()=>setSheetSize(size)}>{ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}</button>)}</div>:<button type="button" className="v46-sheet-resize"
           aria-label={sheetSize === "full"
             ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
@@ -1077,7 +1084,7 @@ export function VetoChartsContextPanel({
         role="tablist"
         aria-label={ru ? "Анализ графика" : "Chart analysis"}
       >
-        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context").map((name) => (
+        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios"&&name!=="ask").filter(name=>recoveryLayout||name!=="context").map((name) => (
           <button
             type="button"
             key={name}
@@ -1093,7 +1100,7 @@ export function VetoChartsContextPanel({
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context");
+              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios"&&name!=="ask").filter(name=>recoveryLayout||name!=="context");
               const index =
                 event.key === "Home"
                   ? 0
@@ -1295,7 +1302,7 @@ export function VetoChartsContextPanel({
           <>
             {!recoveryLayout&&<VetoChartsTradeGuide ru={ru} now={tradeNow}
               onScenarios={() => setTab("scenarios")}/>}
-            <div className="v10-thesis" data-vcd-market-brief={recoveryLayout?"true":undefined}>
+            <div className="v10-thesis" data-bias={ready?context.result.direction:""} data-vcd-market-brief={recoveryLayout?"true":undefined}>
               <span>{recoveryLayout?(context.replaying?(ru?"ИСТОРИЧЕСКИЙ ОБЗОР":"HISTORICAL BRIEF"):(ru?"РЫНОЧНЫЙ ОБЗОР":"MARKET BRIEF")):(ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT")}</span>
               <h3>
                 {!ready
@@ -1330,6 +1337,7 @@ export function VetoChartsContextPanel({
               {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{context.symbol} · {context.interval.toUpperCase()}</small><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
               {recoveryLayout&&briefBehindLatest&&<p className="vcd-brief-scope" data-vcd-brief-scope="latest-not-visible" role="note">{ru?"Обзор относится к последнему закрытию, а не к исторической области на графике.":"This brief describes the latest close, not the historical window visible on the chart."}</p>}
             </div>
+            {recoveryLayout&&<MarketTrace context={context} ru={ru} onSelect={onSelect}/>}
             {recoveryLayout&&<nav className="vcd-intelligence-path" data-vcd-intelligence-path aria-label={ru?"Инструменты анализа":"Intelligence workflow"}>
               <button type="button" data-vcd-intelligence-step="aa" aria-current="page" onClick={()=>setTab("overview")}><small>01 · AA</small><strong>{ru?"Автоанализ":"AutoAnalysis"}</strong><span>{ru?"Обзор рынка":"Market brief"}</span></button>
               <button type="button" data-vcd-intelligence-step="ac" onClick={()=>setTab("structure")}><small>02 · AC</small><strong>AutoCharts</strong><span>{ru?"Уровни и структура":"Levels & structure"}</span></button>
@@ -1765,6 +1773,22 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}>{scenarioWatch}</div></>}
         {space === "charts" && tab === "ask" && (
           <>
+            {recoveryLayout&&<div className="vt-mode" role="group" aria-label={ru?"Контекст запроса":"Question context"}>
+              <button type="button" aria-pressed={!pinnedSnapshot} onClick={()=>pinContextView(null)}>{ru?"За графиком":"Follow chart"}</button>
+              <button type="button" aria-pressed={!!pinnedSnapshot} disabled={!pinnedSnapshot&&(!ready||context.replaying||!keyLevelsSource)} onClick={()=>{
+                if(pinnedSnapshot)pinContextView(null);
+                else if(ready&&keyLevelsSource&&!context.replaying)pinContextView({owner:copilotOwnerKey,chart:{...context,replaying:true},source:keyLevelsSource});
+              }}>{ru?"Закрепить срез":"Pin snapshot"}</button>
+              {decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"])&&<a href={ru?"/veto-ai?lang=ru":"/veto-ai"} referrerPolicy="no-referrer" title={ru?"Открыть VETO AI без передачи графика":"Open VETO AI without this chart"}>{ru?"Отдельно":"Independent"} <ArrowUpRight size={13}/></a>}
+            </div>}
+            {pinnedSnapshot?<><div className="vt-focus-chip"><strong>{pinnedSnapshot.chart.symbol} · {pinnedSnapshot.chart.interval.toUpperCase()}</strong>
+              <span>{pinnedSnapshot.source}</span><time>{date(pinnedSnapshot.chart.result.lastCloseTime!,ru)}</time></div>
+              <EvidenceQuestions context={pinnedSnapshot.chart} source={pinnedSnapshot.source} ru={ru}/></>:<>
+            {recoveryLayout&&<div className="vt-focus-chip">
+              <span>{keyLevelsSource?.split("/")[0]} · {context.symbol} · {context.interval.toUpperCase()}</span>
+              <span>{context.replaying?"Replay":sourceLabel}</span>
+              {control?.point?<time>{ru?"Свеча":"Candle"} · {date(control.point,ru)}</time>:context.result.lastCloseTime&&<time>{date(context.result.lastCloseTime,ru)}</time>}
+            </div>}
             <form
               className="v10-composer"
               onSubmit={(event: FormEvent) => {
@@ -1786,9 +1810,9 @@ export function VetoChartsContextPanel({
             </form>
             {control&&<ActionReceipts control={control} ru={ru}/>}
             <div className="v11-copilot-context" data-copilot-context>
-              <strong>
+              {!recoveryLayout&&<strong>
                 {context.symbol} · {context.interval}
-              </strong>
+              </strong>}
               <span>
                 {context.visibleWindow?.bars ?? "—"} {ru ? "видимых свечей" : "visible bars"}
                 {context.activeScenarioId
@@ -1856,7 +1880,7 @@ export function VetoChartsContextPanel({
               </div>
             )}
             <div className="v10-assistant-mode">
-              <span /> Evidence Assistant{" "}
+              <span /> {ru?"Анализ данных":"Evidence Assistant"}{" "}
               <small>
                 {ru ? "Режим правил · LLM не подключена" : "Rule-based mode · LLM not connected"}
               </small>
@@ -1942,6 +1966,7 @@ export function VetoChartsContextPanel({
               )}
               {visibleTurns.map((turn) => (
                 <article key={turn.id} tabIndex={-1} data-vsi-turn-phase={turn.phase} data-vsi-reveal={revealId===turn.id?"true":undefined} aria-busy={turn.phase==="PENDING"}>
+                  <small>{turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval.toUpperCase()} · {date(turn.answer.snapshot.asOf,ru)}</small>
                   <div className="v10-question">{turn.question}</div>
                   <div className="vsi-answer-state"><span aria-hidden="true"/>{turn.phase==="PENDING"?(ru?"Запрос архива":"Archive request"):turn.phase==="RECEIVED"?(ru?"Ответ архива получен":"Archive response received"):turn.phase==="UNAVAILABLE"?(ru?"Архив недоступен":"Archive unavailable"):(ru?"Локальный ответ":"Local answer")}</div>
                   <strong>{turn.answer.conclusion}</strong>
@@ -2035,6 +2060,7 @@ export function VetoChartsContextPanel({
             </details>
               </>}
             </section>}
+            </>}
           </>
         )}
       </div>

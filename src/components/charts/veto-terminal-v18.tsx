@@ -5,6 +5,7 @@ import type {WorkspaceInterval,WorkspaceSize} from "@/domain/chart-workspace";
 import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
+import { closedDay } from "@/domain/chart-session-summary";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChartCandlestick, ChevronDown, Clock3, Crosshair, MessageSquare,
@@ -79,6 +80,7 @@ export function VetoTerminalMarket({
   // Hide the figure when the source is stale, invalid, or revalidating.
   const change = receipt.state === "ready" || receipt.state === "replay"
     ? (result.closeToOpenPct ?? null) : null;
+  const day = compact && change != null ? closedDay(result,interval) : null;
   const receiptState = ({
     replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
     error: ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR",
@@ -179,6 +181,11 @@ export function VetoTerminalMarket({
           <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
         </span>
       </div>
+      {day&&<dl className="vt-day" title={ru?"24 часа до последнего закрытия":"24 hours through last close"}>
+        <div><dt>{ru?"Макс. 24ч":"24h high"}</dt><dd>{number(day.high)}</dd></div>
+        <div><dt>{ru?"Мин. 24ч":"24h low"}</dt><dd>{number(day.low)}</dd></div>
+        <div><dt>{ru?"Объём 24ч":"24h volume"} · {selectedMarket?.base}</dt><dd>{day.volume.toLocaleString(ru?"ru":"en",{maximumSignificantDigits:6})}</dd></div>
+      </dl>}
       {compact&&sourceReceipt}
       {!compact&&<div className="v18-bar-stats">
         <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
@@ -231,7 +238,7 @@ export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false, compact=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
-  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,workspaceSize=1,onWorkspaceSize,
+  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,workspaceSize=1,stacked=false,onWorkspaceSize,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   controls?:ReactNode;
@@ -245,7 +252,8 @@ export function VetoTerminalChartActions({
   comparisonAvailable?:boolean;
   onCompareToggle?:(()=>void)|undefined;
   workspaceSize?:WorkspaceSize;
-  onWorkspaceSize?:(size:WorkspaceSize)=>void;
+  stacked?:boolean;
+  onWorkspaceSize?:(size:WorkspaceSize,stacked?:boolean)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -350,7 +358,7 @@ export function VetoTerminalChartActions({
           <p>{ru?"Режим меняет только отображение, не рыночные данные.":"Display only; source prices never change."}</p>
         </div>
       </div>}
-      <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
+      <button type="button" title={ru?"Настройки графика":"Chart settings"} onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={compact?(ru?"Настройки графика":"Chart settings"):(ru ? "Инструменты и индикаторы" : "Tools and indicators")}><SlidersHorizontal size={18}/></button>
       <button type="button" data-v198-desktop-secondary="evidence" disabled={researchOnly}
         title={researchOnly
@@ -362,8 +370,11 @@ export function VetoTerminalChartActions({
       </button>
       {compact&&onWorkspaceSize?<label className="vcd-layout-selector" title={ru?"Компоновка графиков":"Chart layout"}>
         <Columns2 size={16} aria-hidden="true"/>
-        <select data-vcd-layout-selector aria-label={ru?"Количество графиков":"Chart layout"} value={workspaceSize} disabled={!comparisonAvailable} onChange={e=>{const n=Number(e.currentTarget.value);if(n===1||n===2||n===4)onWorkspaceSize(n);}}>
-          {([1,2,4] as const).map(n=><option key={n} value={n}>{n} {ru?"граф.":"charts"}</option>)}
+        <select data-vcd-layout-selector aria-label={ru?"Количество графиков":"Chart layout"} value={workspaceSize===2&&stacked?"stack":workspaceSize} disabled={!comparisonAvailable} onChange={e=>{if(e.currentTarget.value==="stack")return onWorkspaceSize(2,true);const n=Number(e.currentTarget.value);if(n===1||n===2||n===4)onWorkspaceSize(n);}}>
+          <option value="1">{ru?"Один":"Single"}</option>
+          <option value="2">{ru?"Рядом":"Side by side"}</option>
+          <option value="stack">{ru?"По вертикали":"Stacked"}</option>
+          <option value="4">{ru?"Сетка 2 × 2":"Quad"}</option>
         </select>
       </label>:onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
         aria-label={ru ? (comparisonEnabled ? "Закрыть дополнительные графики" : "Открыть второй график") :
@@ -374,9 +385,9 @@ export function VetoTerminalChartActions({
         <Columns2 size={18} aria-hidden="true"/>
       </button>}
       <button type="button" data-v198-desktop-secondary="history"
-        onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
+        title={ru?"Машина времени":"Time Machine"} onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
       <button type="button" data-v198-desktop-secondary="focus"
-        onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
+        title={ru?"На весь экран":"Focus chart"} onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
         <Maximize2 size={18}/>
       </button>
       <div className="v198-mobile-more-anchor" ref={moreRef} data-v198-mobile-tools>
