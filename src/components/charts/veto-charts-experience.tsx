@@ -2371,7 +2371,8 @@ export function VetoChartsExperience() {
   };
   const dock = focus ? "chart" : panelOpen ? "intelligence" : designDesktop ??
     (professionalDockSpace==="rail" && !inspectorCollapsed ? "intelligence" : "chart");
-  useTerminalBack((designActive||designRecovery&&researchActive)&&(assetOpen||quickOpen||chartModeOpen||chartMoreOpen||timeframeOpen||toolsExpanded||moreOpen||focus||analysisFullscreen||designSection!=="chart"||panelOpen||lensOpen),()=>{
+  const [inspectorLayer,setInspectorLayer]=useState<{close:()=>void}|null>(null);
+  useTerminalBack((designActive||designRecovery&&researchActive)&&(!!inspectorLayer||assetOpen||quickOpen||chartModeOpen||chartMoreOpen||timeframeOpen||toolsExpanded||moreOpen||focus||analysisFullscreen||designSection!=="chart"||panelOpen||lensOpen),()=>{
     if(assetOpen)setAssetOpen(false);
     else if(timeframeOpen)setTimeframeOpen(false);
     else if(quickOpen)setQuickOpen(false);
@@ -2380,6 +2381,7 @@ export function VetoChartsExperience() {
     else if(toolsExpanded)setToolsExpanded(false);
     else if(moreOpen)setMoreOpen(false);
     else if(analysisFullscreen)setAnalysisFullscreen(false);
+    else if(inspectorLayer)inspectorLayer.close();
     else if(lensOpen)setLensOpen(false);
     else if(focus){setFocus(false);exitOwnedFullscreen();}
     else designNavigate("chart");
@@ -3385,7 +3387,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   historyNotice={footerProvenance ? historyNotice : null}
-                  recoveryLayout={designActive} onPinnedBar={reportPinnedBar} chartStyle={chartStyle} aiIds={control.ids}
+                  recoveryLayout={designActive} localPan={designActive&&workspace.size===1&&!playing} onInspectorChange={designActive?setInspectorLayer:undefined} onPinnedBar={reportPinnedBar} chartStyle={chartStyle} aiIds={control.ids}
                   inspectionBlocked={candleInspectionBlocked||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0)}
                   exactEvidenceScope={selectedIdentityReady&&!liveSourceUntrusted?{source:candleSource,cutoff:asOf,span:nativeCandleSpan(candleVenue,interval),venue:candleVenue}:undefined}
                   evidenceNavigationScope={rangeScope}

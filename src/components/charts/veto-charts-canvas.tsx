@@ -55,6 +55,7 @@ import {
   chartCandleInspection,
   chartWindow,
   chartFutureBars,
+  sameChartViewport,
   panChartViewport,
   zoomChartViewport,
   zoomChartViewportAt,
@@ -129,7 +130,9 @@ export function VetoChartsCanvas({
   objects,
   selectedId,
   onSelect,
-  viewport,
+  viewport: committedViewport,
+  localPan=false,
+  onInspectorChange,
   onViewport,
   onReturnToLatest,
   ema,
@@ -191,6 +194,8 @@ export function VetoChartsCanvas({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
+  localPan?: boolean;
+  onInspectorChange?: ((layer:{close:()=>void}|null)=>void) | undefined;
   onViewport: (next: ChartViewport, intent?: "latest") => void;
   /** Explicit latest/reset command may release an inherited linked cutoff. */
   onReturnToLatest?:()=>void;
@@ -259,6 +264,17 @@ export function VetoChartsCanvas({
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
+  // A single plot paints the current drag on each scheduled frame. The
+  // workspace reads the settled window on release, avoiding a full decision
+  // and evidence recalculation for every intermediate pointer sample.
+  // Linked panes keep publishing through the normal per-frame contract.
+  const [panPreview,setPanPreview]=useState<ChartViewport|null>(null);
+  const pendingPan=useRef<ChartViewport|null>(null);
+  const viewport=localPan&&panPreview?panPreview:committedViewport;
+  const discardPan=useCallback(()=>{
+    pendingPan.current=null;
+    setPanPreview(null);
+  },[]);
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(1000);
@@ -379,7 +395,10 @@ export function VetoChartsCanvas({
   // Stable current callback, with a deterministic frame scheduler that also
   // has unit tests for fast swipes, cancellation and pointer-up flushing.
   const onViewportRef = useRef(onViewport);
-  onViewportRef.current = onViewport;
+  onViewportRef.current = localPan ? next=>{
+    pendingPan.current=next;
+    setPanPreview(next);
+  } : onViewport;
   const gestureFrameRef = useRef<ReturnType<typeof createChartGestureFrameScheduler> | null>(null);
   if (!gestureFrameRef.current)
     gestureFrameRef.current = createChartGestureFrameScheduler({
@@ -392,6 +411,7 @@ export function VetoChartsCanvas({
   // pointercancel. Abandon the whole touch session in that case; the remaining
   // finger of an interrupted pinch must not silently become a one-finger pan.
   const abortPointerGesture=useCallback(()=>{
+    discardPan();
     gestureFrames.cancel();
     clearLongPress();
     touches.current.clear();
@@ -402,7 +422,13 @@ export function VetoChartsCanvas({
     setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
-  },[gestureFrames,resetHover,clearLongPress]);
+  },[gestureFrames,resetHover,clearLongPress,discardPan]);
+  const ownerViewport=useRef(committedViewport);
+  useLayoutEffect(()=>{
+    // Commands, evidence navigation or a layout switch supersede a drag.
+    if(pendingPan.current&&(!localPan||!sameChartViewport(committedViewport,ownerViewport.current)))abortPointerGesture();
+    ownerViewport.current=committedViewport;
+  },[committedViewport,localPan,abortPointerGesture]);
   useEffect(()=>{
     const interrupt=()=>{
       if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
@@ -1576,6 +1602,11 @@ export function VetoChartsCanvas({
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
       gestureFrames.flush(); // commit the final position on touch end
+      if(pendingPan.current){
+        const next=pendingPan.current;
+        discardPan();
+        if(localPan&&!sameChartViewport(committedViewport,next))onViewport(next);
+      }
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
@@ -2035,7 +2066,16 @@ export function VetoChartsCanvas({
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
-  const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
+  const closeCandleInspector=useCallback(()=>{
+    setCandleDetailsOpen(false);
+    requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));
+  },[]);
+  useLayoutEffect(()=>{
+    if(!candleDetailsOpen||inspectionBlocked||!pinnedVisible||!onInspectorChange)return;
+    onInspectorChange({close:closeCandleInspector});
+    host.current?.querySelector<HTMLButtonElement>(".v20-candle-heading button")?.focus({preventScroll:true});
+    return ()=>onInspectorChange(null);
+  },[candleDetailsOpen,inspectionBlocked,pinnedVisible,onInspectorChange,closeCandleInspector]);
   const rangeIndices=g?visibleRangeIndices(result.rows,rangeSelection??null,g.start,g.end):null;
   const rangeControls=rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>;
   const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}

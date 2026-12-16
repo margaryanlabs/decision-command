@@ -483,7 +483,7 @@
  [data-terminal] [data-vcd-workspace-grid] {
    --vt-cols:2;--vt-rows:1;
    grid-template-columns:repeat(var(--vt-cols),minmax(0,1fr))!important;
-   grid-template-rows:auto auto auto repeat(var(--vt-rows),minmax(0,1fr))!important;
+   grid-template-rows:auto auto repeat(var(--vt-rows),minmax(0,1fr))!important;
    background:var(--vt-line)!important;gap:0 1px!important;
  }
  [data-terminal] [data-vcd-workspace-grid="4"]{--vt-rows:2}
@@ -625,4 +625,32 @@
  @media (width < 700px) {
   [data-terminal] [data-vcd-research-command] .vcp-timeframe-bar>button[aria-pressed=false]{display:none!important}
  }
+}
+@layer terminal {
+ /* Only allocate a third toolbar track when a secondary has controls.
+    Otherwise auto-placement puts charts in a content-sized track. */
+ [data-terminal] [data-vcd-workspace-grid]:has(.vcd-active-pane-settings){grid-template-rows:auto auto auto repeat(var(--vt-rows),minmax(0,1fr))!important}
+ [data-terminal] .v54-live button.v126-contradiction-radar {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px!important;align-items:center!important;text-align:left!important;padding:12px 0!important}
+ [data-terminal] .v126-contradiction-radar>:not(svg){grid-column:1/-1!important;overflow-wrap:break-word!important;white-space:normal!important}
+ [data-terminal] .v126-contradiction-radar>svg {grid-row:1!important;grid-column:2!important}
+ [data-terminal] .v126-contradiction-radar .v126-radar-title {display:flex!important;align-items:center;gap:6px;grid-column:1!important;font:660 12px var(--vi-font)!important}
+ [data-terminal] .v126-contradiction-radar .vcd-radar-comparison {font:650 13px var(--vi-font)!important}
+ [data-terminal] .v126-contradiction-radar small {font:530 11px/1.55 var(--vi-font)!important;color:var(--vt-muted)!important}
+ [data-terminal] .vcd-live-overview {border:none!important}
+ [data-terminal] .v12-timeline-event-marker>span {border-color:var(--vt-muted)!important;background:var(--vt-canvas)!important}
+ [data-terminal] .v12-timeline-event-marker[data-event-state=CANDIDATE]>span {border-color:var(--vt-warn)!important}
+ [data-terminal] .v10-timeline .v10-event-strip {display:grid!important;grid-template-columns:minmax(0,1fr);gap:0!important}
+ [data-terminal] .v10-event-strip button {min-height:42px!important;border:0!important;border-bottom:1px solid var(--vt-line)!important;text-align:left!important;color:var(--vt-ink)!important;font:600 11px/1.5 var(--vi-font)!important;background:transparent!important;white-space:normal!important}
+ [data-terminal] .v10-replay-controls input[type=range]{flex:1 1 80px!important;accent-color:var(--vt-mark)!important}
+ [data-terminal] .v10-timeline .v12-timeline-events {background:var(--vt-panel)!important;padding:12px!important}
+ [data-terminal] .v10-timeline .v12-timeline-events-title strong {font:680 13px var(--vi-font)!important;color:var(--vt-ink)!important}
+ [data-terminal] .v10-timeline .v12-timeline-events-title small{display:block;font:550 11px/1.55 var(--vi-font)!important;color:var(--vt-muted)!important}
+}
+@layer terminal {
+ body:has([data-terminal]) .vi-nav-preferences .veto-appearance-toggle {
+    display:flex!important;align-items:center!important;gap:8px;width:auto!important;
+    font:620 13px var(--vi-font)!important;color:var(--vi-text)!important;
+    background:var(--vi-surface)!important;border:1px solid var(--vi-line)!important;
+ }
+ body:has([data-terminal]) .vi-nav-preferences .veto-appearance-toggle span{display:inline!important}
 }
