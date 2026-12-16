@@ -22,7 +22,7 @@ export function VetoChartsV62EffortResult({data,ru,replaying}:{
     data-v62-pair={data?.observedPair??"UNAVAILABLE"}
     aria-label={ru?"Сравнение объёма и диапазона закрытой свечи":"Closed-candle volume and range comparison"}>
     <div className="v62-effort-head">
-      <strong>VETO / EFFORT × RANGE</strong>
+      <strong>{ru?"Объём и диапазон":"VETO / EFFORT × RANGE"}</strong>
       <small>{replaying?(ru?"ИСТОРИЯ":"REPLAY"):(ru?"ЗАКРЫТАЯ СВЕЧА":"CLOSED BAR")}</small>
     </div>
     {!data?<p data-v62-withheld>{ru?

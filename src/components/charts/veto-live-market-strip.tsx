@@ -75,6 +75,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
 }) {
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
+  const [paused,setPaused]=useState(false);
   // A stale websocket must cease to look live even if it stops dispatching events.
   const [,setSourceClock]=useState(()=>Date.now());
   useEffect(()=>{
@@ -97,12 +98,14 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   useEffect(()=>()=>{if(audioRef.current)void audioRef.current.close();},[]);
   useEffect(()=>{
     setState(emptyVetoLiveMarket(quote));
-    if(!enabled)return;
-    return connectVetoLiveMarket(symbol,quote,setState);
-  },[symbol,quote,enabled]);
+    if(!enabled||paused)return;
+    let active=true;
+    const disconnect=connectVetoLiveMarket(symbol,quote,next=>{if(active)setState(next)});
+    return ()=>{active=false;disconnect()};
+  },[symbol,quote,enabled,paused]);
   // Recheck source timestamps at render time; transport flags alone can lag.
   const now=Date.now();
-  const current=enabled && state.quote===quote && state.status!=="PAUSED" &&
+  const current=enabled && !paused && state.quote===quote && state.status!=="PAUSED" &&
     (typeof document==="undefined"||document.visibilityState==="visible") &&
     (typeof navigator==="undefined"||navigator.onLine);
   const connected=current&&state.status!=="CONNECTING";
@@ -196,6 +199,10 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         {expanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
       </button>
     </div>
+    {enabled&&<div className="vt-stream-controls">
+      <button type="button" aria-pressed={paused} onClick={()=>setPaused(old=>!old)}>{paused?(ru?"Возобновить поток":"Resume stream"):(ru?"Приостановить поток":"Pause stream")}</button>
+      <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(old=>!old)}>{expanded?(ru?"Свернуть":"Collapse"):(ru?"Сделки и стакан":"Trades & depth")}</button>
+    </div>}
     <div className="vcd-live-overview" data-vcd-live-overview data-trade-authorized="false">
       <div data-current={!!currentTrade}><small>{ru?"Последняя сделка":"Last trade"}</small><strong>{currentTrade?formatVetoPrice(currentTrade.price):"—"}</strong><span>{currentTrade?quote+" · "+new Date(currentTrade.time).toISOString().slice(11,19)+" UTC":(ru?"Нет свежих сделок":"No fresh executions")}</span></div>
       <div data-current={tradesCurrent&&total>0}><small>{ru?"Покупки · до 60 с":"Buy share · up to 60s"}</small><strong>{total>0?number(buyShare*100,0)+"%":"—"}</strong><span>{total>0?amount(total,quote):(ru?"Нет выборки":"Sample unavailable")}</span></div>

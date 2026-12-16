@@ -384,6 +384,7 @@ export function useChartControl(
     submit,
     marks,
     ids: state.ids,
+    point: scope?s.point:null,
     log: state.log,
     source,
     undo: state.history.length > 0,
@@ -480,7 +481,7 @@ export function ActionReceipts({ control, ru }: { control: ChartControl; ru: boo
       ))}
       {control.research && (
         <button type="button" data-continue-study onClick={control.research}>
-          {t("Continue in VETO AI · frozen chart", "В VETO AI · срез графика")} ↗
+          {t("Continue in VETO AI · frozen chart", "В VETO AI · срез графика")}
         </button>
       )}
       {control.matches && <StudySave ru={ru} decision />}

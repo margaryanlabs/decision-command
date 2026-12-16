@@ -15,7 +15,7 @@ import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumT
 import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,chartPriceGestureOrigin,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
+import { ArrowRight, Pin, MoveHorizontal, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval } from "@/domain/chart-native-intervals";
@@ -55,6 +55,7 @@ import {
   chartCandleInspection,
   chartWindow,
   chartFutureBars,
+  sameChartViewport,
   panChartViewport,
   zoomChartViewport,
   zoomChartViewportAt,
@@ -129,7 +130,9 @@ export function VetoChartsCanvas({
   objects,
   selectedId,
   onSelect,
-  viewport,
+  viewport: committedViewport,
+  localPan=false,
+  onInspectorChange,
   onViewport,
   onReturnToLatest,
   ema,
@@ -191,6 +194,8 @@ export function VetoChartsCanvas({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
+  localPan?: boolean;
+  onInspectorChange?: ((layer:{close:()=>void}|null)=>void) | undefined;
   onViewport: (next: ChartViewport, intent?: "latest") => void;
   /** Explicit latest/reset command may release an inherited linked cutoff. */
   onReturnToLatest?:()=>void;
@@ -259,6 +264,17 @@ export function VetoChartsCanvas({
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
+  // A single plot paints the current drag on each scheduled frame. The
+  // workspace reads the settled window on release, avoiding a full decision
+  // and evidence recalculation for every intermediate pointer sample.
+  // Linked panes keep publishing through the normal per-frame contract.
+  const [panPreview,setPanPreview]=useState<ChartViewport|null>(null);
+  const pendingPan=useRef<ChartViewport|null>(null);
+  const viewport=localPan&&panPreview?panPreview:committedViewport;
+  const discardPan=useCallback(()=>{
+    pendingPan.current=null;
+    setPanPreview(null);
+  },[]);
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(1000);
@@ -379,7 +395,10 @@ export function VetoChartsCanvas({
   // Stable current callback, with a deterministic frame scheduler that also
   // has unit tests for fast swipes, cancellation and pointer-up flushing.
   const onViewportRef = useRef(onViewport);
-  onViewportRef.current = onViewport;
+  onViewportRef.current = localPan ? next=>{
+    pendingPan.current=next;
+    setPanPreview(next);
+  } : onViewport;
   const gestureFrameRef = useRef<ReturnType<typeof createChartGestureFrameScheduler> | null>(null);
   if (!gestureFrameRef.current)
     gestureFrameRef.current = createChartGestureFrameScheduler({
@@ -392,6 +411,7 @@ export function VetoChartsCanvas({
   // pointercancel. Abandon the whole touch session in that case; the remaining
   // finger of an interrupted pinch must not silently become a one-finger pan.
   const abortPointerGesture=useCallback(()=>{
+    discardPan();
     gestureFrames.cancel();
     clearLongPress();
     touches.current.clear();
@@ -402,7 +422,13 @@ export function VetoChartsCanvas({
     setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
-  },[gestureFrames,resetHover,clearLongPress]);
+  },[gestureFrames,resetHover,clearLongPress,discardPan]);
+  const ownerViewport=useRef(committedViewport);
+  useLayoutEffect(()=>{
+    // Commands, evidence navigation or a layout switch supersede a drag.
+    if(pendingPan.current&&(!localPan||!sameChartViewport(committedViewport,ownerViewport.current)))abortPointerGesture();
+    ownerViewport.current=committedViewport;
+  },[committedViewport,localPan,abortPointerGesture]);
   useEffect(()=>{
     const interrupt=()=>{
       if(touches.current.size||gesture.current||activeAnchor.current||planDrag.current!==null)abortPointerGesture();
@@ -470,19 +496,36 @@ export function VetoChartsCanvas({
       ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
-  const height = expandedLayout?expandedChartHeight(focusViewportHeight,expandedPlotHeight):workspacePane
+  // Product panes are bounded by their grid cell. The previous window-based
+  // estimate also counted controls below the plot, and could not see a sibling
+  // divider, a replay banner or a second row of charts.
+  const [cellHeight,setCellHeight]=useState<number|null>(null);
+  const height = cellHeight ?? (expandedLayout?expandedChartHeight(focusViewportHeight,expandedPlotHeight):workspacePane
     ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&layoutViewportWidth>=600?2:1))))
     : layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
-    : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
+    : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight);
   // Allocate screen space without changing candle data or saved viewport.
   useEffect(()=>{
-    if(!recoveryLayout||(!expandedLayout&&workspacePane)||!host.current)return;
-    const root=host.current.closest(".v10-workspace");
-    // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
-    const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
-    // Use the same stable sample as Focus and Multi-Chart.
-    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:()=>{
+    if(!recoveryLayout||!host.current)return;
+    const container=host.current;
+    const terminalCell=container.closest("[data-terminal]");
+    if(!terminalCell&&!expandedLayout&&workspacePane)return;
+    const root=container.closest(".v10-workspace");
+    const bounded=container.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
+    // A terminal cell owns its space. Embedded hosts still use the bounded
+    // viewport contract. Both observers share the same height frame lifecycle.
+    const occupiedSelector=".vcd-plot-context,.vc-chart-study-pane,.v10-canvas-foot,[data-veto-range-navigation-unavailable]";
+    const measureCell = () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      const occupied = Array.from(container.children).reduce((total,node) => {
+        if (!node.matches(occupiedSelector)) return total;
+        const style = getComputedStyle(node);
+        return total + node.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+      },0);
+      if (Number.isFinite(occupied)) setCellHeight(Math.max(132,Math.floor(container.clientHeight-occupied)));
+    };
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:terminalCell?measureCell:()=>{
         const node=host.current;
         if(!node||node.getBoundingClientRect().width<=0)return;
         const sample=readStableViewport();
@@ -503,15 +546,19 @@ export function VetoChartsCanvas({
       }});
     const measure=frames.schedule;
     const observer=new ResizeObserver(measure);
-    observer.observe(host.current);
-    if(bounded)observer.observe(bounded);
-    nodeObserverTargets();
-    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot,.vc-chart-study-pane").forEach(node=>observer.observe(node));}
-    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
-    window.addEventListener("resize",measure);
-    window.visualViewport?.addEventListener("resize",measure);
-    document.addEventListener("focusout",measure);
-    measure();
+    observer.observe(container);
+    if (terminalCell) {
+      for (const node of container.children) if (node.matches(occupiedSelector)) observer.observe(node);
+      measureCell();
+    } else {
+      if(bounded)observer.observe(bounded);
+      container.querySelectorAll(".vcd-plot-context,.v10-canvas-foot,.vc-chart-study-pane").forEach(node=>observer.observe(node));
+      root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
+      window.addEventListener("resize",measure);
+      window.visualViewport?.addEventListener("resize",measure);
+      document.addEventListener("focusout",measure);
+      measure();
+    }
     return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
   },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport,studies]);
   useEffect(() => {
@@ -1553,6 +1600,11 @@ export function VetoChartsCanvas({
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
       gestureFrames.flush(); // commit the final position on touch end
+      if(pendingPan.current){
+        const next=pendingPan.current;
+        discardPan();
+        if(localPan&&!sameChartViewport(committedViewport,next))onViewport(next);
+      }
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
@@ -2012,7 +2064,16 @@ export function VetoChartsCanvas({
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
-  const closeCandleInspector=()=>{setCandleDetailsOpen(false);requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));};
+  const closeCandleInspector=useCallback(()=>{
+    setCandleDetailsOpen(false);
+    requestAnimationFrame(()=>host.current?.querySelector<HTMLButtonElement>(".v21-ribbon-expand")?.focus({preventScroll:true}));
+  },[]);
+  useLayoutEffect(()=>{
+    if(!candleDetailsOpen||inspectionBlocked||!pinnedVisible||!onInspectorChange)return;
+    onInspectorChange({close:closeCandleInspector});
+    host.current?.querySelector<HTMLButtonElement>(".v20-candle-heading button")?.focus({preventScroll:true});
+    return ()=>onInspectorChange(null);
+  },[candleDetailsOpen,inspectionBlocked,pinnedVisible,onInspectorChange,closeCandleInspector]);
   const rangeIndices=g?visibleRangeIndices(result.rows,rangeSelection??null,g.start,g.end):null;
   const rangeControls=rangeSelection&&onRangeClear&&<div className="v21-candle-ribbon" data-veto-range-controls role="group" aria-label={ru?"Диапазон CoPilot":"CoPilot range"}><div className="v21-ribbon-identity"><span>{rangeSelection.last===null?(ru?"A задана · выберите B":"A set · select B"):(ru?"Диапазон A–B":"Range A–B")}</span><small>{time(rangeSelection.first,ru)}{rangeSelection.last!==null?" — "+time(rangeSelection.last,ru):""} UTC</small></div><div className="v21-ribbon-actions">{rangeSelection.last!==null&&onRangeAsk&&<button type="button" data-veto-range-ask onClick={onRangeAsk}>{ru?"Анализ VETO":"Ask VETO"}</button>}<button type="button" onClick={onRangeClear}>{ru?"Сбросить":"Clear"}</button></div></div>;
   const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
@@ -2031,11 +2092,12 @@ export function VetoChartsCanvas({
             <div className="v21-ribbon-actions">
               <button type="button" className="v24-pin-a" data-v24-pin-a
                 aria-pressed={comparisonAnchorTime != null}
+                aria-label={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
                 title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
                 onClick={() => setComparisonAnchorTime((current) =>
                   current == null ? candle.closeTime : null)}>
-                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
-                  (ru ? "A · Сбросить" : "A · Clear")}
+                <Pin className="vt-short-action" size={15} aria-hidden="true"/><span className="vt-wide-action">A{comparisonAnchorTime == null ? (ru ? " · Закрепить" : " · Pin") :
+                  (ru ? " · Сбросить" : " · Clear")}</span>
               </button>
               <button type="button" disabled={pinnedIndex <= g!.start}
                 aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
@@ -2047,8 +2109,8 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
-              {onRangeBoundary&&<button type="button" data-veto-range-boundary disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}>{rangeSelection&&rangeSelection.last===null?(ru?"Диапазон B":"Range B"):(ru?"Диапазон A":"Range A")}</button>}
-              {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
+              {onRangeBoundary&&<button type="button" data-veto-range-boundary aria-label={(ru?"Диапазон ":"Range ")+(rangeSelection&&rangeSelection.last===null?"B":"A")} disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}><span className="vt-wide-action">{ru?"Диапазон":"Range"}</span><MoveHorizontal className="vt-short-action" size={15} aria-hidden="true"/> {rangeSelection&&rangeSelection.last===null?"B":"A"}</button>}
+              {onCandleAsk&&<button type="button" data-veto-point-ask aria-label={ru?"Спросить VETO":"Ask VETO"} disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}><span className="vt-wide-action">{ru?"Спросить":"Ask"}</span> VETO</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
                 disabled={inspectionBlocked}
@@ -2068,6 +2130,7 @@ export function VetoChartsCanvas({
       {recoveryLayout?<div className="vcd-plot-context">
         <details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
+          {hovered&&<span className="vt-ohlc"><span>O <i>{f(hovered.open)}</i></span><span>H <i>{f(hovered.high)}</i></span><span>L <i>{f(hovered.low)}</i></span></span>}
           <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
         <div className="vcd-ohlcv-detail">
           {hovered&&<><span>O {f(hovered.open)}</span><span>H {f(hovered.high)}</span><span>L {f(hovered.low)}</span><span>C {f(hovered.close)}</span><span>V {f(hovered.volume)}</span><span>RVOL20 {inspection.relativeVolume20==null?"—":inspection.relativeVolume20.toFixed(2)+"×"}</span></>}
@@ -2163,7 +2226,7 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
-          style={workspacePane||expandedLayout?{height}:undefined}
+          style={workspacePane||expandedLayout||cellHeight!==null?{height}:undefined}
           data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}
@@ -2219,8 +2282,10 @@ export function VetoChartsCanvas({
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onLostPointerCapture={(event)=>{
-            // Normal pointerup has already removed the pointer before the
-            // browser dispatches its automatic lost-capture notification.
+            // Touch starts on an evidence label have implicit capture on the
+            // child. Its loss bubbles when the plot takes over a pan or pinch.
+            // Only retire the gesture if the plot actually lost this pointer.
+            if(event.target!==event.currentTarget&&event.currentTarget.hasPointerCapture(event.pointerId))return;
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onPointerLeave={(event) => {
@@ -2923,10 +2988,11 @@ export function VetoChartsCanvas({
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}
           onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeCandleInspector();}}}>
           <div className="v20-candle-heading">
-            <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
+            <span><Crosshair size={15} aria-hidden="true" /> <b>{ru?"Анализ свечи":"Candle inspector"}</b></span>
             <button type="button" onClick={closeCandleInspector}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
+          {recoveryLayout&&<div className="vt-candle-source">{exactEvidenceScope?.source??(ru?"Источник на графике":"Chart feed")} · {interval.toUpperCase()} · {ru?"Закрыта":"Closed"} {replaying?(ru?" · История":" · Replay"):""}</div>}
           <div className="v20-candle-time">
             <strong>{time(candle.closeTime,ru)} UTC</strong>
             <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
@@ -2934,10 +3000,10 @@ export function VetoChartsCanvas({
             </span>
           </div>
           <div className="v20-candle-stats">
-            <div><small>OPEN</small><b>{f(candle.open)}</b></div>
-            <div><small>HIGH</small><b>{f(candle.high)}</b></div>
-            <div><small>LOW</small><b>{f(candle.low)}</b></div>
-            <div><small>CLOSE</small><b>{f(candle.close)}</b></div>
+            <div><small>{ru?"ОТКР.":"OPEN"}</small><b>{f(candle.open)}</b></div>
+            <div><small>{ru?"МАКС.":"HIGH"}</small><b>{f(candle.high)}</b></div>
+            <div><small>{ru?"МИН.":"LOW"}</small><b>{f(candle.low)}</b></div>
+            <div><small>{ru?"ЗАКР.":"CLOSE"}</small><b>{f(candle.close)}</b></div>
           </div>
           <div className="v20-candle-volume">
             <div><small>{ru ? "ОБЪЁМ · БАЗОВЫЕ ЕД." : "VOLUME · BASE UNITS"}</small>
@@ -2948,6 +3014,10 @@ export function VetoChartsCanvas({
             <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
+           {recoveryLayout&&(onCandleAsk||onRangeBoundary)&&<div className="vt-mode">
+             {onCandleAsk&&<button type="button" disabled={!exactReceipt} onClick={()=>{setCandleDetailsOpen(false);onCandleAsk(candle.closeTime)}}>{ru?"Спросить VETO":"Ask VETO"}</button>}
+             {onRangeBoundary&&<button type="button" disabled={!exactReceipt} onClick={()=>{setCandleDetailsOpen(false);onRangeBoundary(candle.closeTime)}}>{rangeSelection?(ru?"Граница B":"Set B"):(ru?"Выбрать диапазон":"Select range")}</button>}
+           </div>}
            {exactEvidenceScope&&<VetoExactCandleEvidence bar={exactReceipt} source={exactEvidenceScope.source} ru={ru} label={ru?"Точный паспорт OHLCV":"Exact OHLCV receipt"}/>}
            <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
            <VetoChartsV62EffortResult data={effortContext} ru={ru} replaying={replaying}/>
@@ -3166,6 +3236,10 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
+        {recoveryLayout&&!historyNotice&&drawingTool==="cursor"&&exactEvidenceScope&&<span className="vt-source"
+          data-state={result.status==="READY"&&!waiting&&!sourceFailed&&!replaying?"ready":"history"}>
+          <i/>{exactEvidenceScope.source.split("/")[0]} · {replaying?"Replay":sourceFailed?(ru?"Нет связи":"Offline"):waiting?(ru?"Обновление":"Updating"):result.status==="READY"?(ru?"Закрытые свечи":"Closed candles"):(ru?"Нет свежих данных":"Data unavailable")} · UTC
+        </span>}
         {historyNotice}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(null);setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
