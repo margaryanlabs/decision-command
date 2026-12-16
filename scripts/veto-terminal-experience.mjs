@@ -318,15 +318,27 @@ await run(
     await open("ru");
     await shot("mobile-dark");
     const viewport = await snapshot();
-    const chart = await box();
     const touch = await page.context().newCDPSession(page);
+    // The child initially has implicit touch capture. Dragging across a real
+    // evidence object transfers it to the SVG; loss on the child must not abort.
+    const origin = await l(plot).evaluate((svg) => {
+      const box = svg.getBoundingClientRect();
+      for (const node of svg.querySelectorAll("[data-object-id] :is(rect,line,circle)")) {
+        const r = node.getBoundingClientRect();
+        const x = Math.round(r.x + r.width / 2), y = Math.round(r.y + r.height / 2);
+        if (x < box.x + 15 || x > box.right - 110 || y <= box.y + 10 || y > box.bottom - 40) continue;
+        if (document.elementFromPoint(x, y)?.closest("[data-object-id]")) return { x, y };
+      }
+      return null;
+    });
+    assert.ok(origin, "need a visible chart object for pointer capture transfer");
     const move = (type, dx) =>
       touch.send("Input.dispatchTouchEvent", {
         type,
         touchPoints:
           dx === null
             ? []
-            : [{ x: chart.x + chart.width * 0.34 + dx, y: chart.y + chart.height * 0.5, id: 1 }],
+            : [{ x: origin.x + dx, y: origin.y, id: 1 }],
       });
     await move("touchStart", 0);
     for (let n = 10; n <= 90; n += 10) await move("touchMove", n);
@@ -403,6 +415,16 @@ await run(
     assert.ok(Number(close) <= cut);
     await click(".v21-ribbon-expand");
     await shot("inspector");
+    await size(320, 760);
+    const clipped = await ribbon.evaluate((r) => {
+      const bounds = r.getBoundingClientRect();
+      return Array.from(r.querySelectorAll("button")).filter((node) => {
+        const b = node.getBoundingClientRect();
+        return b.left < bounds.left - 1 || b.right > bounds.right + 1 || node.scrollWidth > node.clientWidth + 1;
+      }).map((node) => node.getAttribute("aria-label") || node.textContent);
+    });
+    assert.deepEqual(clipped, [], "All candle actions fit the narrow cover");
+    await shot("inspector-320");
     await size(768, 884);
     assert.equal(await ribbon.getAttribute("data-close-time"), close);
     await shot("fold-inspector");

@@ -3468,7 +3468,8 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>}
               </div></div>
-            {!replay && (!focus||designActive) && workspace.size > 1 && <ComparisonDock.Provider value={{target:comparisonDock,owner:memberOwnerId??"guest",ask:tab==="ask"}}><ChartWorkspaceComparison workspace={workspace} hidden={focus}
+            <ComparisonDock.Provider value={{target:comparisonDock,owner:memberOwnerId??"guest",ask:tab==="ask"}}>
+            {!replay && (!focus||designActive) && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace} hidden={focus}
               {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid,inspectionBlocked:candleInspectionBlocked}:{})}
               drawingAccess={{histories,setHistories,ready:storageReady&&!storageError&&!replay,magnet}}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
@@ -3478,7 +3479,8 @@ export function VetoChartsExperience() {
               onJump={time => {
                 const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
                 if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
-              }} ru={ru} /></ComparisonDock.Provider>}
+              }} ru={ru} />}
+            </ComparisonDock.Provider>
 
               </div>
             {nativePreview && !nativePrimaryActive && !nativePrimaryRequested && !focus && <section className="vcp-engine-comparison" data-vcp-engine-comparison={nativeComparisonOpen?"open":"closed"}>

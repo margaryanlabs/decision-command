@@ -509,29 +509,23 @@ export function VetoChartsCanvas({
   useEffect(()=>{
     if(!recoveryLayout||!host.current)return;
     const container=host.current;
-    if (container.closest("[data-terminal]")) {
-      const measure = () => {
-        if (!container.clientWidth || !container.clientHeight) return;
-        const occupied = Array.from(container.children).reduce((total,node) => {
-          if (!node.matches(".vcd-plot-context,.vc-chart-study-pane,.v10-canvas-foot,[data-veto-range-navigation-unavailable]")) return total;
-          const style = getComputedStyle(node);
-          return total + node.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-        },0);
-        if (Number.isFinite(occupied)) setCellHeight(Math.max(132,Math.floor(container.clientHeight-occupied)));
-      };
-      const frames=createChartLayoutFrameScheduler({request:cb=>window.requestAnimationFrame(cb),cancel:id=>window.cancelAnimationFrame(id),measure});
-      const observer=new ResizeObserver(frames.schedule);
-      observer.observe(container);
-      for(const node of container.children) if(node.matches(".vcd-plot-context,.vc-chart-study-pane,.v10-canvas-foot")) observer.observe(node);
-      measure();
-      return ()=>{frames.dispose();observer.disconnect()};
-    }
-    if(!expandedLayout&&workspacePane)return;
-    const root=host.current.closest(".v10-workspace");
-    // Embedded hosts opt into the bounded layout contract; standalone remains viewport-based.
-    const bounded=host.current.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
-    // Use the same stable sample as Focus and Multi-Chart.
-    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:()=>{
+    const terminalCell=container.closest("[data-terminal]");
+    if(!terminalCell&&!expandedLayout&&workspacePane)return;
+    const root=container.closest(".v10-workspace");
+    const bounded=container.closest<HTMLElement>("[data-veto-chart-viewport],.app>main");
+    // A terminal cell owns its space. Embedded hosts still use the bounded
+    // viewport contract. Both observers share the same height frame lifecycle.
+    const occupiedSelector=".vcd-plot-context,.vc-chart-study-pane,.v10-canvas-foot,[data-veto-range-navigation-unavailable]";
+    const measureCell = () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      const occupied = Array.from(container.children).reduce((total,node) => {
+        if (!node.matches(occupiedSelector)) return total;
+        const style = getComputedStyle(node);
+        return total + node.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+      },0);
+      if (Number.isFinite(occupied)) setCellHeight(Math.max(132,Math.floor(container.clientHeight-occupied)));
+    };
+    const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:terminalCell?measureCell:()=>{
         const node=host.current;
         if(!node||node.getBoundingClientRect().width<=0)return;
         const sample=readStableViewport();
@@ -552,15 +546,19 @@ export function VetoChartsCanvas({
       }});
     const measure=frames.schedule;
     const observer=new ResizeObserver(measure);
-    observer.observe(host.current);
-    if(bounded)observer.observe(bounded);
-    nodeObserverTargets();
-    function nodeObserverTargets(){host.current?.querySelectorAll(".vcd-plot-context,.v10-canvas-foot,.vc-chart-study-pane").forEach(node=>observer.observe(node));}
-    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
-    window.addEventListener("resize",measure);
-    window.visualViewport?.addEventListener("resize",measure);
-    document.addEventListener("focusout",measure);
-    measure();
+    observer.observe(container);
+    if (terminalCell) {
+      for (const node of container.children) if (node.matches(occupiedSelector)) observer.observe(node);
+      measureCell();
+    } else {
+      if(bounded)observer.observe(bounded);
+      container.querySelectorAll(".vcd-plot-context,.v10-canvas-foot,.vc-chart-study-pane").forEach(node=>observer.observe(node));
+      root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
+      window.addEventListener("resize",measure);
+      window.visualViewport?.addEventListener("resize",measure);
+      document.addEventListener("focusout",measure);
+      measure();
+    }
     return()=>{frames.dispose();observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
   },[recoveryLayout,expandedLayout,width,workspaceCompact,workspacePane,readStableViewport,studies]);
   useEffect(() => {
@@ -2094,11 +2092,12 @@ export function VetoChartsCanvas({
             <div className="v21-ribbon-actions">
               <button type="button" className="v24-pin-a" data-v24-pin-a
                 aria-pressed={comparisonAnchorTime != null}
+                aria-label={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
                 title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
                 onClick={() => setComparisonAnchorTime((current) =>
                   current == null ? candle.closeTime : null)}>
-                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
-                  (ru ? "A · Сбросить" : "A · Clear")}
+                A<span className="vt-wide-action">{comparisonAnchorTime == null ? (ru ? " · Закрепить" : " · Pin") :
+                  (ru ? " · Сбросить" : " · Clear")}</span>
               </button>
               <button type="button" disabled={pinnedIndex <= g!.start}
                 aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
@@ -2110,8 +2109,8 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
-              {onRangeBoundary&&<button type="button" data-veto-range-boundary disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}>{rangeSelection&&rangeSelection.last===null?(ru?"Диапазон B":"Range B"):(ru?"Диапазон A":"Range A")}</button>}
-              {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
+              {onRangeBoundary&&<button type="button" data-veto-range-boundary aria-label={(ru?"Диапазон ":"Range ")+(rangeSelection&&rangeSelection.last===null?"B":"A")} disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}><span className="vt-wide-action">{ru?"Диапазон":"Range"}</span><span className="vt-short-action" aria-hidden="true">↔</span> {rangeSelection&&rangeSelection.last===null?"B":"A"}</button>}
+              {onCandleAsk&&<button type="button" data-veto-point-ask aria-label={ru?"Спросить VETO":"Ask VETO"} disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}><span className="vt-wide-action">{ru?"Спросить":"Ask"}</span> VETO</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
                 disabled={inspectionBlocked}
@@ -2283,8 +2282,10 @@ export function VetoChartsCanvas({
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onLostPointerCapture={(event)=>{
-            // Normal pointerup has already removed the pointer before the
-            // browser dispatches its automatic lost-capture notification.
+            // Touch starts on an evidence label have implicit capture on the
+            // child. Its loss bubbles when the plot takes over a pan or pinch.
+            // Only retire the gesture if the plot actually lost this pointer.
+            if(event.target!==event.currentTarget&&event.currentTarget.hasPointerCapture(event.pointerId))return;
             if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onPointerLeave={(event) => {
@@ -2991,7 +2992,7 @@ export function VetoChartsCanvas({
             <button type="button" onClick={closeCandleInspector}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
-          {recoveryLayout&&<div className="vt-candle-source">{exactEvidenceScope?.source??(ru?"Источник на графике":"Chart feed")} · {interval.toUpperCase()} · {ru?"Закрыта":"Closed"} {replaying?" · Replay":""}</div>}
+          {recoveryLayout&&<div className="vt-candle-source">{exactEvidenceScope?.source??(ru?"Источник на графике":"Chart feed")} · {interval.toUpperCase()} · {ru?"Закрыта":"Closed"} {replaying?(ru?" · История":" · Replay"):""}</div>}
           <div className="v20-candle-time">
             <strong>{time(candle.closeTime,ru)} UTC</strong>
             <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
@@ -2999,10 +3000,10 @@ export function VetoChartsCanvas({
             </span>
           </div>
           <div className="v20-candle-stats">
-            <div><small>OPEN</small><b>{f(candle.open)}</b></div>
-            <div><small>HIGH</small><b>{f(candle.high)}</b></div>
-            <div><small>LOW</small><b>{f(candle.low)}</b></div>
-            <div><small>CLOSE</small><b>{f(candle.close)}</b></div>
+            <div><small>{ru?"ОТКР.":"OPEN"}</small><b>{f(candle.open)}</b></div>
+            <div><small>{ru?"МАКС.":"HIGH"}</small><b>{f(candle.high)}</b></div>
+            <div><small>{ru?"МИН.":"LOW"}</small><b>{f(candle.low)}</b></div>
+            <div><small>{ru?"ЗАКР.":"CLOSE"}</small><b>{f(candle.close)}</b></div>
           </div>
           <div className="v20-candle-volume">
             <div><small>{ru ? "ОБЪЁМ · БАЗОВЫЕ ЕД." : "VOLUME · BASE UNITS"}</small>

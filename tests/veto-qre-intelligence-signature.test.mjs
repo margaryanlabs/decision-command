@@ -146,11 +146,21 @@ test("LIVE REST receipts fail closed offline or hidden and never renew expired s
  assert.ok(cex.includes('data-trade-authorized="false"'));
 });
 
-test("More directory uses existing product routes and preserves account admission policy",()=>{
+test("More directory uses existing product routes and preserves account admission policy",async()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const shell=read("src/components/charts/veto-charts-experience.tsx"),routes=read("src/routeTree.gen.ts"),css=read("src/components/charts/veto-chart-design-recovery.css");
  const directory=shell.slice(shell.indexOf('<div className="vcd-more-directory">'),shell.indexOf('<details className="vcd-paper-workspace"'));
- for(const route of ["/veto-ai","/eye","/markets","/portfolio","/support"]){
+ const {chartAiAssetHref}=await import("../src/domain/veto-pcc-ai-handoff.ts");
+ const {continuityHref}=await import("../src/domain/veto-global-continuity.ts");
+ for(const symbol of ["BTC","ETH","SOL"]){
+  assert.equal(chartAiAssetHref(symbol,"en"),"/veto-ai?symbol="+symbol);
+  assert.equal(continuityHref("atlas",symbol,true),"/eye-lite?symbol="+symbol+"&lang=ru");
+ }
+ assert.match(directory,/currentContinuityAllowed\(replay,.*?decisionAiNavigationAvailable\(.*?href=\{chartAiAssetHref\(symbol,/);
+ assert.match(directory,/currentContinuityAllowed\(replay,.*?href=\{continuityHref\("atlas",symbol,ru\)/);
+ for(const route of ["/veto-ai","/eye-lite"])assert.ok(routes.includes("fullPath: '"+route+"'"));
+ assert.doesNotMatch(directory,/\/portfolio\b/);
+ for(const route of ["/markets","/support"]){
   assert.ok(directory.includes('to="'+route+'"'));
   assert.ok(routes.includes("fullPath: '"+route+"'"));
  }

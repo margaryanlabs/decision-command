@@ -79,7 +79,14 @@ test("Expanded charts use measured available height without a fixed desktop ceil
  assert.ok(canvas.includes("const expandedLayout=recoveryLayout&&(focused||workspaceExpanded)"));
  assert.ok(canvas.includes("expandedChartHeight(focusViewportHeight,expandedPlotHeight)"));
  assert.ok(canvas.includes("if(expandedLayout)setExpandedPlotHeight(available)"));
- assert.ok(canvas.includes("style={workspacePane||expandedLayout?{height}:undefined}"));
+ const condition=canvas.match(/style=\{([^{}]+)\?\{height\}:undefined\}/);
+ assert.ok(condition);
+ const sized=new Function("workspacePane","expandedLayout","cellHeight","return "+condition[1]);
+ for(const pane of [false,true])for(const expanded of [false,true])for(const measured of [null,475]){
+  assert.equal(sized(pane,expanded,measured),pane||expanded||measured!==null);
+ }
+ assert.ok(canvas.includes('container.closest("[data-terminal]")'));
+ assert.ok(canvas.includes('container.clientHeight-occupied'));
  assert.ok(primary.includes("workspaceExpanded={designActive&&!replay&&!focus&&workspace.size>1&&expandedWorkspacePane===0}"));
  assert.ok(secondary.includes("workspaceExpanded={expandedPane===paneIndex}"));
 });
@@ -151,15 +158,23 @@ test("Global sections and inactive panes close candle details without discarding
  const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
  const canvas=readFileSync(new URL("../src/components/charts/veto-charts-canvas.tsx",import.meta.url),"utf8");
  const secondary=readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
- const line=source.split("\n").find(line=>line.includes("const candleInspectionBlocked="));
+ const line=source.split("\n").filter(line=>/const (covered|candleInspectionBlocked)=/.test(line)).join("\n");
  const names=["designActive","designSection","designDesktop","assetOpen","quickOpen","moreOpen","toolsExpanded","panelOpen","chartMoreOpen","chartModeOpen","timeframeOpen","lensOpen"];
- const decide=new Function(...names,line+";return candleInspectionBlocked");
+ const decide=new Function(...names,"focus","splitDock","analysisFullscreen",line+";return candleInspectionBlocked");
  const defaults=[true,"chart",null,...Array(9).fill(false)];
  assert.equal(decide(...defaults),false);
  for(let i=1;i<names.length;i++){
   const next=[...defaults];next[i]=i===1?"live":i===2?"more":true;
   assert.equal(decide(...next),true,names[i]);
   next[0]=false;assert.equal(decide(...next),false,names[i]);
+ }
+ for(const section of ["intel","decisions","live"]){
+  const context=[...defaults];context[1]=section;context[2]=section;context[7]=true;
+  assert.equal(decide(...context,false,true,false),false,"A split dock leaves the chart interactive");
+  assert.equal(decide(...context,true,false,false),false,"Focus hides the dock");
+  assert.equal(decide(...context,false,true,true),true,"Full research covers the chart");
+  context[3]=true;
+  assert.equal(decide(...context,false,true,false),true,"Asset search is modal");
  }
  assert.ok(canvas.includes("if(inspectionBlocked)setCandleDetailsOpen(false)"));
  assert.ok(canvas.includes("candleDetailsOpen && !inspectionBlocked &&"));

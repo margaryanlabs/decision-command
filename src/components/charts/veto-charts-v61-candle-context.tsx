@@ -27,7 +27,7 @@ export function VetoChartsV61CandleContext({data,ru,replaying}:{
     data-v61-context-close-time={data?.selectedCloseTime??""}
     aria-label={ru?"Контекст диапазона выбранной свечи":"Selected candle historical range context"}>
     <div className="v61-context-head">
-      <strong>VETO / MOVE CONTEXT</strong>
+      <strong>{ru?"Контекст движения":"VETO / MOVE CONTEXT"}</strong>
       <span>{replaying?(ru?"РЕКОНСТРУКЦИЯ":"REPLAY"):
         (ru?"ЗАКРЫТЫЕ СВЕЧИ":"CLOSED BARS")}</span>
     </div>
