@@ -159,9 +159,11 @@
     [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 8px var(--vcp-dock-width,360px)!important}
     [data-terminal]:not([data-terminal=chart]) .vcp-dock-divider{display:block!important}
     [data-terminal] .v198-mobile-more-anchor{display:none!important}
-    [data-terminal] .v10-canvas {container: plot / inline-size}
     [data-terminal] .vcd-plot-context .vcd-ohlcv {flex:1 1 auto!important}
   }
+  /* Also name the phone cell so its inspector keeps the same width
+     contract before, during and after a fold transition. */
+  [data-terminal] .v10-canvas {container:plot / inline-size}
   @container plot (width < 690px) { [data-terminal] .vt-ohlc{display:none!important} }
   @container plot (width < 490px) { [data-terminal] .vt-source{display:none!important} }
   @media(width < 1370px){
@@ -259,7 +261,6 @@
   @media (700px <= width <= 900px) and (height >= 540px){
     [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 1px clamp(305px,41vw,365px)!important}
     [data-terminal] :is(.v10-panel,.vcd-group) {border-left:1px solid var(--vt-line)!important}
-    [data-terminal] .v10-canvas {container:plot / inline-size}
   }
   @media(width < 700px),(width <= 900px) and (height < 540px){
     [data-terminal] :is(.v10-panel,.vcd-group) {
@@ -690,7 +691,10 @@
     [data-terminal] [data-v21-candle-ribbon] :is([data-veto-range-boundary],[data-veto-point-ask],.v21-ribbon-expand){grid-column:span 2}
     [data-terminal] [data-v21-candle-ribbon] .v21-ribbon-dismiss {grid-area:2 / 8;font-size:19px!important}
     [data-terminal] [data-v21-candle-ribbon] :is(.v21-ribbon-expand svg,.vt-wide-action) {display:none!important}
-    [data-terminal] [data-v21-candle-ribbon] .vt-short-action {display:inline}
+    [data-terminal] [data-v21-candle-ribbon] .vt-short-action {display:block!important;flex:none!important}
+    @media (width >= 700px) and (height >= 540px) {
+      [data-terminal] .v10-canvas .v20-candle-inspector {max-height:calc(100% - 132px)!important}
+    }
   }
   @container plot (width < 420px) {
     [data-terminal] [data-v21-candle-ribbon] .v21-ribbon-identity>svg {display:none!important}

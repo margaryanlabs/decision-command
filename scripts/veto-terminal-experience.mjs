@@ -73,7 +73,7 @@ async function run(name, mobile, task) {
     await page.mouse.move(0, 0);
     await page.screenshot({
       path: join(out, label + ".png"),
-      animations: "disabled",
+      animations: label === "desktop-light" ? "allow" : "disabled",
       scale: "css",
     });
     report.screens.push(label);
@@ -146,6 +146,25 @@ await run(
     await click(".vi-nav .veto-appearance-toggle");
     assert.equal(await l("[data-terminal]").getAttribute("data-theme"), "light");
     assert.deepEqual(await snapshot(), original);
+    // A theme switch must repaint nested labels and the rail, including
+    // when system motion is enabled. Check their actual resting contrast.
+    await page.waitForFunction(() => {
+      const luminance = (css) => {
+        const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((channel) => {
+          const c = Number(channel) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return [[".vt-pivots small", 4.5], [".vcd-rail-toggle svg", 3]].every(([selector, minimum]) => {
+        const label = document.querySelector(selector);
+        if (!label) return false;
+        const ink = luminance(getComputedStyle(label).color);
+        const paper = luminance(getComputedStyle(label.closest("button")).backgroundColor);
+        return paper > ink && (paper + 0.05) / (ink + 0.05) >= minimum;
+      });
+    });
+    await settle();
     await shot("desktop-light");
     await click(".vi-nav .veto-appearance-toggle");
     await click("#v10-tab-structure");

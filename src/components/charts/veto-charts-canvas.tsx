@@ -15,7 +15,7 @@ import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumT
 import {panPriceViewport,resolveLivePlotFrame,validPriceViewport,closedPlotExtents,priceChartPinchAxes,pinchPriceViewport,shouldPanPrice,visibleClosedCandles,availableChartHeight,priceGestureTarget,priceAxisDragViewport,stableChartViewport,expandedChartHeight,chartVerticalGeometry,chartPriceGestureOrigin,type ChartViewportSize,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
+import { ArrowRight, Pin, MoveHorizontal, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval } from "@/domain/chart-native-intervals";
@@ -2096,7 +2096,7 @@ export function VetoChartsCanvas({
                 title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
                 onClick={() => setComparisonAnchorTime((current) =>
                   current == null ? candle.closeTime : null)}>
-                A<span className="vt-wide-action">{comparisonAnchorTime == null ? (ru ? " · Закрепить" : " · Pin") :
+                <Pin className="vt-short-action" size={15} aria-hidden="true"/><span className="vt-wide-action">A{comparisonAnchorTime == null ? (ru ? " · Закрепить" : " · Pin") :
                   (ru ? " · Сбросить" : " · Clear")}</span>
               </button>
               <button type="button" disabled={pinnedIndex <= g!.start}
@@ -2109,7 +2109,7 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
-              {onRangeBoundary&&<button type="button" data-veto-range-boundary aria-label={(ru?"Диапазон ":"Range ")+(rangeSelection&&rangeSelection.last===null?"B":"A")} disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}><span className="vt-wide-action">{ru?"Диапазон":"Range"}</span><span className="vt-short-action" aria-hidden="true">↔</span> {rangeSelection&&rangeSelection.last===null?"B":"A"}</button>}
+              {onRangeBoundary&&<button type="button" data-veto-range-boundary aria-label={(ru?"Диапазон ":"Range ")+(rangeSelection&&rangeSelection.last===null?"B":"A")} disabled={result.status!=="READY"||waiting||sourceFailed||inspectionBlocked} onClick={()=>onRangeBoundary(candle.closeTime)}><span className="vt-wide-action">{ru?"Диапазон":"Range"}</span><MoveHorizontal className="vt-short-action" size={15} aria-hidden="true"/> {rangeSelection&&rangeSelection.last===null?"B":"A"}</button>}
               {onCandleAsk&&<button type="button" data-veto-point-ask aria-label={ru?"Спросить VETO":"Ask VETO"} disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}><span className="vt-wide-action">{ru?"Спросить":"Ask"}</span> VETO</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen&&!inspectionBlocked} aria-controls={candleDetailsOpen&&!inspectionBlocked?"v21-candle-details-"+clip:undefined}
