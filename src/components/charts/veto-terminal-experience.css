@@ -759,3 +759,18 @@
     [data-terminal] .v18-chart-buttons .vcp-timeframe-bar {padding-right:8px!important}
   }
 }
+
+/* Genesis IV mobile: compact chrome, readable navigation, safe touch targets. */
+@layer terminal {
+  @media (width < 700px) and (height >= 540px) {
+    [data-terminal] {--vt-hero:48px;--vt-dock:calc(53px + env(safe-area-inset-bottom))}
+    [data-terminal] .vcd-mobile-dock button {height:52px!important;gap:3px!important}
+    [data-terminal] .vcd-mobile-dock button span {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    [data-terminal] .v18-market-hero {gap:8px!important}
+    [data-terminal] .v10-canvas-foot {height:44px!important}
+    [data-terminal] .v10-canvas-foot button:not([hidden]) {min-height:44px!important}
+    [data-terminal] .vcd-mobile-dock button:focus-visible {outline:2px solid var(--vt-mark)!important;outline-offset:-4px!important}
+    [data-terminal]:has(.v10-composer input:focus,.v10-composer textarea:focus) {--vt-dock:0px}
+    [data-terminal]:has(.v10-composer input:focus,.v10-composer textarea:focus) .vcd-mobile-dock {display:none!important}
+  }
+}
