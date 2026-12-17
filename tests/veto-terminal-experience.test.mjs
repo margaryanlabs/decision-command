@@ -68,3 +68,17 @@ test("only an explicit stacked layout is restored, independently of the two char
   assert.deepEqual(stacked, { ...two, stacked: true });
   assert.deepEqual(readChartWorkspace({ ...stacked, stacked: false }), two);
 });
+
+// Static contract checks complement (not replace) real browser geometry tests.
+import { readFileSync } from "node:fs";
+test("Fold split presets are scoped to the adaptive viewport and exposed accessibly", () => {
+  const css = readFileSync(new URL("../src/components/charts/veto-terminal-experience.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  assert.ok(ui.includes("useState<30|40|50>(40)"));
+  assert.ok(ui.includes("aria-pressed={foldPanelShare===share}"));
+  assert.ok(ui.includes("data-vcd-fold-share={designActive?foldPanelShare:undefined}"));
+  assert.ok(css.includes(".vcd-fold-ratios {display:none!important}"));
+  const fold = css.slice(css.lastIndexOf("@media (700px <= width <= 900px) and (height >= 540px)"));
+  for (const share of [30, 50]) assert.ok(fold.includes('[data-vcd-fold-share="' + share + '"]'));
+  assert.ok(fold.includes("button:focus-visible"));
+});
