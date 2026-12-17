@@ -2284,8 +2284,10 @@ export function VetoChartsExperience() {
     setInspectorCollapsed(name==="chart");
     setDesignSection(name);
     setDesignDesktop(name==="chart"?null:name);
-    if(name!=="chart"){setDesignSize("half");setFocus(false);}
-    if(name==="intelligence"){setSpace("charts");setTab("overview");setPanelOpen(true);setInspectorCollapsed(false);}
+    if(name!=="chart"){setFocus(false);}
+    // Preserve the user-selected sheet height and intelligence chapter across
+    // workspace navigation. Explicit contextual actions still select their own tab.
+    if(name==="intelligence"){setPanelOpen(true);setInspectorCollapsed(false);}
     // No market, timeframe, view, drawings, selected scenario or replay mutation.
   };
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
