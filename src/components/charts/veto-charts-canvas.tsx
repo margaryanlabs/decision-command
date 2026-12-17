@@ -555,6 +555,10 @@ export function VetoChartsCanvas({
     observer.observe(container);
     if (terminalCell) {
       for (const node of container.children) if (node.matches(occupiedSelector)) observer.observe(node);
+      // Visual viewport changes can precede a cell ResizeObserver notification
+      // during rotation, keyboard transitions and fold/unfold.
+      window.addEventListener("resize",measure);
+      window.visualViewport?.addEventListener("resize",measure);
       measureCell();
     } else {
       if(bounded)observer.observe(bounded);
