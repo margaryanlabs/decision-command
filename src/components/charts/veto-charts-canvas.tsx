@@ -521,9 +521,15 @@ export function VetoChartsCanvas({
       const occupied = Array.from(container.children).reduce((total,node) => {
         if (!node.matches(occupiedSelector)) return total;
         const style = getComputedStyle(node);
-        return total + node.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+        if (style.display === "none" || style.position === "absolute" || style.position === "fixed") return total;
+        return total + node.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
       },0);
-      if (Number.isFinite(occupied)) setCellHeight(Math.max(132,Math.floor(container.clientHeight-occupied)));
+      const style = getComputedStyle(container);
+      const padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      if (Number.isFinite(occupied)) {
+        const nextHeight = Math.max(132, Math.floor(container.clientHeight - occupied - padding));
+        setCellHeight(previous => previous === nextHeight ? previous : nextHeight);
+      }
     };
     const frames=createChartLayoutFrameScheduler({request:callback=>window.requestAnimationFrame(callback),cancel:id=>window.cancelAnimationFrame(id),measure:terminalCell?measureCell:()=>{
         const node=host.current;
