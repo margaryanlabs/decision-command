@@ -744,3 +744,18 @@
     }
   }
 }
+
+/* Genesis IV desktop: compact market chrome without changing mobile layout. */
+@layer terminal {
+  @media (width >= 901px) and (height >= 540px) {
+    [data-terminal] {--vt-hero:52px}
+    [data-terminal] .v18-market-meta {height:42px!important}
+    [data-terminal] .v10-canvas-foot {height:36px!important}
+    [data-terminal] .v18-market-hero {gap:clamp(8px,1.2vw,20px)!important}
+    [data-terminal] .vt-day {gap:clamp(8px,1.2vw,22px);padding-left:12px}
+    [data-terminal] .v18-header-actions .vt-destinations {gap:2px!important}
+    [data-terminal] .v18-header-actions button {white-space:nowrap}
+    [data-terminal] .v43-selected-label {overflow:hidden}
+    [data-terminal] .v18-chart-buttons .vcp-timeframe-bar {padding-right:8px!important}
+  }
+}
