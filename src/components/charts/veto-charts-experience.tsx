@@ -2298,7 +2298,14 @@ export function VetoChartsExperience() {
       </button>
       <div className="vcd-sheet-heading">
         <strong>{designLabel(name)}</strong>
-        <div role="group" aria-label={ru?"Высота панели":"Panel height"}>
+        <div role="group" aria-label={ru?"Высота панели":"Panel height"} onKeyDown={event=>{
+          if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+          const sizes=["peek","half","full"] as const;
+          const current=sizes.indexOf(designSize);
+          const index=event.key==="Home"?0:event.key==="End"?2:Math.max(0,Math.min(2,current+(event.key==="ArrowRight"?1:-1)));
+          event.preventDefault();setDesignSize(sizes[index]);
+          event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[index]?.focus();
+        }}>
           {(["peek","half","full"] as const).map(size=><button type="button" key={size}
             aria-pressed={designSize===size} onClick={()=>setDesignSize(size)}>
             {ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}
