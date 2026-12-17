@@ -156,7 +156,7 @@
   [data-terminal].analysis-fullscreen .v10-panel{position:fixed!important;inset:var(--vcd-visual-top,0px) 0 auto!important;height:var(--vcd-visual-height,100dvh)!important;z-index:300!important}
   [data-terminal].analysis-fullscreen .v10-panel-scroll {padding-inline:max(16px,(100% - 800px)/2)!important}
   @media (width >= 901px){
-    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 8px clamp(300px,var(--vcp-dock-width,360px),min(520px,44%))!important}
+    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 8px clamp(280px,var(--vcp-dock-width,340px),min(460px,max(280px,calc(100% - 548px))))!important}
     [data-terminal]:not([data-terminal=chart]) .vcp-dock-divider{display:block!important}
     [data-terminal] .v198-mobile-more-anchor{display:none!important}
     [data-terminal] .vcd-plot-context .vcd-ohlcv {flex:1 1 auto!important}
