@@ -259,7 +259,7 @@
     [data-terminal] :is(.v43-market-popover,.v16-advanced-controls.is-expanded){inset:var(--vcd-visual-top,0px) 0 auto!important;width:100%!important;max-width:none!important;transform:none!important;height:var(--vcd-visual-height,100dvh)!important;max-height:var(--vcd-visual-height,100dvh)!important;min-height:0!important;border-radius:0!important;border:0!important;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)!important}
   }
   @media (700px <= width <= 900px) and (height >= 540px){
-    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 1px clamp(305px,41vw,365px)!important}
+    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 1px clamp(280px,40%,360px)!important}
     [data-terminal] :is(.v10-panel,.vcd-group) {border-left:1px solid var(--vt-line)!important}
   }
   @media(width < 700px),(width <= 900px) and (height < 540px){
