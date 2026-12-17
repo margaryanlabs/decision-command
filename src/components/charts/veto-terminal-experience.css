@@ -156,7 +156,7 @@
   [data-terminal].analysis-fullscreen .v10-panel{position:fixed!important;inset:var(--vcd-visual-top,0px) 0 auto!important;height:var(--vcd-visual-height,100dvh)!important;z-index:300!important}
   [data-terminal].analysis-fullscreen .v10-panel-scroll {padding-inline:max(16px,(100% - 800px)/2)!important}
   @media (width >= 901px){
-    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 8px var(--vcp-dock-width,360px)!important}
+    [data-terminal]:not([data-terminal=chart]) .v10-work-area{grid-template-columns:minmax(0,1fr) 8px clamp(300px,var(--vcp-dock-width,360px),min(520px,44%))!important}
     [data-terminal]:not([data-terminal=chart]) .vcp-dock-divider{display:block!important}
     [data-terminal] .v198-mobile-more-anchor{display:none!important}
     [data-terminal] .vcd-plot-context .vcd-ohlcv {flex:1 1 auto!important}
@@ -729,6 +729,18 @@
   @media (pointer:coarse) {
     [data-terminal] :is(.v10-panel-header,.vcd-sheet-heading) button {
       min-width:44px!important;min-height:44px!important;
+    }
+  }
+}
+
+/* Genesis IV: keep panel content inside the measured workspace. */
+@layer terminal {
+  [data-terminal] :is(.v10-panel-scroll,.vcd-group-body) {
+    min-inline-size:0!important;overscroll-behavior-y:contain;
+  }
+  @media (width < 700px),(width <= 900px) and (height < 540px) {
+    [data-terminal]:not(.analysis-fullscreen) :is(.v10-panel,.vcd-group) {
+      max-height:max(0px,calc(var(--vcd-visual-height,100dvh) - var(--vt-dock) - env(safe-area-inset-top)))!important;
     }
   }
 }
