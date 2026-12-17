@@ -774,3 +774,16 @@
     [data-terminal]:has(.v10-composer input:focus,.v10-composer textarea:focus) .vcd-mobile-dock {display:none!important}
   }
 }
+
+/* Genesis IV: Fold-only split presets, preserving the selected workspace. */
+@layer terminal {
+  [data-terminal] .vcd-fold-ratios {display:none!important}
+  @media (700px <= width <= 900px) and (height >= 540px) {
+    [data-terminal][data-vcd-fold-share="50"]:not([data-terminal=chart]) .v10-work-area {grid-template-columns:minmax(0,1fr) 1px min(50%,calc(100% - 320px))!important}
+    [data-terminal][data-vcd-fold-share="30"]:not([data-terminal=chart]) .v10-work-area {grid-template-columns:minmax(0,1fr) 1px clamp(240px,30%,300px)!important}
+    [data-terminal] .vcd-sheet-heading>.vcd-fold-ratios {display:flex!important;gap:2px;flex:none}
+    [data-terminal] .vcd-fold-ratios button {min-height:44px;padding:0 5px;font-size:11px;background:transparent;color:var(--vt-muted);border:1px solid transparent;border-radius:6px}
+    [data-terminal] .vcd-fold-ratios button[aria-pressed="true"] {background:var(--vt-well);color:var(--vt-ink);border-color:var(--vt-line)}
+    [data-terminal] .vcd-fold-ratios button:focus-visible {outline:2px solid var(--vt-mark);outline-offset:-2px}
+  }
+}
