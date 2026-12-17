@@ -701,3 +701,34 @@
     [data-terminal] [data-v21-candle-ribbon] :is(.v21-ribbon-identity span,strong,.v21-ribbon-actions button) {font-size:10px!important}
   }
 }
+
+/* Genesis IV: neutral control hierarchy, scoped to the professional terminal. */
+@layer terminal {
+  [data-terminal] :is(.vcp-mode-switch,.vt-mode) button[aria-pressed=true] {
+    background:var(--vt-well)!important;color:var(--vt-ink)!important;
+    box-shadow:inset 0 0 0 1px var(--vt-line)!important;
+  }
+  [data-terminal] :is(.v18-chart-buttons,.vcd-drawing-rail,.vcp-timeframe-bar) button[aria-pressed=true]:not(:disabled) {
+    background:var(--vt-well)!important;color:var(--vt-ink)!important;
+  }
+  [data-terminal] :is(.v10-tabs,.vcd-decision-chapters) button:focus-visible {
+    outline:2px solid var(--vt-mark)!important;outline-offset:-3px!important;
+  }
+  [data-terminal] :is(.v10-panel-header,.vcd-sheet-heading) button:hover:not(:disabled) {
+    background:var(--vt-well)!important;color:var(--vt-ink)!important;border-radius:6px!important;
+  }
+  [data-terminal] .v10-panel .v10-composer:focus-within {
+    border-color:var(--vt-mark)!important;
+  }
+  [data-terminal] :is(.v10-panel-scroll,.vcd-group-body) {
+    overflow-wrap:anywhere;
+  }
+  [data-terminal] .vcd-mobile-dock button[aria-current] {
+    background:var(--vt-well)!important;
+  }
+  @media (pointer:coarse) {
+    [data-terminal] :is(.v10-panel-header,.vcd-sheet-heading) button {
+      min-width:44px!important;min-height:44px!important;
+    }
+  }
+}
