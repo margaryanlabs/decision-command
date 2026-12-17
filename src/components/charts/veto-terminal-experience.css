@@ -3,10 +3,10 @@
    the unlayered !important rules shipped by earlier chart versions. */
 @layer terminal {
   :is([data-terminal],[data-vcd-research-controls]) {
-    --vt-canvas:#0a0a0c;--vt-surface:#111114;--vt-panel:#151519;--vt-well:#202025;
-    --vt-line:#29292f;--vt-ink:#f5f5f6;--vt-muted:#a6a7af;--vt-dim:#93959f;
-    --vt-up:#39a88a;--vt-down:#d06470;--vt-gain:#56c6a6;--vt-loss:#f48790;--vt-warn:#c7a46d;
-    --vt-tint:#302127;--vt-mark:#b45b70;--vt-shadow:0 18px 64px #0008;
+    --vt-canvas:#090B0E;--vt-surface:#111419;--vt-panel:#15191F;--vt-well:#191D23;
+    --vt-line:#292E36;--vt-ink:#E8EBEF;--vt-muted:#9099A6;--vt-dim:#9099A6;
+    --vt-up:#32BA91;--vt-down:#E45D68;--vt-gain:#56c6a6;--vt-loss:#f48790;--vt-warn:#c7a46d;
+    --vt-tint:#191D23;--vt-mark:#A3AAB5;--vt-brand:#813448;--vt-shadow:0 18px 64px #0008;
     --vt-header:53px;--vt-dock:0px;--vt-hero:58px;
     --v19-ink-bull:var(--vt-up)!important;--v19-ink-bear:var(--vt-down)!important;
     --v19-ink-resistance:var(--vt-loss)!important;--v19-ink-support:var(--vt-gain)!important;
@@ -14,23 +14,23 @@
     --v19-ink-manual:var(--vt-warn)!important;--v19-ink-crosshair:var(--vt-muted)!important;
     --v19-ink-ema-fast:var(--vt-warn)!important;--v19-ink-ema-slow:var(--vt-muted)!important;
     --v19-ink-text-bright:var(--vt-ink)!important;--v19-ink-text-secondary:var(--vt-muted)!important;
-    --v19-grid:#d9d9e0!important;--v19-font:var(--vi-font)!important;
+    --v19-grid:#292E36!important;--v19-font:var(--vi-font)!important;
     font-family:var(--vi-font)!important; font-variant-numeric:tabular-nums;
     color:var(--vt-ink)!important;background:var(--vt-canvas)!important;
   }
   :is([data-terminal],[data-vcd-research-controls])[data-theme=light] {
-    --vt-canvas:white;--vt-surface:#f6f7f9;--vt-panel:#fff;--vt-well:#e9ecf1;
-    --vt-line:#d8dce2;--vt-ink:#18191f;--vt-muted:#535964;--vt-dim:#636875;
+    --vt-canvas:#FFFFFF;--vt-surface:#F5F6F8;--vt-panel:#FFFFFF;--vt-well:#E9ECF0;
+    --vt-line:#d8dce2;--vt-ink:#15191F;--vt-muted:#68717E;--vt-dim:#636875;
     --vt-up:#158268;--vt-down:#bf4659;--vt-gain:#006d52;--vt-loss:#a82c43;--vt-warn:#855c16;
-    --vt-tint:#f4e8eb;--vt-mark:#681a2b;--vt-shadow:0 18px 56px #29292f24;
-    --v19-grid:#778294!important;
+    --vt-tint:#E9ECF0;--vt-mark:#68717E;--vt-brand:#813448;--vt-shadow:0 18px 56px #29292f24;
+    --v19-grid:#D8DCE2!important;
   }
   html:has([data-terminal]),body:has([data-terminal]) {overflow:hidden!important;min-width:0!important;overscroll-behavior:none}
   body:has([data-terminal]) .vi-nav {background:var(--vi-bg)!important; border-color:var(--vi-line)!important;box-shadow:none!important}
   body:has([data-terminal]) .vi-nav :is(.vc-global-nav__link,.vc-global-nav__account,.vc-global-nav__help,.vc-lang>button,.vc-global-nav__actions>.vi-nav-menu) {
     font:600 13px var(--vi-font)!important;background:none!important;border:0!important;border-radius:5px!important;color:var(--vi-muted)!important;
   }
-  body:has([data-terminal]) .vi-nav :is(.vc-global-nav__link[aria-current],.vc-global-nav__link:hover,.vc-global-nav__account:hover){color:var(--vi-text)!important;background:var(--vi-surface)!important;box-shadow:inset 0 -2px #984659!important}
+  body:has([data-terminal]) .vi-nav :is(.vc-global-nav__link[aria-current],.vc-global-nav__link:hover,.vc-global-nav__account:hover){color:var(--vi-text)!important;background:var(--vi-surface)!important;box-shadow:inset 0 -2px currentColor!important}
   body:has([data-terminal]) .vc-global-nav__links{margin-inline:clamp(15px,4vw,100px) auto!important;gap:6px!important}
   [data-terminal] {
     position:relative!important; margin:0!important;padding:0 0 var(--vt-dock)!important;
