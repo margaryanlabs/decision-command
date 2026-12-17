@@ -354,6 +354,7 @@ export function VetoChartsExperience() {
   const nativePreview = reviewOptions.native && (!designRecovery || designQuery.get("nativeCanvas") === "1");
   const [designSection,setDesignSection]=useState<"chart"|"intelligence"|"decisions"|"live"|"more">("chart");
   const [designSize,setDesignSize]=useState<"peek"|"half"|"full">("half");
+  const [foldPanelShare,setFoldPanelShare]=useState<30|40|50>(40);
   const [designDesktop,setDesignDesktop]=useState<"intelligence"|"decisions"|"live"|"more"|null>(null);
   const [designDecisionTarget,setDesignDecisionTarget]=useState<HTMLDivElement|null>(null);
   const [decisionChapter,setDecisionChapter]=useState<"scenarios"|"challenge"|"risk"|"watch"|"evidence">("scenarios");
@@ -2298,6 +2299,7 @@ export function VetoChartsExperience() {
       </button>
       <div className="vcd-sheet-heading">
         <strong>{designLabel(name)}</strong>
+        <div className="vcd-fold-ratios" role="group" aria-label={ru?"График / панель":"Chart / panel"}>{([50,40,30] as const).map(share=><button key={share} type="button" aria-pressed={foldPanelShare===share} onClick={()=>setFoldPanelShare(share)}>{100-share}/{share}</button>)}</div>
         <div role="group" aria-label={ru?"Высота панели":"Panel height"} onKeyDown={event=>{
           if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
           const sizes=["peek","half","full"] as const;
@@ -2694,6 +2696,7 @@ export function VetoChartsExperience() {
       data-professional-product={productionProfessional ? "true" : undefined}
       data-terminal={designActive?dock:designRecovery&&researchActive?"chart":undefined}
       data-terminal-tab={designActive?tab:undefined}
+      data-vcd-fold-share={designActive?foldPanelShare:undefined}
       data-terminal-split={designActive?splitDock:undefined}
       data-terminal-history={designActive&&timelineOpen?"open":undefined}
       data-vcd-review={designActive?"true":undefined}
