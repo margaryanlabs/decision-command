@@ -787,3 +787,18 @@
     [data-terminal] .vcd-fold-ratios button:focus-visible {outline:2px solid var(--vt-mark);outline-offset:-2px}
   }
 }
+
+/* Genesis IV — analytical workspace visual hierarchy; no engine changes. */
+@layer terminal {
+  [data-terminal] :is(.v10-tabs,.vcd-decision-chapters) {justify-content:flex-start!important;gap:16px!important;padding-inline:16px!important}
+  [data-terminal] :is(.v10-tabs,.vcd-decision-chapters) button {font-size:12px!important;padding-inline:2px!important;height:42px!important;flex-shrink:0}
+  [data-terminal] :is(.v10-panel-scroll,.vcd-group-body) {padding:18px 16px 28px!important;scroll-padding-block:16px}
+  [data-terminal] .vcd-decision-chapters {position:sticky!important;top:-18px;z-index:2;background:var(--vt-surface)!important;margin:-18px -16px 16px!important}
+  [data-terminal] .vcd-sheet-heading>.vcd-fold-ratios button {width:auto!important;min-width:36px!important;padding-inline:5px!important}
+  @media (width < 700px), (width <= 900px) and (height < 540px) {
+    [data-terminal] :is(.v10-panel-scroll,.vcd-group-body) {padding:16px 14px 24px!important}
+    [data-terminal] .vcd-decision-chapters {top:-16px;margin:-16px -14px 16px!important}
+    [data-terminal] :is(.v10-tabs,.vcd-decision-chapters) {gap:18px!important;padding-inline:14px!important}
+    [data-terminal] :is(.v10-tabs,.vcd-decision-chapters) button {height:44px!important;font-size:13px!important}
+  }
+}
