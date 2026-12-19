@@ -1,0 +1,15 @@
+# VETO SUPERIOR — Competitive Advantage
+2026-12-19 | Approved investigation scope; no production changes.
+## Evidence
+User recording 1000073022.mp4 shows LuxAlgo/Vela marketing, pricing, guest chart experience, Quant AI and login. AI describes chart control, indicators, strategies, backtesting, alerts and order assistance; these are claims, not independently tested capabilities. Do not infer absent features from the recording. Public technical sources: https://github.com/LuxAlgo/Vela ; https://vela.dev/docs/vela/ ; https://vela.dev/docs/pro/get-started/architecture/ .
+## CA01–CA06: launch priorities
+CA01 P0: neutral professional Terminal; gold reserved for brand, sparse primary/premium emphasis; no gold frames or routine chart controls. Preserve original Astra AI exactly, accepted landing, Academy and Sovereign identity. Suggested 85/10/3/2 neutral/titanium/gold/burgundy is illustrative, not a pixel quota. Semantic risk and chart colors independent.
+CA02 P0: instant guest chart experience with rights-cleared or labeled synthetic data; registration only for account-dependent actions; no fake live or dead CTA. Measure time to usable chart and guest activation.
+CA03 P0: interactive product demonstration reusing real components, lazy-loaded, accessible, no duplicate demo engine. Clearly label unavailable features.
+CA04 P0: typed AI chart actions (symbol, timeframe, indicator, drawing, viewport); preview, confirmation for material changes, undo, validation, context passport, no arbitrary execution. Reuse Terminal/AI plans.
+CA05 P1: AI Indicator Studio and natural-language Strategy Foundry; typed DSL or sandboxed supported language, deterministic numerical tests, explicit limitations, resource caps, no untrusted code on main thread/server. Pine compatibility only after rights and semantic parity review. No proprietary competitor code.
+CA06 P1: AI -> chart -> research -> backtest -> evidence -> independent SENTINEL -> authorized paper simulation. One canonical research object, shared data and compute ledger. Preserve failures, costs, uncertainty and PIT/OOS validation. No live trading.
+## CA07–CA10: differentiation
+ATLAS causal intelligence, GENESIS research, HEDGE protection comparisons, LABS validation and Academy are existing roadmap scope, not new products. Benchmark actual competitor workflows and our working implementation; distinguish shown, claimed, tested, unknown. Compare task success, time, latency, correctness, usability, cost, data rights and retention; do not assert superiority without evidence. First commercial release before advanced science. No copying branding, protected assets, proprietary code or misleading affiliation.
+## Acceptance
+Guest chart usable without login; correct data labels; chart action parity and undo; validated indicator outputs; reproducible paper backtest with costs and risk gate; visual reference screenshots Desktop/Tablet/Mobile/Fold dark/light EN/RU; actual performance traces; no regressions to accepted landing/Astra. Track each CA ID in existing execution registry. See VETO_RENDERING_ENGINE.md and VETO_VELA_TECHNOLOGY_AUDIT.md. No app code changed.
