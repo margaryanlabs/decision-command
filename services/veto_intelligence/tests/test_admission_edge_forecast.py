@@ -198,7 +198,9 @@ def test_empirical_edge_trains_on_active_admission_stream():
 def test_refresh_query_is_bounded_to_recent_eligible_history():
     source = inspect.getsource(AdmissionEdgeForecaster._refresh)
     assert "admission_edge_training_facts" in source
-    assert "order by event_ts desc,id desc" in source.lower()\n    assert "select * from coarse" in source.lower()\n    assert "union all" in source.lower()
+    assert "order by event_ts desc,replay_id desc" in source.lower()
+    assert "select * from coarse" in source.lower()
+    assert "union all" in source.lower()
     assert "limit $5" in source.lower()
     assert "self.history_limit" in source
 

@@ -85,8 +85,17 @@ class TradeAdmissionTests(unittest.TestCase):
         self.assertIn("SCORE_BELOW_ADMISSION_THRESHOLD", result.review_reasons)
         self.assertEqual(result.hard_vetoes, [])
 
-    def test_missing_empirical_forecast_has_both_independent_blockers(self):
+    def test_missing_forecast_blocks_even_when_default_coverage_passes(self):
         result = evaluate_trade_admission(base_context(forecast_edge_bps=None), "LONG")
+        self.assertEqual(result.decision, "WAIT")
+        self.assertEqual(result.evidence_coverage, 88.0)
+        self.assertIn("FORECAST_EDGE_UNOBSERVED", result.review_reasons)
+        self.assertNotIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)
+
+    def test_missing_empirical_forecast_has_both_independent_blockers(self):
+        result = evaluate_trade_admission(
+            base_context(forecast_edge_bps=None), "LONG", AdmissionPolicy(min_evidence_coverage=90.0)
+        )
         self.assertEqual(result.decision, "WAIT")
         self.assertIn("FORECAST_EDGE_UNOBSERVED", result.review_reasons)
         self.assertIn("INCOMPLETE_INDEPENDENT_EVIDENCE", result.review_reasons)

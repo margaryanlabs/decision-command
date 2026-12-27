@@ -228,7 +228,13 @@ class _Pool:
         return _Acquire(self.connection)
 
 
-def test_public_projection_happens_only_after_raw_lineage_write() -> None:
+def test_public_projection_happens_only_after_raw_lineage_write(monkeypatch) -> None:
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return observed.astimezone(tz)
+
+    monkeypatch.setattr("veto_intelligence.massive_market_data.datetime", FixedClock)
     observed = datetime(2026, 9, 9, 12, 0, tzinfo=timezone.utc)
     timestamp_ns = int(observed.timestamp() * 1_000_000_000)
 

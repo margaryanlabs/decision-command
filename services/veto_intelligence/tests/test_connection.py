@@ -54,7 +54,7 @@ class ManagedConnectionTests(unittest.IsolatedAsyncioTestCase):
             conn = await open_connection("postgres://runtime")
             await conn.close()
 
-        connect.assert_awaited_once_with("postgres://runtime")
+        connect.assert_awaited_once_with("postgres://runtime", statement_cache_size=100)
         self.assertTrue(raw.closed)
 
 
