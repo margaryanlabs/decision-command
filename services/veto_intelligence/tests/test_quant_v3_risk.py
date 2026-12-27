@@ -171,3 +171,40 @@ def test_market_reads_disabled_before_network(monkeypatch):
     client = TestClient(app)
     response = client.get("/v3/markets/BTC", headers={"Authorization": "Bearer " + "x" * 32})
     assert response.status_code == 403
+
+
+def test_kill_switch_accumulates_both_aliases_and_shared_reasons_once():
+    p = plan()
+    switches = KillSwitchState(
+        global_switch=True,
+        venue_switches=frozenset({"binance"}),
+        asset_switches=frozenset({"BTC", p.instrument}),
+    )
+    result = assess(p, evidence=replace(evidence(p), switches=switches))
+    assert result["sentinel"] == "VETO" and not result["interlocks"]["kill_switch"]
+    assert len(result["kill_reasons"]) == 4
+    assert set(result["kill_reasons"]) == {
+        "GLOBAL_KILL_SWITCH",
+        "ASSET_KILL_SWITCH:BTC",
+        "ASSET_KILL_SWITCH:BTC-USDT:perpetual",
+        "VENUE_QUARANTINE:binance",
+    }
+
+
+def test_unavailability_contract_matches_http_and_documentation(monkeypatch):
+    from pathlib import Path
+
+    from veto_intelligence.decision_object import DecisionState
+    from veto_intelligence.quant_v3.risk import SentinelVerdict
+
+    monkeypatch.setenv("VETO_QUANT_INTERNAL_TOKEN", "a" * 32)
+    headers = {"Authorization": "Bearer " + "a" * 32}
+    response = TestClient(app).post(
+        "/v3/risk", headers=headers, json={"plan": plan().model_dump(mode="json")}
+    )
+    data = response.json()["data"]
+    assert data["oracle"] == DecisionState.UNAVAILABLE.value == "DECISION_UNAVAILABLE"
+    assert data["sentinel"] == SentinelVerdict.UNAVAILABLE.value == "UNAVAILABLE"
+    doc = (Path(__file__).resolve().parents[1] / "QUANT_V3.md").read_text()
+    for field in ("oracle", "sentinel"):
+        assert f'`data.{field}` is `"{data[field]}"`' in doc

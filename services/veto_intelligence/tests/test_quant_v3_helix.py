@@ -112,11 +112,13 @@ def test_helix_transport_and_axis_order(monkeypatch):
 
     monkeypatch.setenv("VETO_QUANT_INTERNAL_TOKEN", "q" * 32)
     data = spec(panel()).model_dump(mode="json")
-    data["axes"] = dict(reversed(data["axes"].items()))
     client = TestClient(app)
     response = client.post("/v3/helix", json=data, headers={"Authorization": "Bearer " + "q" * 32})
     assert response.status_code == 200
     assert response.json()["data"] == evaluate(spec(panel()))
+    data["axes"] = dict(reversed(data["axes"].items()))
+    denied = client.post("/v3/helix", json=data, headers={"Authorization": "Bearer " + "q" * 32})
+    assert denied.status_code == 422 and "data" not in denied.json()
 
 
 @pytest.mark.parametrize("direction,expected", [(1, "PASS"), (-1, "REJECT")])
@@ -145,3 +147,51 @@ def test_copies_of_one_trial_cannot_pass():
         for r in panel()
     ]
     assert "TRIAL_COUNT_EXCEEDS_RANK" in evaluate(spec(samples))["reasons"]
+
+
+@pytest.mark.parametrize(
+    "axes",
+    [
+        {"slow": [5.0, 6.0, 7.0], "fast": [2.0, 3.0]},
+        {"fast": [2.0, 3.0], "vol": [4.0, 5.0], "slow": [5.0, 6.0, 7.0]},
+    ],
+)
+def test_asymmetric_axes_do_not_silently_relabel_return_columns(axes):
+    request = spec(panel()).model_dump()
+    request["axes"] = axes
+    n = int(np.prod([len(axis) for axis in axes.values()]))
+    for row in request["samples"]:
+        row["net_returns"] = [row["net_returns"][0] + i * 0.001 for i in range(n)]
+    with pytest.raises(ValueError, match="lexicographic"):
+        Experiment(**request)
+    request["axes"] = dict(sorted(axes.items()))
+    result = evaluate(Experiment(**request))
+    cells = result["surface"]["cells"]
+    assert cells[-1]["parameters"] == {k: v[-1] for k, v in axes.items()}
+    assert cells[1]["parameters"] == {k: v[int(k == max(axes))] for k, v in axes.items()}
+    assert cells[-1]["score"] == result["surface"]["peak"]
+
+
+def test_long_outcome_covers_multiple_later_decisions_and_excludes_exact_boundary():
+    rows = [r.model_copy(update={"label_available_ms": r.decision_ms + 5}) for r in panel()]
+    assert evaluate(spec(rows))["overlapping_decisions"] == 0
+    # The short labels at indices 1 and 2 expire before their next decisions.
+    rows[0] = rows[0].model_copy(update={"label_available_ms": rows[4].decision_ms})
+    result = evaluate(spec(rows))
+    assert result["overlapping_decisions"] == 3
+    assert result["reasons"].count("OVERLAPPING_OUTCOMES") == 1
+    assert result["challenger"] != "PASS"
+
+
+@pytest.mark.parametrize("benchmark", [0.0, 0.12])
+def test_psr_uses_one_sample_scale_for_sharpe_and_higher_moments(benchmark):
+    from math import sqrt
+    from statistics import NormalDist, mean, stdev
+
+    values = [-0.05, -0.01, 0.003, 0.09, 0.18]
+    m, sd = mean(values), stdev(values)
+    sr = m / sd
+    z = [(v - m) / sd for v in values]
+    variance = 1 - mean(v**3 for v in z) * sr + (mean(v**4 for v in z) - 1) * sr**2 / 4
+    expected = NormalDist().cdf((sr - benchmark) * sqrt((len(values) - 1) / variance))
+    assert psr(values, benchmark) == pytest.approx(expected, abs=1e-14)

@@ -1,6 +1,6 @@
 """Post-cost panel diagnostics. CSCV is retrospective and never chooses a forward trade."""
 
-from itertools import combinations, pairwise, product
+from itertools import combinations, product
 from math import e, prod, sqrt
 from statistics import NormalDist
 
@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .exchange import Strict
 
 NORMAL = NormalDist()
+SAMPLE_DDOF = 1
 
 
 class Sample(Strict):
@@ -43,6 +44,9 @@ class Experiment(Strict):
     def shape(self):
         if len(self.axes) not in (2, 3) or self.blocks % 2:
             raise ValueError("two or three axes and even blocks required")
+        # Each return column already has a coordinate. Never reorder axes without its data.
+        if list(self.axes) != sorted(self.axes):
+            raise ValueError("axis names must be in lexicographic order")
         for name, axis in self.axes.items():
             if not name or len(axis) < 2 or axis != sorted(set(axis)):
                 raise ValueError("axes must be named, unique, increasing")
@@ -56,19 +60,24 @@ class Experiment(Strict):
         return self
 
 
-def sharpe(columns):
-    sd = np.std(columns, axis=0, ddof=1)
+def _sample_sd(columns):
+    sd = np.std(columns, axis=0, ddof=SAMPLE_DDOF)
     if np.any(sd <= 1e-14):
         raise ValueError("undefined Sharpe: degenerate sample")
-    return np.mean(columns, axis=0) / sd
+    return sd
+
+
+def sharpe(columns):
+    return np.mean(columns, axis=0) / _sample_sd(columns)
 
 
 def psr(series, benchmark=0.0):
     x = np.asarray(series, dtype=float)
-    if len(x) < 4 or not np.isfinite(x).all():
+    if x.ndim != 1 or len(x) < 4 or not np.isfinite(x).all() or not np.isfinite(benchmark):
         raise ValueError("invalid sample")
-    sr = float(sharpe(x))
-    z = (x - x.mean()) / x.std()
+    mean, sd = x.mean(), _sample_sd(x)
+    sr = float(mean / sd)
+    z = (x - mean) / sd
     skew = float(np.mean(z**3))
     kurt = float(np.mean(z**4))
     variance = 1 - skew * sr + (kurt - 1) * sr**2 / 4
@@ -79,7 +88,7 @@ def psr(series, benchmark=0.0):
 
 def expected_max(trial_sharpes, n):
     gamma = 0.5772156649015329
-    spread = float(np.std(trial_sharpes, ddof=1))
+    spread = float(np.std(trial_sharpes, ddof=SAMPLE_DDOF))
     return spread * ((1 - gamma) * NORMAL.inv_cdf(1 - 1 / n) + gamma * NORMAL.inv_cdf(1 - 1 / (n * e)))
 
 
@@ -150,6 +159,17 @@ def walk_forward(rows, train, test, embargo_ms):
         yield indices, list(range(start, start + test))
 
 
+def count_overlapping_outcomes(rows: list[Sample]) -> int:
+    """Count decisions made while at least one earlier outcome was still unknown."""
+    max_available_ms = 0
+    overlaps = 0
+    for row in rows:
+        if row.decision_ms < max_available_ms:
+            overlaps += 1
+        max_available_ms = max(max_available_ms, row.label_available_ms)
+    return overlaps
+
+
 def evaluate(spec: Experiment):
     # A delayed label stops the entire prefix. Never compress time across holes.
     rows = []
@@ -182,7 +202,7 @@ def evaluate(spec: Experiment):
         raise ValueError("need two complete forward folds")
     panel = np.array(oos)
     scores = sharpe(panel)
-    surface = find_stability(scores, dict(sorted(spec.axes.items())), spec.threshold)
+    surface = find_stability(scores, spec.axes, spec.threshold)
     benchmark = expected_max(scores, spec.independent_trials)
     probability = psr(selected)
     deflated = psr(selected, benchmark)
@@ -203,13 +223,15 @@ def evaluate(spec: Experiment):
         reasons.append("NO_TRIAL_DISPERSION")
     if np.linalg.matrix_rank(panel - panel.mean(axis=0)) < spec.independent_trials:
         reasons.append("TRIAL_COUNT_EXCEEDS_RANK")
-    if any(a.label_available_ms > b.decision_ms for a, b in pairwise(rows)):
+    overlaps = count_overlapping_outcomes(rows)
+    if overlaps:
         reasons.append("OVERLAPPING_OUTCOMES")
     return {
         "dataset_id": spec.dataset_id,
         "as_of_ms": spec.as_of_ms,
         "folds": splits,
         "oos_count": len(selected),
+        "overlapping_decisions": overlaps,
         "oos_sharpe": float(sharpe(np.array(selected))),
         "psr": probability,
         "dsr": deflated,

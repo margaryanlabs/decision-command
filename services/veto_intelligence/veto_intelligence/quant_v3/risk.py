@@ -3,12 +3,13 @@
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, ROUND_FLOOR, localcontext
 from decimal import Decimal as D
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field, model_validator
 
 from ..decision_object import DecisionState, StructuredDecision
-from ..hierarchical_kill_switch import KillSwitchState, evaluate_kill_switch
+from ..hierarchical_kill_switch import KillSwitchDecision, KillSwitchState, evaluate_kill_switch
 from .exchange import Strict
 
 
@@ -191,6 +192,27 @@ class Evidence:
     switches: KillSwitchState
 
 
+class SentinelVerdict(StrEnum):
+    PASS = "PASS"
+    VETO = "VETO"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+def _combined_switches(ev: Evidence) -> KillSwitchDecision:
+    checks = [
+        evaluate_kill_switch(
+            ev.switches, venue=ev.venue, asset=key, strategy_id=ev.strategy, account_id=ev.account
+        )
+        for key in (ev.plan.instrument.split("-")[0], ev.plan.instrument)
+    ]
+    return KillSwitchDecision(
+        blocked=any(check.blocked for check in checks),
+        reasons=tuple(dict.fromkeys(reason for check in checks for reason in check.reasons)),
+        quarantined_venue=any(check.quarantined_venue for check in checks),
+        version=ev.switches.version,
+    )
+
+
 def assess(plan: Plan, *, evidence: Evidence | None = None, decision: StructuredDecision | None = None):
     math = calculate(plan)
     ev = evidence
@@ -202,21 +224,7 @@ def assess(plan: Plan, *, evidence: Evidence | None = None, decision: Structured
         and ev.strategy.strip()
         and 0 < ev.observed_ms <= ev.as_of_ms <= ev.observed_ms + 5000
     )
-    switches = (
-        evaluate_kill_switch(
-            ev.switches,
-            venue=ev.venue,
-            asset=plan.instrument.split("-")[0],
-            strategy_id=ev.strategy,
-            account_id=ev.account,
-        )
-        if valid and isinstance(ev.switches, KillSwitchState)
-        else None
-    )
-    if switches and plan.instrument in ev.switches.asset_switches:
-        switches = evaluate_kill_switch(
-            ev.switches, venue=ev.venue, asset=plan.instrument, strategy_id=ev.strategy, account_id=ev.account
-        )
+    switches = _combined_switches(ev) if valid and isinstance(ev.switches, KillSwitchState) else None
     gates = {
         "market": valid and ev.market_live is True,
         "permission": valid and ev.authorized is True,
@@ -228,11 +236,12 @@ def assess(plan: Plan, *, evidence: Evidence | None = None, decision: Structured
         and math["notional"] >= plan.min_notional,
         "kill_switch": switches is not None and not switches.blocked,
     }
-    verdict = (
-        "VETO"
-        if not gates["sizing"] or (switches and switches.blocked)
-        else ("UNAVAILABLE" if not valid or not switches else "PASS" if all(gates.values()) else "VETO")
-    )
+    if not gates["sizing"] or (switches and switches.blocked):
+        verdict = SentinelVerdict.VETO
+    elif not valid or switches is None:
+        verdict = SentinelVerdict.UNAVAILABLE
+    else:
+        verdict = SentinelVerdict.PASS if all(gates.values()) else SentinelVerdict.VETO
     oracle = DecisionState.UNAVAILABLE
     if (
         decision
@@ -255,7 +264,7 @@ def assess(plan: Plan, *, evidence: Evidence | None = None, decision: Structured
     return {
         "math": math,
         "oracle": oracle.value,
-        "sentinel": verdict,
+        "sentinel": verdict.value,
         "interlocks": gates,
         "reasons": [key for key, value in gates.items() if not value],
         "kill_reasons": list(switches.reasons) if switches else [],
