@@ -1,0 +1,851 @@
+{
+  "$defs": {
+    "Bar": {
+      "additionalProperties": false,
+      "properties": {
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "end_ms": {
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "open": {
+          "title": "Open",
+          "type": "number"
+        },
+        "received_ms": {
+          "title": "Received Ms",
+          "type": "integer"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "start_ms": {
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "volume_base": {
+          "title": "Volume Base",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms",
+        "received_ms",
+        "source_id",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume_base"
+      ],
+      "title": "Bar",
+      "type": "object"
+    },
+    "Cell": {
+      "additionalProperties": false,
+      "properties": {
+        "parameters": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "parameters",
+        "score"
+      ],
+      "title": "Cell",
+      "type": "object"
+    },
+    "ChartContext": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of_ms": {
+          "title": "As Of Ms",
+          "type": "integer"
+        },
+        "asset": {
+          "title": "Asset",
+          "type": "string"
+        },
+        "instrument": {
+          "title": "Instrument",
+          "type": "string"
+        },
+        "interval_ms": {
+          "title": "Interval Ms",
+          "type": "integer"
+        },
+        "license_mode": {
+          "enum": [
+            "OFF",
+            "DELAYED",
+            "INTERNAL"
+          ],
+          "title": "License Mode",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "timeframe": {
+          "enum": [
+            "5m",
+            "1h",
+            "4h"
+          ],
+          "title": "Timeframe",
+          "type": "string"
+        },
+        "venue": {
+          "enum": [
+            "binance",
+            "bybit",
+            "okx",
+            "hyperliquid",
+            "deribit"
+          ],
+          "title": "Venue",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset",
+        "instrument",
+        "venue",
+        "symbol",
+        "quote",
+        "timeframe",
+        "interval_ms",
+        "as_of_ms",
+        "license_mode"
+      ],
+      "title": "ChartContext",
+      "type": "object"
+    },
+    "ChartOverlayPacket": {
+      "additionalProperties": false,
+      "properties": {
+        "candles": {
+          "items": {
+            "$ref": "#/$defs/Bar"
+          },
+          "title": "Candles",
+          "type": "array"
+        },
+        "context": {
+          "$ref": "#/$defs/ChartContext"
+        },
+        "execution_authorized": {
+          "const": false,
+          "title": "Execution Authorized",
+          "type": "boolean"
+        },
+        "helix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResearchLayer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_close_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Close Ms"
+        },
+        "levels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Levels"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "regime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Regime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioLayer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_id": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "LIVE",
+            "DELAYED",
+            "STALE",
+            "UNAVAILABLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "const": "veto.chart-overlay.v1",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "snapshot_id",
+        "context",
+        "status",
+        "reason",
+        "last_close_ms",
+        "candles",
+        "levels",
+        "regime",
+        "scenario",
+        "helix",
+        "execution_authorized"
+      ],
+      "title": "ChartOverlayPacket",
+      "type": "object"
+    },
+    "CurvePoint": {
+      "additionalProperties": false,
+      "properties": {
+        "available_ms": {
+          "title": "Available Ms",
+          "type": "integer"
+        },
+        "equity": {
+          "title": "Equity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "available_ms",
+        "equity"
+      ],
+      "title": "CurvePoint",
+      "type": "object"
+    },
+    "DecisionReference": {
+      "additionalProperties": false,
+      "properties": {
+        "calculated_at_ms": {
+          "title": "Calculated At Ms",
+          "type": "integer"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "expires_at_ms": {
+          "title": "Expires At Ms",
+          "type": "integer"
+        },
+        "horizon": {
+          "title": "Horizon",
+          "type": "string"
+        },
+        "model_version": {
+          "title": "Model Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "model_version",
+        "calculated_at_ms",
+        "expires_at_ms",
+        "horizon"
+      ],
+      "title": "DecisionReference",
+      "type": "object"
+    },
+    "DecisionState": {
+      "enum": [
+        "ENTER",
+        "WAIT",
+        "REDUCE",
+        "EXIT",
+        "VETO",
+        "DECISION_UNAVAILABLE"
+      ],
+      "title": "DecisionState",
+      "type": "string"
+    },
+    "GuardianMarker": {
+      "additionalProperties": false,
+      "properties": {
+        "alert": {
+          "anyOf": [
+            {
+              "enum": [
+                "NG_BE",
+                "NG_SL"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alert"
+        },
+        "event_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Ms"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "state": {
+          "enum": [
+            "UNAVAILABLE",
+            "BREACHED",
+            "CROSSED",
+            "WATCH"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "event_ms",
+        "alert"
+      ],
+      "title": "GuardianMarker",
+      "type": "object"
+    },
+    "Interlocks": {
+      "additionalProperties": false,
+      "properties": {
+        "kill_switch": {
+          "title": "Kill Switch",
+          "type": "boolean"
+        },
+        "market": {
+          "title": "Market",
+          "type": "boolean"
+        },
+        "permission": {
+          "title": "Permission",
+          "type": "boolean"
+        },
+        "portfolio": {
+          "title": "Portfolio",
+          "type": "boolean"
+        },
+        "protection": {
+          "title": "Protection",
+          "type": "boolean"
+        },
+        "reconciliation": {
+          "title": "Reconciliation",
+          "type": "boolean"
+        },
+        "sizing": {
+          "title": "Sizing",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "market",
+        "permission",
+        "reconciliation",
+        "protection",
+        "portfolio",
+        "sizing",
+        "kill_switch"
+      ],
+      "title": "Interlocks",
+      "type": "object"
+    },
+    "Levels": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "method": {
+          "const": "prior_24h_range",
+          "title": "Method",
+          "type": "string"
+        },
+        "resistance": {
+          "title": "Resistance",
+          "type": "number"
+        },
+        "start_ms": {
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "support": {
+          "title": "Support",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method",
+        "start_ms",
+        "end_ms",
+        "support",
+        "resistance"
+      ],
+      "title": "Levels",
+      "type": "object"
+    },
+    "Regime": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Evidence",
+          "type": "object"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "model_version": {
+          "title": "Model Version",
+          "type": "string"
+        },
+        "observed_at": {
+          "title": "Observed At",
+          "type": "string"
+        },
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "probabilities": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Probabilities",
+          "type": "object"
+        }
+      },
+      "required": [
+        "primary",
+        "probabilities",
+        "evidence",
+        "confidence",
+        "observed_at",
+        "model_version",
+        "features"
+      ],
+      "title": "Regime",
+      "type": "object"
+    },
+    "ResearchLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "challenger": {
+          "enum": [
+            "PASS",
+            "REVISE",
+            "REJECT"
+          ],
+          "title": "Challenger",
+          "type": "string"
+        },
+        "dataset_id": {
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "dsr": {
+          "title": "Dsr",
+          "type": "number"
+        },
+        "oos_curve": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CurvePoint"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Oos Curve"
+        },
+        "pbo": {
+          "title": "Pbo",
+          "type": "number"
+        },
+        "policy": {
+          "title": "Policy",
+          "type": "string"
+        },
+        "psr": {
+          "title": "Psr",
+          "type": "number"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "surface": {
+          "$ref": "#/$defs/Surface"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "policy",
+        "challenger",
+        "reasons",
+        "oos_curve",
+        "surface",
+        "psr",
+        "dsr",
+        "pbo"
+      ],
+      "title": "ResearchLayer",
+      "type": "object"
+    },
+    "RiskMath": {
+      "additionalProperties": false,
+      "properties": {
+        "break_even": {
+          "title": "Break Even",
+          "type": "string"
+        },
+        "max_quantity": {
+          "title": "Max Quantity",
+          "type": "string"
+        },
+        "net_rr": {
+          "title": "Net Rr",
+          "type": "string"
+        },
+        "notional": {
+          "title": "Notional",
+          "type": "string"
+        },
+        "stop_pnl": {
+          "title": "Stop Pnl",
+          "type": "string"
+        },
+        "target_pnl": {
+          "title": "Target Pnl",
+          "type": "string"
+        },
+        "tp1_then_stop_pnl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tp1 Then Stop Pnl"
+        }
+      },
+      "required": [
+        "stop_pnl",
+        "target_pnl",
+        "tp1_then_stop_pnl",
+        "net_rr",
+        "max_quantity",
+        "break_even",
+        "notional"
+      ],
+      "title": "RiskMath",
+      "type": "object"
+    },
+    "ScenarioLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_authorized": {
+          "const": false,
+          "title": "Execution Authorized",
+          "type": "boolean"
+        },
+        "guardian": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuardianMarker"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "interlocks": {
+          "$ref": "#/$defs/Interlocks"
+        },
+        "invalidation": {
+          "title": "Invalidation",
+          "type": "string"
+        },
+        "kill_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Kill Reasons",
+          "type": "array"
+        },
+        "math": {
+          "$ref": "#/$defs/RiskMath"
+        },
+        "oracle": {
+          "$ref": "#/$defs/DecisionState"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "sentinel": {
+          "$ref": "#/$defs/SentinelVerdict"
+        },
+        "side": {
+          "enum": [
+            "LONG",
+            "SHORT"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "SIMULATION_PLAN",
+            "ORACLE_PROPOSAL"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "tp1": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tp1"
+        },
+        "trigger": {
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "decision",
+        "side",
+        "trigger",
+        "invalidation",
+        "tp1",
+        "target",
+        "math",
+        "oracle",
+        "sentinel",
+        "interlocks",
+        "reasons",
+        "kill_reasons",
+        "execution_authorized"
+      ],
+      "title": "ScenarioLayer",
+      "type": "object"
+    },
+    "SentinelVerdict": {
+      "enum": [
+        "PASS",
+        "VETO",
+        "UNAVAILABLE"
+      ],
+      "title": "SentinelVerdict",
+      "type": "string"
+    },
+    "Surface": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/Cell"
+          },
+          "title": "Cells",
+          "type": "array"
+        },
+        "center": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Center"
+        },
+        "peak": {
+          "title": "Peak",
+          "type": "number"
+        },
+        "plateau": {
+          "items": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "title": "Plateau",
+          "type": "array"
+        }
+      },
+      "required": [
+        "peak",
+        "plateau",
+        "center",
+        "cells"
+      ],
+      "title": "Surface",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/ChartOverlayPacket"
+    },
+    "environment": {
+      "enum": [
+        "SIMULATION",
+        "OBSERVATION"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "execution_authorized": {
+      "const": false,
+      "title": "Execution Authorized",
+      "type": "boolean"
+    },
+    "schema": {
+      "const": "veto.quant.v3",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "environment",
+    "execution_authorized",
+    "data"
+  ],
+  "title": "ChartResponse",
+  "type": "object"
+}

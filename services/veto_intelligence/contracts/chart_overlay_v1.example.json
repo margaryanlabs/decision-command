@@ -1,0 +1,313 @@
+{
+  "schema": "veto.quant.v3",
+  "environment": "SIMULATION",
+  "execution_authorized": false,
+  "data": {
+    "version": "veto.chart-overlay.v1",
+    "snapshot_id": "5467a44993f154c8648ac8fde37c2ef5c4d82ed9c8fb2afdc193bb284916014c",
+    "context": {
+      "asset": "BTC",
+      "instrument": "BTC-USDT:perpetual",
+      "venue": "binance",
+      "symbol": "BTCUSDT",
+      "quote": "USDT",
+      "timeframe": "4h",
+      "interval_ms": 14400000,
+      "as_of_ms": 1728000000000,
+      "license_mode": "INTERNAL"
+    },
+    "status": "LIVE",
+    "reason": null,
+    "last_close_ms": 1728000000000,
+    "candles": [
+      {
+        "start_ms": 1727899200000,
+        "end_ms": 1727913600000,
+        "received_ms": 1727913600000,
+        "source_id": "synthetic:4h:1727913600000",
+        "open": 67494.0,
+        "high": 67504.0,
+        "low": 67484.0,
+        "close": 67499.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727913600000,
+        "end_ms": 1727928000000,
+        "received_ms": 1727928000000,
+        "source_id": "synthetic:4h:1727928000000",
+        "open": 67495.0,
+        "high": 67505.0,
+        "low": 67485.0,
+        "close": 67500.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727928000000,
+        "end_ms": 1727942400000,
+        "received_ms": 1727942400000,
+        "source_id": "synthetic:4h:1727942400000",
+        "open": 67496.0,
+        "high": 67506.0,
+        "low": 67486.0,
+        "close": 67501.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727942400000,
+        "end_ms": 1727956800000,
+        "received_ms": 1727956800000,
+        "source_id": "synthetic:4h:1727956800000",
+        "open": 67497.0,
+        "high": 67507.0,
+        "low": 67487.0,
+        "close": 67502.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727956800000,
+        "end_ms": 1727971200000,
+        "received_ms": 1727971200000,
+        "source_id": "synthetic:4h:1727971200000",
+        "open": 67498.0,
+        "high": 67508.0,
+        "low": 67488.0,
+        "close": 67503.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727971200000,
+        "end_ms": 1727985600000,
+        "received_ms": 1727985600000,
+        "source_id": "synthetic:4h:1727985600000",
+        "open": 67499.0,
+        "high": 67509.0,
+        "low": 67489.0,
+        "close": 67504.0,
+        "volume_base": 1.0
+      },
+      {
+        "start_ms": 1727985600000,
+        "end_ms": 1728000000000,
+        "received_ms": 1728000000000,
+        "source_id": "synthetic:4h:1728000000000",
+        "open": 67500.0,
+        "high": 67510.0,
+        "low": 67490.0,
+        "close": 67505.0,
+        "volume_base": 1.0
+      }
+    ],
+    "levels": {
+      "method": "prior_24h_range",
+      "start_ms": 1727899200000,
+      "end_ms": 1727985600000,
+      "support": 67484.0,
+      "resistance": 67509.0
+    },
+    "regime": {
+      "primary": "TREND",
+      "probabilities": {
+        "TREND": 85.0,
+        "RANGE_CHOP": 16.1,
+        "HIGH_VOLATILITY": 16.1,
+        "LOW_VOLATILITY": 25.0
+      },
+      "evidence": {
+        "TREND": 1.5385,
+        "RANGE_CHOP": 0.0,
+        "HIGH_VOLATILITY": 0.0,
+        "LOW_VOLATILITY": 0.25
+      },
+      "confidence": 57.0,
+      "observed_at": "2024-10-04T00:00:00+00:00",
+      "model_version": "regime-prob-v1",
+      "features": {
+        "momentum": 0.00008889020578073392,
+        "trend_strength": 1.0,
+        "realized_volatility": 1.754010792472785e-8,
+        "volatility_shock_z": -2.121246872775658
+      }
+    },
+    "scenario": {
+      "source": "SIMULATION_PLAN",
+      "decision": null,
+      "side": "LONG",
+      "trigger": "67520",
+      "invalidation": "67320",
+      "tp1": "67820",
+      "target": "68020",
+      "math": {
+        "stop_pnl": "-25.39360",
+        "target_pnl": "34.582400",
+        "tp1_then_stop_pnl": "-0.403600",
+        "net_rr": "1.3618549555793585785394745132631844244219015815008506080272194568710226198727238",
+        "max_quantity": "0.196",
+        "break_even": "67574.1",
+        "notional": "6752.0"
+      },
+      "oracle": "DECISION_UNAVAILABLE",
+      "sentinel": "UNAVAILABLE",
+      "interlocks": {
+        "market": false,
+        "permission": false,
+        "reconciliation": false,
+        "protection": false,
+        "portfolio": false,
+        "sizing": true,
+        "kill_switch": false
+      },
+      "reasons": [
+        "market",
+        "permission",
+        "reconciliation",
+        "protection",
+        "portfolio",
+        "kill_switch"
+      ],
+      "kill_reasons": [],
+      "guardian": {
+        "state": "CROSSED",
+        "event_ms": 1727999999999,
+        "alert": "NG_BE",
+        "level": "67574.1"
+      },
+      "execution_authorized": false
+    },
+    "helix": {
+      "dataset_id": "synthetic-contract-v1",
+      "policy": "research-v3",
+      "challenger": "REJECT",
+      "reasons": [
+        "HIGH_PBO",
+        "SHORT_SAMPLE",
+        "LOW_DSR"
+      ],
+      "oos_curve": [
+        {
+          "available_ms": 1727773200000,
+          "equity": 0.99806
+        },
+        {
+          "available_ms": 1727787600000,
+          "equity": 0.9990880018
+        },
+        {
+          "available_ms": 1727802000000,
+          "equity": 1.0030843538072
+        },
+        {
+          "available_ms": 1727816400000,
+          "equity": 0.9991121397661236
+        },
+        {
+          "available_ms": 1727830800000,
+          "equity": 0.9981330098691528
+        },
+        {
+          "available_ms": 1727845200000,
+          "equity": 1.0001791825393846
+        },
+        {
+          "available_ms": 1727859600000,
+          "equity": 1.0051900802439069
+        },
+        {
+          "available_ms": 1727874000000,
+          "equity": 1.002214717606385
+        },
+        {
+          "available_ms": 1727888400000,
+          "equity": 1.0022447840479132
+        },
+        {
+          "available_ms": 1727902800000,
+          "equity": 1.0052515184000568
+        },
+        {
+          "available_ms": 1727917200000,
+          "equity": 1.0113232375711931
+        },
+        {
+          "available_ms": 1727931600000,
+          "equity": 1.0093107043284264
+        },
+        {
+          "available_ms": 1727946000000,
+          "equity": 1.0103704805679712
+        },
+        {
+          "available_ms": 1727960400000,
+          "equity": 1.014411962490243
+        },
+        {
+          "available_ms": 1727974800000,
+          "equity": 1.010374602879532
+        },
+        {
+          "available_ms": 1727989200000,
+          "equity": 1.0094046432607677
+        }
+      ],
+      "surface": {
+        "peak": 0.1860755116969784,
+        "plateau": [
+          {
+            "fast": 2.0,
+            "slow": 5.0
+          },
+          {
+            "fast": 2.0,
+            "slow": 6.0
+          },
+          {
+            "fast": 3.0,
+            "slow": 5.0
+          },
+          {
+            "fast": 3.0,
+            "slow": 6.0
+          }
+        ],
+        "center": {
+          "fast": 3.0,
+          "slow": 5.0
+        },
+        "cells": [
+          {
+            "parameters": {
+              "fast": 2.0,
+              "slow": 5.0
+            },
+            "score": 0.18488964021476478
+          },
+          {
+            "parameters": {
+              "fast": 2.0,
+              "slow": 6.0
+            },
+            "score": 0.18468954340841554
+          },
+          {
+            "parameters": {
+              "fast": 3.0,
+              "slow": 5.0
+            },
+            "score": 0.1860755116969784
+          },
+          {
+            "parameters": {
+              "fast": 3.0,
+              "slow": 6.0
+            },
+            "score": 0.18469550523929054
+          }
+        ]
+      },
+      "psr": 0.7648036273250821,
+      "dsr": 0.7639613395891529,
+      "pbo": 0.8333333333333334
+    },
+    "execution_authorized": false
+  }
+}

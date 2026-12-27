@@ -116,10 +116,10 @@ class OutcomeWorkerTests(unittest.IsolatedAsyncioTestCase):
         )
         job_calls = [rows for sql, rows in connection.many if "background_jobs" in sql]
         self.assertEqual(len(job_calls), 1)
-        self.assertEqual(len(job_calls[0]), 5)
+        self.assertEqual(len(job_calls[0]), 8)
         self.assertEqual(
             {json.loads(row[1])["horizon"] for row in job_calls[0]},
-            {"5m", "15m", "1h", "4h", "24h"},
+            {"5s", "30s", "5m", "15m", "30m", "1h", "4h", "24h"},
         )
 
     def test_unknown_horizon_is_rejected(self) -> None:

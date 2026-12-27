@@ -34,7 +34,8 @@ class FakePool:
         self.connection = FakeConnection()
 
     @asynccontextmanager
-    async def acquire(self):
+    async def acquire(self, *, timeout=None):
+        self.last_timeout = timeout
         yield self.connection
 
 
@@ -47,6 +48,7 @@ class IngestionRuntimeCounterTests(unittest.IsolatedAsyncioTestCase):
 
         await store._write_checkpoint("bybit", "BTCUSDT", "trades", observed, 7)
 
+        self.assertEqual(pool.last_timeout, 8)
         self.assertEqual(len(pool.connection.executed), 1)
         query, args = pool.connection.executed[0]
         self.assertIn("ingestion_runtime_counters", query)

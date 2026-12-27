@@ -76,7 +76,12 @@ def test_fingpt_evidence_confidence_uses_batch_agreement_not_raw_token_probabili
         document_count=6,
         publisher_count=3,
     )
-    assert 0 < split < 35.0
+    # Two equal classes out of three have agreement 1 - log(2)/log(3).
+    assert split == 36.907025
+    assert _evidence_confidence(
+        {"negative": 2, "neutral": 2, "positive": 2},
+        document_count=6, publisher_count=3,
+    ) == 0.0
 
 
 def test_fingpt_batch_confidence_is_not_collapsed_by_unconditional_token_logprobs():

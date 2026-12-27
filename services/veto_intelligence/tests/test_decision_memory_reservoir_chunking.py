@@ -73,7 +73,9 @@ class DecisionMemoryReservoirChunkingTests(unittest.IsolatedAsyncioTestCase):
         ) as path_mock:
             written = await materialize_reservoir_for_symbol(conn, "BTC")  # type: ignore[arg-type]
 
-        self.assertEqual(path_mock.await_count, 2)
+        self.assertEqual(path_mock.await_count, (len(states) + RESERVOIR_PATH_CHUNK_SIZE - 1) // RESERVOIR_PATH_CHUNK_SIZE)
+        self.assertEqual([s.source_id for call in path_mock.await_args_list for s in call.args[1]],
+                         [s.source_id for s in states])
         self.assertEqual(written, 24)
         self.assertEqual(conn.execute_count, 24)
 

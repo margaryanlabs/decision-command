@@ -83,7 +83,7 @@ class VetoStorePoolTests(unittest.IsolatedAsyncioTestCase):
             create_pool.await_args_list[2].kwargs["max_size"],
             VetoStore.ADMISSION_EDGE_POOL_MAX_SIZE,
         )
-        self.assertEqual(create_pool.await_args_list[2].kwargs["command_timeout"], 30)
+        self.assertEqual(create_pool.await_args_list[2].kwargs["command_timeout"], 60)
 
         await store.close()
 

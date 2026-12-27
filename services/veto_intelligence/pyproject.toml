@@ -12,8 +12,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+quant-api = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
 test = [
   "pytest>=8,<10",
+  "fastapi>=0.115,<1",
 ]
 research = [
   "pandas==2.2.3",
@@ -30,6 +32,7 @@ exclude = ["clickhouse*", "tests*"]
 namespaces = true
 
 [project.scripts]
+veto-quant-recorder = "veto_intelligence.quant_v3.recorder:main"
 veto-intelligence = "veto_intelligence.main:main"
 
 [tool.ruff]
