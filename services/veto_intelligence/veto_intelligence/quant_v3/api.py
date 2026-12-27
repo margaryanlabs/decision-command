@@ -9,14 +9,16 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from ..hierarchical_kill_switch import KillSwitchState
 from .atlas import Snapshot, project
 from .chart import ChartRequest, ChartResponse, build_packet
 from .exchange import VENUES, ExchangeAdapter, Timeframe, Venue, license_mode
 from .feeds import clock, poll
 from .helix import Experiment, evaluate
 from .history import connect_history
-from .replay import replay
+from .replay import replay, replay_sleeves
 from .risk import Scenario, scenario_result
+from .sleeves.panel import Mode
 
 
 def authenticate(authorization: str | None = Header(default=None)):
@@ -132,4 +134,38 @@ async def recorded_market(
             data = await replay(store, adapter, cutoff, bars)
     except (httpx.HTTPError, RuntimeError, ValueError, ArithmeticError, LookupError, TypeError) as exc:
         raise HTTPException(503, "market history unavailable") from exc
+    return envelope(data) | {"environment": "REPLAY"}
+
+
+@app.get("/v3/replay/sleeves/{dataset}")
+async def recorded_sleeves(dataset: str, as_of_ms: int, mode: Mode = "RECEIPT"):
+    """Internal bounded replay only. Archive ingestion and parameter sweeps stay offline."""
+    if license_mode() != "INTERNAL":
+        raise HTTPException(403, "internal history disabled")
+    if not 0 < as_of_ms <= clock() or len(dataset) != 64 or any(c not in "0123456789abcdef" for c in dataset):
+        raise ValueError("invalid dataset or replay clock")
+    switches = getattr(app.state, "sleeve_replay_switches", None)
+    if not isinstance(switches, KillSwitchState):
+        return JSONResponse(
+            {
+                **envelope(None),
+                "environment": "REPLAY",
+                "status": "UNAVAILABLE",
+                "reason": "MISSING_RISK_STATE",
+            },
+            status_code=503,
+        )
+    try:
+        async with connect_history() as store:
+            data = await replay_sleeves(store, dataset, as_of_ms, switches=switches, mode=mode)
+    except (httpx.HTTPError, RuntimeError, ValueError, ArithmeticError, LookupError, TypeError):
+        return JSONResponse(
+            {
+                **envelope(None),
+                "environment": "REPLAY",
+                "status": "UNAVAILABLE",
+                "reason": "INCOMPLETE_HISTORY",
+            },
+            status_code=503,
+        )
     return envelope(data) | {"environment": "REPLAY"}
