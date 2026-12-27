@@ -90,3 +90,7 @@ Display data.math in quote units. Stop, both targets and first-target-then-stop 
 The server-only assess function accepts an existing StructuredDecision and independent Evidence. The seven checks cover market freshness, permission, reconciliation, confirmed protection, portfolio limits, sizing and the hierarchical kill switch. The HTTP scenario accepts neither trusted object. Without a trusted decision, `data.oracle` is `"DECISION_UNAVAILABLE"` (DecisionState.UNAVAILABLE). Without sufficient risk evidence, `data.sentinel` is `"UNAVAILABLE"` (SentinelVerdict.UNAVAILABLE). An explicit sizing violation or active kill switch still yields `"VETO"`. Base asset and full instrument blocks combine by OR, preserving each reason once. Never turn missing evidence into PASS.
 
 For an observation, send previous_event_ms, previous_mark, event_ms, received_ms, as_of_ms, mark, current_stop and activation_r. Stale or unordered transitions are unavailable. NG_SL identifies a breached stop. NG_BE identifies a favorable R crossing only when cost-adjusted break-even tightens protection and is behind the mark. Both are alerts for a single transition. No background monitor, delivery, order mutation or broker acknowledgement is implied.
+
+## Portfolio replay
+
+[Hourly Sleeve replay and offline HELIX validation](SLEEVE_REPLAY.md) uses the shared ClickHouse connection. [D06 comparison and attribution](reports/sleeve_parity/README.md) records both 2026 audit windows.

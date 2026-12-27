@@ -1,5 +1,6 @@
 """A single journal read for ATLAS, the chart and research-only shadow stances."""
 
+import asyncio
 from dataclasses import asdict
 from datetime import UTC, datetime
 from statistics import pstdev
@@ -106,3 +107,79 @@ async def replay(store: History, adapter: ExchangeAdapter, as_of_ms: int, bars: 
         "strategies": shadow_stances(packet, market, context),
         "execution_authorized": False,
     }
+
+
+async def replay_sleeves(
+    store: History,
+    dataset: str,
+    as_of_ms: int,
+    *,
+    switches,
+    mode="RECEIPT",
+    validate=False,
+    reference=None,
+    audit=None,
+):
+    """Offline shared-history replay. The optional reference hook is local to the research CLI."""
+    from .sleeves.panel import read_panel
+
+    require_internal()
+    rows = await read_panel(store, dataset, as_of_ms, mode=mode)
+    return await asyncio.to_thread(
+        _study, rows, dataset, as_of_ms, switches, mode, validate, reference, audit
+    )
+
+
+def _study(rows, dataset, as_of_ms, switches, mode, validate, reference, audit):
+    from .sleeves.archive import WARMUP
+    from .sleeves.panel import features
+    from .sleeves.signals import S1, S2, Active, Carry
+    from .sleeves.simulation import INITIAL, MAKER, TAKER, simulate
+    from .sleeves.validation import challenger
+
+    require_internal()
+    frames = features(rows, WARMUP)
+    missing = [f.hour.end for f in frames if not f.hour.btc_dvol or not f.hour.eth_dvol]
+    report = {
+        "schema": "veto.sleeves.replay.v1",
+        "environment": "REPLAY",
+        "clock_mode": mode,
+        "dataset_id": dataset,
+        "as_of_ms": as_of_ms,
+        "start_ms": frames[0].hour.end,
+        "last_close_ms": frames[-1].hour.end,
+        "hours": len(frames),
+        "assets": len(frames[0].inputs),
+        "missing_dvol_end_ms": missing,
+        "warmup_hours": WARMUP,
+        "archive_delay_ms": rows[0].available - rows[0].end if mode == "ARCHIVE_MODEL" else None,
+        "risk_policy": "veto_then_review_reductions_v1",
+        "payment_rule": "held_units_at_settlement_mark_before_next_hour_fill",
+        "starting_equity": INITIAL,
+        "execution_authorized": False,
+        "runs": [],
+    }
+    for strategy, gate in ((S1, False), (S2, False), (S2, True)):
+        for cost in (MAKER, TAKER):
+            model = Carry() if strategy == S1 else Active(enable_rv_q75_gate=gate)
+            run = simulate(frames, model, cost, switches=switches, trace=bool(reference or audit))
+            item = run.summary | {
+                "enable_rv_q75_gate": gate,
+                "perp_fee_bps": cost.perp_bps,
+                "spot_fee_bps": cost.spot_bps if strategy == S1 else None,
+                "slippage_bps": cost.slip_bps,
+            }
+            if audit:
+                audit(strategy, gate, cost.name, run.audit)
+            if reference:
+                item["parity"] = reference(frames, strategy, gate, cost, run)
+            if validate and strategy == S2:
+                # Cost of unconditional flattening is retained as a separate sensitivity test.
+                strict = simulate(
+                    frames, Active(enable_rv_q75_gate=gate), cost, switches=switches, allow_reductions=False
+                )
+                item["flatten_on_every_veto"] = strict.summary
+            if validate:
+                item["helix"] = challenger(dataset, frames, strategy, cost, switches, gate=gate)
+            report["runs"].append(item)
+    return report
