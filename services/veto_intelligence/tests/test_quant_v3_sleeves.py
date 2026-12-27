@@ -433,3 +433,273 @@ def test_published_parity_evidence_reconciles(period, assets, missing):
             assert all(0 <= h[k] <= 1 for k in ("psr", "dsr", "pbo"))
         else:
             assert all(h[k] is None for k in ("psr", "dsr", "pbo"))
+
+
+class VetoSequence(Active):
+    """Force one independent NET veto and a later attempted reversal."""
+
+    def propose(self, f, i, equity, old, halted):
+        if i == 1:
+            return Proposal(S2, {"BTC": 0.11, "ETH": -0.03}, 1.0)
+        if i == 3:
+            return Proposal(S2, {"BTC": -0.08, "ETH": 0.08}, 1.0)
+        return Proposal(S2, {"BTC": 0.08, "ETH": -0.08}, 1.0)
+
+
+def sizing_run(frames, *, model=None, lock=True, switches=SWITCHES):
+    return simulate(
+        frames,
+        model or VetoSequence(),
+        MAKER,
+        switches=switches,
+        trace=True,
+        record_units=True,
+        lock_after_veto=lock,
+    )
+
+
+def test_sizing_lock_uses_filled_units_until_review_and_preserves_default():
+    from veto_intelligence.quant_v3.sleeves.stability import count_events
+
+    frames = [frame(i) for i in range(51)]
+    baseline = sizing_run(frames, lock=False)
+    locked = sizing_run(frames)
+    assert baseline.returns == simulate(frames, VetoSequence(), MAKER, switches=SWITCHES).returns
+    assert count_events(baseline, False)["addition_hours_immediately_after_veto"] == 1
+    assert count_events(locked, True) == {
+        "sizing_vetoes": 1,
+        "restricted_hours": 47,
+        "addition_hours_in_interval": 0,
+        "addition_hours_immediately_after_veto": 0,
+    }
+    assert locked.audit[1]["verdict"] == "VETO" and locked.audit[1]["reduce_only"]
+    assert locked.audit[2]["verdict"] == "PASS" and locked.audit[2]["reduce_only"]
+    assert all(
+        abs(locked.units_after_fill[2][s]) <= abs(locked.units_after_fill[1][s]) + 1e-12
+        for s in ("BTC", "ETH")
+    )
+    assert not any(locked.units_after_fill[3:48])
+    assert locked.units_after_fill[48] and not locked.units_after_fill[49]
+    assert not locked.summary["execution_authorized"] and all(
+        not d["execution_authorized"] for d in locked.audit
+    )
+    with pytest.raises(ValueError, match="sizing lock"):
+        sizing_run(frames, model=Carry())
+
+
+def test_lock_does_not_override_missing_dvol_or_kill_switch():
+    frames = [frame(i) for i in range(8)]
+    frames[2] = replace(frames[2], hour=frames[2].hour.model_copy(update={"eth_dvol": None}))
+    run = sizing_run(frames)
+    assert run.audit[2]["verdict"] == "UNAVAILABLE" and run.audit[2]["locked"]
+    assert not any(run.units_after_fill[2:])
+    for switches in (
+        KillSwitchState(global_switch=True),
+        KillSwitchState(asset_switches=frozenset({"BTC"})),
+        None,
+    ):
+        stopped = sizing_run(frames, switches=switches)
+        assert not any(stopped.units_after_fill)
+        assert not any(d["reduce_only"] for d in stopped.audit)
+
+
+def test_sizing_veto_at_scheduled_review_relocks_even_when_flat():
+    class VetoAtReview(VetoSequence):
+        def propose(self, f, i, equity, old, halted):
+            return super().propose(f, 1 if i in (0, 48) else 2, equity, old, halted)
+
+    run = sizing_run([frame(i) for i in range(52)], model=VetoAtReview())
+    assert run.audit[48]["sizing_veto"]
+    assert all(d["locked"] for d in run.audit)
+    assert not any(run.units_after_fill)
+
+
+def test_locked_decision_cannot_observe_fill_price():
+    frames = [frame(i) for i in range(8)]
+    before = sizing_run(frames)
+    frames[2].hour.quotes["BTC"] = Quote(close=18.0, spot=18.0, volume=1e7)
+    after = sizing_run(frames)
+    assert before.audit[:2] == after.audit[:2]
+    assert after.returns[1] != before.returns[1]
+    assert abs(after.units_after_fill[1]["BTC"]) <= abs(after.units_after_fill[0]["BTC"])
+    from veto_intelligence.quant_v3.sleeves.stability import increased
+
+    assert increased({"BTC": 1.0}, {"BTC": -0.5})
+    assert increased({}, {"BTC": 0.0001})
+    assert not increased({"BTC": -0.1}, {"BTC": -0.09})
+
+
+def test_archive_uses_exact_source_clocks_and_rejects_partial_hours():
+    from veto_intelligence.quant_v3.sleeves.archive import SMOKE, STRESS, candle_end, dates
+
+    for period, scale in ((SMOKE, 1), (STRESS, 1), ("2026-01", 1000), ("2026-07", 1000)):
+        start = dates(period)[0]
+        row = [start * scale, 0, 0, 0, 0, 0, (start + HOUR) * scale - 1]
+        assert candle_end(row, "spot", period) == start + HOUR
+        row[0] += 1
+        with pytest.raises(ValueError, match="unaligned"):
+            candle_end(row, "spot", period)
+        row[0] -= 1
+        row[6] -= 1
+        with pytest.raises(ValueError, match="unclosed"):
+            candle_end(row, "spot", period)
+
+
+def test_crosscheck_funding_requires_agreement_and_no_gaps(tmp_path):
+    from veto_intelligence.quant_v3.sleeves.archive import crosscheck_funding, label
+
+    t = BASE
+    header = "calc_time,funding_interval_hours,last_funding_rate\n"
+    path = tmp_path / f"BTC-fr-{label(t)}.csv"
+    times = [t, t + 24 * HOUR]
+    records = {k: Funding(ts=k + 1, rate=0.0002, mark=100.0) for k in range(t, times[1], 8 * HOUR)}
+    lines = [f"{f.ts},8,{f.rate}\n" for f in records.values()]
+    path.write_text(header + "".join(lines))
+    crosscheck_funding(tmp_path, "BTC", times, t, records)
+    for invalid in (lines[1:], lines + lines[:1], [lines[0].replace("0.0002", "0.0003"), *lines[1:]]):
+        path.write_text(header + "".join(invalid))
+        with pytest.raises(ValueError, match="funding|duplicate"):
+            crosscheck_funding(tmp_path, "BTC", times, t, records)
+    path.write_text(header + lines[0] + lines[2])
+    del records[t + 8 * HOUR]
+    with pytest.raises(ValueError, match="cadence"):
+        crosscheck_funding(tmp_path, "BTC", times, t, records)
+
+
+def test_trade_clock_boundary_and_corrupted_groups():
+    from veto_intelligence.quant_v3.sleeves.trade_evidence import END, START, rebuild
+
+    trades, groups = [], []
+    for i in range(120):
+        ts = START + i * 60_000
+        key = str(i).encode()
+        trades.append((ts, [key, b"3", b"2", b"6"]))
+        groups.append((ts, [key, b"3", b"2", key, key]))
+    # One aggregate spans the hour boundary. Only trade 60 belongs to hour two.
+    trades[59] = (START + HOUR - 2, trades[59][1])
+    groups[59] = (START + HOUR - 2, [b"59", b"3", b"4", b"59", b"60"])
+    del groups[60]
+    for j, (_, row) in enumerate(groups):
+        row[0] = str(j).encode()
+    assert rebuild(trades, groups) == {START + HOUR: (3.0, 360.0), END: (3.0, 360.0)}
+    with pytest.raises(ValueError, match="gap"):
+        rebuild(trades, groups[:15] + groups[16:])
+    with pytest.raises(ValueError, match="incomplete"):
+        rebuild(trades[:-1], groups[:-1])
+    with pytest.raises(ValueError, match="incomplete"):
+        rebuild(trades, groups[1:])
+    with pytest.raises(ValueError, match="quantity"):
+        rebuild(trades, [(groups[0][0], [b"0", b"3", b"1", b"0", b"0"]), *groups[1:]])
+
+
+def test_bad_trade_identity_or_checksum_fails_before_parsing(tmp_path):
+    import hashlib
+
+    from veto_intelligence.quant_v3.sleeves.trade_evidence import trade_rows
+
+    (tmp_path / "BTC-trades.zip").write_bytes(b"abc")
+    for checksum, asset in (("0" * 64, "BTC"), (hashlib.sha256(b"abc").hexdigest(), "ETH")):
+        (tmp_path / "BTC-trades.sha256").write_text(f"{checksum} {asset}USDT-trades-2024-10-28.zip")
+        with pytest.raises(ValueError, match="checksum"):
+            list(trade_rows(tmp_path, "BTC", "BTCUSDT", "trades"))
+
+
+def test_futures_proof_rejects_missing_or_unexpected_divergent_bars(tmp_path):
+    from veto_intelligence.quant_v3.sleeves.trade_evidence import START, verified_futures
+
+    hours = range(START, START + 3 * HOUR, HOUR)
+    out = tmp_path / f"BTC-rest-{START - HOUR}.csv"
+    monthly = {t: (500.0, 200.0) for t in hours}
+    out.write_text("".join(f"{t - HOUR},0,0,0,500,0,{t - 1},200\n" for t in hours))
+    with pytest.raises(ValueError, match="unexpected archive"):
+        verified_futures(tmp_path, "BTC", "BTCUSDT", hours, monthly | {START: (300.0, 200.0)})
+    with pytest.raises(ValueError, match="incomplete"):
+        verified_futures(tmp_path, "BTC", "BTCUSDT", hours, {})
+
+
+def test_preregistered_decision_never_authorizes_execution():
+    from veto_intelligence.quant_v3.sleeves.archive import SMOKE, STRESS
+    from veto_intelligence.quant_v3.sleeves.stability import SCENARIOS, decide
+
+    def pair():
+        return {
+            "baseline": {"return_pct": 0.5, "max_dd_pct": 2.0, "turnover": 8.0},
+            "candidate": {
+                "return_pct": 1.0,
+                "max_dd_pct": 1.9,
+                "turnover": 7.0,
+                "addition_hours_in_interval": 0,
+            },
+        }
+
+    windows = {
+        p: {"period": p, "hours": n, "scenarios": {cost.name: pair() for cost in SCENARIOS}}
+        for p, n in ((STRESS, 2184), (SMOKE, 65))
+    }
+    assert decide(windows)["decision"] == "FURTHER_RESEARCH_ONLY"
+    assert not decide(windows)["execution_authorized"]
+    for cost, key, value in [
+        ("maker", "return_pct", 0.4),
+        ("taker", "max_dd_pct", 2.1),
+        ("double_taker", "return_pct", 0.0),
+        ("maker", "turnover", 8.0),
+    ]:
+        w = windows[STRESS]["scenarios"]
+        w[cost]["candidate"][key] = value
+        assert decide(windows)["decision"] == "REJECT"
+        w[cost] = pair()
+    windows[SMOKE]["scenarios"]["maker"]["candidate"]["addition_hours_in_interval"] = 1
+    assert decide(windows)["decision"] == "REJECT"
+    windows[SMOKE]["hours"] -= 1
+    with pytest.raises(ValueError, match="incomplete"):
+        decide(windows)
+
+
+def test_frozen_replay_report_matches_published_folds_and_conserves_equity():
+    import json
+
+    from veto_intelligence.quant_v3.sleeves.stability import DISCOVERY, SCENARIOS, decide
+
+    root = Path(__file__).resolve().parents[1] / "reports"
+    result = json.loads((root / "sleeve2_stability/results.json").read_text())
+    assert decide(result["windows"]) == result
+    assert result["decision"] == "REJECT"
+    assert result["execution_authorized"] is False
+    for period, window in result["windows"].items():
+        assert window["hours"] == (window["last_close_ms"] - window["first_close_ms"]) // HOUR + 1
+        assert not window["execution_authorized"]
+        for scenario in SCENARIOS:
+            pair = window["scenarios"][scenario.name]
+            for side in ("baseline", "candidate"):
+                r = pair[side]
+                assert sum(r["sentinel"].values()) == window["hours"] - 1
+                assert r["ending_equity"] == pytest.approx(
+                    INITIAL + r["price_pnl"] + r["funding"] - r["fees"] - r["slippage"], abs=1e-5
+                )
+                assert not r["execution_authorized"]
+            assert pair["candidate"]["addition_hours_in_interval"] == 0
+            if period not in DISCOVERY or scenario not in (MAKER, TAKER):
+                assert "attribution" not in pair
+                continue
+            published = json.loads((root / "sleeve_parity" / f"{period}.json").read_text())
+            assert published["dataset_id"] == window["dataset_id"]
+            ref = next(
+                x
+                for x in published["runs"]
+                if x["strategy"] == S2 and x["scenario"] == scenario.name and not x["enable_rv_q75_gate"]
+            )
+            a = pair["attribution"]
+            assert a["full_fixed_pct"] == ref["return_pct"] == pair["baseline"]["return_pct"]
+            assert a["oos_hours"] == 2016
+            assert a["aligned_selected_pct"] == ref["helix"]["diagnostic_oos_pct"]
+            net = ref["helix"]["flat_start_oos"]["return_pct"]
+            assert a["full_fixed_pct"] + sum(a["bridge_pp"].values()) == pytest.approx(net, abs=1e-10)
+            for book in ("fixed_from_cash", "selected_from_cash"):
+                breakdown = a[book]
+                c = breakdown["components_pp"]
+                assert breakdown["net_pct"] == pytest.approx(
+                    c["price_pnl"] + c["funding"] - c["fees"] - c["slippage"], abs=1e-9
+                )
+                assert breakdown["net_pct"] == pytest.approx(
+                    100 * (np.prod(1 + np.array(breakdown["fold_net_pct"]) / 100) - 1)
+                )

@@ -15,6 +15,7 @@ from .sentinel import reduce_only, review
 from .signals import PM, S1, S2, Active, Carry
 
 INITIAL = 100_000.0
+SIZING_REASONS = frozenset({"LIQUIDITY", "CONCENTRATION", "NET", "GROSS", "ONE_SIDED"})
 
 
 @dataclass(frozen=True)
@@ -149,6 +150,8 @@ class Run:
     summary: dict
     returns: list
     audit: list
+    # Fill outcomes are separate from the causal decision log.
+    units_after_fill: list = field(default_factory=list)
 
 
 def simulate(
@@ -159,13 +162,19 @@ def simulate(
     switches: KillSwitchState | None,
     trace=False,
     allow_reductions=True,
+    lock_after_veto=False,
+    record_units=False,
 ):
     if len(frames) < 2:
         raise ValueError("empty replay")
     s1 = isinstance(model, Carry)
     if not s1 and not isinstance(model, Active):
         raise ValueError("unknown strategy")
+    if lock_after_veto and (s1 or not allow_reductions):
+        raise ValueError("sizing lock requires D02B reduction policy")
     ledger = Ledger()
+    units = []
+    locked = False
     halted = False
     returns, audit = [], []
     checks, reasons = Counter(), Counter()
@@ -180,18 +189,24 @@ def simulate(
         check = review(signal, f, before, ledger.peak, ledger.targets, switches, halted)
         checks[check.verdict.value] += 1
         reasons.update(check.reasons)
-        target = signal.weights if check.verdict == SentinelVerdict.PASS else {}
+        sizing_veto = (
+            check.verdict == SentinelVerdict.VETO
+            and bool(check.reasons)
+            and set(check.reasons) <= SIZING_REASONS
+        )
+        if lock_after_veto:
+            # A fresh scheduled proposal is itself checked and may immediately relock.
+            locked = sizing_veto or (locked and i % 48 != 0)
+        passed = check.verdict == SentinelVerdict.PASS
         # Predeclared terminal liquidation includes all exit costs.
         terminal = i == len(frames) - 2
-        if terminal:
-            target = {}
+        target = signal.weights if passed and not locked and not terminal else {}
         reducing = False
         if (
             allow_reductions
             and not s1
             and not terminal
-            and check.verdict == SentinelVerdict.VETO
-            and set(check.reasons) <= {"LIQUIDITY", "CONCENTRATION", "NET", "GROSS", "ONE_SIDED"}
+            and (sizing_veto or (locked and passed))
             and ledger.legs
         ):
             held = {s: v[0] * f.hour.quotes[s].close / before for s, v in ledger.legs.items()}
@@ -209,6 +224,8 @@ def simulate(
                     "fill_proxy_ms": nxt.hour.available,
                     "resize": resize,
                     "reduce_only": reducing,
+                    "sizing_veto": sizing_veto,
+                    "locked": locked,
                     "proposal": signal.weights,
                     "accepted": target,
                     "verdict": check.verdict.value,
@@ -221,6 +238,8 @@ def simulate(
         if ledger.equity <= 0 or not isfinite(ledger.equity):
             raise ValueError("insolvent portfolio")
         ledger.fill(target, s1, f, nxt, cost, budget=before, resize=resize, reducing=reducing)
+        if record_units:
+            units.append({s: leg[0] for s, leg in ledger.legs.items()})
         if ledger.equity <= 0 or not isfinite(ledger.equity):
             raise ValueError("insolvent after costs")
         returns.append(ledger.equity / before - 1)
@@ -248,4 +267,5 @@ def simulate(
         },
         returns,
         audit,
+        units,
     )

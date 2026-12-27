@@ -1,4 +1,4 @@
-"""Optional read-only recovery of the two 2026 audit windows from public sources."""
+"""Optional read-only recovery of pinned research windows from public sources."""
 
 import csv
 import io
@@ -13,8 +13,11 @@ import httpx
 from ..exchange import HOUR
 from ..history import require_internal
 from .panel import CARRY, LAG, TON_SETTLING, UNIVERSE, Funding, Hour, Quote
+from .trade_evidence import recover_evidence, verified_futures
 
 WARMUP = 176
+STRESS = "2024-09"
+SMOKE = "2026-12-25"
 
 
 def month(year, number):
@@ -22,6 +25,11 @@ def month(year, number):
 
 
 def dates(period):
+    if period == STRESS:
+        return [month(2024, i) for i in range(8, 13)]
+    if period == SMOKE:
+        start = month(2026, 12) + 24 * 24 * HOUR
+        return [start - (WARMUP + 1) * HOUR, start + 65 * HOUR]
     if period not in ("2026-01", "2026-07"):
         raise ValueError("unknown research period")
     m = 1 if period == "2026-01" else 7
@@ -36,11 +44,19 @@ def native(sym):
     return ("1000" if sym in {"PEPE", "SHIB"} else "") + sym + "USDT"
 
 
+def extract(response, name, path):
+    with zipfile.ZipFile(io.BytesIO(response.content)) as z:
+        if z.getinfo(name + ".csv").file_size > 2_000_000:
+            raise ValueError("unexpected archive")
+        path.write_bytes(z.read(name + ".csv"))
+
+
 def recover(folder: Path, period: str):
     """Run only when requested. Never query a provider during replay."""
     require_internal()
     folder.mkdir(exist_ok=True, parents=True)
     times = dates(period)
+    assets = [s for s in UNIVERSE if s != "TON" or times[0] < TON_SETTLING]
     with httpx.Client(timeout=30) as client:
 
         def fetch(url, **params):
@@ -63,21 +79,45 @@ def recover(folder: Path, period: str):
                     if not r.json()["result"]["data"]:
                         raise ValueError("DVOL unavailable")
                     p.write_bytes(r.content)
-            for a in UNIVERSE:
+            for a in assets:
                 s = native(a)
+                if period == STRESS:
+                    path = folder / f"{a}-fr-{m}.csv"
+                    if not path.exists():
+                        archive = f"{s}-fundingRate-{m}"
+                        url = f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{s}"
+                        extract(fetch(f"{url}/{archive}.zip"), archive, path)
                 for kind, route in (("futures", "futures/um"), ("spot", "spot")):
                     if kind == "spot" and a not in CARRY:
                         continue
                     p = folder / f"{a}-{kind}-{m}.csv"
                     if p.exists():
                         continue
-                    name = f"{s}-1h-{m}"
-                    r = fetch(f"https://data.binance.vision/data/{route}/monthly/klines/{s}/1h/{name}.zip")
-                    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
-                        if z.getinfo(name + ".csv").file_size > 2_000_000:
-                            raise ValueError("unexpected archive")
-                        p.write_bytes(z.read(name + ".csv"))
-        for a in UNIVERSE:
+                    if period == SMOKE:
+                        root = (
+                            "https://api.binance.com/api/v3"
+                            if kind == "spot"
+                            else "https://fapi.binance.com/fapi/v1"
+                        )
+                        rows = fetch(
+                            f"{root}/klines",
+                            symbol=s,
+                            interval="1h",
+                            startTime=start,
+                            endTime=stop - 1,
+                            limit=1000,
+                        ).json()
+                        with p.open("w", newline="") as out:
+                            csv.writer(out).writerows(rows)
+                    else:
+                        name = f"{s}-1h-{m}"
+                        url = f"https://data.binance.vision/data/{route}/monthly/klines/{s}/1h"
+                        extract(fetch(f"{url}/{name}.zip"), name, p)
+        for a in assets:
+            if period == STRESS:
+                recover_evidence(
+                    fetch, folder, a, native(a), range(times[1] - WARMUP * HOUR, times[-1], HOUR)
+                )
             p = folder / f"{a}-settlements.json"
             if p.exists():
                 continue
@@ -100,11 +140,41 @@ def recover(folder: Path, period: str):
             p.write_text(json.dumps(records))
 
 
+def crosscheck_funding(folder, asset, times, first, settlements):
+    """Validate REST settlement clocks and rates against Binance monthly payment files."""
+    expected = {}
+    for start in times[:-1]:
+        with (folder / f"{asset}-fr-{label(start)}.csv").open() as file:
+            for row in csv.DictReader(file):
+                ts = int(row["calc_time"])
+                if not first <= ts < times[-1]:
+                    continue
+                t = ts // HOUR * HOUR
+                if t in expected:
+                    raise ValueError(f"duplicate settlement evidence {asset}")
+                expected[t] = (ts, float(row["last_funding_rate"]), int(row["funding_interval_hours"]))
+    actual = {t: (f.ts, f.rate) for t, f in settlements.items() if first <= t < times[-1]}
+    if not expected or actual != {t: pair[:2] for t, pair in expected.items()}:
+        raise ValueError(f"funding sources disagree {asset}")
+    for left, right in itertools.pairwise(sorted(expected)):
+        if right - left != expected[right][2] * HOUR:
+            raise ValueError(f"funding cadence disagreement {asset}")
+
+
+def candle_end(row, kind, period):
+    # Historical spot switched to microseconds in 2025. REST retains milliseconds.
+    scale = 1000 if kind == "spot" and period in ("2026-01", "2026-07") else 1
+    opened = int(row[0])
+    if opened % (scale * HOUR) or int(row[6]) + 1 != opened + scale * HOUR:
+        raise ValueError("unaligned or unclosed candle")
+    return opened // scale + HOUR
+
+
 def load_archive(folder: Path, period: str):
-    """Binance spot files use microseconds. Source candles and DVOL are start-stamped."""
+    """Source candles and DVOL are start-stamped."""
     require_internal()
     times = dates(period)
-    first = times[1] - WARMUP * HOUR
+    first = times[0] + HOUR if period == SMOKE else times[1] - WARMUP * HOUR
     stop = times[-1]
     hours = range(first, stop, HOUR)
     quotes = {t: {} for t in hours}
@@ -129,22 +199,25 @@ def load_archive(folder: Path, period: str):
             settlements[t] = Funding(
                 ts=r["fundingTime"], rate=float(r["fundingRate"]), mark=float(r["markPrice"])
             )
+        if period == STRESS:
+            crosscheck_funding(folder, a, times, first, settlements)
         candles = {"spot": {}, "futures": {}}
         for kind, bars in candles.items():
             if kind == "spot" and a not in CARRY:
                 continue
-            scale = 1000 if kind == "spot" else 1
             for m in times[:-1]:
                 with (folder / f"{a}-{kind}-{label(m)}.csv").open() as file:
                     for row in csv.reader(file):
                         if row[0] == "open_time":
                             continue
-                        t = int(row[0]) // scale + HOUR
+                        t = candle_end(row, kind, period)
                         if not first <= t < stop:
                             continue
-                        if t % HOUR or int(row[6]) + 1 != t * scale or t in bars:
+                        if t in bars:
                             raise ValueError("duplicate or unclosed candle")
                         bars[t] = (float(row[4]), float(row[7]))
+        if period == STRESS:
+            candles["futures"] = verified_futures(folder, a, native(a), hours, candles["futures"])
         for t in hours:
             close, volume = candles["futures"][t]
             spot = candles["spot"][t][0] if a in CARRY else None

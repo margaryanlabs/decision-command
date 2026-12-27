@@ -1,0 +1,1105 @@
+{
+  "checks": {
+    "2024-09/double_taker/lock": true,
+    "2024-09/maker/lock": true,
+    "2024-09/taker/lock": true,
+    "2026-12-25/double_taker/lock": true,
+    "2026-12-25/maker/lock": true,
+    "2026-12-25/taker/lock": true,
+    "double_taker/positive": true,
+    "maker/drawdown": false,
+    "maker/net": false,
+    "maker/positive": true,
+    "maker/turnover": true,
+    "taker/drawdown": true,
+    "taker/net": false,
+    "taker/positive": true,
+    "taker/turnover": true
+  },
+  "clock_mode": "ARCHIVE_MODEL",
+  "costs_bps": {
+    "double_taker": {
+      "perp": 10.0,
+      "slip": 4.0
+    },
+    "maker": {
+      "perp": 2.0,
+      "slip": 1.0
+    },
+    "taker": {
+      "perp": 5.0,
+      "slip": 2.0
+    }
+  },
+  "decision": "REJECT",
+  "execution_authorized": false,
+  "initial_equity": 100000.0,
+  "lag_ms": 60000,
+  "protocol_commit": "9d70adc3f41087792c27f6244722de85c366941d",
+  "schema": "veto.sleeve2.stability.v1",
+  "warmup_hours": 176,
+  "windows": {
+    "2024-09": {
+      "assets": 40,
+      "dataset_id": "03c5833ec89f4986b16659da74d1deb87673522ced8fd794d08c59c668e13a05",
+      "execution_authorized": false,
+      "first_close_ms": 1725148800000,
+      "hours": 2184,
+      "last_close_ms": 1733007600000,
+      "period": "2024-09",
+      "scenarios": {
+        "double_taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 3,
+            "addition_hours_in_interval": 13,
+            "ending_equity": 113210.36316300688,
+            "execution_authorized": false,
+            "fees": 3271.5012665348027,
+            "funding": 2292.306549512395,
+            "hourly_sharpe_annualized": 2.4654797911732778,
+            "max_dd_pct": 7.127962646226649,
+            "orders_simulated": 2015,
+            "price_pnl": 15498.158386643485,
+            "reasons": {
+              "GROSS": 2,
+              "LIQUIDITY": 2,
+              "NET": 39
+            },
+            "rechecked_reductions": 43,
+            "restricted_hours": 190,
+            "return_pct": 13.210363163007056,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 2140,
+              "VETO": 43
+            },
+            "sizing_vetoes": 43,
+            "slippage": 1308.6005066139176,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 31.40633120044325
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 113258.0882296266,
+            "execution_authorized": false,
+            "fees": 2708.999951906356,
+            "funding": 1739.3824024210303,
+            "hourly_sharpe_annualized": 2.700653925449323,
+            "max_dd_pct": 7.127959003859507,
+            "orders_simulated": 7491,
+            "price_pnl": 15311.30575987475,
+            "reasons": {
+              "GROSS": 176,
+              "LIQUIDITY": 2,
+              "NET": 392
+            },
+            "rechecked_reductions": 766,
+            "restricted_hours": 766,
+            "return_pct": 13.258088229626974,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 1668,
+              "VETO": 515
+            },
+            "sizing_vetoes": 515,
+            "slippage": 1083.5999807625433,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 25.99467791012612
+          }
+        },
+        "maker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 3,
+            "addition_hours_in_interval": 8,
+            "ending_equity": 116513.18140180218,
+            "execution_authorized": false,
+            "fees": 663.3519048953384,
+            "funding": 2315.209418173827,
+            "hourly_sharpe_annualized": 3.014129408908697,
+            "max_dd_pct": 7.196571439781563,
+            "orders_simulated": 1981,
+            "price_pnl": 15192.99984097163,
+            "reasons": {
+              "GROSS": 5,
+              "LIQUIDITY": 2,
+              "NET": 39
+            },
+            "rechecked_reductions": 46,
+            "restricted_hours": 190,
+            "return_pct": 16.51318140180269,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 2137,
+              "VETO": 46
+            },
+            "sizing_vetoes": 46,
+            "slippage": 331.6759524476692,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 31.400696371473355
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 114280.43850576531,
+            "execution_authorized": false,
+            "fees": 551.4438263472853,
+            "funding": 1810.2835750401732,
+            "hourly_sharpe_annualized": 2.8484882994567373,
+            "max_dd_pct": 7.196571673777752,
+            "orders_simulated": 7159,
+            "price_pnl": 13297.320670247194,
+            "reasons": {
+              "GROSS": 174,
+              "LIQUIDITY": 2,
+              "NET": 296
+            },
+            "rechecked_reductions": 670,
+            "restricted_hours": 670,
+            "return_pct": 14.280438505765236,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 1766,
+              "VETO": 417
+            },
+            "sizing_vetoes": 417,
+            "slippage": 275.72191317364263,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 26.312248619513543
+          }
+        },
+        "taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 3,
+            "addition_hours_in_interval": 13,
+            "ending_equity": 115693.48407549852,
+            "execution_authorized": false,
+            "fees": 1652.8545715412201,
+            "funding": 2313.427887355981,
+            "hourly_sharpe_annualized": 2.8806420254506095,
+            "max_dd_pct": 7.04701696216209,
+            "orders_simulated": 2015,
+            "price_pnl": 15694.052588299646,
+            "reasons": {
+              "GROSS": 2,
+              "LIQUIDITY": 2,
+              "NET": 39
+            },
+            "rechecked_reductions": 43,
+            "restricted_hours": 190,
+            "return_pct": 15.693484075499198,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 2140,
+              "VETO": 43
+            },
+            "sizing_vetoes": 43,
+            "slippage": 661.1418286164885,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 31.394487490227718
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 115257.54517143492,
+            "execution_authorized": false,
+            "fees": 1365.3916764097255,
+            "funding": 1752.5475600236882,
+            "hourly_sharpe_annualized": 3.0683599340842487,
+            "max_dd_pct": 7.047014229653548,
+            "orders_simulated": 7490,
+            "price_pnl": 15416.54595838539,
+            "reasons": {
+              "GROSS": 175,
+              "LIQUIDITY": 2,
+              "NET": 392
+            },
+            "rechecked_reductions": 766,
+            "restricted_hours": 766,
+            "return_pct": 15.257545171435162,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 1669,
+              "VETO": 514
+            },
+            "sizing_vetoes": 514,
+            "slippage": 546.1566705638897,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 25.980216116691814
+          }
+        }
+      }
+    },
+    "2026-01": {
+      "assets": 40,
+      "dataset_id": "957dc56565c20be1207f7192f6328d4813666ebf81413a45b13cf01520126be2",
+      "execution_authorized": false,
+      "first_close_ms": 1767225600000,
+      "hours": 3624,
+      "last_close_ms": 1780268400000,
+      "period": "2026-01",
+      "scenarios": {
+        "double_taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 193,
+            "addition_hours_in_interval": 255,
+            "ending_equity": 103805.65217045271,
+            "execution_authorized": false,
+            "fees": 7747.763614902182,
+            "funding": 2574.9791112206335,
+            "hourly_sharpe_annualized": 0.7466881430619998,
+            "max_dd_pct": 8.891430730462325,
+            "orders_simulated": 21890,
+            "price_pnl": 12077.54212009563,
+            "reasons": {
+              "GROSS": 112,
+              "LIQUIDITY": 590,
+              "NET": 728
+            },
+            "rechecked_reductions": 1275,
+            "restricted_hours": 3289,
+            "return_pct": 3.8056521704524116,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 2348,
+              "VETO": 1275
+            },
+            "sizing_vetoes": 1275,
+            "slippage": 3099.1054459608913,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 72.71126546806708
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 106205.23319035929,
+            "execution_authorized": false,
+            "fees": 4227.978724838757,
+            "funding": 1861.4134971330398,
+            "hourly_sharpe_annualized": 1.4091930736904719,
+            "max_dd_pct": 5.296240558606147,
+            "orders_simulated": 37272,
+            "price_pnl": 10262.989908000169,
+            "reasons": {
+              "GROSS": 222,
+              "LIQUIDITY": 240,
+              "NET": 971
+            },
+            "rechecked_reductions": 3160,
+            "restricted_hours": 3161,
+            "return_pct": 6.205233190358239,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 2276,
+              "VETO": 1347
+            },
+            "sizing_vetoes": 1347,
+            "slippage": 1691.1914899355017,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 39.59162385211306
+          }
+        },
+        "maker": {
+          "attribution": {
+            "aligned_fixed_pct": 2.2637631450892703,
+            "aligned_selected_pct": 4.964274257085832,
+            "bridge_pp": {
+              "restart_selected": -1.418499582114885,
+              "select_continuous_columns": 2.700511111996562,
+              "window": -10.499549962340769
+            },
+            "challenger": "REJECT",
+            "dsr": 0.736417552082655,
+            "fixed_from_cash": {
+              "components_pp": {
+                "fees": 0.9525012666772319,
+                "funding": 1.3016380845727908,
+                "price_pnl": 2.7019084369197524,
+                "slippage": 0.47625063333861595
+              },
+              "fold_net_pct": [
+                3.117061341760108,
+                2.0456002736461754,
+                -2.51992750742005
+              ],
+              "net_pct": 2.574794621478138
+            },
+            "full_fixed_pct": 12.76331310743004,
+            "oos_hours": 2016,
+            "pbo": 0.75,
+            "psr": 0.8331563613659226,
+            "selected_from_cash": {
+              "components_pp": {
+                "fees": 0.736540064865482,
+                "funding": 1.2146234627092796,
+                "price_pnl": 3.4359613095582215,
+                "slippage": 0.368270032432741
+              },
+              "fold_net_pct": [
+                3.3286882030517218,
+                0.6332627877585706,
+                -0.42050674820999223
+              ],
+              "net_pct": 3.5457746749709473
+            },
+            "selection_from_cash_pp": 0.9709800534928092,
+            "test_folds": [
+              {
+                "choice": 1,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 2207,
+                "test_start": 1536
+              },
+              {
+                "choice": 1,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 2879,
+                "test_start": 2208
+              },
+              {
+                "choice": 8,
+                "selected": {
+                  "dvol_target": 60.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 3551,
+                "test_start": 2880
+              }
+            ]
+          },
+          "baseline": {
+            "addition_hours_immediately_after_veto": 183,
+            "addition_hours_in_interval": 266,
+            "ending_equity": 112763.31310742926,
+            "execution_authorized": false,
+            "fees": 1616.8270467369891,
+            "funding": 2694.1190904357086,
+            "hourly_sharpe_annualized": 2.26686568823083,
+            "max_dd_pct": 5.168473782328242,
+            "orders_simulated": 24923,
+            "price_pnl": 12494.4345871016,
+            "reasons": {
+              "GROSS": 79,
+              "LIQUIDITY": 618,
+              "NET": 837
+            },
+            "rechecked_reductions": 1396,
+            "restricted_hours": 3281,
+            "return_pct": 12.76331310743004,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 2227,
+              "VETO": 1396
+            },
+            "sizing_vetoes": 1396,
+            "slippage": 808.4135233684946,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 72.98222949166983
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 109568.14307235925,
+            "execution_authorized": false,
+            "fees": 860.0492814797504,
+            "funding": 1878.9837305137257,
+            "hourly_sharpe_annualized": 2.1127192711167777,
+            "max_dd_pct": 5.068776125264374,
+            "orders_simulated": 39174,
+            "price_pnl": 8979.233264064895,
+            "reasons": {
+              "GROSS": 270,
+              "LIQUIDITY": 203,
+              "NET": 949
+            },
+            "rechecked_reductions": 3175,
+            "restricted_hours": 3176,
+            "return_pct": 9.568143072359824,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 2346,
+              "VETO": 1277
+            },
+            "sizing_vetoes": 1277,
+            "slippage": 430.0246407398752,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 39.762808501986456
+          }
+        },
+        "taker": {
+          "attribution": {
+            "aligned_fixed_pct": 0.32038325343286544,
+            "aligned_selected_pct": -0.8837391080203538,
+            "bridge_pp": {
+              "restart_selected": 2.102753521944778,
+              "select_continuous_columns": -1.2041223614532193,
+              "window": -11.94258425013761
+            },
+            "challenger": "REJECT",
+            "dsr": 0.2955175616650658,
+            "fixed_from_cash": {
+              "components_pp": {
+                "fees": 2.26590876929679,
+                "funding": 1.269915119315284,
+                "price_pnl": 2.9357866369716428,
+                "slippage": 0.9063635077187164
+              },
+              "fold_net_pct": [
+                2.5132307668552345,
+                1.0594166559733331,
+                -2.4767003226954687
+              ],
+              "net_pct": 1.0334294792715637
+            },
+            "full_fixed_pct": 12.262967503570476,
+            "oos_hours": 2016,
+            "pbo": 0.6,
+            "psr": 0.45272644105183846,
+            "selected_from_cash": {
+              "components_pp": {
+                "fees": 1.9004391022915337,
+                "funding": 1.1579765086802372,
+                "price_pnl": 2.7216526484518577,
+                "slippage": 0.7601756409166145
+              },
+              "fold_net_pct": [
+                2.522630832802064,
+                1.2357663981875877,
+                -2.4767003226954687
+              ],
+              "net_pct": 1.2190144139244241
+            },
+            "selection_from_cash_pp": 0.1855849346528604,
+            "test_folds": [
+              {
+                "choice": 1,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 2207,
+                "test_start": 1536
+              },
+              {
+                "choice": 8,
+                "selected": {
+                  "dvol_target": 60.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 2879,
+                "test_start": 2208
+              },
+              {
+                "choice": 4,
+                "selected": {
+                  "dvol_target": 55.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 3551,
+                "test_start": 2880
+              }
+            ]
+          },
+          "baseline": {
+            "addition_hours_immediately_after_veto": 199,
+            "addition_hours_in_interval": 279,
+            "ending_equity": 112262.96750357063,
+            "execution_authorized": false,
+            "fees": 4168.904837035807,
+            "funding": 2780.835371954649,
+            "hourly_sharpe_annualized": 2.1506813624707135,
+            "max_dd_pct": 6.563917488915349,
+            "orders_simulated": 23865,
+            "price_pnl": 15318.598903465952,
+            "reasons": {
+              "GROSS": 55,
+              "LIQUIDITY": 630,
+              "NET": 695
+            },
+            "rechecked_reductions": 1279,
+            "restricted_hours": 3254,
+            "return_pct": 12.262967503570476,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 2343,
+              "VETO": 1280
+            },
+            "sizing_vetoes": 1280,
+            "slippage": 1667.5619348143402,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 74.82567532717879
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 105571.40071015529,
+            "execution_authorized": false,
+            "fees": 2226.767341614886,
+            "funding": 2016.6057223781509,
+            "hourly_sharpe_annualized": 1.2562649271120656,
+            "max_dd_pct": 5.850572402326771,
+            "orders_simulated": 40064,
+            "price_pnl": 6672.269266036909,
+            "reasons": {
+              "GROSS": 202,
+              "LIQUIDITY": 208,
+              "NET": 994
+            },
+            "rechecked_reductions": 3172,
+            "restricted_hours": 3173,
+            "return_pct": 5.5714007101555385,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 2380,
+              "VETO": 1243
+            },
+            "sizing_vetoes": 1243,
+            "slippage": 890.7069366459532,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 41.81211119324949
+          }
+        }
+      }
+    },
+    "2026-07": {
+      "assets": 39,
+      "dataset_id": "7e262cedce504e290cf64fe4be45be292e2cad7309dac5b45e745ef9731f65fa",
+      "execution_authorized": false,
+      "first_close_ms": 1782864000000,
+      "hours": 3672,
+      "last_close_ms": 1796079600000,
+      "period": "2026-07",
+      "scenarios": {
+        "double_taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 259,
+            "addition_hours_in_interval": 357,
+            "ending_equity": 98516.00515362433,
+            "execution_authorized": false,
+            "fees": 10117.44524191176,
+            "funding": 1077.3369077429154,
+            "hourly_sharpe_annualized": -0.1584958319525795,
+            "max_dd_pct": 9.40496638919528,
+            "orders_simulated": 33094,
+            "price_pnl": 11603.091584554346,
+            "reasons": {
+              "GROSS": 44,
+              "LIQUIDITY": 847,
+              "MISSING_DVOL": 1,
+              "NET": 1082
+            },
+            "rechecked_reductions": 1834,
+            "restricted_hours": 3534,
+            "return_pct": -1.4839948463756136,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 1836,
+              "UNAVAILABLE": 1,
+              "VETO": 1834
+            },
+            "sizing_vetoes": 1834,
+            "slippage": 4046.978096764705,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 101.90555217037233
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 101052.54739539397,
+            "execution_authorized": false,
+            "fees": 4949.233084434239,
+            "funding": 788.1739282216628,
+            "hourly_sharpe_annualized": 0.2573227257856669,
+            "max_dd_pct": 9.680237875635989,
+            "orders_simulated": 43164,
+            "price_pnl": 7193.29978537802,
+            "reasons": {
+              "GROSS": 27,
+              "LIQUIDITY": 314,
+              "MISSING_DVOL": 1,
+              "NET": 1303
+            },
+            "rechecked_reductions": 3379,
+            "restricted_hours": 3407,
+            "return_pct": 1.052547395393777,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 2083,
+              "UNAVAILABLE": 1,
+              "VETO": 1587
+            },
+            "sizing_vetoes": 1587,
+            "slippage": 1979.6932337737078,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 48.87509835012869
+          }
+        },
+        "maker": {
+          "attribution": {
+            "aligned_fixed_pct": 5.736736526588415,
+            "aligned_selected_pct": 0.24377568569582397,
+            "bridge_pp": {
+              "restart_selected": -5.377201184088343,
+              "select_continuous_columns": -5.492960840892591,
+              "window": -5.160070603292778
+            },
+            "challenger": "REJECT",
+            "dsr": 0.25111251794186984,
+            "fixed_from_cash": {
+              "components_pp": {
+                "fees": 1.1570001468899282,
+                "funding": 0.718605830592177,
+                "price_pnl": 8.298148988543069,
+                "slippage": 0.5785000734449641
+              },
+              "fold_net_pct": [
+                11.268947292016085,
+                -5.420566862541243,
+                1.9420018746439505
+              ],
+              "net_pct": 7.281254598800113
+            },
+            "full_fixed_pct": 10.896807129881193,
+            "oos_hours": 2016,
+            "pbo": 0.75,
+            "psr": 0.5279161252018006,
+            "selected_from_cash": {
+              "components_pp": {
+                "fees": 0.8162034982923827,
+                "funding": 0.6004510199609638,
+                "price_pnl": -4.509571270916409,
+                "slippage": 0.40810174914619135
+              },
+              "fold_net_pct": [
+                0.005663936307076511,
+                -6.337798620318836,
+                1.280132461360517
+              ],
+              "net_pct": -5.133425498392519
+            },
+            "selection_from_cash_pp": -12.414680097192633,
+            "test_folds": [
+              {
+                "choice": 2,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 2207,
+                "test_start": 1536
+              },
+              {
+                "choice": 7,
+                "selected": {
+                  "dvol_target": 60.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 2879,
+                "test_start": 2208
+              },
+              {
+                "choice": 1,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.03
+                },
+                "test_end": 3551,
+                "test_start": 2880
+              }
+            ]
+          },
+          "baseline": {
+            "addition_hours_immediately_after_veto": 269,
+            "addition_hours_in_interval": 371,
+            "ending_equity": 110896.80712988181,
+            "execution_authorized": false,
+            "fees": 2197.992824469168,
+            "funding": 1181.9543480112045,
+            "hourly_sharpe_annualized": 1.674277874386521,
+            "max_dd_pct": 8.026054767808443,
+            "orders_simulated": 35493,
+            "price_pnl": 13011.842018577609,
+            "reasons": {
+              "GROSS": 26,
+              "LIQUIDITY": 910,
+              "MISSING_DVOL": 1,
+              "NET": 1146
+            },
+            "rechecked_reductions": 1930,
+            "restricted_hours": 3485,
+            "return_pct": 10.896807129881193,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 1740,
+              "UNAVAILABLE": 1,
+              "VETO": 1930
+            },
+            "sizing_vetoes": 1930,
+            "slippage": 1098.996412234584,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 104.45367015112609
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 103633.95622842328,
+            "execution_authorized": false,
+            "fees": 1014.195393877445,
+            "funding": 842.6498300263988,
+            "hourly_sharpe_annualized": 0.7057234564297576,
+            "max_dd_pct": 8.349509303940582,
+            "orders_simulated": 43251,
+            "price_pnl": 4312.599489215243,
+            "reasons": {
+              "GROSS": 14,
+              "LIQUIDITY": 311,
+              "MISSING_DVOL": 1,
+              "NET": 1226
+            },
+            "rechecked_reductions": 3362,
+            "restricted_hours": 3390,
+            "return_pct": 3.6339562284229743,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 2160,
+              "UNAVAILABLE": 1,
+              "VETO": 1510
+            },
+            "sizing_vetoes": 1510,
+            "slippage": 507.0976969387225,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 49.66844971769416
+          }
+        },
+        "taker": {
+          "attribution": {
+            "aligned_fixed_pct": 1.9512210405342012,
+            "aligned_selected_pct": -1.7433502900196518,
+            "bridge_pp": {
+              "restart_selected": -0.9502309921423646,
+              "select_continuous_columns": -3.694571330553853,
+              "window": -0.7470350218752975
+            },
+            "challenger": "REJECT",
+            "dsr": 0.1918415862067493,
+            "fixed_from_cash": {
+              "components_pp": {
+                "fees": 2.94357060956719,
+                "funding": 0.6940415562869133,
+                "price_pnl": 9.079727829462527,
+                "slippage": 1.1774282438268804
+              },
+              "fold_net_pct": [
+                9.835515087031443,
+                -6.159419672515165,
+                2.505558003389763
+              ],
+              "net_pct": 5.652770532356688
+            },
+            "full_fixed_pct": 2.6982560624094987,
+            "oos_hours": 2016,
+            "pbo": 1.0,
+            "psr": 0.40500711359097197,
+            "selected_from_cash": {
+              "components_pp": {
+                "fees": 1.3237589760885915,
+                "funding": 0.4447898312076927,
+                "price_pnl": -1.2851085468461076,
+                "slippage": 0.5295035904354368
+              },
+              "fold_net_pct": [
+                -0.3021093482218462,
+                -4.4787073356782,
+                2.1775130866950265
+              ],
+              "net_pct": -2.6935812821620164
+            },
+            "selection_from_cash_pp": -8.346351814518705,
+            "test_folds": [
+              {
+                "choice": 2,
+                "selected": {
+                  "dvol_target": 50.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 2207,
+                "test_start": 1536
+              },
+              {
+                "choice": 5,
+                "selected": {
+                  "dvol_target": 55.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 2879,
+                "test_start": 2208
+              },
+              {
+                "choice": 5,
+                "selected": {
+                  "dvol_target": 55.0,
+                  "rebal_deadband": 0.045
+                },
+                "test_end": 3551,
+                "test_start": 2880
+              }
+            ]
+          },
+          "baseline": {
+            "addition_hours_immediately_after_veto": 289,
+            "addition_hours_in_interval": 393,
+            "ending_equity": 102698.25606240907,
+            "execution_authorized": false,
+            "fees": 5334.130223405913,
+            "funding": 1155.9395278565078,
+            "hourly_sharpe_annualized": 0.47828476178111856,
+            "max_dd_pct": 9.412232143961319,
+            "orders_simulated": 33580,
+            "price_pnl": 9010.098847320722,
+            "reasons": {
+              "GROSS": 32,
+              "LIQUIDITY": 929,
+              "MISSING_DVOL": 1,
+              "NET": 928
+            },
+            "rechecked_reductions": 1765,
+            "restricted_hours": 3487,
+            "return_pct": 2.6982560624094987,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 1905,
+              "UNAVAILABLE": 1,
+              "VETO": 1765
+            },
+            "sizing_vetoes": 1765,
+            "slippage": 2133.6520893623433,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 105.65636356238548
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 103808.23960031004,
+            "execution_authorized": false,
+            "fees": 2309.4349032779664,
+            "funding": 775.6022220881006,
+            "hourly_sharpe_annualized": 0.7642281812394545,
+            "max_dd_pct": 6.408581522240652,
+            "orders_simulated": 41726,
+            "price_pnl": 6265.846242809779,
+            "reasons": {
+              "GROSS": 26,
+              "LIQUIDITY": 270,
+              "MISSING_DVOL": 1,
+              "NET": 1299
+            },
+            "rechecked_reductions": 3410,
+            "restricted_hours": 3438,
+            "return_pct": 3.808239600309493,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 2137,
+              "UNAVAILABLE": 1,
+              "VETO": 1533
+            },
+            "sizing_vetoes": 1533,
+            "slippage": 923.7739613111931,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 45.47950435083835
+          }
+        }
+      }
+    },
+    "2026-12-25": {
+      "assets": 39,
+      "dataset_id": "80926f12e5c577f5998778e0597c38d4f1cd4c7a5f3eea395ce459c900a42d97",
+      "execution_authorized": false,
+      "first_close_ms": 1798156800000,
+      "hours": 65,
+      "last_close_ms": 1798387200000,
+      "period": "2026-12-25",
+      "scenarios": {
+        "double_taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 6,
+            "addition_hours_in_interval": 7,
+            "ending_equity": 98112.50517259276,
+            "execution_authorized": false,
+            "fees": 278.4065838706052,
+            "funding": 96.27856994468041,
+            "hourly_sharpe_annualized": -34.55628937080185,
+            "max_dd_pct": 1.8874948274072767,
+            "orders_simulated": 595,
+            "price_pnl": -1594.0041799329526,
+            "reasons": {
+              "LIQUIDITY": 32,
+              "NET": 14
+            },
+            "rechecked_reductions": 40,
+            "restricted_hours": 63,
+            "return_pct": -1.8874948274072767,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 23,
+              "VETO": 41
+            },
+            "sizing_vetoes": 41,
+            "slippage": 111.36263354824213,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 2.8089076272576294
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 98376.96801399035,
+            "execution_authorized": false,
+            "fees": 163.06353670084738,
+            "funding": 94.90521296459573,
+            "hourly_sharpe_annualized": -30.786439014967403,
+            "max_dd_pct": 1.6230319860097597,
+            "orders_simulated": 707,
+            "price_pnl": -1489.6482475927194,
+            "reasons": {
+              "LIQUIDITY": 22,
+              "NET": 9
+            },
+            "rechecked_reductions": 62,
+            "restricted_hours": 63,
+            "return_pct": -1.6230319860097597,
+            "scenario": "double_taker",
+            "sentinel": {
+              "PASS": 33,
+              "VETO": 31
+            },
+            "sizing_vetoes": 31,
+            "slippage": 65.22541468033891,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 1.6406950238446454
+          }
+        },
+        "maker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 6,
+            "addition_hours_in_interval": 7,
+            "ending_equity": 98417.59557390708,
+            "execution_authorized": false,
+            "fees": 55.724249692685646,
+            "funding": 96.37337105519316,
+            "hourly_sharpe_annualized": -29.516835092924318,
+            "max_dd_pct": 1.5824044260928871,
+            "orders_simulated": 594,
+            "price_pnl": -1595.191422609046,
+            "reasons": {
+              "LIQUIDITY": 32,
+              "NET": 14
+            },
+            "rechecked_reductions": 40,
+            "restricted_hours": 63,
+            "return_pct": -1.5824044260928871,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 23,
+              "VETO": 41
+            },
+            "sizing_vetoes": 41,
+            "slippage": 27.862124846342823,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 2.807321217468945
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 98555.65143073772,
+            "execution_authorized": false,
+            "fees": 32.612538365728746,
+            "funding": 94.9683401246502,
+            "hourly_sharpe_annualized": -27.783615340431773,
+            "max_dd_pct": 1.4443485692622882,
+            "orders_simulated": 706,
+            "price_pnl": -1490.3981018382508,
+            "reasons": {
+              "LIQUIDITY": 22,
+              "NET": 9
+            },
+            "rechecked_reductions": 62,
+            "restricted_hours": 63,
+            "return_pct": -1.4443485692622882,
+            "scenario": "maker",
+            "sentinel": {
+              "PASS": 33,
+              "VETO": 31
+            },
+            "sizing_vetoes": 31,
+            "slippage": 16.306269182864373,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 1.639694868569907
+          }
+        },
+        "taker": {
+          "baseline": {
+            "addition_hours_immediately_after_veto": 6,
+            "addition_hours_in_interval": 7,
+            "ending_equity": 98306.59909213548,
+            "execution_authorized": false,
+            "fees": 139.27158962535086,
+            "funding": 96.33890293860782,
+            "hourly_sharpe_annualized": -31.47685722176279,
+            "max_dd_pct": 1.6934009078645063,
+            "orders_simulated": 595,
+            "price_pnl": -1594.759585327294,
+            "reasons": {
+              "LIQUIDITY": 32,
+              "NET": 14
+            },
+            "rechecked_reductions": 40,
+            "restricted_hours": 63,
+            "return_pct": -1.6934009078645063,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 23,
+              "VETO": 41
+            },
+            "sizing_vetoes": 41,
+            "slippage": 55.708635850140325,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 2.8078976609383717
+          },
+          "candidate": {
+            "addition_hours_immediately_after_veto": 0,
+            "addition_hours_in_interval": 0,
+            "ending_equity": 98490.67579694484,
+            "execution_authorized": false,
+            "fees": 81.53149951754163,
+            "funding": 94.94538736164559,
+            "hourly_sharpe_annualized": -28.977536982654126,
+            "max_dd_pct": 1.5093242030552179,
+            "orders_simulated": 707,
+            "price_pnl": -1490.1254910921948,
+            "reasons": {
+              "LIQUIDITY": 22,
+              "NET": 9
+            },
+            "rechecked_reductions": 62,
+            "restricted_hours": 63,
+            "return_pct": -1.5093242030552179,
+            "scenario": "taker",
+            "sentinel": {
+              "PASS": 33,
+              "VETO": 31
+            },
+            "sizing_vetoes": 31,
+            "slippage": 32.61259980701667,
+            "strategy": "D02B_ENSEMBLE_50_50",
+            "turnover": 1.6400582327781206
+          }
+        }
+      }
+    }
+  }
+}
