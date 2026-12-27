@@ -12,7 +12,14 @@ def clock():
     return time.time_ns() // 1_000_000
 
 
-async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock, candles_only: bool = False):
+async def poll(
+    adapter: ExchangeAdapter,
+    client: httpx.AsyncClient,
+    *,
+    now=clock,
+    candles_only: bool = False,
+    include_candles: bool = True,
+):
     if license_mode() == "OFF":
         return [], ["LICENSE_OFF"]
     v, s = adapter.venue, adapter.symbol
@@ -218,6 +225,10 @@ async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock
         ) as exc:
             errors.append(f"{task.__name__}:{type(exc).__name__}")
 
-    tasks = (candles,) if candles_only else (candles, derivatives, book)
+    tasks = (
+        (candles,)
+        if candles_only
+        else ((candles, derivatives, book) if include_candles else (derivatives, book))
+    )
     await asyncio.gather(*(guarded(task) for task in tasks))
     return sorted(events, key=lambda x: (x.event_ms, x.kind)), sorted(errors)

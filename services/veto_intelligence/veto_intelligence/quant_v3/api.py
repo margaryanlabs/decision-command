@@ -5,7 +5,7 @@ import os
 from hmac import compare_digest
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -14,6 +14,8 @@ from .chart import ChartRequest, ChartResponse, build_packet
 from .exchange import VENUES, ExchangeAdapter, Timeframe, Venue, license_mode
 from .feeds import clock, poll
 from .helix import Experiment, evaluate
+from .history import connect_history
+from .replay import replay
 from .risk import Scenario, scenario_result
 
 
@@ -107,3 +109,27 @@ async def chart_market(venue: Venue, asset: str, timeframe: Timeframe):
     )
     packet = build_packet(request, provider_error=errors[0] if errors else None)
     return envelope(packet) | {"environment": "OBSERVATION"}
+
+
+@app.get("/v3/history/{venue}/{asset}")
+async def recorded_market(
+    venue: Venue,
+    asset: str,
+    timeframe: Timeframe,
+    as_of_ms: int | None = None,
+    bars: int = Query(default=300, ge=1, le=10000),
+):
+    """One recorded snapshot. Never substitute current upstream data for absent history."""
+    if license_mode() != "INTERNAL":
+        raise HTTPException(403, "internal history disabled")
+    adapter = ExchangeAdapter(venue, asset, timeframe)
+    now = clock()
+    cutoff = now if as_of_ms is None else as_of_ms
+    if not 0 < cutoff <= now:
+        raise ValueError("invalid replay clock")
+    try:
+        async with connect_history() as store:
+            data = await replay(store, adapter, cutoff, bars)
+    except (httpx.HTTPError, RuntimeError, ValueError, ArithmeticError, LookupError, TypeError) as exc:
+        raise HTTPException(503, "market history unavailable") from exc
+    return envelope(data) | {"environment": "REPLAY"}

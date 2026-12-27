@@ -253,6 +253,22 @@ def build_packet(
     request: ChartRequest, *, provider_error: str | None = None, binding: DecisionBinding | None = None
 ) -> ChartOverlayPacket:
     """Reuse ATLAS's exact receipt cutoff, revision selection, freshness and regime."""
+    return project_chart(request, provider_error=provider_error, binding=binding)[0]
+
+
+def project_chart(
+    request: ChartRequest,
+    *,
+    context_events: list[Event] | None = None,
+    provider_error: str | None = None,
+    binding: DecisionBinding | None = None,
+) -> tuple[ChartOverlayPacket, dict]:
+    """Project both the chart and its ATLAS row without a second market read."""
+    if any(
+        e.kind == "candle" or e.venue != request.venue or e.asset != request.asset
+        for e in context_events or ()
+    ):
+        raise ValueError("invalid chart context event")
     r = request
     if binding and (
         r.scenario is None
@@ -269,7 +285,7 @@ def build_packet(
             timeframe=r.timeframe,
             as_of_ms=r.as_of_ms,
             assets=[r.asset],
-            events=r.candles,
+            events=[*r.candles, *(context_events or ())],
         )
     )
     row = next(m for m in snapshot["markets"] if m["venue"] == r.venue)
@@ -337,4 +353,4 @@ def build_packet(
         allow_nan=False,
         default=lambda obj: obj.model_dump(mode="json"),
     )
-    return ChartOverlayPacket(snapshot_id=sha256(payload.encode()).hexdigest(), **fields)
+    return ChartOverlayPacket(snapshot_id=sha256(payload.encode()).hexdigest(), **fields), row
