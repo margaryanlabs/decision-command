@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-from decimal import Decimal
 from hmac import compare_digest
 
 import httpx
@@ -11,10 +10,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .atlas import Snapshot, project
-from .exchange import VENUES, ExchangeAdapter, Strict, license_mode
+from .chart import ChartRequest, ChartResponse, build_packet
+from .exchange import VENUES, ExchangeAdapter, Timeframe, Venue, license_mode
 from .feeds import clock, poll
 from .helix import Experiment, evaluate
-from .risk import Observation, Plan, assess, guardian
+from .risk import Scenario, scenario_result
 
 
 def authenticate(authorization: str | None = Header(default=None)):
@@ -47,11 +47,6 @@ async def invalid(request, exc):
     )
 
 
-class Scenario(Strict):
-    plan: Plan
-    observation: Observation | None = None
-
-
 def envelope(data):
     return {
         "schema": "veto.quant.v3",
@@ -73,13 +68,7 @@ def helix(experiment: Experiment):
 
 @app.post("/v3/risk")
 def risk(scenario: Scenario):
-    data = assess(scenario.plan)
-    if scenario.observation:
-        data["guardian"] = guardian(scenario.plan, scenario.observation, data["math"]["break_even"])
-        if isinstance(data["guardian"].get("level"), Decimal):
-            data["guardian"]["level"] = str(data["guardian"]["level"])
-    data["math"] = {k: str(v) if v is not None else None for k, v in data["math"].items()}
-    return envelope(data)
+    return envelope(scenario_result(scenario))
 
 
 @app.get("/v3/markets/{asset}")
@@ -95,3 +84,26 @@ async def market(asset: str):
     snapshot = project(Snapshot(assets=[asset], as_of_ms=clock(), events=rows))
     snapshot["provider_errors"] = {a.venue: err for a, (_, err) in zip(adapters, results, strict=True) if err}
     return envelope(snapshot) | {"environment": "OBSERVATION"}
+
+
+@app.post("/v3/chart/overlay", response_model=ChartResponse)
+def chart_overlay(request: ChartRequest):
+    return envelope(build_packet(request))
+
+
+@app.get("/v3/chart/{venue}/{asset}", response_model=ChartResponse)
+async def chart_market(venue: Venue, asset: str, timeframe: Timeframe):
+    if license_mode() != "INTERNAL":
+        raise HTTPException(403, "internal market reads disabled")
+    adapter = ExchangeAdapter(venue, asset, timeframe)
+    async with httpx.AsyncClient(timeout=6) as client:
+        bars, errors = await poll(adapter, client, candles_only=True)
+    request = ChartRequest(
+        asset=asset,
+        venue=venue,
+        timeframe=timeframe,
+        as_of_ms=clock(),
+        candles=[bar.model_dump() for bar in bars],
+    )
+    packet = build_packet(request, provider_error=errors[0] if errors else None)
+    return envelope(packet) | {"environment": "OBSERVATION"}

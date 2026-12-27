@@ -1,7 +1,7 @@
 """Post-cost panel diagnostics. CSCV is retrospective and never chooses a forward trade."""
 
 from itertools import combinations, product
-from math import e, prod, sqrt
+from math import e, isfinite, prod, sqrt
 from statistics import NormalDist
 
 import numpy as np
@@ -170,6 +170,18 @@ def count_overlapping_outcomes(rows: list[Sample]) -> int:
     return overlaps
 
 
+def _equity_curve(rows, selected):
+    """Unit initial equity. Plot each result only at its actual label availability."""
+    equity = 1.0
+    curve = []
+    for row, value in zip(rows, selected, strict=True):
+        equity *= 1 + float(value)
+        if not isfinite(equity):
+            raise ValueError("equity outside representable range")
+        curve.append({"available_ms": row.label_available_ms, "equity": equity})
+    return curve
+
+
 def evaluate(spec: Experiment):
     # A delayed label stops the entire prefix. Never compress time across holes.
     rows = []
@@ -232,6 +244,9 @@ def evaluate(spec: Experiment):
         "folds": splits,
         "oos_count": len(selected),
         "overlapping_decisions": overlaps,
+        "oos_curve": None
+        if overlaps
+        else _equity_curve(rows[spec.train : spec.train + len(selected)], selected),
         "oos_sharpe": float(sharpe(np.array(selected))),
         "psr": probability,
         "dsr": deflated,

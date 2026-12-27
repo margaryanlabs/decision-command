@@ -10,17 +10,34 @@ from statistics import fmean, median, pstdev
 from pydantic import Field
 
 from ..regime import classify_regimes
-from .exchange import HOUR, KINDS, VENUES, Event, ExchangeAdapter, Strict, freshness, license_mode
+from .exchange import (
+    HOUR,
+    INTERVAL_MS,
+    KINDS,
+    VENUES,
+    Event,
+    ExchangeAdapter,
+    Strict,
+    Timeframe,
+    freshness,
+    license_mode,
+)
 
 
 class Snapshot(Strict):
+    timeframe: Timeframe = "1h"
     as_of_ms: int = Field(gt=0, le=4102444800000)
     assets: list[str] = Field(min_length=1, max_length=100)
     events: list[Event] = Field(max_length=50000)
 
 
-def regime(bars, as_of):
-    if len(bars) < 25 or any(b.event_ms - a.event_ms != HOUR for a, b in itertools.pairwise(bars)):
+def regime(bars, as_of, timeframe: Timeframe = "1h"):
+    interval = INTERVAL_MS[timeframe]
+    periods = 24 * HOUR // interval
+    bars = bars[-(periods + 1) :]
+    if len(bars) < periods + 1 or any(
+        b.event_ms - a.event_ms != interval for a, b in itertools.pairwise(bars)
+    ):
         return None
     prices = [b.values["close"] for b in bars]
     changes = [log(b / a) for a, b in itertools.pairwise(prices)]
@@ -28,7 +45,7 @@ def regime(bars, as_of):
     features = {
         "momentum": prices[-1] / prices[0] - 1,
         "trend_strength": abs(sum(changes)) / (sum(map(abs, changes)) or 1),
-        "realized_volatility": volatility * sqrt(24 * 365),
+        "realized_volatility": volatility * sqrt(periods * 365),
     }
     history = [abs(x) for x in changes[:-1]]
     if pstdev(history) > 1e-12:
@@ -59,7 +76,13 @@ def stress(book):
 
 
 def project(request: Snapshot):
+    return project_with_history(request)[0]
+
+
+def project_with_history(request: Snapshot):
+    """Compute the public projection and its eligible candle history in a single as-of pass."""
     mode = license_mode()
+    history = {}
     cutoff = request.as_of_ms - (60000 if mode == "DELAYED" else 0)
     grouped = defaultdict(dict)
     assets = sorted(set(request.assets))
@@ -72,6 +95,8 @@ def project(request: Snapshot):
             continue
         if event.asset not in assets:
             raise ValueError("unknown asset")
+        if event.kind == "candle" and (event.timeframe or "1h") != request.timeframe:
+            raise ValueError("candle timeframe differs from snapshot")
         key = (event.asset, event.venue, event.kind)
         if event.canonical().instrument.asset != event.asset:
             raise ValueError("canonical asset mismatch")
@@ -102,7 +127,7 @@ def project(request: Snapshot):
                     }
                     continue
                 last = records[max(records)]
-                status = freshness(kind, last.event_ms, request.as_of_ms, mode)
+                status = freshness(kind, last.event_ms, request.as_of_ms, mode, request.timeframe)
                 receipt_only = venue == "hyperliquid" and kind in ("oi", "funding")
                 if receipt_only and status == "LIVE":
                     status = "DELAYED"
@@ -117,7 +142,8 @@ def project(request: Snapshot):
                 if status in ("LIVE", "DELAYED"):
                     usable[kind] = last
                     if kind == "candle":
-                        bars = [records[k] for k in sorted(records)[-25:]]
+                        bars = [records[k] for k in sorted(records)]
+                        history[asset, venue] = bars
             funding = usable.get("funding")
             oi = usable.get("oi")
             matrix = None
@@ -137,7 +163,7 @@ def project(request: Snapshot):
                     "instrument": instrument.canonical_id,
                     "status": channels["candle"]["status"],
                     "channels": channels,
-                    "regime": regime(bars, request.as_of_ms),
+                    "regime": regime(bars, request.as_of_ms, request.timeframe),
                     "liquidity_stress": stress(usable.get("book")),
                     "funding_vs_oi": matrix,
                 }
@@ -186,8 +212,9 @@ def project(request: Snapshot):
         )
     return {
         "as_of_ms": request.as_of_ms,
+        "timeframe": request.timeframe,
         "mode": mode,
         "markets": rows,
         "composites": composites,
         "breadth": breadth,
-    }
+    }, history

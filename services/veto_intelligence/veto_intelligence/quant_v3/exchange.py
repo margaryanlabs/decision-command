@@ -1,4 +1,4 @@
-"""Single-market, one-hour perpetual adapter. All clocks use Unix milliseconds."""
+"""Single-market perpetual adapter. All clocks use Unix milliseconds."""
 
 import json
 import math
@@ -14,11 +14,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..canonical import ContractType, InstrumentRegistry, MarketType, NormalizedObservation
 
 HOUR = 3_600_000
+Timeframe = Literal["5m", "1h", "4h"]
+INTERVAL_MS = {"5m": 300_000, "1h": HOUR, "4h": 4 * HOUR}
+Venue = Literal["binance", "bybit", "okx", "hyperliquid", "deribit"]
 VENUES = ("binance", "bybit", "okx", "hyperliquid", "deribit")
 KINDS = ("candle", "funding", "oi", "liquidation", "book")
 # Maximum source age for LIVE, then maximum age for DELAYED.
 AGES = {
-    "candle": (HOUR, HOUR * 2),
     "funding": (120000, 600000),
     "oi": (120000, 600000),
     "book": (5000, 30000),
@@ -31,7 +33,8 @@ class Strict(BaseModel):
 
 
 class Event(Strict):
-    venue: Literal["binance", "bybit", "okx", "hyperliquid", "deribit"]
+    venue: Venue
+    timeframe: Timeframe | None = None
     asset: str = Field(pattern=r"^[A-Z0-9]{1,18}$")
     kind: Literal["candle", "funding", "oi", "liquidation", "book"]
     event_ms: int = Field(gt=0, le=4102444800000)
@@ -58,11 +61,13 @@ class Event(Strict):
                 continue
             if x < 0 or (k not in ("volume_base", "oi_quote") and x < 1e-15):
                 raise ValueError("invalid quantity")
+        if self.kind != "candle" and self.timeframe is not None:
+            raise ValueError("timeframes only apply to candles")
         if self.kind == "candle" and (
-            self.event_ms % HOUR
+            self.event_ms % INTERVAL_MS[self.timeframe or "1h"]
             or not v["low"] <= min(v["open"], v["close"]) <= max(v["open"], v["close"]) <= v["high"]
         ):
-            raise ValueError("invalid hourly candle")
+            raise ValueError("invalid candle or interval boundary")
         if self.kind == "book" and v["bid"] >= v["ask"]:
             raise ValueError("crossed book")
         if self.kind == "funding" and (abs(v["rate"]) > 1 or not 0.1 <= v["interval_h"] <= 24):
@@ -72,7 +77,7 @@ class Event(Strict):
         return self
 
     def canonical(self):
-        adapter = ExchangeAdapter(self.venue, self.asset)
+        adapter = ExchangeAdapter(self.venue, self.asset, self.timeframe or "1h")
         return NormalizedObservation(
             self.venue,
             self.venue,
@@ -90,9 +95,13 @@ def license_mode():
     return mode if mode in ("INTERNAL", "DELAYED") else "OFF"
 
 
-def freshness(kind, event_ms, as_of_ms, mode):
+def freshness(kind, event_ms, as_of_ms, mode, timeframe: Timeframe = "1h"):
     age = as_of_ms - event_ms
-    live, stale = AGES[kind]
+    if kind == "candle":
+        live = INTERVAL_MS[timeframe]
+        stale = 2 * live
+    else:
+        live, stale = AGES[kind]
     if mode not in ("INTERNAL", "DELAYED") or age < 0:
         return "UNAVAILABLE"
     if age >= stale:
@@ -110,8 +119,11 @@ def number(value):
 class ExchangeAdapter:
     venue: str
     asset: str
+    timeframe: Timeframe = "1h"
 
     def __post_init__(self):
+        if self.timeframe not in INTERVAL_MS:
+            raise ValueError("unsupported timeframe")
         if self.venue not in VENUES or not re.fullmatch("[A-Z0-9]{1,18}", self.asset):
             raise ValueError("unsupported venue or asset")
         if self.venue == "deribit" and self.asset not in ("BTC", "ETH"):
@@ -141,15 +153,61 @@ class ExchangeAdapter:
             venue=self.venue,
             asset=self.asset,
             kind=kind,
+            timeframe=self.timeframe if kind == "candle" else None,
             event_ms=int(ts),
             received_ms=receipt,
             values={k: number(v) for k, v in values.items()},
-            source_id=source or f"{self.symbol}:{kind}:{ts}",
+            source_id=source
+            or (
+                f"{self.symbol}:{kind}:{self.timeframe}:{ts}"
+                if kind == "candle" and self.timeframe != "1h"
+                else f"{self.symbol}:{kind}:{ts}"
+            ),
         )
 
+    @property
+    def native_timeframe(self) -> Timeframe:
+        # Deribit rejects resolution=240. Use four complete hourly observations.
+        return "1h" if self.venue == "deribit" and self.timeframe == "4h" else self.timeframe
+
+    def _four_hour_bars(self, rows):
+        by_end = {}
+        for bar in rows:
+            if bar.event_ms in by_end:
+                raise ValueError("duplicate hourly component")
+            by_end[bar.event_ms] = bar
+        result = []
+        for end in sorted(by_end):
+            if end % (4 * HOUR):
+                continue
+            keys = [end - i * HOUR for i in (3, 2, 1, 0)]
+            if not all(k in by_end for k in keys):
+                continue
+            parts = [by_end[k] for k in keys]
+            result.append(
+                self.event(
+                    "candle",
+                    end,
+                    max(r.received_ms for r in parts),
+                    {
+                        "open": parts[0].values["open"],
+                        "close": parts[-1].values["close"],
+                        "high": max(r.values["high"] for r in parts),
+                        "low": min(r.values["low"] for r in parts),
+                        "volume_base": math.fsum(r.values["volume_base"] for r in parts),
+                    },
+                    source=f"{self.symbol}:4x1h:{end}",
+                )
+            )
+        return result
+
     def candles(self, payload, receipt):
-        """Decode public REST responses requested for self.symbol, interval 1h."""
+        """Decode the response for this instrument and native interval."""
+        if self.native_timeframe != self.timeframe:
+            native = ExchangeAdapter(self.venue, self.asset, self.native_timeframe)
+            return self._four_hour_bars(native.candles(payload, receipt))
         v = self.venue
+        interval = INTERVAL_MS[self.timeframe]
         if v == "binance":
             rows = payload
         elif v == "bybit":
@@ -162,7 +220,7 @@ class ExchangeAdapter:
         elif v == "hyperliquid":
             rows = []
             for x in payload:
-                if x["s"] != self.symbol or x["i"] != "1h" or x["T"] + 1 != x["t"] + HOUR:
+                if x["s"] != self.symbol or x["i"] != self.timeframe or x["T"] + 1 != x["t"] + interval:
                     raise ValueError("wrong Hyperliquid instrument or interval")
                 rows.append([x[k] for k in ("t", "o", "h", "l", "c", "v")])
         else:
@@ -176,7 +234,7 @@ class ExchangeAdapter:
         for row in rows:
             if not str(row[0]).isdigit():
                 raise ValueError("invalid candle time")
-            end = int(row[0]) + HOUR
+            end = int(row[0]) + interval
             if end > receipt:
                 continue
             if v == "binance" and int(row[6]) + 1 != end:

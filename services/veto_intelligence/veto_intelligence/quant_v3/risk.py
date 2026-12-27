@@ -10,7 +10,7 @@ from pydantic import BeforeValidator, Field, model_validator
 
 from ..decision_object import DecisionState, StructuredDecision
 from ..hierarchical_kill_switch import KillSwitchDecision, KillSwitchState, evaluate_kill_switch
-from .exchange import Strict
+from .exchange import Strict, Venue
 
 
 def decimal(value):
@@ -32,7 +32,7 @@ Amount = Annotated[D, BeforeValidator(decimal), Field(ge=0, le=D("1e16"))]
 
 class Plan(Strict):
     instrument: str = Field(pattern=r"^[A-Z0-9]{1,18}-(USD|USDT):perpetual$")
-    venue: Literal["binance", "bybit", "okx", "hyperliquid", "deribit"]
+    venue: Venue
     side: Literal["LONG", "SHORT"]
     entry: Positive
     stop: Positive
@@ -270,3 +270,22 @@ def assess(plan: Plan, *, evidence: Evidence | None = None, decision: Structured
         "kill_reasons": list(switches.reasons) if switches else [],
         "execution_authorized": False,
     }
+
+
+class Scenario(Strict):
+    plan: Plan
+    observation: Observation | None = None
+
+
+def scenario_result(
+    scenario: Scenario, *, evidence: Evidence | None = None, decision: StructuredDecision | None = None
+):
+    """The sole simulation wire projection for both the risk and chart routes."""
+    data = assess(scenario.plan, evidence=evidence, decision=decision)
+    if scenario.observation:
+        alert = guardian(scenario.plan, scenario.observation, data["math"]["break_even"])
+        if "level" in alert:
+            alert["level"] = str(alert["level"])
+        data["guardian"] = alert
+    data["math"] = {k: str(v) if v is not None else None for k, v in data["math"].items()}
+    return data

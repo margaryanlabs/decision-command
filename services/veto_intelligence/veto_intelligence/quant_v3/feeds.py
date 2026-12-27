@@ -5,14 +5,14 @@ import time
 
 import httpx
 
-from .exchange import HOUR, ExchangeAdapter, license_mode, number
+from .exchange import HOUR, INTERVAL_MS, ExchangeAdapter, license_mode, number
 
 
 def clock():
     return time.time_ns() // 1_000_000
 
 
-async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock):
+async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock, candles_only: bool = False):
     if license_mode() == "OFF":
         return [], ["LICENSE_OFF"]
     v, s = adapter.venue, adapter.symbol
@@ -38,26 +38,30 @@ async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock
 
     async def candles():
         end = now()
+        timeframe = adapter.native_timeframe
+        interval = INTERVAL_MS[timeframe]
+        minutes = str(interval // 60_000)
+        limit = max(49 * INTERVAL_MS[adapter.timeframe] // interval, 24 * HOUR // interval + 2)
         if v == "binance":
-            args = await fetch("klines", symbol=s, interval="1h", limit=49)
+            args = await fetch("klines", symbol=s, interval=timeframe, limit=limit)
         elif v == "bybit":
-            args = await fetch("kline", category="linear", symbol=s, interval="60", limit=49)
+            args = await fetch("kline", category="linear", symbol=s, interval=minutes, limit=limit)
         elif v == "okx":
-            args = await fetch("market/candles", instId=s, bar="1H", limit=49)
+            args = await fetch("market/candles", instId=s, bar=timeframe.replace("h", "H"), limit=limit)
         elif v == "hyperliquid":
             args = await fetch(
                 "candleSnapshot",
-                req={"coin": s, "interval": "1h", "startTime": end - 49 * HOUR, "endTime": end},
+                req={"coin": s, "interval": timeframe, "startTime": end - limit * interval, "endTime": end},
             )
         else:
             args = await fetch(
                 "get_tradingview_chart_data",
                 instrument_name=s,
-                resolution="60",
-                start_timestamp=end - 49 * HOUR,
+                resolution=minutes,
+                start_timestamp=end - limit * interval,
                 end_timestamp=end,
             )
-        # A response crossing an hourly boundary may contain a still-open bar.
+        # A response crossing an interval boundary may contain a still-open bar.
         events.extend(row for row in adapter.candles(*args) if row.event_ms <= end)
 
     def add(kind, t, received, **fields):
@@ -214,5 +218,6 @@ async def poll(adapter: ExchangeAdapter, client: httpx.AsyncClient, *, now=clock
         ) as exc:
             errors.append(f"{task.__name__}:{type(exc).__name__}")
 
-    await asyncio.gather(*(guarded(task) for task in (candles, derivatives, book)))
+    tasks = (candles,) if candles_only else (candles, derivatives, book)
+    await asyncio.gather(*(guarded(task) for task in tasks))
     return sorted(events, key=lambda x: (x.event_ms, x.kind)), sorted(errors)
