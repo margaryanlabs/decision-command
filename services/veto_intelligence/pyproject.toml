@@ -12,8 +12,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+quant-api = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
 test = [
   "pytest>=8,<10",
+  "fastapi>=0.115,<1",
 ]
 research = [
   "pandas==2.2.3",
