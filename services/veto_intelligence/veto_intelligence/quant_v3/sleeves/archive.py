@@ -17,6 +17,7 @@ from .trade_evidence import recover_evidence, verified_futures
 
 WARMUP = 176
 STRESS = "2024-09"
+TRAINING = "2024-training"
 SMOKE = "2026-12-25"
 
 
@@ -25,6 +26,8 @@ def month(year, number):
 
 
 def dates(period):
+    if period == TRAINING:
+        return [month(2024, i) for i in range(6, 10)]
     if period == STRESS:
         return [month(2024, i) for i in range(8, 13)]
     if period == SMOKE:
@@ -81,7 +84,7 @@ def recover(folder: Path, period: str):
                     p.write_bytes(r.content)
             for a in assets:
                 s = native(a)
-                if period == STRESS:
+                if period in (STRESS, TRAINING):
                     path = folder / f"{a}-fr-{m}.csv"
                     if not path.exists():
                         archive = f"{s}-fundingRate-{m}"
@@ -176,6 +179,10 @@ def load_archive(folder: Path, period: str):
     times = dates(period)
     first = times[0] + HOUR if period == SMOKE else times[1] - WARMUP * HOUR
     stop = times[-1]
+    if period == TRAINING:
+        from .validation import TRAIN
+
+        first = stop - (TRAIN + WARMUP) * HOUR
     hours = range(first, stop, HOUR)
     quotes = {t: {} for t in hours}
     dvol = {"BTC": {}, "ETH": {}}
@@ -199,7 +206,7 @@ def load_archive(folder: Path, period: str):
             settlements[t] = Funding(
                 ts=r["fundingTime"], rate=float(r["fundingRate"]), mark=float(r["markPrice"])
             )
-        if period == STRESS:
+        if period in (STRESS, TRAINING):
             crosscheck_funding(folder, a, times, first, settlements)
         candles = {"spot": {}, "futures": {}}
         for kind, bars in candles.items():

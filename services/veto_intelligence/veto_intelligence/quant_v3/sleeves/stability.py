@@ -104,7 +104,7 @@ def restart(frames, cost, folds, selected):
 
 def attribution(dataset, frames, cost, published):
     """Match each HELIX choice and its clock against the previously published run."""
-    result = challenger(dataset, frames, S2, cost, KillSwitchState())
+    result = challenger(dataset, frames, S2, cost, KillSwitchState(), reproduce_1085=True)
     folds = result["folds"]
     for key in ("folds", "diagnostic_oos_pct", "flat_start_oos", "challenger", "psr", "dsr", "pbo"):
         if result[key] != published["helix"][key]:

@@ -23,6 +23,23 @@ Generate the request schemas offline with `python -c 'import json; from veto_int
 - Markets expose channel status LIVE, DELAYED, STALE or UNAVAILABLE. Row status describes the candle only. Check per-channel age, source and receipt before use. Missing observations, including liquidation channels, must never be displayed as zero. Native liquidation decoders accept individual records, with +1 for a liquidated long and −1 for a short. Bybit/OKX liquidation prices can represent bankruptcy levels. The optional recorder below persists observed events. Gaps in liquidation coverage cannot be reconstructed from REST snapshots.
 - AGG is a median of at least two same-quote, same-close observations. No USD/USDT conversion. Regime uses the existing classifier on consecutive closes spanning 24 hours and exposes only price-derived states. Scores are indicators. Liquidity stress is the spread divided by weak-side top-of-book quote depth in units of 10,000. Funding is scaled linearly to 8h for comparison only. Breadth reports sample coverage.
 
+## ATLAS macro and cross-asset registry
+
+`GET /v3/atlas/providers` polls four fixed read-only endpoints in INTERNAL mode. The existing internal bearer token is required. Configure each key on the server using [.env.example](.env.example). No request accepts a key, a URL or a macro receipt from the caller. An absent key skips the request and emits `UNAVAILABLE` with reason `MISSING_KEY`. The older institutional collector still uses its own `VETO_FRED_API_KEY`.
+
+| Provider | Server variable | Reference and unit | LIVE before | STALE from |
+|---|---|---|---:|---:|
+| [Twelve Data](https://twelvedata.com/docs) | TWELVE_DATA_API_KEY | EUR/USD closed 1m, USD per EUR | 2 min | 15 min |
+| [FRED](https://fred.stlouisfed.org/docs/api/fred/series_observations.html) | FRED_API_KEY | DGS10 daily yield, percent | 4 days | 8 days |
+| [BEA](https://apps.bea.gov/API/_pdf/bea_web_service_api_user_guide.pdf) | BEA_API_KEY | NIPA T10105 line 1 quarterly nominal GDP, USD annual rate | 125 days | 165 days |
+| [BLS](https://www.bls.gov/developers/api_python.htm) | BLS_API_KEY | CUSR0000SA0 monthly seasonally adjusted CPI-U index | 45 days | 65 days |
+
+Both the registry read and `POST /v3/atlas` expose `data.data_provider_registry[]` with provider, series, unit, period_ms, received_ms, value, status and optional reason. These series provide context only. The existing exchange classifier is unchanged. BLS uses a query-only POST. No upstream redirect is followed. The server records receipt after reading the response and retains up to 512 receipts per source in memory per process. Restarting a worker loses that history. Workers do not share this cache.
+
+`GET /v3/atlas/providers?as_of_ms=...` reads only locally observed receipts. The ATLAS POST is also a local read. Future cutoffs are rejected. A revision can enter only at or after its own receipt. DELAYED mode enforces a further 60-second receipt delay and forbids polling. OFF hides the registry values. A conflicting same-millisecond receipt, missing history or failed response yields UNAVAILABLE. A failed refresh does not silently expose a previous good value.
+
+The reference clock is the exclusive UTC end of a closed FX minute, CPI month or GDP quarter, or the FRED observation date at midnight UTC. It describes the measured period. Publication and delivery may occur much later. The latest eligible receipt determines availability. Reference age determines freshness using the local thresholds above, with DELAYED between the thresholds. These are service assumptions. STALE and UNAVAILABLE always carry a null value. LIVE communicates freshness at the requested clock, without a claim of real-time vendor entitlement.
+
 ## Recording and replay
 
 The optional `veto-quant-recorder` runs as a separate process. Use one writer for each venue/asset pair. Both the API and recorder need `DATA_LICENSE_MODE=INTERNAL`, `VETO_RAW_STORE_MODE=clickhouse` and `VETO_CLICKHOUSE_URL` configured server-side. Use the existing [ClickHouse schema](clickhouse/schema.sql) and provide `VETO_CLICKHOUSE_DATABASE`, `VETO_CLICKHOUSE_USERNAME` and `VETO_CLICKHOUSE_PASSWORD` through the server environment. The reader needs SELECT on normalized_observations. The recorder also needs INSERT on both observation tables. No exchange credentials are used.
@@ -76,6 +93,14 @@ The binding and market routes remain internal. Account authentication, continuou
 Use at least two full test folds. Training labels must arrive strictly before test start minus embargo. Incomplete tails are excluded. OOS length must divide evenly into 4, 6, 8 or 10 CSCV blocks. Forward choices only use past training data. PSR uses the same sample standard deviation (ddof=1) for per-period Sharpe and standardized residuals. Skew and non-excess kurtosis are means of their third and fourth powers. The overlapping_decisions count covers every decision in the available prefix strictly before the latest prior outcome timestamp. An exact timestamp tie is excluded from this diagnostic. The training purge still requires strict precedence. DSR uses the across-trial OOS Sharpe dispersion and a caller-estimated effective independent trial count. CSCV PBO counts median ties conservatively. PBO and the surface are retrospective diagnostics. Do not retune on them and reuse the same sample as a holdout.
 
 The 2D/3D grid returns cells, a connected positive plateau above threshold times peak (default 0.9), and a grid point nearest its centroid. The research policy rejects nonpositive mean or PBO ≥ 0.5. It requests revision for fewer than 100 OOS observations, DSR below 0.95, absent plateau, insufficient trial dispersion/rank or overlapping outcomes. PASS is specific to these heuristic checks. Independent replication, dependence-aware inference and untouched holdout validation remain necessary.
+
+### Train-only plateau and hysteresis
+
+The default selector on `POST /v3/helix` is `PLATEAU_HYSTERESIS`. Optional `initial_choice` is a zero-based flat column index. Omitting it uses the middle grid index along each axis, taking the lower index for even counts. The D02B 3 × 3 grid starts in cell 4 (55, 0.030). Each fold computes its own plateau using only purged training rows. Its selection trace includes the incumbent, train scores, plateau members, center, reason, gain and test thresholds. The retrospective surface cannot influence any training decision.
+
+An absent plateau or membership of the incumbent keeps the current choice. Otherwise, a switch to the centroid member needs both higher training Sharpe and a positive paired improvement significant under the [frozen block sign test](HELIX_PLATEAU_PROTOCOL.md). The exact test assumes independent sign-symmetric block differences under the null. No p-value is emitted when the test cannot run. Incumbent state carries forward within the experiment. No client can opt into the archived argmax implementation through HTTP.
+
+`mode` is a retrospective comparison with the fixed initial choice. Ties and fixed wins yield `STATIC_PREFERRED`. Overlapping labels suppress this comparison. Generic panels compare continuous columns. Sleeve reports use the separate flat-start replays for both controls. This preference never authorizes execution or overrides the Challenger. See the [paired study](reports/helix_plateau/README.md) for the 2026 and 2024 runs.
 
 ## ORACLE, SENTINEL and Night Guardian
 
