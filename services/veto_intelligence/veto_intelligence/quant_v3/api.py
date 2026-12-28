@@ -16,6 +16,7 @@ from .exchange import VENUES, ExchangeAdapter, Timeframe, Venue, license_mode
 from .feeds import clock, poll
 from .helix import Experiment, evaluate
 from .history import connect_history
+from .macro import DataProviderRegistry
 from .replay import replay, replay_sleeves
 from .risk import Scenario, scenario_result
 from .sleeves.panel import Mode
@@ -35,6 +36,8 @@ app = FastAPI(
     openapi_url=None,
     dependencies=[Depends(authenticate)],
 )
+
+app.state.macro_registry = DataProviderRegistry()
 
 
 @app.exception_handler(RequestValidationError)
@@ -62,7 +65,31 @@ def envelope(data):
 
 @app.post("/v3/atlas")
 def atlas(snapshot: Snapshot):
-    return envelope(project(snapshot))
+    # A future cutoff must not unlock a receipt inside the DELAYED embargo.
+    if snapshot.as_of_ms > clock():
+        raise ValueError("invalid ATLAS cutoff")
+    payload = project(snapshot)
+    payload["data_provider_registry"] = app.state.macro_registry.snapshot(snapshot.as_of_ms)
+    return envelope(payload)
+
+
+@app.get("/v3/atlas/providers")
+async def atlas_providers(as_of_ms: int | None = None):
+    """Poll internal sources now or replay stored receipts. Never backdate a new poll."""
+    mode = license_mode()
+    if mode == "OFF" or (mode != "INTERNAL" and as_of_ms is None):
+        raise HTTPException(403, "macro reads disabled")
+    registry = app.state.macro_registry
+    if as_of_ms is None:
+        async with httpx.AsyncHTTPTransport(retries=0) as transport:
+            await registry.refresh(transport)
+        cutoff = clock()
+    else:
+        if not 0 < as_of_ms <= clock():
+            raise ValueError("invalid macro cutoff")
+        cutoff = as_of_ms
+    payload = {"as_of_ms": cutoff, "mode": mode, "data_provider_registry": registry.snapshot(cutoff)}
+    return envelope(payload) | {"environment": "OBSERVATION" if as_of_ms is None else "REPLAY"}
 
 
 @app.post("/v3/helix")

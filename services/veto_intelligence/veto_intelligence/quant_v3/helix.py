@@ -38,6 +38,7 @@ class Experiment(Strict):
     embargo_ms: int = Field(ge=0)
     blocks: int = Field(ge=4, le=10)
     independent_trials: int = Field(ge=2, le=512)
+    initial_choice: int | None = Field(default=None, ge=0)
     threshold: float = Field(default=0.9, gt=0, le=1)
 
     @model_validator(mode="after")
@@ -51,6 +52,8 @@ class Experiment(Strict):
             if not name or len(axis) < 2 or axis != sorted(set(axis)):
                 raise ValueError("axes must be named, unique, increasing")
         size = prod(map(len, self.axes.values()))
+        if self.initial_choice is not None and self.initial_choice >= size:
+            raise ValueError("initial choice outside grid")
         if self.independent_trials > size or size * len(self.samples) > 500000:
             raise ValueError("trial count or panel size")
         if any(len(s.net_returns) != size for s in self.samples):
@@ -182,7 +185,88 @@ def _equity_curve(rows, selected):
     return curve
 
 
-def evaluate(spec: Experiment):
+def block_sign_test(differences):
+    """Exact one-sided paired test under sign symmetry of independent block totals.
+
+    Flipping a subset beats or ties the observed total iff the subset sum is <= 0.
+    Enumerate the two halves separately to bound memory and include all ties.
+    """
+    x = np.asarray(differences, dtype=float)
+    if x.ndim != 1 or not np.isfinite(x).all():
+        raise ValueError("invalid paired sample")
+    count = min(16, len(x) // 4)
+    if count < 8:
+        return None
+    totals = [float(np.sum(block)) for block in np.array_split(x, count)]
+
+    def sums(values):
+        a = np.zeros(1)
+        for value in values:
+            a = np.concatenate((a, a + value))
+        return a
+
+    left = sums(totals[: count // 2])
+    right = np.sort(sums(totals[count // 2 :]))
+    tolerance = 32 * np.finfo(float).eps * sum(map(abs, totals))
+    extreme = np.searchsorted(right, tolerance - left, side="right").sum()
+    return float(extreme / (1 << count))
+
+
+def plateau_choice(training, axes, threshold, incumbent, look):
+    """One decision on purged, mature labels only. Never consult the OOS surface."""
+    coords = list(product(*axes.values()))
+    if look < 1 or not 0 <= incumbent < len(coords):
+        raise ValueError("invalid selection state")
+    scores = sharpe(training)
+    surface = find_stability(scores, axes, threshold)
+    members = [coords.index(tuple(p[k] for k in axes)) for p in surface["plateau"]]
+    center = surface["center"]
+    proposed = coords.index(tuple(center[k] for k in axes)) if center else None
+    size = len(coords)
+    alpha = 0.05 / (size * (size - 1) * look * (look + 1))
+    p = None
+    improvement = None
+    choice = incumbent
+    if proposed is None:
+        reason = "NO_TRAIN_PLATEAU"
+    elif incumbent in members:
+        reason = "INSIDE_PLATEAU"
+    elif scores[proposed] <= scores[incumbent]:
+        reason = "NO_SHARPE_GAIN"
+    else:
+        diff = training[:, proposed] - training[:, incumbent]
+        improvement = float(diff.mean())
+        p = block_sign_test(diff)
+        if p is None:
+            reason = "INSUFFICIENT_BLOCKS"
+        elif improvement <= 0 or p > alpha:
+            reason = "NOT_SIGNIFICANT"
+        else:
+            reason = "SWITCH_TO_CENTROID"
+            choice = proposed
+    return {
+        "choice": choice,
+        "selection": {
+            "incumbent": incumbent,
+            "center": proposed,
+            "plateau": members,
+            "reason": reason,
+            "mean_gain": improvement,
+            "p_value": p,
+            "alpha": alpha,
+            "blocks": min(16, len(training) // 4),
+            "train_scores": scores.tolist(),
+        },
+    }
+
+
+def preference(fixed_pct, selected_pct):
+    if not isfinite(fixed_pct) or not isfinite(selected_pct):
+        raise ValueError("invalid preference inputs")
+    return "STATIC_PREFERRED" if selected_pct <= fixed_pct + 1e-10 else "PLATEAU_HYSTERESIS"
+
+
+def evaluate(spec: Experiment, *, reproduce_1085=False):
     # A delayed label stops the entire prefix. Never compress time across holes.
     rows = []
     for row in spec.samples:
@@ -193,8 +277,21 @@ def evaluate(spec: Experiment):
     splits = []
     selected = []
     oos = []
+    initial = spec.initial_choice
+    if initial is None:
+        initial = int(
+            np.ravel_multi_index(
+                tuple((len(v) - 1) // 2 for v in spec.axes.values()), tuple(map(len, spec.axes.values()))
+            )
+        )
+    choice = initial
     for train, test in walk_forward(rows, spec.train, spec.test, spec.embargo_ms):
-        choice = int(np.argmax(sharpe(matrix[train])))
+        if reproduce_1085:
+            # Offline replay for the immutable historical attribution in PR 1086 only.
+            decision = {"choice": int(np.argmax(sharpe(matrix[train])))}
+        else:
+            decision = plateau_choice(matrix[train], spec.axes, spec.threshold, choice, len(splits) + 1)
+        choice = decision["choice"]
         selected.extend(matrix[test, choice])
         oos.extend(matrix[test])
         splits.append(
@@ -206,7 +303,7 @@ def evaluate(spec: Experiment):
                 "last_label_ms": max(rows[i].label_available_ms for i in train),
                 "test_start": test[0],
                 "test_end": test[-1],
-                "choice": choice,
+                **decision,
                 "mean_net": float(matrix[test, choice].mean()),
             }
         )
@@ -238,7 +335,20 @@ def evaluate(spec: Experiment):
     overlaps = count_overlapping_outcomes(rows)
     if overlaps:
         reasons.append("OVERLAPPING_OUTCOMES")
+    comparison = {}
+    if not reproduce_1085:
+        comparison = {"selector": "PLATEAU_HYSTERESIS", "initial_choice": initial, "mode": "UNAVAILABLE"}
+        if not overlaps:
+            fixed = float((np.prod(1 + panel[:, initial]) - 1) * 100)
+            adaptive = float((np.prod(1 + np.asarray(selected)) - 1) * 100)
+            comparison.update(
+                mode=preference(fixed, adaptive),
+                fixed_oos_pct=fixed,
+                selected_oos_pct=adaptive,
+                mode_basis="CONTINUOUS_DIAGNOSTIC",
+            )
     return {
+        **comparison,
         "dataset_id": spec.dataset_id,
         "as_of_ms": spec.as_of_ms,
         "folds": splits,
@@ -255,6 +365,6 @@ def evaluate(spec: Experiment):
         "surface": surface,
         "challenger": "REJECT" if reject else "REVISE" if reasons else "PASS",
         "reasons": reasons,
-        "policy": "research-v3",
+        "policy": "research-v3" if reproduce_1085 else "research-v3-plateau-v1",
         "execution_authorized": False,
     }

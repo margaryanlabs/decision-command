@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Iterable
 
 
 class IntegrationState(StrEnum):
@@ -97,7 +97,28 @@ PROVIDERS: tuple[ProviderDefinition, ...] = (
     ProviderDefinition("dydx", "dYdX", "perp_dex", IntegrationState.ADAPTER_READY, ("funding", "fills", "liquidations", "open_interest", "order_book"), ("indexer", "websocket"), ("crypto",), PUBLIC_API_LICENSE, adapter="DexGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
     ProviderDefinition("aave", "Aave", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "supply_rate", "borrow_rate", "health_factor", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", notes="Official GraphQL endpoint verified; VETO normalization contract is ready, production reserve/entity queries are not yet activated."),
     ProviderDefinition("morpho", "Morpho", "defi_credit", IntegrationState.ADAPTER_READY, ("utilization", "rates", "collateral", "liquidations"), ("graphql",), ("crypto",), PUBLIC_API_LICENSE, adapter="CreditGatewayAdapter", required_env=("VETO_DEFI_GATEWAY_URL",)),
-    ProviderDefinition("fred", "Federal Reserve Economic Data", "macro", IntegrationState.KEY_REQUIRED, ("rates", "real_yields", "dollar", "inflation", "financial_conditions"), ("rest",), ("macro", "rates", "fx", "commodity"), PUBLIC_API_LICENSE, adapter="fetch_fred_context", required_env=("VETO_FRED_API_KEY",)),
+    ProviderDefinition(
+        "fred", "Federal Reserve Economic Data", "macro", IntegrationState.IMPLEMENTED,
+        ("rates", "real_yields", "dollar", "inflation", "financial_conditions"),
+        ("rest",), ("macro", "rates", "fx", "commodity"), PUBLIC_API_LICENSE,
+        adapter="FredAdapter", required_env=("FRED_API_KEY",),
+        notes="ATLAS DGS10. The legacy fetch_fred_context collector retains its own VETO_FRED_API_KEY.",
+    ),
+    ProviderDefinition(
+        "twelve_data", "Twelve Data", "macro", IntegrationState.IMPLEMENTED,
+        ("closed_fx_bars",), ("rest",), ("fx",), PUBLIC_API_LICENSE,
+        adapter="TwelveDataAdapter", required_env=("TWELVE_DATA_API_KEY",),
+    ),
+    ProviderDefinition(
+        "bea", "Bureau of Economic Analysis", "macro", IntegrationState.IMPLEMENTED,
+        ("nominal_gdp",), ("rest",), ("macro",), PUBLIC_API_LICENSE,
+        adapter="BeaAdapter", required_env=("BEA_API_KEY",),
+    ),
+    ProviderDefinition(
+        "bls", "Bureau of Labor Statistics", "macro", IntegrationState.IMPLEMENTED,
+        ("consumer_prices",), ("rest",), ("macro",), PUBLIC_API_LICENSE,
+        adapter="BlsAdapter", required_env=("BLS_API_KEY",),
+    ),
     ProviderDefinition(
         "massive",
         "Massive",

@@ -4,7 +4,7 @@ from itertools import product
 from math import prod
 
 from ..exchange import HOUR
-from ..helix import Experiment, Sample, evaluate
+from ..helix import Experiment, Sample, evaluate, preference
 from .signals import S1, S2, Active, Carry
 from .simulation import metrics, simulate
 
@@ -16,7 +16,9 @@ TRAIN = 1536
 TEST = 672
 
 
-def challenger(dataset, frames, strategy, cost, switches, *, gate=False):
+def challenger(
+    dataset, frames, strategy, cost, switches, *, gate=False, reproduce_1085=False, include_tail=False
+):
     if len(frames) - 1 < TRAIN + 2 * TEST:
         return {"status": "UNAVAILABLE", "reason": "insufficient folds", "execution_authorized": False}
     axes = GRIDS[strategy]
@@ -53,22 +55,31 @@ def challenger(dataset, frames, strategy, cost, switches, *, gate=False):
         independent_trials=len(coords),
     )
     try:
-        result = evaluate(exp)
+        result = evaluate(exp, reproduce_1085=reproduce_1085)
     except ValueError as error:
         if "degenerate" not in str(error):
             raise
         return sparse_report(exp, str(error))
+
     # HELIX's diagnostic series selects columns, which can implicitly inherit open trades.
     # Also run each selected test from cash, with entry and terminal exit costs.
-    reset = []
-    for fold in result["folds"]:
-        start, end = fold["test_start"], fold["test_end"]
-        model = make(coords[fold["choice"]])
+    def reset_run(start, end, index):
+        model = make(coords[index])
         if gate:
             # Preserve prior RV observations only. All positions and holdings start flat.
             for t in range(0, start, 48):
                 model.propose(frames[t], t, 100000.0, {}, False)
-        run = simulate(frames[start : end + 2], model, cost, switches=switches)
+        return simulate(frames[start : end + 2], model, cost, switches=switches)
+
+    reset = []
+    fixed = []
+    for fold in result["folds"]:
+        start, end = fold["test_start"], fold["test_end"]
+        run = reset_run(start, end, fold["choice"])
+        if not reproduce_1085:
+            control = reset_run(start, end, result["initial_choice"])
+            fixed.extend(control.returns)
+            fold["fixed_start_net_pct"] = control.summary["return_pct"]
         reset.extend(run.returns)
         fold["flat_start_net_pct"] = run.summary["return_pct"]
     curve = result.pop("oos_curve")
@@ -77,6 +88,45 @@ def challenger(dataset, frames, strategy, cost, switches, *, gate=False):
     result["candidate_count"] = prod(map(len, axes.values()))
     result["status"] = "EVALUATED"
     result["unused_tail"] = len(samples) - TRAIN - result["oos_count"]
+    if not reproduce_1085:
+        result["flat_start_fixed"] = metrics(fixed)
+        result["mode_basis"] = "FLAT_START"
+        result["mode"] = preference(
+            result["flat_start_fixed"]["return_pct"], result["flat_start_oos"]["return_pct"]
+        )
+        if include_tail and result["unused_tail"]:
+            import numpy as np
+
+            from ..helix import plateau_choice, walk_forward
+
+            start = TRAIN + result["oos_count"]
+            # A separate decision for the short tail, never used by CSCV.
+            indices, _ = next(walk_forward(samples[start - TRAIN :], TRAIN, result["unused_tail"], HOUR))
+            rows = [samples[start - TRAIN + i] for i in indices]
+            decision = plateau_choice(
+                np.array([r.net_returns for r in rows]),
+                axes,
+                exp.threshold,
+                result["folds"][-1]["choice"],
+                len(result["folds"]) + 1,
+            )
+            tail = reset_run(start, len(samples) - 1, decision["choice"])
+            control = reset_run(start, len(samples) - 1, result["initial_choice"])
+            full_fixed = metrics(fixed + control.returns)
+            full_selected = metrics(reset + tail.returns)
+            result["tail"] = {
+                **decision,
+                "test_start": start,
+                "test_end": len(samples) - 1,
+                "last_label_ms": max(r.label_available_ms for r in rows),
+                "fixed_start_net_pct": control.summary["return_pct"],
+                "flat_start_net_pct": tail.summary["return_pct"],
+            }
+            result["including_tail"] = {
+                "fixed": full_fixed,
+                "selected": full_selected,
+                "mode": preference(full_fixed["return_pct"], full_selected["return_pct"]),
+            }
     return result
 
 
