@@ -76,7 +76,13 @@ class Quote(Strict):
     settlement: Funding | None = None
 
 
-class Hour(Strict):
+def cadence(sym):
+    return 4 if sym in ("TON", "WIF", "TIA", "ONDO", "ENA") else 8
+
+
+class MarketInputs(Strict):
+    """Historical seeds can arrive late and are never themselves decision hours."""
+
     end: int = Field(gt=0, le=4102444800000)
     available: int
     btc_dvol: float | None = Field(default=None, gt=10)
@@ -85,7 +91,7 @@ class Hour(Strict):
 
     @model_validator(mode="after")
     def validate_inputs(self):
-        if self.end % HOUR or not self.end <= self.available < self.end + HOUR:
+        if self.end % HOUR or self.available < self.end:
             raise ValueError("unclosed or stale hour")
         required = set(UNIVERSE)
         if self.end >= TON_SETTLING:
@@ -96,8 +102,16 @@ class Hour(Strict):
             if sym in CARRY and q.spot is None:
                 raise ValueError("missing hedge")
             f = q.settlement
-            if f and not self.end <= f.ts <= self.available:
+            if f and not (self.end <= f.ts < self.end + HOUR and f.ts <= self.available):
                 raise ValueError("settlement outside decision clock")
+        return self
+
+
+class Hour(MarketInputs):
+    @model_validator(mode="after")
+    def timely(self):
+        if self.available >= self.end + HOUR:
+            raise ValueError("unclosed or stale hour")
         return self
 
 
@@ -123,6 +137,8 @@ def contiguous(rows):
 async def append_panel(history: History, rows: list[Hour], *, mode: Mode):
     require_internal()
     contiguous(rows)
+    if not all(isinstance(h, Hour) for h in rows):
+        raise ValueError("seed cannot enter replay")
     now = clock()
     if mode not in ("ARCHIVE_MODEL", "RECEIPT") or rows[-1].available > now:
         raise ValueError("invalid panel clock")
@@ -222,11 +238,15 @@ class Frame:
     inputs: dict[str, Features]
 
 
-def features(rows: list[Hour], start: int):
+def features(rows: list[MarketInputs], start: int, *, pending=False):
     """Vectorize trailing features. No centered windows, forward fill of prices or fitted constants."""
     contiguous(rows)
-    if not 168 <= start < len(rows) - 1:
+    if not 168 <= start < len(rows) - (0 if pending else 1):
         raise ValueError("insufficient warmup or outcome")
+    if not all(isinstance(h, Hour) for h in rows[start:]) or any(
+        h.available > rows[start].available for h in rows[:start]
+    ):
+        raise ValueError("late warmup or invalid decision hour")
     frames = [Frame(h, {}) for h in rows[start:]]
     for sym in sorted(rows[0].quotes):
         quotes = [r.quotes[sym] for r in rows]
@@ -237,8 +257,7 @@ def features(rows: list[Hour], start: int):
         last = None
         for i, q in enumerate(quotes):
             # Settlement cadence for the pinned cohorts. Never infer a zero from an absent payment.
-            cadence = 4 if sym in ("TON", "WIF", "TIA", "ONDO", "ENA") else 8
-            if i >= start - 72 and (rows[i].end // HOUR % cadence == 0) != (q.settlement is not None):
+            if i >= start - 72 and (rows[i].end // HOUR % cadence(sym) == 0) != (q.settlement is not None):
                 raise ValueError(f"missing or off-schedule funding {sym}")
             if q.settlement is not None:
                 cash[i] = q.settlement.rate

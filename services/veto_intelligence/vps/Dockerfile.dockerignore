@@ -1,0 +1,10 @@
+**
+!README.md
+!pyproject.toml
+!veto_intelligence/
+!veto_intelligence/**/*.py
+!clickhouse/
+!clickhouse/*.sql
+**/__pycache__/
+**/*.pyc
+**/.env*

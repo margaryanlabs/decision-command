@@ -1,6 +1,5 @@
 """Hourly self-financing shadow ledger. No order client, no exchange keys."""
 
-import itertools
 from collections import Counter
 from dataclasses import dataclass, field
 from math import isfinite, sqrt
@@ -164,8 +163,10 @@ def simulate(
     allow_reductions=True,
     lock_after_veto=False,
     record_units=False,
+    forward_intervals: int | None = None,
 ):
-    if len(frames) < 2:
+    horizon = len(frames) - 1 if forward_intervals is None else forward_intervals
+    if not frames or type(horizon) is not int or horizon < 1 or len(frames) > horizon + 1:
         raise ValueError("empty replay")
     s1 = isinstance(model, Carry)
     if not s1 and not isinstance(model, Active):
@@ -179,8 +180,11 @@ def simulate(
     returns, audit = [], []
     checks, reasons = Counter(), Counter()
     reductions = 0
-    for i, (f, nxt) in enumerate(itertools.pairwise(frames)):
-        if not f.hour.available < nxt.hour.end or nxt.hour.end - f.hour.end != HOUR:
+    for i, f in enumerate(frames):
+        if i == horizon:
+            break
+        nxt = frames[i + 1] if i + 1 < len(frames) else None
+        if nxt is not None and (not f.hour.available < nxt.hour.end or nxt.hour.end - f.hour.end != HOUR):
             raise ValueError("missing or late execution interval")
         before = ledger.equity
         halted = halted or before <= ledger.peak * (0.95 if s1 else 0.85)
@@ -199,7 +203,7 @@ def simulate(
             locked = sizing_veto or (locked and i % 48 != 0)
         passed = check.verdict == SentinelVerdict.PASS
         # Predeclared terminal liquidation includes all exit costs.
-        terminal = i == len(frames) - 2
+        terminal = i == horizon - 1
         target = signal.weights if passed and not locked and not terminal else {}
         reducing = False
         if (
@@ -221,7 +225,7 @@ def simulate(
             audit.append(
                 {
                     "decision_ms": f.hour.available,
-                    "fill_proxy_ms": nxt.hour.available,
+                    "fill_proxy_ms": nxt.hour.available if nxt is not None else None,
                     "resize": resize,
                     "reduce_only": reducing,
                     "sizing_veto": sizing_veto,
@@ -234,6 +238,9 @@ def simulate(
                     "execution_authorized": False,
                 }
             )
+        if nxt is None:
+            # A prospective proposal must be sealed before the next mark exists.
+            break
         ledger.mark(f, nxt)
         if ledger.equity <= 0 or not isfinite(ledger.equity):
             raise ValueError("insolvent portfolio")
