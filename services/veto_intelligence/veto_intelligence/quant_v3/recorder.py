@@ -112,7 +112,7 @@ class Recorder:
         self.closed.update(watermarks)
         return len(updates), errors
 
-    async def run(self, store, client, slots, interval, once):
+    async def run(self, store, client, slots, interval, once, heartbeat=None):
         failures = 0
         while True:
             require_internal()
@@ -138,6 +138,8 @@ class Recorder:
                 count,
                 errors,
             )
+            if heartbeat is not None:
+                await heartbeat(self, count, errors)
             if once:
                 return not errors
             failures = min(6, failures + 1) if errors else 0
@@ -231,7 +233,7 @@ async def stream_liquidations(adapter: ExchangeAdapter, store: History):
             await asyncio.sleep(delay)
 
 
-async def serve(recorders, *, interval: int, once: bool, liquidations: bool):
+async def serve(recorders, *, interval: int, once: bool, liquidations: bool, heartbeat=None):
     if not 5 <= interval <= 300 or not recorders:
         raise ValueError("choose markets and a 5–300 second poll interval")
     if once and liquidations:
@@ -239,7 +241,9 @@ async def serve(recorders, *, interval: int, once: bool, liquidations: bool):
     async with connect_history() as store, httpx.AsyncClient(timeout=8) as client:
         slots = asyncio.Semaphore(3)
         async with asyncio.TaskGroup() as group:
-            tasks = [group.create_task(r.run(store, client, slots, interval, once)) for r in recorders]
+            tasks = [
+                group.create_task(r.run(store, client, slots, interval, once, heartbeat)) for r in recorders
+            ]
             if liquidations:
                 for r in recorders:
                     if r.venue in ("binance", "bybit"):

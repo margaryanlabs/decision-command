@@ -1,0 +1,126 @@
+name: veto-quant-v3
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "4"}
+x-env: &env
+  DATA_LICENSE_MODE: ${DATA_LICENSE_MODE:-OFF}
+  VETO_RAW_STORE_MODE: clickhouse
+  VETO_CLICKHOUSE_URL: http://clickhouse:8123
+  VETO_CLICKHOUSE_DATABASE: veto
+  VETO_CLICKHOUSE_USERNAME: veto_writer
+  VETO_CLICKHOUSE_PASSWORD: ${CH_WRITER_PASSWORD:?run vps.sh init}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?run vps.sh init}
+  EXECUTION_AUTHORIZED: "false"
+x-worker: &worker
+  image: veto-quant-v3:local
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: *env
+  networks: [state, outbound]
+  depends_on:
+    clickhouse: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  logging: *logging
+  stop_grace_period: 30s
+  healthcheck:
+    test: ["CMD-SHELL", "python -m veto_intelligence.quant_v3.vps check $$ROLE"]
+    interval: 30s
+    timeout: 15s
+    start_period: 150s
+    retries: 3
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8.33.6@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: veto
+      CLICKHOUSE_USER: veto_admin
+      CLICKHOUSE_PASSWORD: ${CH_ADMIN_PASSWORD:?run vps.sh init}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      TZ: UTC
+    volumes:
+      - history:/var/lib/clickhouse
+    networks: [state]
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", 'CLICKHOUSE_PASSWORD="$$CLICKHOUSE_PASSWORD" clickhouse-client --user "$$CLICKHOUSE_USER" --database veto --query "SELECT 1" | grep -qx 1']
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 25s
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run vps.sh init}
+    command: ["sh", "-ec", 'exec redis-server --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass "$$REDISCLI_AUTH"']
+    user: redis
+    restart: unless-stopped
+    networks: [state]
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  bootstrap:
+    <<: *worker
+    build:
+      context: ..
+      dockerfile: vps/Dockerfile
+    profiles: [tools]
+    networks: [state]
+    command: [bootstrap]
+    environment:
+      <<: *env
+      CH_ADMIN_PASSWORD: ${CH_ADMIN_PASSWORD:?run vps.sh init}
+    healthcheck: {disable: true}
+    restart: "no"
+
+  collector:
+    <<: *worker
+    command: [collector]
+    environment:
+      <<: *env
+      ROLE: collector
+
+  macro:
+    <<: *worker
+    command: [macro]
+    environment:
+      <<: *env
+      ROLE: macro
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+      FRED_API_KEY: ${FRED_API_KEY:-}
+      BEA_API_KEY: ${BEA_API_KEY:-}
+      BLS_API_KEY: ${BLS_API_KEY:-}
+
+  panel:
+    <<: *worker
+    command: [panel]
+    environment:
+      <<: *env
+      ROLE: panel
+
+  shadow:
+    <<: *worker
+    command: [shadow]
+    networks: [state]
+    environment:
+      <<: *env
+      ROLE: shadow
+
+networks:
+  state: {internal: true}
+  outbound: {}
+volumes:
+  history: {}
