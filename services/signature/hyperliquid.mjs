@@ -14,9 +14,7 @@ const spans = {
 };
 const valid = (s) =>
   typeof s === "string" &&
-  /^(?:(?:[a-zA-Z][a-zA-Z0-9_-]{0,24}:)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,39}|@[0-9]{1,6}|PURR\/USDC)$/.test(
-    s,
-  ) &&
+  /^(?:(?:[a-zA-Z][a-zA-Z0-9_-]{0,24}:)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,39}|@[0-9]{1,6}|PURR\/USDC)$/.test(s) &&
   !s.includes("..") &&
   s.length <= 50 &&
   !s.startsWith("BINANCE:");
@@ -41,14 +39,11 @@ async function info(body) {
   return r.json();
 }
 const num = (s) =>
-  typeof s === "string" && /^[+-]?\d+(\.\d+)?$/.test(s) && Number.isFinite(+s)
-    ? +s
-    : null;
+  typeof s === "string" && /^[+-]?\d+(\.\d+)?$/.test(s) && Number.isFinite(+s) ? +s : null;
 export function listings(data) {
   const u = data?.[0]?.universe,
     values = data?.[1];
-  if (!Array.isArray(u) || !Array.isArray(values) || values.length !== u.length)
-    throw Error("catalog");
+  if (!Array.isArray(u) || !Array.isArray(values) || values.length !== u.length) throw Error("catalog");
   const markets = [];
   for (let i = 0; i < u.length; i++) {
     const a = u[i],
@@ -76,8 +71,7 @@ export function listings(data) {
 export function validateBars(rows, coin, interval, at) {
   const step = spans[interval] * 60000,
     edge = Math.floor(at / step) * step;
-  if (!Array.isArray(rows) || rows.length < 2 || rows.length > 254)
-    throw Error("bars");
+  if (!Array.isArray(rows) || rows.length < 2 || rows.length > 254) throw Error("bars");
   let last = null;
   for (const r of rows) {
     if (
@@ -93,22 +87,57 @@ export function validateBars(rows, coin, interval, at) {
     )
       throw Error("identity");
     const [o, h, l, c, v] = [r.o, r.h, r.l, r.c, r.v].map(num);
-    if (!(
-      l > 0 &&
-      o >= l &&
-      c >= l &&
-      h >= o &&
-      h >= c &&
-      v !== null &&
-      v >= 0 &&
-      Number.isSafeInteger(r.n) &&
-      r.n >= 0
-    ))
+    if (
+      !(
+        l > 0 &&
+        o >= l &&
+        c >= l &&
+        h >= o &&
+        h >= c &&
+        v !== null &&
+        v >= 0 &&
+        Number.isSafeInteger(r.n) &&
+        r.n >= 0
+      )
+    )
       throw Error("range");
     last = r.t;
   }
   if (last < edge - step) throw Error("stale");
   return rows;
+}
+export function depth(data, coin, now) {
+  if (data?.coin !== coin || !Number.isSafeInteger(data.time) || Math.abs(data.time - now) > 30000)
+    throw Error("stale book");
+  const [bids, asks] = data.levels.map((levels, side) =>
+    levels.map((x, i) => {
+      const px = num(x.px),
+        sz = num(x.sz);
+      if (!(px > 0 && sz > 0) || (i && (side === 0 ? px >= +levels[i - 1].px : px <= +levels[i - 1].px)))
+        throw Error("invalid level");
+      return { px, sz };
+    }),
+  );
+  if (!bids.length || !asks.length || bids[0].px >= asks[0].px) throw Error("crossed");
+  return { coin, time: data.time, bids, asks };
+}
+export function trades(data, coin, now) {
+  const rows = new Map();
+  for (const x of data) {
+    if (
+      x.coin !== coin ||
+      !["A", "B"].includes(x.side) ||
+      !Number.isSafeInteger(x.time) ||
+      x.time > now + 10000 ||
+      !Number.isSafeInteger(x.tid) ||
+      !(num(x.px) > 0 && num(x.sz) > 0)
+    )
+      throw Error("invalid print");
+    rows.set(x.tid, { id: x.tid, px: num(x.px), sz: num(x.sz), time: x.time, side: x.side });
+  }
+  const prints = [...rows.values()].sort((a, b) => b.time - a.time);
+  if (!prints.length || now - prints[0].time > 60000) throw Error("stale prints");
+  return { coin, prints };
 }
 // Independent exchange registries. A lost price feed must not disable chart lookup.
 export function registry(raw, kind) {
@@ -129,10 +158,7 @@ export function registry(raw, kind) {
     if (!Array.isArray(raw)) throw Error("registry");
     const groups = raw
       .map(simplify)
-      .filter(
-        (x) =>
-          x.universe.length && x.universe.every((r) => r.name.includes(":")),
-      );
+      .filter((x) => x.universe.length && x.universe.every((r) => r.name.includes(":")));
     if (!groups.length) throw Error("builders");
     return groups;
   }
@@ -152,11 +178,7 @@ async function snapshot(request, ctx, scope, coin, interval) {
   const cache = globalThis.caches?.default;
   const key = new Request(
     new URL(
-      "/api/v1/" +
-        scope +
-        (coin
-          ? "?coin=" + encodeURIComponent(coin) + "&interval=" + interval
-          : ""),
+      "/api/v1/" + scope + (coin ? "?coin=" + encodeURIComponent(coin) + "&interval=" + interval : ""),
       request.url,
     ),
   );
@@ -164,10 +186,7 @@ async function snapshot(request, ctx, scope, coin, interval) {
   if (hit) {
     const entry = await hit.json();
     const step = spans[interval] * 60000;
-    if (
-      scope !== "candles" ||
-      Math.floor(entry.observedAt / step) === Math.floor(Date.now() / step)
-    )
+    if (scope !== "candles" || Math.floor(entry.observedAt / step) === Math.floor(Date.now() / step))
       return entry;
   }
   const id = key.url;
@@ -181,38 +200,35 @@ async function snapshot(request, ctx, scope, coin, interval) {
           kind: scope,
           registry: registry(await info({ type: sources[scope] }), scope),
         }
-      : scope === "markets"
-        ? { markets: listings(await info({ type: "metaAndAssetCtxs" })) }
-        : {
-            coin,
-            interval,
-            rows: validateBars(
-              await info({
-                type: "candleSnapshot",
-                req: {
+      : scope === "depth"
+        ? depth(await info({ type: "l2Book", coin }), coin, at)
+        : scope === "trades"
+          ? trades(await info({ type: "recentTrades", coin }), coin, at)
+          : scope === "markets"
+            ? { markets: listings(await info({ type: "metaAndAssetCtxs" })) }
+            : {
+                coin,
+                interval,
+                rows: validateBars(
+                  await info({
+                    type: "candleSnapshot",
+                    req: {
+                      coin,
+                      interval,
+                      startTime: Math.floor(at / step) * step - 252 * step,
+                      endTime: at,
+                    },
+                  }),
                   coin,
                   interval,
-                  startTime: Math.floor(at / step) * step - 252 * step,
-                  endTime: at,
-                },
-              }),
-              coin,
-              interval,
-              at,
-            ),
-          };
+                  at,
+                ),
+              };
     const out = { venue: "Hyperliquid", observedAt: at, ...payload };
     if (cache)
       ctx.waitUntil(
         cache
-          .put(
-            key,
-            json(
-              out,
-              200,
-              Object.hasOwn(sources, scope) ? 90 : scope === "markets" ? 12 : 4,
-            ),
-          )
+          .put(key, json(out, 200, Object.hasOwn(sources, scope) ? 90 : scope === "markets" ? 12 : 4))
           .catch(() => {}),
       );
     return out;
@@ -230,20 +246,26 @@ export async function marketApi(request, ctx) {
   const scope =
     pathname === "/api/v1/universe" && Object.hasOwn(sources, q.get("kind"))
       ? q.get("kind")
-      : pathname === "/api/v1/markets"
-        ? "markets"
-        : pathname === "/api/v1/candles"
-          ? "candles"
-          : null;
+      : pathname === "/api/v1/depth"
+        ? "depth"
+        : pathname === "/api/v1/trades"
+          ? "trades"
+          : pathname === "/api/v1/markets"
+            ? "markets"
+            : pathname === "/api/v1/candles"
+              ? "candles"
+              : null;
   if (!scope) return json({ error: "UNKNOWN_ROUTE" }, 404);
   const coin = q.get("coin"),
     interval = q.get("interval");
   if (
     Object.hasOwn(sources, scope)
       ? q.size !== 1
-      : scope === "markets"
-        ? q.size !== 0
-        : q.size !== 2 || !valid(coin) || !Object.hasOwn(spans, interval)
+      : scope === "depth" || scope === "trades"
+        ? q.size !== 1 || !valid(coin)
+        : scope === "markets"
+          ? q.size !== 0
+          : q.size !== 2 || !valid(coin) || !Object.hasOwn(spans, interval)
   )
     return json({ error: "INVALID_QUERY" }, 400);
   try {
@@ -251,11 +273,9 @@ export async function marketApi(request, ctx) {
   } catch (err) {
     return json(
       {
-        error:
-          err.message === "not listed" ? "NOT_LISTED" : "MARKET_UNAVAILABLE",
+        error: err.message === "not listed" ? "NOT_LISTED" : "MARKET_UNAVAILABLE",
       },
       err.message === "not listed" ? 404 : 503,
     );
   }
 }
-

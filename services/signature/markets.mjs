@@ -1,7 +1,7 @@
 // Public instruments only. Hyperliquid remains on the R19 envelope.
 import { marketApi } from "./hyperliquid.mjs";
 const hosts = {
-  BINANCE: "https://api.binance.com/api/v3/",
+  BINANCE: "https://data-api.binance.vision/api/v3/",
   USDM: "https://fapi.binance.com/fapi/v1/",
   BYBIT: "https://api.bybit.com/v5/market/",
   OKX: "https://www.okx.com/api/v5/",
@@ -45,8 +45,7 @@ export async function download(url, config = {}) {
   if ([418, 429].includes(res.status))
     deadlines.set(
       host,
-      Date.now() +
-        1000 * Math.min(3600, Math.max(10, Number(res.headers.get("retry-after")) || 60)),
+      Date.now() + 1000 * Math.min(3600, Math.max(10, Number(res.headers.get("retry-after")) || 60)),
     );
   if (!res.ok) throw Error("upstream-" + res.status);
   return res.json();
@@ -55,8 +54,7 @@ function client(venue, type) {
   const key = type === "USDM" ? "USDM" : venue;
   return async (path, params = {}) => {
     const data = await download(hosts[key] + path + "?" + new URLSearchParams(params));
-    if (data.error || data.retCode || (data.code && String(data.code) !== "0"))
-      throw Error("provider");
+    if (data.error || data.retCode || (data.code && String(data.code) !== "0")) throw Error("provider");
     return data.result ?? data.data ?? data;
   };
 }
@@ -90,11 +88,7 @@ export async function catalog(venue, type) {
     for (const uly of groups)
       for (const m of await get("public/instruments", { instType: type, ...(uly ? { uly } : {}) }))
         if (m.state === "live")
-          list.push([
-            m.instId,
-            m.baseCcy || m.instId.split("-")[0],
-            m.quoteCcy || m.instId.split("-")[1],
-          ]);
+          list.push([m.instId, m.baseCcy || m.instId.split("-")[0], m.quoteCcy || m.instId.split("-")[1]]);
   } else {
     for (const m of await get("get_instruments", {
       currency: "any",
@@ -105,11 +99,7 @@ export async function catalog(venue, type) {
   }
   const out = new Map();
   for (const [symbol, base, quote] of list) {
-    if (
-      ![symbol, base, quote].every(
-        (x) => typeof x === "string" && codes.test(x) && !x.includes(".."),
-      )
-    )
+    if (![symbol, base, quote].every((x) => typeof x === "string" && codes.test(x) && !x.includes("..")))
       continue;
     const coin = [venue, type, symbol].join(":");
     if (coin.length > 50) continue;
@@ -160,8 +150,7 @@ export function normalize(rows, coin, interval, at) {
       v: String(v),
       n: Number.isSafeInteger(n) && n >= 0 ? n : null,
     };
-    if (sorted.has(t) && JSON.stringify(row) !== JSON.stringify(sorted.get(t)))
-      throw Error("conflict");
+    if (sorted.has(t) && JSON.stringify(row) !== JSON.stringify(sorted.get(t))) throw Error("conflict");
     sorted.set(t, row);
   }
   const bars = [...sorted.values()].sort((a, b) => a.t - b.t).slice(-253);
@@ -213,9 +202,7 @@ async function flow(coin) {
     [book, trades, ...metrics] = await Promise.all([
       get("depth", { symbol, limit: 20 }),
       get("trades", { symbol, limit: 50 }),
-      ...(type === "SPOT"
-        ? []
-        : [get("premiumIndex", { symbol }), get("openInterest", { symbol })]),
+      ...(type === "SPOT" ? [] : [get("premiumIndex", { symbol }), get("openInterest", { symbol })]),
     ]);
   } else if (venue === "BYBIT") {
     const p = { category: type.toLowerCase(), symbol };
@@ -247,27 +234,44 @@ async function macro(env) {
   const bls = async () => {
     const ids = ["CUUR0000SA0", "CES0000000001", "LNS14000000"],
       yr = new Date().getUTCFullYear();
-    const data = await download("https://api.bls.gov/publicAPI/v2/timeseries/data/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        seriesid: ids,
-        startyear: String(yr - 2),
-        endyear: String(new Date().getUTCMonth()===0?yr-1:yr),
-        ...(env.BLS_API_KEY ? { registrationkey: env.BLS_API_KEY } : {}),
-      }),
-    });
+    const endpoint = "https://api.bls.gov/publicAPI/v2/timeseries/data/";
+    // Registered clients can batch series. Public single-series GET uses three years.
+    const data = env.BLS_API_KEY
+      ? await download(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            seriesid: ids,
+            startyear: String(yr - 2),
+            endyear: String(yr),
+            registrationkey: env.BLS_API_KEY,
+          }),
+        })
+      : {
+          Results: {
+            series: await Promise.all(
+              ids.map(async (id) => {
+                try {
+                  const result = await download(endpoint + id);
+                  return result.Results?.series?.[0] ?? null;
+                } catch {
+                  return null;
+                }
+              }),
+            ),
+          },
+        };
+    if (!data.Results?.series?.some(Boolean)) throw Error("provider");
     return ids.map((id, i) => {
-      const rows = data.Results.series
-        .find((s) => s.seriesID === id)
-        .data.filter((x) => /^M(0[1-9]|1[012])$/.test(x.period))
+      const rows = (data.Results.series.find((s) => s?.seriesID === id)?.data || [])
+        .filter((x) => /^M(0[1-9]|1[012])$/.test(x.period))
         .sort((a, b) => (b.year + b.period).localeCompare(a.year + a.period));
+      if (!rows[i === 0 ? 12 : 1]) return null;
       const a = rows[0],
         b = rows[i === 0 ? 12 : 1],
         distance = (a.year - b.year) * 12 + Number(a.period.slice(1)) - Number(b.period.slice(1));
-      if (distance !== (i === 0 ? 12 : 1)) throw Error("gap");
-      const value =
-        i === 0 ? (a.value / b.value - 1) * 100 : i === 1 ? a.value - b.value : +a.value;
+      if (distance !== (i === 0 ? 12 : 1)) return null;
+      const value = i === 0 ? (a.value / b.value - 1) * 100 : i === 1 ? a.value - b.value : +a.value;
       if (!Number.isFinite(value)) throw Error("invalid");
       return { id, value, period: a.year + "-" + a.period.slice(1) };
     });
@@ -310,8 +314,7 @@ export async function api(request, env, ctx) {
     q = u.searchParams,
     scope = u.pathname.split("/").at(-1);
   if (request.method !== "GET") return response({ error: "READ_ONLY" }, 405);
-  if (!admit(request.headers.get("CF-Connecting-IP") || "local"))
-    return response({ error: "BUSY" }, 429);
+  if (!admit(request.headers.get("CF-Connecting-IP") || "local")) return response({ error: "BUSY" }, 429);
   if (
     !["catalog", "flow", "macro", "candles"].includes(scope) ||
     (scope === "candles" && !/^[A-Z]+:[A-Z]+:/.test(q.get("coin")))
@@ -327,15 +330,13 @@ export async function api(request, env, ctx) {
       (!Object.hasOwn(families, venue) ||
         !families[venue].includes(type) ||
         rest.length ||
-        (scope === "catalog"
-          ? !!coin
-          : !symbol || !codes.test(symbol) || symbol.includes("..")))) ||
+        (scope === "catalog" ? !!coin : !symbol || !codes.test(symbol) || symbol.includes("..")))) ||
     (scope === "candles" && !Object.hasOwn(times, interval))
   )
     return response({ error: "INVALID_QUERY" }, 400);
   q.sort();
   const cache = globalThis.caches?.default,
-    key = new Request(u.href);
+    key = new Request(scope === "macro" ? u.origin + "/api/v1/macro-cache-v4" : u.href);
   const hit = await cache?.match(key);
   if (
     hit &&
