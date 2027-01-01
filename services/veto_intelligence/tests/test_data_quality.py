@@ -10,7 +10,7 @@ NOW = datetime.now(timezone.utc)
 
 
 def book(ts=NOW, bid=100.0, ask=100.02, qty=1000.0):
-    return BookTop("bybit", "BTC", ts, [(bid, qty), (bid-0.01, qty)], [(ask, qty), (ask+0.01, qty)])
+    return BookTop("bybit", "BTC", ts, [(bid, qty), (bid-0.01, qty)], [(ask, qty), (ask+0.01, qty)], received_ts=ts)
 
 
 def venues(prices):
@@ -22,7 +22,7 @@ def trades(order=True):
     xs=[]
     for i in range(20):
         ts = NOW + timedelta(milliseconds=i*10)
-        xs.append(TradeEvent("bybit", "BTC", ts, 100.0+i*0.001, 1.0, "buy" if i%2==0 else "sell"))
+        xs.append(TradeEvent("bybit", "BTC", ts, 100.0+i*0.001, 1.0, "buy" if i%2==0 else "sell", received_ts=ts))
     if not order:
         xs[5], xs[6] = xs[6], xs[5]
         xs[10], xs[11] = xs[11], xs[10]
