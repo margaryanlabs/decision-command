@@ -1,3 +1,4 @@
+import {founder} from './access.mjs'
 import {api,response} from './markets.mjs'
 import {compile,tracked} from './patch.mjs'
 import script from './bridge.js'
@@ -13,7 +14,7 @@ const copy=(base,body)=>{
 }
 export default {async fetch(req,env,ctx){
  const u=new URL(req.url),path=u.pathname
- if(path==='/api/private/binance')return response(null)
+ if(path==='/api/private/binance')return founder(req,env)
  if(path.startsWith('/api/'))return api(req,env,ctx)
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405})
  if(path==='/signature.js')return new Response(script,{headers:{'content-type':'text/javascript;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})

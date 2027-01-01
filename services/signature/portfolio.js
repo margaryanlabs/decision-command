@@ -6,7 +6,7 @@ function paint(){
  byId('portfolioTabs').innerHTML=groups.map(x=>'<button class="py-3 text-xs shrink-0" style="opacity:'+(x===section?1:.6)+'">'+x+'</button>').join('')
  byId('portfolioTabs').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{section=btn.textContent;paint()})
  byId('stateBadge').textContent=paper?'PAPER':data?'READ ONLY':'NOT CONNECTED'
- byId('stateBannerTxt').textContent=paper?'Local · no execution':data?'Binance · '+utc(data.observedAt):'Binance · private access required'
+ byId('stateBannerTxt').textContent=paper?'Local · no execution':data?'Binance · '+utc(data.observedAt)+(data.partial.length?' · Partial coverage':''):'Binance · private access required'
  byId('stateDot').classList.toggle('dot-ok',!!data&&!paper)
  panel.replaceChildren()
  if(paper){panel.textContent='No local paper ledger attached.';return}
@@ -15,7 +15,7 @@ function paint(){
   panel.querySelector('button').onclick=sync;return
  }
  if(hidden){panel.textContent='••••••';return}
- const entries={Overview:[{account:'USD-M',equity:data.equity,unrealized:data.unrealized,gross:data.gross,leverage:data.leverage}],Positions:data.positions,Assets:data.balances,Performance:data.totals,History:[...data.income,...data.trades],Accounts:[{venue:'Binance',spot:'Read only',futures:data.equity==null?'Unavailable':'Read only',execution:'Disabled'}]}[section]
+ const entries={Overview:[{account:'USD-M',equity:data.equity,unrealized:data.unrealized,gross:data.gross,leverage:data.leverage,largestShare:data.largestShare}],Positions:data.positions,Assets:data.balances,Performance:data.totals,History:[...data.income,...data.trades],Accounts:[{venue:'Binance',spot:'Read only',futures:data.equity==null?'Unavailable':'Read only',execution:'Disabled'}]}[section]
  if(!entries?.length){panel.textContent='No verified rows available for this scope.';return}
  const keys=[...new Set(entries.flatMap(x=>Object.keys(x)))]
  const table=document.createElement('table')
