@@ -145,3 +145,72 @@ test("Correlation cannot bridge missing candles or count unpaired hourly returns
     null,
   );
 });
+
+test("Private gateway authenticates identity and rejects expired, mismatched and stale input", async (t) => {
+  const keys = await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
+  const jwk = { ...(await crypto.subtle.exportKey("jwk", keys.publicKey)), kid: "test" };
+  const env = {
+    ACCESS_TEAM: "test.cloudflareaccess.com",
+    ACCESS_AUD: "test-aud",
+    FOUNDER_HOST: "founder.example.org",
+    FOUNDER_EMAIL: "owner@example.org",
+    ACCOUNT_ORIGIN: "https://account.example.org",
+    VETO_ACCOUNT_TOKEN: "x".repeat(36),
+  };
+  const issuer = "https://" + env.ACCESS_TEAM;
+  let privateReads = 0,
+    offset = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url === issuer + "/cdn-cgi/access/certs") return Response.json({ keys: [jwk] });
+    assert.equal(url, env.ACCOUNT_ORIGIN + "/founder/binance");
+    assert.equal(init.redirect, "manual");
+    assert.equal(init.headers.Authorization, "Bearer " + env.VETO_ACCOUNT_TOKEN);
+    privateReads++;
+    return Response.json({ observedAt: Date.now() + offset, execution_authorized: false });
+  });
+  const enc = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
+  async function check(override = {}, tamper = false) {
+    const header = enc({ alg: "RS256", kid: jwk.kid });
+    const claims = {
+      iss: issuer,
+      aud: [env.ACCESS_AUD],
+      email: env.FOUNDER_EMAIL,
+      exp: Math.floor(Date.now() / 1000) + 300,
+      ...override,
+    };
+    const signed = header + "." + enc(claims);
+    const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, Buffer.from(signed));
+    const part = tamper ? header + "." + enc({ ...claims, exp: claims.exp + 500 }) : signed;
+    const req = new Request("https://" + env.FOUNDER_HOST + "/api/private/binance", {
+      headers: {
+        "Sec-Fetch-Site": "same-origin",
+        "Cf-Access-Jwt-Assertion": part + "." + Buffer.from(sig).toString("base64url"),
+      },
+    });
+    const result = await founder(req, env);
+    assert.match(result.headers.get("cache-control"), /no-store/);
+    return result.status;
+  }
+  for (const bad of [
+    { exp: 1 },
+    { aud: ["other"] },
+    { email: "stranger@example.org" },
+    { iss: "https://other.example.org" },
+  ])
+    assert.equal(await check(bad), 403);
+  assert.equal(await check({}, true), 403);
+  assert.equal(privateReads, 0);
+  assert.equal(await check(), 200);
+  assert.equal(privateReads, 1);
+  offset = -60000;
+  assert.equal(await check(), 403);
+});
