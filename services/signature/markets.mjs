@@ -41,7 +41,7 @@ export const response = (data, status = 200, ttl = 0) =>
 export async function download(url, config = {}) {
   const host = new URL(url).host;
   if ((deadlines.get(host) || 0) > Date.now()) throw Error("cooldown");
-  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(8500), ...config });
+  const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(8500), ...config });
   if ([418, 429].includes(res.status))
     deadlines.set(
       host,
@@ -253,7 +253,7 @@ async function macro(env) {
       body: JSON.stringify({
         seriesid: ids,
         startyear: String(yr - 2),
-        endyear: String(yr),
+        endyear: String(new Date().getUTCMonth()===0?yr-1:yr),
         ...(env.BLS_API_KEY ? { registrationkey: env.BLS_API_KEY } : {}),
       }),
     });
