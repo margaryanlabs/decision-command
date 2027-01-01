@@ -71,4 +71,3 @@ def test_exposure_uses_absolute_positions():
     risk = risk_summary([{"notional": "-75"}, {"notional": "25"}], Decimal("50"))
     assert risk == {"gross": "100", "leverage": "2", "largestShare": "0.75"}
     assert risk_summary([], Decimal(0))["leverage"] is None
-

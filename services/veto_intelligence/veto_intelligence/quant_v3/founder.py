@@ -147,4 +147,3 @@ async def read_account(request: Request):
     except Exception:
         # Do not log signed URLs, response bodies or account identifiers.
         return JSONResponse(None, status_code=503, headers=headers)
-

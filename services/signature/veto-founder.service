@@ -1,0 +1,31 @@
+[Unit]
+Description=VETO private Binance account reader
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/veto/services/veto_intelligence
+EnvironmentFile=/etc/veto/founder.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/env /opt/veto/services/veto_intelligence/.venv/bin/python -m uvicorn veto_intelligence.quant_v3.founder:app --host 127.0.0.1 --port 8091 --no-access-log --no-proxy-headers --log-level warning
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
