@@ -303,3 +303,18 @@ test("Bounded fallback keeps real observedAt and never spans a new candle", asyn
     else delete globalThis.caches;
   }
 });
+
+import { readFred } from "./macro.mjs";
+test("Public series retain input periods and do not fill missing months", () => {
+  const now = Date.parse("2026-03-24");
+  const fixture = (id, data) => readFred("observation_date," + id + "\n" + data, id, now);
+  const cpi = fixture("CPIAUCNS", "2025-02-01,300\n2025-12-01,\n2026-02-01,312");
+  assert.ok(Math.abs(cpi.value - 4) < 1e-8);
+  assert.equal(cpi.inputs[0][0], "2025-02-01");
+  assert.equal(fixture("PAYEMS", "2026-01-01,100\n2026-02-01,98").value, -2);
+  assert.equal(fixture("DGS10", "2026-03-23,4.4\n2026-03-24,.").date, "2026-03-23");
+  assert.throws(() => fixture("DGS10", "2025-10-01,4.0"));
+  assert.throws(() => fixture("CPIAUCNS", "2025-01-01,310\n2026-02-01,320"));
+  assert.throws(() => fixture("UNRATE", "2026-04-01,4"));
+  assert.throws(() => fixture("UNRATE", "2026-02-01,4\n2026-02-01,5"));
+});

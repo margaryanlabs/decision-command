@@ -1,4 +1,5 @@
 // Public instruments only. Hyperliquid remains on the R19 envelope.
+import { published } from "./macro.mjs";
 import { normalizeFlow } from "./flow.mjs";
 import { marketApi } from "./hyperliquid.mjs";
 const hosts = {
@@ -257,7 +258,7 @@ async function macro(env) {
             series: await Promise.all(
               ids.map(async (id) => {
                 try {
-                  const result = await download(endpoint + id);
+                  const result = await download(endpoint + id, { signal: AbortSignal.timeout(4200) });
                   return result.Results?.series?.[0] ?? null;
                 } catch {
                   return null;
@@ -278,7 +279,10 @@ async function macro(env) {
       if (distance !== (i === 0 ? 12 : 1)) return null;
       const value = i === 0 ? (a.value / b.value - 1) * 100 : i === 1 ? a.value - b.value : +a.value;
       if (!Number.isFinite(value)) throw Error("invalid");
-      return { id, value, period: a.year + "-" + a.period.slice(1) };
+      const period = a.year + "-" + a.period.slice(1);
+      const age = Date.now() - Date.parse(period + "-01");
+      if (!Number.isFinite(age) || age < 0 || age > 85 * 86400000) return null;
+      return { id, value, period, source: "BLS" };
     });
   };
   const ecb = async () => {
@@ -291,7 +295,7 @@ async function macro(env) {
     };
   };
   const fred = async () => {
-    if (!env.FRED_API_KEY) throw Error("unconfigured");
+    if (!env.FRED_API_KEY) return published("DGS10");
     return (
       await download(
         "https://api.stlouisfed.org/fred/series/observations?series_id=DGS10&file_type=json&sort_order=desc&limit=10&api_key=" +
@@ -299,8 +303,18 @@ async function macro(env) {
       )
     ).observations.find((x) => x.value !== ".");
   };
+  async function employment() {
+    const direct = await bls().catch(() => []);
+    const indicators = await Promise.all(
+      ["CUUR0000SA0", "CES0000000001", "LNS14000000"].map(
+        (id, i) => direct[i] || published(id).catch(() => null),
+      ),
+    );
+    if (!indicators.some(Boolean)) throw Error("provider");
+    return indicators;
+  }
   const [BLS, ECB, FRED] = await Promise.all(
-    [bls(), ecb(), fred()].map((p) => p.catch((err) => ({ unavailable: diagnostic(err) }))),
+    [employment(), ecb(), fred()].map((p) => p.catch((err) => ({ unavailable: diagnostic(err) }))),
   );
   return { BLS, ECB, FRED };
 }
@@ -341,7 +355,7 @@ export async function api(request, env, ctx) {
     return response({ error: "INVALID_QUERY" }, 400);
   q.sort();
   const cache = globalThis.caches?.default,
-    key = new Request(scope === "macro" ? u.origin + "/api/v1/macro-cache-v4" : u.href);
+    key = new Request(scope === "macro" ? u.origin + "/api/v1/macro-cache-v5" : u.href);
   const hit = await cache?.match(key);
   if (
     hit &&

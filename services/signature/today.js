@@ -273,20 +273,38 @@ requestData("watch").then((items) => {
   state.watchlist = items || [];
   renderPersonalRadar();
 });
-requestData("macro").then((d) => {
-  for (const [i, n] of [951, 955, 959].entries()) {
-    const v = d?.BLS?.[i];
-    bind(n, v ? v.value.toFixed(2) + (i === 1 ? "k" : "%") + " · " + v.period : "—");
-  }
-  bind(
-    964,
-    [
-      d?.ECB?.period ? "ECB EUR/USD " + d.ECB.value + " · " + d.ECB.period : "ECB unavailable",
-      d?.FRED?.date ? "US 10Y " + d.FRED.value + "% · " + d.FRED.date : "FRED unavailable",
-      "Event calendar unavailable",
-    ].join(" · "),
-  );
-});
+const refreshMacro = () =>
+  requestData("macro").then((d) => {
+    for (const [i, n] of [951, 955, 959].entries()) {
+      const v = d?.BLS?.[i];
+      const label = bind(
+        n,
+        v ? v.value.toFixed(i === 1 ? 0 : 2) + (i === 1 ? "k" : "%") + " · " + v.period : "—",
+      );
+      if (v && label) {
+        label.title = v.source + " · " + v.id + " · " + v.period;
+        if (i === 1) label.style.color = v.value < 0 ? "var(--negative)" : "var(--text-primary)";
+      }
+    }
+    bind(
+      964,
+      [
+        Array.isArray(d?.BLS)
+          ? d.BLS.map((v) => (v ? v.id + " · " + v.source : "—")).join(" / ")
+          : "BLS unavailable",
+        d?.ECB?.period ? "ECB EUR/USD " + d.ECB.value + " · " + d.ECB.period : "ECB unavailable",
+        d?.FRED?.date ? "US 10Y " + d.FRED.value + "% · " + d.FRED.date : "FRED unavailable",
+        "Event calendar unavailable",
+      ].join(" · "),
+    );
+  });
+refreshMacro();
+setInterval(
+  () => {
+    if (!document.hidden) refreshMacro();
+  },
+  15 * 60 * 1000,
+);
 const refreshAccount = () =>
   requestData("account").then((d) => {
     portfolio = fresh(d) ? d : null;
