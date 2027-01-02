@@ -482,6 +482,9 @@ function shell(s) {
     "children:t?`Нет потока`:`Offline`",
     "'data-veto-flow':j,children:levels[j]??(replay?`Replay`:t?`Нет потока`:`Offline`)",
   );
+  // Carry the Access cookie only to the verified same-origin market read.
+  once('fetch(`/api/v1/`+e,{signal:a.signal,cache:`no-store`,credentials:`omit`})',
+       'fetch(`/api/v1/`+e,{signal:a.signal,cache:`no-store`,credentials:`same-origin`,redirect:`error`})');
   once("async function Po(e,t){", "window.signature.hyperliquid=Po;async function Po(e,t){");
   once("w=x===`/today`&&b!==`1`", "w=false");
   once("D=x===`/oracle`&&b!==`1`", "D=false");

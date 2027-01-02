@@ -25,7 +25,8 @@
         (async () => {
           const res = await fetch("/api/v1/" + path, {
             cache: "no-store",
-            credentials: "omit",
+            credentials: "same-origin",
+            redirect: "error",
             signal: AbortSignal.timeout(12500),
           });
           if (!res.ok) throw Error("unavailable");
