@@ -2,7 +2,7 @@ import { embedPanel } from "./panels.mjs";
 import signature from "./worker.mjs";
 import { verifiedOwner } from "./access.mjs";
 import { admit, response } from "./markets.mjs";
-import { quantBars } from "./quant-origin.mjs";
+import { quantBars, quantHealth } from "./quant-origin.mjs";
 import manifest from "./R19.sha256";
 
 const embedded = new Map();
@@ -40,6 +40,11 @@ export default {
       if (api && (request.method !== "GET" || request.headers.get("sec-fetch-site") !== "same-origin"))
         return reject(403);
       let result, fromQuant = false;
+      if (url.pathname === "/api/v1/quant/status") {
+        if (url.search) return reject(400);
+        if (!admit("quant-status")) return reject(429);
+        result = response(await quantHealth(env));
+      }
       if (url.pathname === "/api/v1/candles" && env.VETO_QUANT_INTERNAL_TOKEN) {
         if (!admit("quant-origin")) return reject(429);
         const bars = await quantBars(url,env).catch(()=>null);

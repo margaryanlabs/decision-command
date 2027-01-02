@@ -37,27 +37,50 @@ export function projectBars(body, coin, interval, now = Date.now()) {
     source:"veto.quant.v3", lastClose:packet.last_close_ms, execution_authorized:false};
 }
 
-const pending = new Map();
+function configured(env) {
+  return env.EXECUTION_AUTHORIZED === "false" &&
+    env.DATA_LICENSE_MODE === "INTERNAL" &&
+    !!env.QUANT_ACCESS_ID && !!env.QUANT_ACCESS_SECRET &&
+    env.VETO_QUANT_INTERNAL_TOKEN?.length >= 32;
+}
+
+// All target paths are constructed internally. Never accept an origin or forward headers from the browser.
+async function readQuant(path, env) {
+  const r = await fetch("https://quant.vetointelligence.com" + path, {
+    redirect:"manual", signal:AbortSignal.timeout(5500), cache:"no-store",
+    headers:{"CF-Access-Client-Id":env.QUANT_ACCESS_ID,
+      "CF-Access-Client-Secret":env.QUANT_ACCESS_SECRET,
+      Authorization:"Bearer " + env.VETO_QUANT_INTERNAL_TOKEN}
+  });
+  if (!r.ok || !r.headers.get("content-type")?.includes("application/json")) throw Error("origin");
+  return r.json();
+}
+
+export async function quantHealth(env, now = Date.now) {
+  // Do not expose the upstream URL, service credentials, error bodies or private configuration.
+  const state = {execution_authorized:false, data_license_mode:"INTERNAL",
+    source:"veto.quant.v3", observedAt:now()};
+  if (!configured(env)) return {...state, status:"UNCONFIGURED"};
+  try {
+    const body = await readQuant("/v3/health",env);
+    const ms = body?.data?.checked_ms, at = now();
+    if (body?.schema !== "veto.quant.v3" || body.environment !== "HEALTH" ||
+        body.execution_authorized !== false || body?.data?.ready !== true ||
+        !Number.isSafeInteger(ms) || ms > at + 3000 || at-ms > 30000)
+      throw Error("health contract");
+    return {...state, observedAt:at, status:"READY", checkedAt:ms};
+  } catch {
+    return {...state, observedAt:now(), status:"UNAVAILABLE"};
+  }
+}
 export async function quantBars(url, env) {
   const params = url.searchParams, coin = params.get("coin"), interval = params.get("interval");
   if (url.pathname !== "/api/v1/candles" || params.size !== 2 || !products.has(coin) ||
-      !steps.has(interval) || env.EXECUTION_AUTHORIZED !== "false" ||
-      !env.QUANT_ACCESS_ID || !env.QUANT_ACCESS_SECRET || !(env.VETO_QUANT_INTERNAL_TOKEN?.length >= 32))
+      !steps.has(interval) || !configured(env))
     return null;
   const [venue,asset] = products.get(coin);
   const path = "/v3/chart/" + venue + "/" + asset + "?timeframe=" + interval;
-  if (!pending.has(path)) {
-    const work = (async () => {
-      const r = await fetch("https://quant.vetointelligence.com" + path, {
-        redirect:"manual", signal:AbortSignal.timeout(5500), cache:"no-store",
-        headers:{"CF-Access-Client-Id":env.QUANT_ACCESS_ID,
-          "CF-Access-Client-Secret":env.QUANT_ACCESS_SECRET,
-          Authorization:"Bearer " + env.VETO_QUANT_INTERNAL_TOKEN}
-      });
-      if (!r.ok || !r.headers.get("content-type")?.includes("application/json")) throw Error("origin");
-      return projectBars(await r.json(), coin, interval);
-    })().finally(()=>pending.delete(path));
-    pending.set(path,work);
-  }
-  return pending.get(path);
+  // The browser bridge already coalesces simultaneous calls. Do not share a Cloudflare
+  // request's I/O Promise with another request in the same isolate.
+  return projectBars(await readQuant(path,env), coin, interval);
 }
