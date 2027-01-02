@@ -33,8 +33,9 @@ export default {
           !(await verifiedOwner(request,env))) return reject(403);
       if (!["GET","HEAD"].includes(request.method)) return reject(405);
       if (url.pathname === "/") return new Response(null,{status:302,headers:{Location:"/today","Cache-Control":"no-store"}});
-      if (url.pathname === "/sovereign") {
-        if (url.search) return reject(400);
+      if (url.pathname === "/sovereign" || url.pathname === "/sovereign/") {
+        // Mobile share links and Access redirects may append query parameters.
+        // The diagnostic page takes no inputs; ignore them and construct every upstream path internally.
         if (!admit("sovereign")) return reject(429);
         const result=await sovereign(env), headers=new Headers(result.headers);
         headers.set("X-Content-Type-Options","nosniff");
