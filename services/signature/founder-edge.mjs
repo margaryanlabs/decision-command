@@ -1,9 +1,11 @@
+import { embedPanel } from "./panels.mjs";
 import signature from "./worker.mjs";
 import { verifiedOwner } from "./access.mjs";
 import { admit, response } from "./markets.mjs";
 import { quantBars } from "./quant-origin.mjs";
 import manifest from "./R19.sha256";
 
+const embedded = new Map();
 const hashes = new Map(manifest.trim().split("\n").map(line=>line.split("  ").reverse()));
 const pages = new Set(["/today","/oracle","/veto-charts","/sentinel","/portfolio"]);
 const reject = status => new Response(null,{status,headers:{"Cache-Control":"no-store"}});
@@ -45,6 +47,13 @@ export default {
       }
       // Keep the R20 venue adapter on a missing origin. No synthetic candles or venue switching.
       result ??= await signature.fetch(request, {R19:{fetch:r=>reference(r,env)}},ctx);
+      if (result.ok && url.pathname.endsWith(".html") && request.method === "GET") {
+        if (!embedded.has(url.pathname)) {
+          const content = await embedPanel(await result.text(), path => reference(new Request(url.origin+path),env));
+          embedded.set(url.pathname,content);
+        }
+        result = new Response(embedded.get(url.pathname),{headers:result.headers});
+      }
       const headers = new Headers(result.headers);
       headers.set("Cache-Control","private, no-store");
       headers.set("X-Content-Type-Options","nosniff");
