@@ -136,3 +136,24 @@ export async function quantDiagnostics(env) {
   ]);
   return {health,history,providers};
 }
+
+// TODAY may read two independent recorded macro series. The other adapters are unchanged.
+export function projectMacroBrief(body,now) {
+  const receipts=projectRegistry(body,now);
+  return receipts.filter(r=>["fred","twelve_data"].includes(r.provider)).map(r=>{
+    const raw=body.data.data_provider_registry.find(x=>x.provider===r.provider);
+    if (r.provider==="twelve_data" && raw.value!==null && raw.value<=0) throw Error("FX rate");
+    return {...r,unit:raw.unit,value:raw.value};
+  });
+}
+
+export async function quantMacro(env) {
+  const state={source:"veto.quant.v3",execution_authorized:false};
+  if (!configured(env)) return {...state,observedAt:Date.now(),status:"UNCONFIGURED",rows:[]};
+  try {
+    const body=await readQuant("/v3/atlas/providers",env), at=Date.now();
+    return {...state,observedAt:at,status:"RECORDED",rows:projectMacroBrief(body,at)};
+  } catch {
+    return {...state,observedAt:Date.now(),status:"UNAVAILABLE",rows:[]};
+  }
+}

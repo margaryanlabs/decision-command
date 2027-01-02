@@ -2,7 +2,7 @@ import { embedPanel } from "./panels.mjs";
 import signature from "./worker.mjs";
 import { verifiedOwner } from "./access.mjs";
 import { admit, response } from "./markets.mjs";
-import { quantBars, quantHealth } from "./quant-origin.mjs";
+import { quantBars, quantHealth, quantMacro } from "./quant-origin.mjs";
 import { sovereign } from "./sovereign.mjs";
 import manifest from "./R19.sha256";
 
@@ -57,6 +57,11 @@ export default {
         if (url.search) return reject(400);
         if (!admit("quant-status")) return reject(429);
         result = response(await quantHealth(env));
+      }
+      if (url.pathname === "/api/v1/quant/macro") {
+        if (url.search) return reject(400);
+        if (!admit("quant-macro")) return reject(429);
+        result = response(await quantMacro(env));
       }
       if (url.pathname === "/api/v1/candles" && env.VETO_QUANT_INTERNAL_TOKEN) {
         if (!admit("quant-origin")) return reject(429);

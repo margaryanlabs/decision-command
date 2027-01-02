@@ -273,13 +273,23 @@ requestData("watch").then((items) => {
   state.watchlist = items || [];
   renderPersonalRadar();
 });
+function macroReceiptLabel(record) {
+  const name=record.provider==="fred" ? "US 10Y · FRED" : "EUR/USD · Twelve Data";
+  if (!["LIVE","DELAYED"].includes(record.status) || !Number.isFinite(record.value) ||
+      !Number.isFinite(record.period_ms) || !Number.isFinite(record.received_ms))
+    return name+" · "+record.status;
+  const date=(ms)=>new Date(ms).toISOString().replace("T"," ").slice(0,19)+" UTC";
+  const value=record.provider==="fred" ? record.value.toFixed(2)+"%" : record.value.toFixed(5);
+  return name+" "+value+" · "+record.status+" · period "+date(record.period_ms)+
+    " · received "+date(record.received_ms);
+}
 const refreshMacro = () =>
-  requestData("macro").then((d) => {
+  Promise.all([requestData("macro"),requestData("quant-macro")]).then(([d,quant]) => {
     for (const [i, n] of [951, 955, 959].entries()) {
       const v = d?.BLS?.[i];
       const label = bind(
         n,
-        v ? v.value.toFixed(i === 1 ? 0 : 2) + (i === 1 ? "k" : "%") + " · " + v.period : "—",
+        v && Number.isFinite(v.value) ? v.value.toFixed(i === 1 ? 0 : 2) + (i === 1 ? "k" : "%") + " · " + v.period : "—",
       );
       if (v && label) {
         label.title = v.source + " · " + v.id + " · " + v.period;
@@ -293,7 +303,11 @@ const refreshMacro = () =>
           ? d.BLS.map((v) => (v ? v.id + " · " + v.source : "—")).join(" / ")
           : "BLS unavailable",
         d?.ECB?.period ? "ECB EUR/USD " + d.ECB.value + " · " + d.ECB.period : "ECB unavailable",
-        d?.FRED?.date ? "US 10Y " + d.FRED.value + "% · " + d.FRED.date : "FRED unavailable",
+        ...(quant?.status==="RECORDED" && quant.source==="veto.quant.v3" &&
+            quant.execution_authorized===false && Array.isArray(quant.rows)
+          ? quant.rows.map(macroReceiptLabel)
+          : ["Quant macro unavailable", d?.FRED?.date ?
+              "US 10Y · direct FRED "+d.FRED.value+"% · "+d.FRED.date : "FRED unavailable"]),
         "Event calendar unavailable",
       ].join(" · "),
     );
@@ -303,8 +317,9 @@ setInterval(
   () => {
     if (!document.hidden) refreshMacro();
   },
-  15 * 60 * 1000,
+  60 * 1000,
 );
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshMacro(); });
 const refreshAccount = () =>
   requestData("account").then((d) => {
     portfolio = fresh(d) ? d : null;

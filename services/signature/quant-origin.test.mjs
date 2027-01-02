@@ -128,3 +128,32 @@ test("Founder diagnostics never displays sample prices or falsely complete histo
   assert.match(unconfigured,/Coverage unavailable/);
   assert.doesNotMatch(unconfigured,/49 \/ 300/);
 });
+
+test("TODAY returns only exact recorded FRED and FX series, with their units and receipt clocks",async t=>{
+  const {projectMacroBrief,quantMacro}=await import("./quant-origin.mjs");
+  const at=Date.now();
+  const body={schema:"veto.quant.v3",environment:"OBSERVATION",execution_authorized:false,
+    data:{as_of_ms:at,mode:"INTERNAL",source:"quant_macro",data_provider_registry:[
+      {provider:"twelve_data",series:"EUR/USD",unit:"USD_PER_EUR",status:"DELAYED",received_ms:at,period_ms:at-60000,value:1.1},
+      {provider:"fred",series:"DGS10",unit:"PERCENT",status:"LIVE",received_ms:at,period_ms:at-86400000,value:4.2},
+      {provider:"bea",series:"NIPA.T10105.1",unit:"USD_SAAR",status:"UNAVAILABLE",received_ms:null,period_ms:null,value:null},
+      {provider:"bls",series:"CUSR0000SA0",unit:"CPI_U_SA_INDEX",status:"UNAVAILABLE",received_ms:null,period_ms:null,value:null}
+    ]}};
+  assert.deepEqual(projectMacroBrief(body,at).map(r=>[r.provider,r.unit,r.value,r.received_ms]),
+     [["twelve_data","USD_PER_EUR",1.1,at],["fred","PERCENT",4.2,at]]);
+  const env={EXECUTION_AUTHORIZED:"false",DATA_LICENSE_MODE:"INTERNAL",
+    QUANT_ACCESS_ID:"test-id",QUANT_ACCESS_SECRET:"test-secret",VETO_QUANT_INTERNAL_TOKEN:"x".repeat(32)};
+  t.mock.method(globalThis,"fetch",async(path,opts)=>{
+    assert.equal(path,"https://quant.vetointelligence.com/v3/atlas/providers");
+    assert.equal(opts.redirect,"manual");
+    return Response.json(body);
+  });
+  assert.equal((await quantMacro(env)).status,"RECORDED");
+  body.data.data_provider_registry[0].value=0;
+  assert.equal((await quantMacro(env)).status,"UNAVAILABLE");
+  assert.equal((await quantMacro({})).status,"UNCONFIGURED");
+  body.data.data_provider_registry[0].value=1.1;
+  body.data.data_provider_registry[1].status="STALE";
+  body.data.data_provider_registry[1].value=null;
+  assert.equal(projectMacroBrief(body,at)[1].value,null);
+});
