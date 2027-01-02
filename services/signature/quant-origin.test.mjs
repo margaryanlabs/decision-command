@@ -75,3 +75,56 @@ test("Readiness is authenticated, bounded, time-checked and never exposes creden
     assert.ok(!JSON.stringify(status).includes("test-secret"));
   }
 });
+
+test("SOVEREIGN preserves recorded history gaps and checks source identity",async()=>{
+  const {projectCoverage}=await import("./quant-origin.mjs");
+  const packet=()=>({schema:"veto.quant.v3",environment:"REPLAY",execution_authorized:false,
+    data:{execution_authorized:false,chart:{context:{venue:"binance",asset:"BTC",timeframe:"1h",
+      license_mode:"INTERNAL",as_of_ms:now},execution_authorized:false},
+      coverage:{expected:300,observed:49,missing_count:251}}});
+  assert.deepEqual(projectCoverage(packet(),now),{expected:300,observed:49,missing:251,checkedAt:now});
+  for(const change of [x=>x.data.coverage.missing_count=0,x=>x.data.chart.context.asset="ETH",
+    x=>x.data.chart.context.as_of_ms-=31000,x=>x.environment="OBSERVATION",x=>x.execution_authorized=true]){
+    const b=packet();change(b);
+    assert.throws(()=>projectCoverage(b,now));
+  }
+});
+
+test("Macro registry preserves provider receipt freshness and rejects incorrect units",async()=>{
+  const {projectRegistry}=await import("./quant-origin.mjs");
+  const packet=()=>({schema:"veto.quant.v3",environment:"OBSERVATION",execution_authorized:false,
+    data:{as_of_ms:now,mode:"INTERNAL",source:"quant_macro",data_provider_registry:[
+      {provider:"twelve_data",series:"EUR/USD",unit:"USD_PER_EUR",status:"LIVE",received_ms:now,
+        period_ms:now-60000,value:1.1},
+      {provider:"fred",series:"DGS10",unit:"PERCENT",status:"DELAYED",received_ms:now,
+        period_ms:now-3600000,value:4.2},
+      {provider:"bea",series:"NIPA.T10105.1",unit:"USD_SAAR",status:"UNAVAILABLE",received_ms:null,
+        period_ms:null,value:null},
+      {provider:"bls",series:"CUSR0000SA0",unit:"CPI_U_SA_INDEX",status:"UNAVAILABLE",received_ms:now,
+        period_ms:null,value:null}
+    ]}});
+  const result=projectRegistry(packet(),now);
+  assert.equal(result[0].received_ms,now);
+  assert.equal(result[1].status,"DELAYED");
+  assert.equal(result[3].status,"UNAVAILABLE");
+  for(const change of [
+    x=>x[0].unit="PERCENT",x=>x[0].received_ms-=1300000,x=>x[0].period_ms=x[0].received_ms+1,
+    x=>x[0].value=null,x=>x[3].value=9,x=>x[3]=x[0],x=>x.pop()
+  ]){
+    const b=packet(); change(b.data.data_provider_registry);
+    assert.throws(()=>projectRegistry(b,now));
+  }
+});
+
+test("Founder diagnostics never displays sample prices or falsely complete history",async()=>{
+  const {renderDiagnostics}=await import("./sovereign.mjs");
+  const html=renderDiagnostics({health:{status:"READY",checkedAt:now,observedAt:now},history:{observed:49,expected:300,missing:251},providers:null});
+  assert.match(html,/49 \/ 300/);
+  assert.match(html,/251 missing/);
+  assert.match(html,/Execution authorization/);
+  assert.doesNotMatch(html,/<script/i);
+  const unconfigured=renderDiagnostics({health:{status:"UNCONFIGURED",observedAt:now},history:null,providers:null});
+  assert.match(unconfigured,/UNCONFIGURED/);
+  assert.match(unconfigured,/Coverage unavailable/);
+  assert.doesNotMatch(unconfigured,/49 \/ 300/);
+});

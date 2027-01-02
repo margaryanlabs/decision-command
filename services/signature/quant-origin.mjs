@@ -84,3 +84,55 @@ export async function quantBars(url, env) {
   // request's I/O Promise with another request in the same isolate.
   return projectBars(await readQuant(path,env), coin, interval);
 }
+
+const macroSeries = new Map([
+  ["twelve_data",["EUR/USD","USD_PER_EUR"]],["fred",["DGS10","PERCENT"]],
+  ["bea",["NIPA.T10105.1","USD_SAAR"]],["bls",["CUSR0000SA0","CPI_U_SA_INDEX"]]
+]);
+const stamp = v => Number.isSafeInteger(v) && v>0 && v<4102444800000;
+const recent = (v,now) => stamp(v) && v<=now+3000 && now-v<=30000;
+const envelope = (b,env) => b?.schema==="veto.quant.v3" && b.environment===env &&
+  b.execution_authorized===false && !!b.data;
+
+export function projectRegistry(b,now) {
+  const d=b?.data;
+  if (!envelope(b,"OBSERVATION") || d.mode!=="INTERNAL" || d.source!=="quant_macro" ||
+      !recent(d.as_of_ms,now) || !Array.isArray(d.data_provider_registry) ||
+      d.data_provider_registry.length!==macroSeries.size) throw Error("macro contract");
+  const seen=new Set();
+  return d.data_provider_registry.map(r=>{
+    const def=macroSeries.get(r.provider);
+    if (!def || seen.has(r.provider) || r.series!==def[0] || r.unit!==def[1] ||
+        !["LIVE","DELAYED","STALE","UNAVAILABLE"].includes(r.status) ||
+        (r.received_ms!==null && (!stamp(r.received_ms) || r.received_ms>d.as_of_ms)) ||
+        (r.period_ms!==null && (!stamp(r.period_ms) || !stamp(r.received_ms) || r.period_ms>r.received_ms)))
+      throw Error("macro identity");
+    const available=["LIVE","DELAYED"].includes(r.status);
+    if (available ? !Number.isFinite(r.value) || !stamp(r.period_ms) || !stamp(r.received_ms) ||
+        d.as_of_ms-r.received_ms>1200000 : r.value!==null) throw Error("macro receipt");
+    seen.add(r.provider);
+    return {provider:r.provider,series:r.series,status:r.status,period_ms:r.period_ms,received_ms:r.received_ms};
+  });
+}
+
+export function projectCoverage(b, now) {
+  const d=b?.data, ctx=d?.chart?.context, c=d?.coverage;
+  if (!envelope(b,"REPLAY") || d.execution_authorized!==false || d.chart?.execution_authorized!==false ||
+      ctx?.license_mode!=="INTERNAL" || ctx.venue!=="binance" || ctx.asset!=="BTC" ||
+      ctx.timeframe!=="1h" || !recent(ctx.as_of_ms,now) || c?.expected!==300 ||
+      !Number.isSafeInteger(c.observed) || !Number.isSafeInteger(c.missing_count) ||
+      c.observed<0 || c.missing_count<0 || c.observed+c.missing_count!==c.expected)
+    throw Error("history coverage");
+  return {expected:c.expected,observed:c.observed,missing:c.missing_count,checkedAt:ctx.as_of_ms};
+}
+
+export async function quantDiagnostics(env) {
+  const health=await quantHealth(env);
+  if(health.status!=="READY")return {health,history:null,providers:null};
+  const [history,providers]=await Promise.all([
+    readQuant("/v3/history/binance/BTC?timeframe=1h&bars=300",env)
+      .then(b=>projectCoverage(b,Date.now())).catch(()=>null),
+    readQuant("/v3/atlas/providers",env).then(b=>projectRegistry(b,Date.now())).catch(()=>null)
+  ]);
+  return {health,history,providers};
+}

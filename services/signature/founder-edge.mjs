@@ -3,6 +3,7 @@ import signature from "./worker.mjs";
 import { verifiedOwner } from "./access.mjs";
 import { admit, response } from "./markets.mjs";
 import { quantBars, quantHealth } from "./quant-origin.mjs";
+import { sovereign } from "./sovereign.mjs";
 import manifest from "./R19.sha256";
 
 const embedded = new Map();
@@ -32,6 +33,17 @@ export default {
           !(await verifiedOwner(request,env))) return reject(403);
       if (!["GET","HEAD"].includes(request.method)) return reject(405);
       if (url.pathname === "/") return new Response(null,{status:302,headers:{Location:"/today","Cache-Control":"no-store"}});
+      if (url.pathname === "/sovereign") {
+        if (url.search) return reject(400);
+        if (!admit("sovereign")) return reject(429);
+        const result=await sovereign(env), headers=new Headers(result.headers);
+        headers.set("X-Content-Type-Options","nosniff");
+        headers.set("X-Robots-Tag","noindex, nofollow");
+        headers.set("Referrer-Policy","no-referrer");
+        headers.set("X-Frame-Options","DENY");
+        headers.set("X-Veto-Execution","disabled");
+        return new Response(request.method==="HEAD"?null:result.body,{headers});
+      }
       const api = url.pathname.startsWith("/api/");
       if (!pages.has(url.pathname) && !api && !hashes.has(url.pathname.slice(1)) &&
           !["/signature.js","/veto-mark.svg"].includes(url.pathname)) return reject(404);
