@@ -6,6 +6,8 @@ let snapshot = null,
   watch = [],
   pending = false;
 const drawState = new WeakMap();
+const candleSource = () => (snapshot?.source==="veto.quant.v3" ? "Quant V3 · " : "Venue · ") +
+  snapshot.venue;
 function study(bars) {
   if (bars.length < 22) return null;
   const last = bars.at(-1),
@@ -91,7 +93,7 @@ function chartStages(host, bars, x, y, width, compact) {
     ],
     [
       "Evidence",
-      snapshot.venue + " · " + snapshot.coin + " · " + new Date(last.T).toISOString() + " · V " + last.vol,
+      candleSource() + " · " + snapshot.coin + " · " + new Date(last.T).toISOString() + " · V " + last.vol,
       line(tick, y(last.h), tick, y(last.l)),
     ],
   ];
@@ -222,7 +224,7 @@ function buildSignatureAnswer(type, prompt) {
     { k: "Risk", v: p.account > 0 && p.cap > 0 && p.gate !== "INPUT" ? usd(p.totalRisk) : "—" },
   ];
   const source = s
-    ? snapshot.venue + " · " + a.sym + " · " + scopeTf + " · " + new Date(s.last.T).toISOString()
+    ? candleSource() + " · " + a.sym + " · " + scopeTf + " · " + new Date(s.last.T).toISOString()
     : "No verified candle";
   const evidence = s
     ? "20 closed bars before the last close · " + fmtNum(s.low) + " – " + fmtNum(s.high)
@@ -324,7 +326,7 @@ async function fetchChart(sym) {
     for (const n of document.querySelectorAll("[data-depth]")) n.textContent = s.sweep;
   });
   byId("oracleMetaLine").textContent =
-    snapshot.venue + " · " + sym + " · " + scopeTf + " · " + utc(data.observedAt);
+    candleSource() + " · " + sym + " · " + scopeTf + " · " + utc(data.observedAt);
 }
 async function loadOracle() {
   if (document.hidden) return;

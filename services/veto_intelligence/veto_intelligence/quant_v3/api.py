@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from ..hierarchical_kill_switch import KillSwitchState
+from .api_guard import InternalGuard
+from .recorded_macro import recorded
 from .atlas import Snapshot, project
 from .chart import ChartRequest, ChartResponse, build_packet
 from .exchange import VENUES, ExchangeAdapter, Timeframe, Venue, license_mode
@@ -37,7 +39,28 @@ app = FastAPI(
     dependencies=[Depends(authenticate)],
 )
 
+app.add_middleware(InternalGuard)
 app.state.macro_registry = DataProviderRegistry()
+
+
+@app.get("/v3/health")
+async def health():
+    ready = (os.getenv("EXECUTION_AUTHORIZED") == "false" and license_mode() == "INTERNAL"
+             and os.getenv("VETO_CLICKHOUSE_USERNAME") == "veto_quant_reader"
+             and os.getenv("VETO_QUANT_RECORDED_MACRO") == "1")
+    if ready:
+        try:
+            async with asyncio.timeout(4), connect_history() as store:
+                sink = store.sink
+                for table in ("normalized_observations", "quant_macro", "quant_sleeve_hours"):
+                    result = await sink.client.post(sink.endpoint, params={
+                        "database": sink.database, "query": f"SELECT * FROM {table} LIMIT 0",
+                    })
+                    result.raise_for_status()
+        except (TimeoutError, httpx.HTTPError, ValueError, RuntimeError, OSError):
+            ready = False
+    return JSONResponse(envelope({"ready": ready, "checked_ms": clock()}) | {"environment": "HEALTH"},
+                        status_code=200 if ready else 503)
 
 
 @app.exception_handler(RequestValidationError)
@@ -79,6 +102,20 @@ async def atlas_providers(as_of_ms: int | None = None):
     mode = license_mode()
     if mode == "OFF" or (mode != "INTERNAL" and as_of_ms is None):
         raise HTTPException(403, "macro reads disabled")
+    if os.getenv("VETO_QUANT_RECORDED_MACRO") == "1":
+        cutoff = clock() if as_of_ms is None else as_of_ms
+        if mode != "INTERNAL":
+            raise HTTPException(403, "internal receipts only")
+        if not 0 < cutoff <= clock():
+            raise ValueError("invalid receipt cutoff")
+        try:
+            rows = await recorded(cutoff)
+        except (httpx.HTTPError, RuntimeError, ValueError, ArithmeticError, LookupError, TypeError) as exc:
+            raise HTTPException(503, "macro history unavailable") from exc
+        return envelope({"as_of_ms": cutoff, "mode": mode, "source": "quant_macro",
+                         "data_provider_registry": rows}) | {
+            "environment": "OBSERVATION" if as_of_ms is None else "REPLAY"
+        }
     registry = app.state.macro_registry
     if as_of_ms is None:
         async with httpx.AsyncHTTPTransport(retries=0) as transport:
@@ -119,6 +156,8 @@ async def market(asset: str):
 
 @app.post("/v3/chart/overlay", response_model=ChartResponse)
 def chart_overlay(request: ChartRequest):
+    if request.as_of_ms > clock():
+        raise ValueError("future cutoff")
     return envelope(build_packet(request))
 
 

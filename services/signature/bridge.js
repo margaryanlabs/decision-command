@@ -25,7 +25,8 @@
         (async () => {
           const res = await fetch("/api/v1/" + path, {
             cache: "no-store",
-            credentials: "omit",
+            credentials: "same-origin",
+            redirect: "error",
             signal: AbortSignal.timeout(12500),
           });
           if (!res.ok) throw Error("unavailable");
@@ -39,10 +40,12 @@
       );
     return inflight.get(path);
   }
-  const bars = async (coin, interval) => {
+  const bars = async (coin, interval, preferQuant = false) => {
     if (!ownMarket(coin) || !tf.test(interval)) throw Error("identity");
     const path = "candles?" + new URLSearchParams({ coin, interval });
-    const data = await (extra(coin) ? read(path) : window.signature.hyperliquid(path));
+    const quantSupported = ["BTC", "ETH"].includes(coin) && ["5m", "1h", "4h"].includes(interval);
+    const data = await (extra(coin) ? read(path) : preferQuant && quantSupported
+      ? read(path).catch(()=>window.signature.hyperliquid(path)) : window.signature.hyperliquid(path));
     if (Math.floor(data.observedAt / duration(interval)) !== Math.floor(Date.now() / duration(interval)))
       throw Error("boundary");
     if (
@@ -258,9 +261,10 @@
         location.assign("/" + m.path + "?" + new URLSearchParams({ market: m.coin, interval: m.interval }));
         return;
       }
-      if (m.kind === "bars") return reply(await bars(m.coin, m.interval));
+      if (m.kind === "bars") return reply(await bars(m.coin, m.interval, ["oracle.html", "today.html"].includes(name)));
       if (m.kind === "markets") return reply(await window.signature.hyperliquid("markets"));
       if (m.kind === "macro") return reply(await read("macro", 900000));
+      if (m.kind === "quant-macro" && name === "today.html") return reply(await read("quant/macro", 30000));
       if (m.kind === "depth" && extra(m.coin) && ownMarket(m.coin)) return reply(await getFlow(m.coin));
       if (m.kind === "depth" && ownMarket(m.coin) && !extra(m.coin))
         return reply(await read("depth?" + new URLSearchParams({ coin: m.coin }), 5000));
