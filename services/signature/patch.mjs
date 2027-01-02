@@ -132,8 +132,15 @@ export async function compile(name, source) {
     l[1549] = "jump('oracle',sym,scopeTf)";
     l[1663] = "btn.addEventListener('click',()=>jump('veto-charts',btn.dataset.oppChart,scopeTf));";
     l[1659] = "jump('oracle',sym,scopeTf)";
-    l[1717] += "sendFrame('watch',{items:state.watchlist});";
-    l[1675] += "sendFrame('watch',{items:state.watchlist});";
+    l[1717] += "sendFrame('watch',{toggle:sym,enabled:state.watchlist.includes(sym)});";
+    l[1675] += "sendFrame('watch',{toggle:sym,enabled:state.watchlist.includes(sym)});";
+    l[1775] = l[1775]
+      .replace("<div ", '<button type="button" data-jump-watch="${sym}" ')
+      .replace('class="flex', 'class="w-full flex');
+    l[1776] = l[1776].replace('class="font-semibold', 'class="truncate min-w-0 font-semibold');
+    l[1781] = "</button>";
+    l[1785] +=
+      "host.querySelectorAll('[data-jump-watch]').forEach(el=>el.onclick=()=>jump('oracle',el.dataset.jumpWatch,scopeTf));";
     l[1771] = "const price=m?.price||'—';";
     l[1772] = "const chg=m?.deltas?pct(m.deltas['24H']):m?.chg||'—';";
     l[1825] +=
@@ -198,7 +205,8 @@ export async function compile(name, source) {
     l[1623] += "fetchChart(sym);";
     l[1625] = "byId('oracleMetaLine').textContent=sym+' · '+scopeTf+' · Checking…'";
     l[1627] = "state.aiContexts[0]={id:'ctx-slice',label:sym+' · '+scopeTf,tone:'neutral'}";
-    l[1757] += "watch=ASSETS.filter(x=>x.watch).map(x=>x.sym);sendFrame('watch',{items:watch});";
+    l[1757] +=
+      "watch=watch.filter(key=>key!==a.sym);if(a.watch)watch.unshift(a.sym);sendFrame('watch',{toggle:a.sym,enabled:a.watch});";
     l[1794] = l[1794].replace("<p ", "<p data-depth ");
     l[1814] = "if(isNarrowScreen()){state.standaloneModule='ai';applyWorkspaceLayout();return}";
     cut(
@@ -405,7 +413,10 @@ function shell(s) {
     "sourceLabel:Bn?`BINANCE / CLOSED OHLCV`:`HYPERLIQUID / OHLCV`",
     "sourceLabel:window.signature.extra(G)?G.split(`:`)[0]+` / CLOSED OHLCV`:`HYPERLIQUID / OHLCV`",
   );
-  once("qo=Bn?`Binance/klines`:`Hyperliquid/candleSnapshot`", "qo=Bn?`Binance/klines`:window.signature.extra(G)?G.split(`:`)[0]+`/OHLCV`:`Hyperliquid/candleSnapshot`");
+  once(
+    "qo=Bn?`Binance/klines`:`Hyperliquid/candleSnapshot`",
+    "qo=Bn?`Binance/klines`:window.signature.extra(G)?G.split(`:`)[0]+`/OHLCV`:`Hyperliquid/candleSnapshot`",
+  );
   once(
     "N?.venue??(t.startsWith(`BINANCE:`)?`Binance`:`Hyperliquid`)",
     "N?.venue??(window.signature.extra(t)?t.split(`:`)[0]:`Hyperliquid`)",
@@ -427,6 +438,50 @@ function shell(s) {
     "...[`Binance`,`OKX`,`BYBIT`,`DERIBIT`].map(x=>(0,W.jsx)(`option`,{children:x},x))",
   );
   once("ie?` · Binance`:``", "ie?` · Binance · OKX · Bybit · Deribit`:``");
+  // Preserve native picker state and share stars across Terminal, TODAY and ORACLE.
+  once("T_=30,E_=12", "T_=150,E_=12");
+  once("[A,j]=(0,U.useState)(()=>j_(C_,T_))", "[A,j]=(0,U.useState)(()=>window.signature.readWatch())");
+  once(
+    "I=n.length?n:u,L=(0,U.useMemo)",
+    "I=n.length?n:u,watchSync=(0,U.useEffect)(()=>{let refresh=ev=>{if(ev.key===C_)j(window.signature.readWatch())};window.addEventListener(`storage`,refresh);return()=>window.removeEventListener(`storage`,refresh)},[]),L=(0,U.useMemo)",
+  );
+  once("return xe(C_,n),n", "return window.signature.saveWatch(n)");
+  once(
+    "let e=JSON.parse(localStorage.getItem(cT)??`[]`);return Array.isArray(e)?e.filter(e=>typeof e==`string`&&e.length<=50).slice(0,30):[]",
+    "return window.signature.readWatch()",
+  );
+  once("localStorage.setItem(cT,JSON.stringify(e.slice(0,30)))", "window.signature.saveWatch(e)");
+  once(
+    "s=p.includes(e.coin),c=e.venue===`Binance`?",
+    "s=p.includes(e.coin),c=[`OKX`,`BYBIT`,`DERIBIT`].includes(e.venue)?e.venue+` · `+e.coin.split(`:`)[1]:e.venue===`Binance`?",
+  );
+  once(
+    "className:`vtg-watchlist-select`,onClick:",
+    "className:`vtg-watchlist-select`,title:e.coin,'data-instrument':e.coin,onClick:",
+  );
+  once(
+    "let r=lT.indexOf(e.base.toUpperCase());return r!==-1",
+    "if(e.kind===`option`||e.kind===`future`)return 200;let r=lT.indexOf(e.base.toUpperCase());return r!==-1",
+  );
+  // Leave the R19 candle tape and its jump controls intact. Replace only constant offline values.
+  once("ss,{rows:Q.rows,ru:i,symbol:G,interval:q,", "ss,{rows:Q.rows,ru:i,symbol:G,interval:q,replay:!!J,");
+  once(
+    "function ss({rows:e,ru:t,symbol:n,interval:r,onJump:i}){",
+    "function ss({rows:e,ru:t,symbol:n,interval:r,onJump:i,replay}){let levels=window.signature.useFlow(U,n,replay);",
+  );
+  once("children:[n,` / USD · `,r.toUpperCase()]", "children:[n,` · `,r.toUpperCase()]");
+  once(
+    "className:`r6-feed`,children:`Hyperliquid`",
+    "className:`r6-feed`,children:window.signature.extra(n)?n.split(`:`)[0]:`Hyperliquid`",
+  );
+  once(
+    "[`Trades · CVD`,`Order book · Depth`,`Liquidations`,`Anomalies`].map(e=>",
+    "[`Trades · CVD ≤60s`,`Bid / ask · Depth`,`Liquidations`,`Anomalies`].map((e,j)=>",
+  );
+  once(
+    "children:t?`Нет потока`:`Offline`",
+    "'data-veto-flow':j,children:levels[j]??(replay?`Replay`:t?`Нет потока`:`Offline`)",
+  );
   once("async function Po(e,t){", "window.signature.hyperliquid=Po;async function Po(e,t){");
   once("w=x===`/today`&&b!==`1`", "w=false");
   once("D=x===`/oracle`&&b!==`1`", "D=false");

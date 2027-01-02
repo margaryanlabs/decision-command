@@ -43,9 +43,23 @@ export default {
       );
     if (!asset && path !== "/" && !/^\/[a-z0-9-]+\/?$/.test(path))
       return new Response(null, { status: 404 });
+    // The service worker isolate holds only hash-verified public bytes. Never cache founder responses.
+    const pinnedPath =
+      asset && tracked(file) && path === (file.endsWith(".html") ? "/assets/panels/" : "/assets/") + file;
+    const key = pinnedPath ? path : asset ? null : "/index.html";
+    if (key && compiled.has(key)) {
+      const { headers, body } = compiled.get(key);
+      return new Response(req.method === "HEAD" ? null : body, { headers });
+    }
     const original = await env.R19.fetch(new Request(pinned + (asset ? path : "/today")));
     if (!original.ok) return original;
     if (asset && !tracked(file)) return original;
+    if (asset && !pinnedPath) return new Response(null, { status: 404 });
+    function save(body) {
+      const output = copy(original, body);
+      if (key) compiled.set(key, { headers: [...output.headers], body });
+      return output;
+    }
     try {
       const raw = await original.text();
       if (!asset) {
@@ -55,10 +69,9 @@ export default {
           "b4ab5e92123ab9785351e1075308f284f0570334aa9bbbb70bebfe09b9543f15"
         )
           throw Error("reference changed");
-        return copy(original, raw.replace("<head>", '<head><script src="/signature.js"></script>'));
+        return save(raw.replace("<head>", '<head><script src="/signature.js"></script>'));
       }
-      if (!compiled.has(file)) compiled.set(file, await compile(file, raw));
-      return copy(original, compiled.get(file));
+      return save(await compile(file, raw));
     } catch {
       return new Response("VETO · Reference unavailable", {
         status: 503,

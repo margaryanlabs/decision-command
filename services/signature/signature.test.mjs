@@ -214,3 +214,92 @@ test("Private gateway authenticates identity and rejects expired, mismatched and
   offset = -60000;
   assert.equal(await check(), 403);
 });
+
+import { normalizeFlow } from "./flow.mjs";
+import { marketApi } from "./hyperliquid.mjs";
+test("External venue prints keep the aggressor side and book origin", () => {
+  const bids = [["99", "4"]],
+    asks = [["101", "2"]],
+    sz = "2",
+    px = "101",
+    symbol = "BTCUSDT";
+  const buy = { id: 1, time: stamp, price: px, qty: sz, isBuyerMaker: false };
+  const bn = normalizeFlow("BINANCE:SPOT:" + symbol, { bids, asks }, [buy, buy], stamp);
+  assert.equal(bn.prints.length, 1);
+  assert.equal(bn.prints[0].side, "B");
+  assert.equal(bn.receivedOnly, true);
+  assert.throws(() => normalizeFlow("BINANCE:USDM:" + symbol, { bids, asks }, [buy], stamp));
+  const bybit = normalizeFlow(
+    "BYBIT:LINEAR:" + symbol,
+    { s: symbol, b: bids, a: asks, ts: stamp },
+    { list: [{ symbol, execId: "1", time: stamp, price: px, size: sz, side: "Sell" }] },
+    stamp,
+  );
+  assert.equal(bybit.prints[0].side, "A");
+  const okx = normalizeFlow(
+    "OKX:SWAP:BTC-USDT-SWAP",
+    [{ bids, asks, ts: String(stamp) }],
+    [{ instId: "BTC-USDT-SWAP", tradeId: "3", ts: String(stamp), px, sz, side: "buy" }],
+    stamp,
+  );
+  assert.equal(okx.asks[0].px, 101);
+  const deribit = normalizeFlow(
+    "DERIBIT:FUTURE:BTC-PERPETUAL",
+    { bids, asks, instrument_name: "BTC-PERPETUAL", timestamp: stamp },
+    {
+      trades: [
+        {
+          instrument_name: "BTC-PERPETUAL",
+          trade_id: "4",
+          timestamp: stamp,
+          price: 101,
+          amount: 2,
+          direction: "sell",
+        },
+      ],
+    },
+    stamp,
+  );
+  assert.equal(deribit.prints[0].side, "A");
+  assert.throws(() =>
+    normalizeFlow(
+      "OKX:SPOT:ETH-USDT",
+      [{ bids, asks, ts: stamp }],
+      [{ instId: "BTC-USDT", tradeId: "3", ts: stamp, px, sz, side: "buy" }],
+      stamp,
+    ),
+  );
+  assert.throws(() =>
+    normalizeFlow("BINANCE:SPOT:" + symbol, { bids, asks }, [buy, { ...buy, qty: "3" }], stamp),
+  );
+  assert.throws(() => normalizeFlow("BINANCE:SPOT:" + symbol, { bids: asks, asks: bids }, [buy], stamp));
+});
+test("Bounded fallback keeps real observedAt and never spans a new candle", async (t) => {
+  const actual = globalThis.caches;
+  let now = stamp + 18000;
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 503 }));
+  const entry = {
+    venue: "Hyperliquid",
+    observedAt: stamp + 1000,
+    coin: "BTC",
+    interval: "1m",
+    rows: normalize(rows, "BTC", "1m", stamp).map((x) => ({ ...x, n: 1 })),
+  };
+  globalThis.caches = { default: { match: async () => Response.json(entry) } };
+  try {
+    const read = () =>
+      marketApi(new Request("https://example.org/api/v1/candles?coin=BTC&interval=1m"), {});
+    const d = await (await read()).json();
+    assert.equal(d.observedAt, stamp + 1000);
+    assert.equal(d.refreshDelayed, true);
+    now = stamp + 39000;
+    assert.equal((await read()).status, 503);
+    entry.observedAt = stamp + 54000;
+    now = stamp + 61000;
+    assert.equal((await read()).status, 503);
+  } finally {
+    if (actual) globalThis.caches = actual;
+    else delete globalThis.caches;
+  }
+});

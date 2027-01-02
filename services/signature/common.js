@@ -4,7 +4,7 @@ const scopeCoin = /^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,6}|PURR\/USDC)$
 )
   ? routeOptions.get("asset")
   : "BTC";
-const scopeTf = /^(1m|3m|5m|15m|30m|1h|2h|4h|8h|12h|1d)$/.test(routeOptions.get("interval"))
+const scopeTf = /^(1m|3m|5m|15m|30m|1h|2h|4h|6h|8h|12h|1d)$/.test(routeOptions.get("interval"))
   ? routeOptions.get("interval")
   : "15m";
 const sendFrame = (kind, fields = {}) => parent.postMessage({ channel: "signature", kind, ...fields }, "*");

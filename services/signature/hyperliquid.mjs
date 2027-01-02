@@ -183,11 +183,21 @@ async function snapshot(request, ctx, scope, coin, interval) {
     ),
   );
   const hit = await cache?.match(key);
+  let available;
   if (hit) {
     const entry = await hit.json();
     const step = spans[interval] * 60000;
-    if (scope !== "candles" || Math.floor(entry.observedAt / step) === Math.floor(Date.now() / step))
-      return entry;
+    const now = Date.now(),
+      age = now - entry.observedAt;
+    const aligned =
+      scope !== "candles" ||
+      (coin === entry.coin &&
+        interval === entry.interval &&
+        Math.floor(entry.observedAt / step) === Math.floor(now / step));
+    if (age >= 0 && aligned) {
+      if (age < (Object.hasOwn(sources, scope) ? 90000 : scope === "markets" ? 12000 : 4000)) return entry;
+      if ((scope === "candles" || scope === "markets") && age < 35000) available = entry;
+    }
   }
   const id = key.url;
   if (inflight.has(id)) return inflight.get(id);
@@ -228,11 +238,30 @@ async function snapshot(request, ctx, scope, coin, interval) {
     if (cache)
       ctx.waitUntil(
         cache
-          .put(key, json(out, 200, Object.hasOwn(sources, scope) ? 90 : scope === "markets" ? 12 : 4))
+          .put(
+            key,
+            json(
+              out,
+              200,
+              Object.hasOwn(sources, scope) ? 90 : ["markets", "candles"].includes(scope) ? 35 : 4,
+            ),
+          )
           .catch(() => {}),
       );
     return out;
-  })();
+  })().catch((err) => {
+    // Preserve the original exchange observation time. Never roll a bar over an interval boundary.
+    if (available && Date.now() - available.observedAt < 35000) {
+      if (scope === "candles") validateBars(available.rows, coin, interval, Date.now());
+      if (
+        scope !== "candles" ||
+        Math.floor(available.observedAt / (spans[interval] * 60000)) ===
+          Math.floor(Date.now() / (spans[interval] * 60000))
+      )
+        return { ...available, refreshDelayed: true };
+    }
+    throw err;
+  });
   inflight.set(id, pending);
   try {
     return await pending;

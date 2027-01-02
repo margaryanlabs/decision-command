@@ -314,30 +314,25 @@ async function fetchChart(sym) {
   renderDiscoverDossier("discoverDossierSheet");
   if (!a.userEdited) syncTradeInputsFromAsset();
   else recalcTrade();
-  if (!a.external)
-    requestData("depth", { coin: sym }).then((book) => {
-      if (id !== epoch || !fresh(book) || book.coin !== sym || !book.bids?.length || !book.asks?.length)
-        return;
-      const bid = book.bids[0].px,
-        ask = book.asks[0].px;
-      if (!(ask >= bid && bid > 0)) return;
-      s.sweep += " · Bid " + fmtNum(bid) + " / Ask " + fmtNum(ask) + " · " + utc(book.time);
-      for (const n of document.querySelectorAll("[data-depth]")) n.textContent = s.sweep;
-    });
+  requestData("depth", { coin: sym }).then((book) => {
+    if (id !== epoch || !fresh(book) || book.coin !== sym || !book.bids?.length || !book.asks?.length)
+      return;
+    const bid = book.bids[0].px,
+      ask = book.asks[0].px;
+    if (!(ask >= bid && bid > 0)) return;
+    s.sweep += " · Bid " + fmtNum(bid) + " / Ask " + fmtNum(ask) + " · " + utc(book.time);
+    for (const n of document.querySelectorAll("[data-depth]")) n.textContent = s.sweep;
+  });
   byId("oracleMetaLine").textContent =
     snapshot.venue + " · " + sym + " · " + scopeTf + " · " + utc(data.observedAt);
 }
 async function loadOracle() {
   if (document.hidden) return;
   const r = derived(await requestData("markets"));
-  if (!r) {
-    byId("oracleMetaLine").textContent = "Waiting for market data…";
-    byId("discoverTableBody").replaceChildren();
-    sendFrame("status", { ok: false });
-    return;
-  }
+  // A missing broad-market snapshot must not block a valid per-instrument chart.
+  // Without a verified rate, the trade calculator stays in INPUT.
   const sym = initialized ? state.activeSymbol : scopeCoin;
-  const rows = r.markets.map((x) => ({
+  const rows = (r?.markets || []).map((x) => ({
     sym: x.name,
     name: x.name,
     price: x.mark,
@@ -351,35 +346,43 @@ async function loadOracle() {
     reason: "Select to inspect closed bars",
     prox: null,
   }));
-  if (!rows.some((x) => x.sym === sym))
-    rows.unshift({
-      sym,
-      name: sym,
-      external: true,
-      price: null,
-      vol: "—",
-      funding: null,
-      apr: null,
-      oi: null,
-      change24h: null,
-      state: "—",
-      reason: "Loading candles",
-      prox: null,
-    });
+  for (const chosen of new Set([...watch, sym]))
+    if (!rows.some((x) => x.sym === chosen))
+      rows.unshift({
+        sym: chosen,
+        name: chosen,
+        external: true,
+        price: null,
+        vol: "—",
+        funding: null,
+        apr: null,
+        oi: null,
+        change24h: null,
+        state: "—",
+        reason: "Loading candles",
+        prox: null,
+      });
   for (const row of rows) {
     const a = ASSETS.find((x) => x.sym === row.sym);
     if (a) {
-      if (row.external) row.price = a.price;
-      Object.assign(a, { ...row, state: a.state, reason: a.reason, prox: a.prox });
+      if (row.external && snapshot?.coin === a.sym && fresh(snapshot)) row.price = analysis?.last.c ?? null;
+      else if (!row.external) a.external = false;
+      Object.assign(a, {
+        ...row,
+        ...(snapshot?.coin === a.sym && fresh(snapshot)
+          ? { state: a.state, reason: a.reason, prox: a.prox }
+          : {}),
+      });
     }
   }
   ASSETS.splice(0, ASSETS.length, ...rows.map((row) => ASSETS.find((x) => x.sym === row.sym) || row));
-  bind(546, r.regime);
-  bind(550, pct((100 * r.down) / r.count));
-  bind(554, pct(r.median) + " ann.");
+  bind(546, r?.regime);
+  bind(550, r ? pct((100 * r.down) / r.count) : "—");
+  bind(554, r ? pct(r.median) + " ann." : "—");
   bind(575, "All (" + rows.length + ")");
   document.querySelectorAll("[data-quick-sym]").forEach((b, i) => {
-    const x = r.markets[i];
+    const x = r?.markets[i];
+    b.hidden = !x;
     if (x) {
       b.dataset.quickSym = x.name;
       b.textContent = x.name + " · " + pct(x.delta);
@@ -395,7 +398,12 @@ async function loadOracle() {
         if (el.id.startsWith("in")) getAsset(state.activeSymbol).userEdited = true;
       }),
     );
-  } else await fetchChart(sym);
+  } else {
+    populateTradeSelect();
+    byId("tradeAssetSelect").value = sym;
+    renderDiscoverTable();
+    await fetchChart(sym);
+  }
 }
 async function startOracle() {
   watch = (await requestData("watch")) || [];

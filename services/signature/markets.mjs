@@ -1,4 +1,5 @@
 // Public instruments only. Hyperliquid remains on the R19 envelope.
+import { normalizeFlow } from "./flow.mjs";
 import { marketApi } from "./hyperliquid.mjs";
 const hosts = {
   BINANCE: "https://data-api.binance.vision/api/v3/",
@@ -23,6 +24,7 @@ const times = {
   "1h": 60,
   "2h": 120,
   "4h": 240,
+  "6h": 360,
   "8h": 480,
   "12h": 720,
   "1d": 1440,
@@ -198,37 +200,40 @@ async function flow(coin) {
   const [venue, type, symbol] = coin.split(":"),
     get = client(venue, type);
   let book, trades, metrics;
+  const optional = (endpoint, params) => get(endpoint, params).catch(() => null);
   if (venue === "BINANCE") {
     [book, trades, ...metrics] = await Promise.all([
       get("depth", { symbol, limit: 20 }),
       get("trades", { symbol, limit: 50 }),
-      ...(type === "SPOT" ? [] : [get("premiumIndex", { symbol }), get("openInterest", { symbol })]),
+      ...(type === "SPOT"
+        ? []
+        : [optional("premiumIndex", { symbol }), optional("openInterest", { symbol })]),
     ]);
   } else if (venue === "BYBIT") {
     const p = { category: type.toLowerCase(), symbol };
     [book, trades, metrics] = await Promise.all([
       get("orderbook", { ...p, limit: 25 }),
       get("recent-trade", { ...p, limit: 50 }),
-      get("tickers", p),
+      optional("tickers", p),
     ]);
   } else if (venue === "OKX") {
     const p = { instId: symbol };
     [book, trades, ...metrics] = await Promise.all([
       get("market/books", { ...p, sz: 20 }),
       get("market/trades", { ...p, limit: 50 }),
-      get("market/ticker", p),
-      ...(type === "SPOT" ? [] : [get("public/open-interest", { ...p, instType: type })]),
-      ...(type === "SWAP" ? [get("public/funding-rate", p)] : []),
+      optional("market/ticker", p),
+      ...(type === "SPOT" ? [] : [optional("public/open-interest", { ...p, instType: type })]),
+      ...(type === "SWAP" ? [optional("public/funding-rate", p)] : []),
     ]);
   } else {
     const p = { instrument_name: symbol };
     [book, trades, metrics] = await Promise.all([
       get("get_order_book", { ...p, depth: 20 }),
       get("get_last_trades_by_instrument", { ...p, count: 50 }),
-      get("ticker", p),
+      optional("ticker", p),
     ]);
   }
-  return { venue, coin, book, trades, metrics };
+  return { ...normalizeFlow(coin, book, trades, Date.now()), metrics };
 }
 async function macro(env) {
   const bls = async () => {
