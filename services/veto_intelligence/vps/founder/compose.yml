@@ -1,0 +1,42 @@
+services:
+  quant-api:
+    image: veto-quant-api:founder-p0
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [state, outbound]
+    pids_limit: 96
+    mem_limit: 1g
+    environment:
+      DATA_LICENSE_MODE: ${DATA_LICENSE_MODE:-OFF}
+      EXECUTION_AUTHORIZED: "false"
+      VETO_QUANT_RECORDED_MACRO: "1"
+      VETO_RAW_STORE_MODE: clickhouse
+      VETO_CLICKHOUSE_URL: http://clickhouse:8123
+      VETO_CLICKHOUSE_DATABASE: veto
+      VETO_CLICKHOUSE_USERNAME: veto_quant_reader
+      VETO_CLICKHOUSE_PASSWORD: ${CH_QUANT_READER_PASSWORD:?missing reader}
+      VETO_QUANT_INTERNAL_TOKEN: ${VETO_QUANT_INTERNAL_TOKEN:?missing internal token}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request, json;
+          req=urllib.request.Request('http://127.0.0.1:8080/v3/health',headers={'Authorization':'Bearer '+os.environ['VETO_QUANT_INTERNAL_TOKEN']});
+          body=json.load(urllib.request.urlopen(req,timeout=5));
+          raise SystemExit(0 if body['data']['ready'] is True and body['execution_authorized'] is False else 1)
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "4"}

@@ -1,0 +1,7 @@
+**
+!README.md
+!pyproject.toml
+!veto_intelligence/
+!veto_intelligence/**/*.py
+**/.env*
+**/__pycache__/
